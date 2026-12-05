@@ -172,7 +172,7 @@ export function IpExchangeQuickPanel() {
                     {asset.title}
                   </h3>
                   <span
-                    className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums ${
+                    className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-medium tabular-nums ${
                       fit.tone === "good"
                         ? "bg-good/15 text-good"
                         : fit.tone === "warn"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, ChevronDown, Check, RotateCcw, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, Check, RotateCcw, Compass } from "lucide-react";
 
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -102,7 +102,7 @@ export function StudioExampleProjectBanner({
         role="alert"
         data-example-project-banner="error"
       >
-        <h2 className="text-base font-black text-fg">
+        <h2 className="text-base font-bold text-fg">
           {bt("예제 프로젝트를 준비하지 못했어요", "We couldn't prepare the example project")}
         </h2>
         <p className="mt-1 text-sm leading-6 text-fg-3">
@@ -167,7 +167,7 @@ export function StudioExampleProjectBanner({
         data-example-project-banner="dismissed"
       >
         <p className="inline-flex items-center gap-2 text-sm font-bold text-fg">
-          <Sparkles size={16} aria-hidden="true" />
+          <Compass size={16} aria-hidden="true" />
           {bt("예제 프로젝트와 완주 여정", "Example project and finish-line journey")}
           <span className="text-xs font-bold text-fg-3">{progress.done}/{progress.total}</span>
         </p>
@@ -193,10 +193,10 @@ export function StudioExampleProjectBanner({
   const content = (<>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[0.68rem] font-black uppercase tracking-widest text-fg-3">
+          <p className="text-xs font-bold uppercase tracking-widest text-fg-3">
             {bt("처음이라면 여기부터", "Start here")}
           </p>
-          <h2 id="example-project-banner-title" className="mt-1 text-xl font-black text-fg">
+          <h2 id="example-project-banner-title" className="mt-1 text-xl font-bold text-fg">
             {bt("예제 프로젝트로 한 컷을 완주해 보세요", "Finish one panel with the example project")}
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-3">
@@ -208,7 +208,7 @@ export function StudioExampleProjectBanner({
         </div>
         <Link
           href={editorHref}
-          className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-fg px-4 py-2 text-sm font-black text-bg"
+          className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-fg px-4 py-2 text-sm font-bold text-bg"
         >
           {bt("예제 열기", "Open the example")}
           <ArrowRight size={15} aria-hidden="true" />
@@ -271,7 +271,7 @@ export function StudioExampleProjectBanner({
                     }
                   }}
                 />
-                <span className="flex min-w-0 items-center gap-1.5 text-sm font-black text-fg">
+                <span className="flex min-w-0 items-center gap-1.5 text-sm font-bold text-fg">
                   {done ? <Check size={14} aria-hidden="true" /> : null}
                   {bt(step.titleKo, step.titleEn)}
                 </span>
@@ -292,7 +292,7 @@ export function StudioExampleProjectBanner({
       </ol>
 
       {progress.done === progress.total ? (
-        <p className="mt-3 text-sm font-black text-fg">
+        <p className="mt-3 text-sm font-bold text-fg">
           {bt("완주했어요! 이제 내 작품으로 같은 흐름을 이어가 보세요.", "You finished the journey! Now run the same flow on your own work.")}
         </p>
       ) : null}

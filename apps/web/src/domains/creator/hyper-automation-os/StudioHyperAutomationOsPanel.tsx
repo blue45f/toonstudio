@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Layers, Lock, RotateCcw, Sparkles, Unlock, Wand2 } from "lucide-react";
+import { Eye, EyeOff, Layers, Lock, RotateCcw, Compass, Unlock, Wand2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
@@ -361,7 +361,7 @@ export function StudioHyperAutomationOsPanel() {
             data-testid="hyper-auto-run-button"
             onClick={handleRunPipeline}
           >
-            <Sparkles size={15} aria-hidden />
+            <Compass size={15} aria-hidden />
             {activeProfile.ctaLabel}
           </button>
         </div>

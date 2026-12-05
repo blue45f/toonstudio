@@ -247,7 +247,7 @@ export function DiscoverShelves({ snapshot, loading, error, onRetry }: DiscoverS
               className="discover-shelf-section"
             >
               <div data-ink-stagger="panel">
-                <Rail ariaLabel={copy.title}>
+                <Rail ariaLabel={copy.title} className="discover-shelf-rail">
                   {visibleTitles.map((item, idx) => (
                     <TitleCard
                       key={item.id}

@@ -36,6 +36,7 @@ import Link from "@/shared/navigation/router-link";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { useApiResource } from "@/platform/use-api-resource";
 
+import "./catalog-page-controls.css";
 import "./explore-page-layout.css";
 
 type ExploreParams = Record<string, string | undefined>;

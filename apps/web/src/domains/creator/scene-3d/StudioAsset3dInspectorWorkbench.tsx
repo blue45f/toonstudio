@@ -334,7 +334,7 @@ export function StudioAsset3dInspectorWorkbench({
               onClick={() => setWorkbenchMode(mode.id)}
               className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-[background-color,border-color,color,opacity,transform] motion-reduce:transition-none duration-200 ease-out ${
                 active
-                  ? "bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] text-white shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18),0px_3.75px_7.5px_0px_rgba(0,0,0,0.16)]"
+                  ? "bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] text-on-scrim shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18),0px_3.75px_7.5px_0px_rgba(0,0,0,0.16)]"
                   : "bg-card text-fg-2 hover:bg-raised hover:text-fg"
               }`}
             >
@@ -355,7 +355,7 @@ export function StudioAsset3dInspectorWorkbench({
             </h3>
             <label
               htmlFor={`${baseId}-primary-universe`}
-              className="flex flex-col gap-1 text-[0.72rem] text-fg-2"
+              className="flex flex-col gap-1 text-xs text-fg-2"
             >
               <span>주 세계관 아키타입</span>
               <select
@@ -375,7 +375,7 @@ export function StudioAsset3dInspectorWorkbench({
 
             <label
               htmlFor={`${baseId}-secondary-universe`}
-              className="flex flex-col gap-1 text-[0.72rem] text-fg-2"
+              className="flex flex-col gap-1 text-xs text-fg-2"
             >
               <span>블렌드 대상 세계관</span>
               <select
@@ -397,7 +397,7 @@ export function StudioAsset3dInspectorWorkbench({
 
             <label
               htmlFor={`${baseId}-universe-blend-range`}
-              className="flex flex-col gap-1 text-[0.72rem] text-fg-2"
+              className="flex flex-col gap-1 text-xs text-fg-2"
             >
               <span>세계관 블렌드 비율: {Math.round(universeBlendRatio * 100)}%</span>
               <input
@@ -418,18 +418,18 @@ export function StudioAsset3dInspectorWorkbench({
                 type="button"
                 data-testid="varco3d-apply-shaper-to-mannequin"
                 onClick={() => onApplyMannequinBodySliders(blendedShaper.mannequinBodySliders)}
-                className="mt-1 rounded-lg bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] px-3 py-1.5 text-xs font-semibold text-white shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18)] transition-[background-color,border-color,color,opacity,transform] motion-reduce:transition-none hover:opacity-95"
+                className="mt-1 rounded-lg bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] px-3 py-1.5 text-xs font-semibold text-on-scrim shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18)] transition-[background-color,border-color,color,opacity,transform] motion-reduce:transition-none hover:opacity-95"
               >
                 인형 체형에 세계관 비율 즉시 적용
               </button>
             ) : null}
           </div>
 
-          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card/90 p-2.5 text-[0.72rem] text-fg-2 backdrop-blur-[10px]">
+          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card/90 p-2.5 text-xs text-fg-2 backdrop-blur-[10px]">
             <div>
               <div className="flex items-center justify-between gap-2 font-semibold text-fg">
                 <span>인물 외형과 회전 보기 측정값</span>
-                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[0.62rem] font-semibold text-accent">
+                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                   25축 체형 조형
                 </span>
               </div>
@@ -451,7 +451,7 @@ export function StudioAsset3dInspectorWorkbench({
 
             <label
               htmlFor={`${baseId}-shader-elapsed`}
-              className="flex flex-col gap-1 text-[0.7rem] text-fg-3"
+              className="flex flex-col gap-1 text-xs text-fg-3"
             >
               <span>생성/리빌 셰이더 타임라인 ({shaderElapsedMs}ms)</span>
               <input
@@ -482,7 +482,7 @@ export function StudioAsset3dInspectorWorkbench({
               </h3>
               <span
                 data-testid="varco3d-pbr-brush-size-readout"
-                className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[0.66rem] font-semibold text-accent tabular-nums"
+                className="rounded bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums"
               >
                 {pbrBrushSizePx}px ([ / ] ±1px)
               </span>
@@ -495,7 +495,7 @@ export function StudioAsset3dInspectorWorkbench({
                   data-testid={`varco3d-pbr-channel-${channel.id}`}
                   aria-pressed={paintChannel === channel.id}
                   onClick={() => setPaintChannel(channel.id)}
-                  className={`rounded-lg border px-2 py-1 text-[0.7rem] font-medium transition-colors ${
+                  className={`rounded-lg border px-2 py-1 text-xs font-medium transition-colors ${
                     paintChannel === channel.id
                       ? "border-accent bg-accent-soft text-fg"
                       : "border-line bg-card text-fg-2 hover:text-fg"
@@ -508,7 +508,7 @@ export function StudioAsset3dInspectorWorkbench({
 
             <label
               htmlFor={`${baseId}-brush-hardness`}
-              className="flex flex-col gap-1 text-[0.72rem] text-fg-2"
+              className="flex flex-col gap-1 text-xs text-fg-2"
             >
               <span>브러시 경도 (Hardness): {Math.round(brushHardness * 100)}%</span>
               <input
@@ -526,7 +526,7 @@ export function StudioAsset3dInspectorWorkbench({
 
             <label
               htmlFor={`${baseId}-brush-strength`}
-              className="flex flex-col gap-1 text-[0.72rem] text-fg-2"
+              className="flex flex-col gap-1 text-xs text-fg-2"
             >
               <span>브러시 강도 (Strength): {Math.round(brushStrength * 100)}%</span>
               <input
@@ -542,7 +542,7 @@ export function StudioAsset3dInspectorWorkbench({
               />
             </label>
 
-            <div className="flex items-center justify-between gap-2 text-[0.7rem] text-fg-2">
+            <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
               <div className="flex items-center gap-1">
                 <span>범프 스컬프팅:</span>
                 {(["raise", "carve"] as const).map((dir) => (
@@ -552,7 +552,7 @@ export function StudioAsset3dInspectorWorkbench({
                     data-testid={`varco3d-bump-dir-${dir}`}
                     aria-pressed={bumpDirection === dir}
                     onClick={() => setBumpDirection(dir)}
-                    className={`rounded border px-1.5 py-0.5 text-[0.66rem] ${
+                    className={`rounded border px-1.5 py-0.5 text-xs ${
                       bumpDirection === dir
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-card text-fg-2"
@@ -562,13 +562,13 @@ export function StudioAsset3dInspectorWorkbench({
                   </button>
                 ))}
               </div>
-              <code data-testid="varco3d-bump-hex-readout" className="text-[0.66rem] text-fg-3">
+              <code data-testid="varco3d-bump-hex-readout" className="text-xs text-fg-3">
                 {bumpSculptPreview.swatchHex} ({bumpSculptPreview.heightScalar.toFixed(2)})
               </code>
             </div>
           </div>
 
-          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card p-2.5 text-[0.72rem] text-fg-2">
+          <div className="flex flex-col justify-between gap-2 rounded-lg border border-line/60 bg-card p-2.5 text-xs text-fg-2">
             <div>
               <div className="font-semibold text-fg">
                 지오데식 ExpMap 데칼 & Whiteout 노멀 / MapAdjust 셰이더
@@ -590,11 +590,11 @@ export function StudioAsset3dInspectorWorkbench({
                   , {mapAdjustedTexelPreview[2].toFixed(2)})
                 </strong>{" "}
                 · JFA ({jfaSchedule.length}패스):{" "}
-                <code className="text-[0.65rem]">{jfaSchedule.slice(0, 4).join("→")}…1</code>
+                <code className="text-xs">{jfaSchedule.slice(0, 4).join("→")}…1</code>
               </p>
             </div>
 
-            <div className="flex items-center justify-between gap-2 text-[0.7rem]">
+            <div className="flex items-center justify-between gap-2 text-xs">
               <label className="flex items-center gap-1.5 text-fg-2">
                 <input
                   type="checkbox"
@@ -620,7 +620,7 @@ export function StudioAsset3dInspectorWorkbench({
 
             <label
               htmlFor={`${baseId}-decal-opacity`}
-              className="flex flex-col gap-1 text-[0.7rem] text-fg-3"
+              className="flex flex-col gap-1 text-xs text-fg-3"
             >
               <span>지오데식 데칼 불투명도: {Math.round(decalOpacity * 100)}%</span>
               <input

@@ -43,8 +43,8 @@ function SheetCard({
       </span>
       <div className="min-w-0 flex-1">
         <strong className="block truncate text-sm">{sheet.name}</strong>
-        <p className="mt-0.5 line-clamp-2 text-[0.68rem] leading-relaxed text-fg-2">{sheet.appearance}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-1 text-[0.62rem] text-fg-3">
+        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-2">{sheet.appearance}</p>
+        <p className="mt-1 flex flex-wrap items-center gap-1 text-xs text-fg-3">
           {sheet.tags.slice(0, 4).map((tag) => (
             <span key={tag} className="rounded-full border border-line bg-panel px-1.5 py-0.5">#{tag}</span>
           ))}
@@ -110,8 +110,8 @@ export function StudioCharacterCanonManager({
           <Users size={16} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-black">{bt("캐릭터 캐논", "Character canon")}</h3>
-          <p className="truncate text-[0.65rem] text-fg-3">
+          <h3 className="text-sm font-bold">{bt("캐릭터 캐논", "Character canon")}</h3>
+          <p className="truncate text-xs text-fg-3">
             {bt(
               "매 패널마다 같은 얼굴·의상으로 그려지도록 캐릭터를 고정해요.",
               "Lock a character so every panel draws the same face and outfit.",
@@ -149,7 +149,7 @@ export function StudioCharacterCanonManager({
       </div>
 
       {canon.isGuest ? (
-        <p className="rounded-lg border border-line bg-panel p-2 text-[0.65rem] leading-relaxed text-fg-3">
+        <p className="rounded-lg border border-line bg-panel p-2 text-xs leading-relaxed text-fg-3">
           {bt(
             "게스트로 쓰는 중이에요. 캐논 시트는 이 브라우저에만 저장돼요. 로그인하면 서버에 보관되고 다른 기기에서도 쓸 수 있어요.",
             "You're browsing as a guest — canon sheets are stored in this browser only. Sign in to keep them on the server and use them on other devices.",
@@ -272,7 +272,7 @@ export function StudioCharacterCanonManager({
                   canon.deleteSheet(confirmDeleteId);
                   setConfirmDeleteId(null);
                 }}
-                className="min-h-11 flex-1 rounded-lg bg-bad px-3 text-sm font-bold text-white hover:opacity-90"
+                className="min-h-11 flex-1 rounded-lg bg-bad px-3 text-sm font-bold text-on-scrim hover:opacity-90"
               >
                 {bt("삭제", "Delete")}
               </button>

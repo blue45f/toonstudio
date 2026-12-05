@@ -71,7 +71,7 @@ function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
         statusBadgeToneClass(status),
       )}
     >
@@ -129,7 +129,7 @@ function EvidenceBlock({
             </span>
           </div>
           <p className="mt-1.5 break-keep">{pick(toonStudioEvidence.summary, locale)}</p>
-          <ul className="mt-2 space-y-1 font-mono text-[11px] text-fg-3">
+          <ul className="mt-2 space-y-1 font-mono text-xs text-fg-3">
             {toonStudioEvidence.repoPaths.map((repoPath) => (
               <li key={repoPath} className="break-all">
                 {repoPath}
@@ -477,7 +477,7 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
                     )}
                   >
                     <div className="text-sm font-bold">{profile.name}</div>
-                    <div className="mt-0.5 text-[11px] font-medium text-fg-3">
+                    <div className="mt-0.5 text-xs font-medium text-fg-3">
                       {pick(profile.role, locale)}
                     </div>
                   </th>

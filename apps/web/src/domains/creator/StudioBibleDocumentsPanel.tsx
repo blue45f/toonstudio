@@ -41,7 +41,7 @@ function SeasonArcBoard({ document }: { readonly document: StudioSeasonArcBibleD
       </p>
 
       <div>
-        <h5 className="text-xs font-black text-fg">캐릭터별 원하는 것 / 필요한 것</h5>
+        <h5 className="text-xs font-bold text-fg">캐릭터별 원하는 것 / 필요한 것</h5>
         {document.characterArcs.length === 0 ? (
           <p className="mt-1 text-xs text-fg-3">{panelStatusText("studio.panelStatus.bibleDocuments.characterArcsEmpty", "아직 캐릭터 아크가 없어요.")}</p>
         ) : (
@@ -58,7 +58,7 @@ function SeasonArcBoard({ document }: { readonly document: StudioSeasonArcBibleD
       </div>
 
       <div>
-        <h5 className="text-xs font-black text-fg">전 회차 스레드</h5>
+        <h5 className="text-xs font-bold text-fg">전 회차 스레드</h5>
         {document.threads.length === 0 ? (
           <p className="mt-1 text-xs text-fg-3">{panelStatusText("studio.panelStatus.bibleDocuments.threadsEmpty", "아직 스레드가 없어요.")}</p>
         ) : (
@@ -77,7 +77,7 @@ function SeasonArcBoard({ document }: { readonly document: StudioSeasonArcBibleD
       </div>
 
       <div>
-        <h5 className="text-xs font-black text-fg">회차별 비트 보드</h5>
+        <h5 className="text-xs font-bold text-fg">회차별 비트 보드</h5>
         {board.length === 0 ? (
           <p className="mt-1 text-xs text-fg-3">{panelStatusText("studio.panelStatus.bibleDocuments.beatsEmpty", "아직 회차 비트가 없어요.")}</p>
         ) : (
@@ -93,7 +93,7 @@ function SeasonArcBoard({ document }: { readonly document: StudioSeasonArcBibleD
                   ))}
                 </ul>
                 {column.threadTitles.length > 0 ? (
-                  <p className="mt-1 text-[11px] text-fg-3">스레드: {column.threadTitles.join(", ")}</p>
+                  <p className="mt-1 text-xs text-fg-3">스레드: {column.threadTitles.join(", ")}</p>
                 ) : null}
               </div>
             ))}
@@ -151,7 +151,7 @@ export function StudioBibleDocumentsPanel({
       ) : null}
 
       <div className="px-4 pt-4 sm:px-5">
-        <h3 className="text-sm font-black text-fg">바이블 문서</h3>
+        <h3 className="text-sm font-bold text-fg">바이블 문서</h3>
         <p className="mt-1 text-xs leading-relaxed text-fg-3">
           세계관 문서는 용도마다 따로 만들어요. 모든 문서에는 버전과 작성 시즌이 반드시 붙어요.
         </p>
@@ -202,9 +202,9 @@ export function StudioBibleDocumentsPanel({
             return (
               <article key={document.id} className="rounded-2xl border border-line px-4 py-3">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <h4 className="text-sm font-black text-fg">{document.title}</h4>
+                  <h4 className="text-sm font-bold text-fg">{document.title}</h4>
                   {/* 버전·작성 시즌 표기 — 모든 산출물에 강제 표시 */}
-                  <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-bold text-fg-2">
+                  <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-bold text-fg-2">
                     {formatBibleDocumentStampLine(document.stamp)}
                   </span>
                   {onSelectDocument ? (

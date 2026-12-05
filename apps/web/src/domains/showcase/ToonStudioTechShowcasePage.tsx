@@ -345,7 +345,7 @@ export function ToonStudioTechShowcasePage() {
                           </span>
                         ))}
                       </div>
-                      <p className="font-mono text-[11px] text-fg-3">{card.repoPaths.join(" · ")}</p>
+                      <p className="font-mono text-xs text-fg-3">{card.repoPaths.join(" · ")}</p>
                     </div>
                   </article>
                 ))}
@@ -462,7 +462,7 @@ export function ToonStudioTechShowcasePage() {
                       className="rounded-2xl border border-line bg-card p-4"
                     >
                       <h3 className="text-sm font-bold text-fg">{pick(pillar.title, locale)}</h3>
-                      <p className="mt-2 flex items-center gap-1.5 rounded-xl bg-raised px-2.5 py-1.5 font-mono text-[11px] text-cool">
+                      <p className="mt-2 flex items-center gap-1.5 rounded-xl bg-raised px-2.5 py-1.5 font-mono text-xs text-cool">
                         <Terminal size={12} className="shrink-0" aria-hidden="true" />
                         <span className="truncate">{pillar.command}</span>
                       </p>
@@ -541,7 +541,7 @@ export function ToonStudioTechShowcasePage() {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <h3 className="text-sm font-bold text-fg">{api.name}</h3>
-                          <p className="font-mono text-[11px] text-fg-3">
+                          <p className="font-mono text-xs text-fg-3">
                             {api.chromeSince} · {api.detail}
                           </p>
                         </div>
@@ -589,7 +589,7 @@ export function ToonStudioTechShowcasePage() {
               <li key={index} className="flex items-start gap-2.5 text-xs leading-5 text-fg-2 sm:text-sm">
                 <span
                   aria-hidden="true"
-                  className="grid size-6 shrink-0 place-items-center rounded-full bg-raised font-display text-[11px] font-bold text-accent"
+                  className="grid size-6 shrink-0 place-items-center rounded-full bg-raised font-display text-xs font-bold text-accent"
                 >
                   {index + 1}
                 </span>

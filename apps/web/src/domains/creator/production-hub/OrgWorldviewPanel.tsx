@@ -16,7 +16,7 @@ import { getApiErrorMessage } from "@/platform/api";
 
 const PERMISSIONS: readonly WorldviewPermission[] = ["read", "edit", "approve"];
 const inputClass = "min-h-10 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
-const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white disabled:opacity-50";
+const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-scrim disabled:opacity-50";
 const outlineButtonClass = "min-h-10 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
 
 function formatTime(iso: string): string {
@@ -202,7 +202,7 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
         <>
           <button type="button" className="underline" onClick={() => { setSelectedId(null); setDetail(null); }}>{bt("← 세계관 목록으로", "← Back to worldviews")}</button>
           <div className="flex flex-wrap items-start gap-2">
-            <h3 className="mr-auto text-lg font-black">{detail.worldview.title}</h3>
+            <h3 className="mr-auto text-lg font-bold">{detail.worldview.title}</h3>
             <PermissionBadge permission={detail.myPermission} />
             <span className="text-xs text-fg-3">{bt(`리비전 ${detail.worldview.revision}`, `Revision ${detail.worldview.revision}`)}</span>
           </div>
@@ -293,7 +293,7 @@ export function OrgWorldviewPanel({ organizationId, myRole }: { organizationId: 
                     <li key={link.workId} className="flex flex-wrap items-center gap-3 rounded-lg border border-line p-3">
                       <strong className="mr-auto">{link.workTitle}</strong>
                       <PermissionBadge permission={link.permission} />
-                      {newSinceLink > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-white">{bt(`연결 뒤 바뀐 설정 ${newSinceLink}건`, `${newSinceLink} changes since linked`)}</span>}
+                      {newSinceLink > 0 && <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-on-scrim">{bt(`연결 뒤 바뀐 설정 ${newSinceLink}건`, `${newSinceLink} changes since linked`)}</span>}
                       {canApproveWorldview(detail.myPermission) && (
                         <>
                           <label className="sr-only" htmlFor={`org-worldview-permission-${link.workId}`}>{bt("작품 권한", "Work permission")}</label>

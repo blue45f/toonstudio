@@ -127,12 +127,12 @@ function ProcessRail({
       <span className="grid size-11 place-items-center rounded-2xl border border-accent/25 bg-accent-soft text-accent">
         <Icon size={20} aria-hidden="true" />
       </span>
-      <h3 className="mt-4 text-lg font-black tracking-tight text-fg">{title}</h3>
+      <h3 className="mt-4 text-lg font-bold tracking-tight text-fg">{title}</h3>
       <p className="mt-2 text-sm leading-7 text-fg-2">{description}</p>
       <ol className="mt-5 grid gap-2.5 sm:grid-cols-2">
         {steps.map((step, index) => (
           <li key={step.en} className="flex items-start gap-3 rounded-2xl border border-line/65 bg-panel/70 p-3.5">
-            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[0.66rem] font-black text-on-accent">{index + 1}</span>
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent">{index + 1}</span>
             <span className="pt-0.5 text-xs leading-6 text-fg-2">{bi(step.ko, step.en)}</span>
           </li>
         ))}
@@ -158,14 +158,14 @@ function FieldNoteArticle({ note }: { readonly note: EngineeringFieldNote }) {
             <Icon size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="font-display text-[0.64rem] font-black uppercase tracking-[0.15em] text-accent-2">{note.eyebrow}</p>
+            <p className="font-display text-xs font-bold uppercase tracking-[0.15em] text-accent-2">{note.eyebrow}</p>
             <p className="mt-1 text-xs text-fg-3">{bi(category.label.ko, category.label.en)}</p>
           </div>
         </div>
         <EngineeringStatusBadge status={note.status} />
       </div>
 
-      <h3 className="mt-5 max-w-5xl text-balance break-keep text-2xl font-black tracking-tight text-fg">{bi(note.title.ko, note.title.en)}</h3>
+      <h3 className="mt-5 max-w-5xl text-balance break-keep text-2xl font-bold tracking-tight text-fg">{bi(note.title.ko, note.title.en)}</h3>
       <p className="mt-3 max-w-5xl text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">{bi(note.summary.ko, note.summary.en)}</p>
 
       <dl className="mt-6 grid gap-3 lg:grid-cols-3">
@@ -175,7 +175,7 @@ function FieldNoteArticle({ note }: { readonly note: EngineeringFieldNote }) {
           ["boundary", bi("경계와 한계", "Boundary"), "text-warn", note.boundary],
         ] as const).map(([key, label, tone, text]) => (
           <div key={key} className="rounded-3xl border border-line/65 bg-card/65 p-5">
-            <dt className={`text-[0.66rem] font-black uppercase tracking-[0.14em] ${tone}`}>{label}</dt>
+            <dt className={`text-xs font-bold uppercase tracking-[0.14em] ${tone}`}>{label}</dt>
             <dd className="mt-2 text-sm leading-7 text-fg-2">{bi(text.ko, text.en)}</dd>
           </div>
         ))}
@@ -183,7 +183,7 @@ function FieldNoteArticle({ note }: { readonly note: EngineeringFieldNote }) {
 
       <ul className="mt-5 flex flex-wrap gap-2" aria-label={bi("관련 기술", "Related technologies")}>
         {note.technologies.map((technology) => (
-          <li key={technology} className="rounded-full border border-line bg-card px-3 py-1.5 font-display text-[0.67rem] font-semibold text-fg-2">{technology}</li>
+          <li key={technology} className="rounded-full border border-line bg-card px-3 py-1.5 font-display text-xs font-semibold text-fg-2">{technology}</li>
         ))}
       </ul>
 
@@ -198,18 +198,18 @@ function FieldNoteArticle({ note }: { readonly note: EngineeringFieldNote }) {
       >
         <div className="grid gap-5 xl:grid-cols-2">
           <section aria-labelledby={`${note.id}-reuse-title`}>
-            <h4 id={`${note.id}-reuse-title`} className="text-sm font-black text-fg">{bi("다른 프로젝트 적용 순서", "Reuse sequence")}</h4>
+            <h4 id={`${note.id}-reuse-title`} className="text-sm font-bold text-fg">{bi("다른 프로젝트 적용 순서", "Reuse sequence")}</h4>
             <ol className="mt-3 grid gap-2.5">
               {note.reuseSteps.map((step, index) => (
                 <li key={step.en} className="flex items-start gap-3 rounded-2xl border border-line/65 bg-panel/65 p-3.5">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-black text-on-accent">{index + 1}</span>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent">{index + 1}</span>
                   <span className="pt-0.5 text-xs leading-6 text-fg-2">{bi(step.ko, step.en)}</span>
                 </li>
               ))}
             </ol>
           </section>
           <section aria-labelledby={`${note.id}-evidence-title`}>
-            <h4 id={`${note.id}-evidence-title`} className="text-sm font-black text-fg">{bi("코드, 테스트, 공식 자료", "Code, tests and official sources")}</h4>
+            <h4 id={`${note.id}-evidence-title`} className="text-sm font-bold text-fg">{bi("코드, 테스트, 공식 자료", "Code, tests and official sources")}</h4>
             <ul className="mt-3 grid gap-2.5">
               {note.evidence.map((item) => {
                 const EvidenceIcon = EVIDENCE_ICONS[item.kind];
@@ -218,7 +218,7 @@ function FieldNoteArticle({ note }: { readonly note: EngineeringFieldNote }) {
                     <EvidenceIcon size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
                     <span className="min-w-0">
                       <span className="block text-xs font-bold text-fg">{bi(item.label.ko, item.label.en)}</span>
-                      <code className="eng-code mt-1 block max-w-full break-all rounded-lg px-2 py-1 font-mono text-[0.64rem]">{item.path}</code>
+                      <code className="eng-code mt-1 block max-w-full break-all rounded-lg px-2 py-1 font-mono text-xs">{item.path}</code>
                     </span>
                   </li>
                 );
@@ -345,7 +345,7 @@ export function EngineeringFieldNotesPage() {
             return (
               <li key={item.label} className="rounded-3xl border border-line/70 bg-card/65 p-4 shadow-sm">
                 <Icon size={18} className="text-accent" aria-hidden="true" />
-                <p className="mt-3 font-display text-3xl font-black tracking-tight text-fg">{item.value}</p>
+                <p className="mt-3 font-display text-3xl font-bold tracking-tight text-fg">{item.value}</p>
                 <p className="mt-1 text-xs leading-5 text-fg-3">{item.label}</p>
               </li>
             );
@@ -359,7 +359,7 @@ export function EngineeringFieldNotesPage() {
             <h2 id="field-note-list-title" className="sr-only">{bi("심화 기술 노트", "Engineering field notes")}</h2>
             <div className="grid gap-4 rounded-3xl border border-line/70 bg-panel/55 p-3 lg:grid-cols-[minmax(14rem,1fr)_auto] lg:items-end">
               <div>
-                <label htmlFor="engineering-field-note-search" className="px-1 text-xs font-black text-fg">{bi("기술 노트 검색", "Search field notes")}</label>
+                <label htmlFor="engineering-field-note-search" className="px-1 text-xs font-bold text-fg">{bi("기술 노트 검색", "Search field notes")}</label>
                 <div className="relative mt-2">
                   <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
                   <input
@@ -371,7 +371,7 @@ export function EngineeringFieldNotesPage() {
                     className="min-h-11 w-full rounded-2xl border border-line bg-card py-2 pl-10 pr-4 text-sm text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40"
                   />
                 </div>
-                <p className="mt-2 px-1 text-[0.72rem] text-fg-3" role="status">
+                <p className="mt-2 px-1 text-xs text-fg-3" role="status">
                   {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 노트", "{value0} of {value1} notes")), { value0: notes.length, value1: ENGINEERING_FIELD_NOTES.length })}
                 </p>
               </div>
@@ -422,7 +422,7 @@ export function EngineeringFieldNotesPage() {
           <section id="execution-blueprints" aria-labelledby="worker-pwa-pattern-title" className="grid gap-5">
             <header className="grid gap-3">
               <p className="eyebrow text-accent">BROWSER EXECUTION BLUEPRINTS</p>
-              <h2 id="worker-pwa-pattern-title" className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
+              <h2 id="worker-pwa-pattern-title" className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {bi("Worker와 PWA는 서로 다른 실패를 격리하는 두 개의 실행 계층입니다.", "Workers and PWA isolate two different classes of failure.")}
               </h2>
             </header>
@@ -445,7 +445,7 @@ export function EngineeringFieldNotesPage() {
           <section id="open-api" aria-labelledby="open-api-title" className="grid gap-5">
             <header className="grid gap-3">
               <p className="eyebrow text-accent">OPEN API ADAPTER MAP</p>
-              <h2 id="open-api-title" className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
+              <h2 id="open-api-title" className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {bi("Open API마다 데이터보다 먼저 권리와 출처, 실패 규칙을 정했습니다.", "Rights, provenance and failure rules precede data for every Open API.")}
               </h2>
               <p className="max-w-4xl text-sm leading-7 text-fg-2">
@@ -456,7 +456,7 @@ export function EngineeringFieldNotesPage() {
               {ENGINEERING_OPEN_APIS.map((api) => (
                 <article key={api.id} className="rounded-[1.75rem] border border-line/70 bg-panel/60 p-5 shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="flex items-center gap-2 text-lg font-black text-fg">
+                    <h3 className="flex items-center gap-2 text-lg font-bold text-fg">
                       <PlugZap size={18} className="text-accent" aria-hidden="true" />
                       {api.provider}
                     </h3>
@@ -471,14 +471,14 @@ export function EngineeringFieldNotesPage() {
                         [bi("실패·복구", "Failure and recovery"), "text-warn", api.resilience],
                       ] as const).map(([term, tone, value]) => (
                         <div key={term} className="rounded-2xl border border-line/65 bg-card/60 p-3.5">
-                          <dt className={`font-black ${tone}`}>{term}</dt>
+                          <dt className={`font-bold ${tone}`}>{term}</dt>
                           <dd className="mt-1 text-fg-2">{bi(value.ko, value.en)}</dd>
                         </div>
                       ))}
                     </dl>
                     <div className="mt-3 grid gap-2">
                       {api.evidence.map((item) => (
-                        <code key={item.path} className="eng-code block max-w-full break-all rounded-xl px-3 py-2 font-mono text-[0.63rem]">{item.path}</code>
+                        <code key={item.path} className="eng-code block max-w-full break-all rounded-xl px-3 py-2 font-mono text-xs">{item.path}</code>
                       ))}
                     </div>
                   </EngineeringDisclosure>
@@ -499,7 +499,7 @@ export function EngineeringFieldNotesPage() {
           <section id="incidents" aria-labelledby="troubleshooting-title" className="grid gap-5">
             <header className="grid gap-3">
               <p className="eyebrow text-accent">INCIDENTS · LESSONS</p>
-              <h2 id="troubleshooting-title" className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
+              <h2 id="troubleshooting-title" className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {bi("실패를 숨기지 않고 재현 가능한 회귀 계약으로 바꾼 사례", "Failures converted into reproducible regression contracts")}
               </h2>
               <p className="max-w-4xl text-sm leading-7 text-fg-2">
@@ -519,7 +519,7 @@ export function EngineeringFieldNotesPage() {
           <aside className="flex items-start gap-4 rounded-[2rem] border border-accent/25 bg-accent-soft/20 p-6" role="note">
             <ShieldCheck size={22} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
             <div>
-              <p className="font-black text-fg">{bi("참고한 제품과 채택 경계는 참고 자료로 옮겼습니다.", "Reference products and adoption boundaries moved to References.")}</p>
+              <p className="font-bold text-fg">{bi("참고한 제품과 채택 경계는 참고 자료로 옮겼습니다.", "Reference products and adoption boundaries moved to References.")}</p>
               <p className="mt-2 max-w-4xl text-sm leading-7 text-fg-2">
                 {formatI18nTemplate(String(bi(
                   "이 페이지는 {value0} 저장소 구현과 공식 자료를 기준으로 합니다. 실제로 도입할 때는 공식 문서와 라이선스, 가격, 브라우저 호환성을 다시 확인해야 합니다.",

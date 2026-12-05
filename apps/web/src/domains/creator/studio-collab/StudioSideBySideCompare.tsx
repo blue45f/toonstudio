@@ -71,7 +71,7 @@ function Pane({
               type="button"
               onClick={() => onSelectThread(thread.threadId)}
               aria-label={`${thread.threadId} 스레드 위치로 이동`}
-              className={`absolute grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-[0.65rem] font-bold ${
+              className={`absolute grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-xs font-bold ${
                 selectedThread === thread.threadId ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-accent shadow"
               }`}
               style={{ left: `${thread.x * 100}%`, top: `${thread.y * 100}%` }}

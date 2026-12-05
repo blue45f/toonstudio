@@ -67,7 +67,7 @@ export function ProductionPagePresence({
               <li key={entry.actorId}>
                 <span
                   className={cn(
-                    "inline-flex min-h-7 items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2 text-[0.6875rem] font-semibold",
+                    "inline-flex min-h-7 items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2 text-xs font-semibold",
                     isHolder ? "border-warn/40 bg-card text-fg" : "border-line bg-card text-fg-2",
                   )}
                   title={isHolder

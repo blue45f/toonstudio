@@ -444,7 +444,7 @@ export function StudioWebnnPigmentDirectorPanel({
                       style={{ height: `${Math.max(8, Math.round((pigmentResult.spectralReflectance[idx] ?? 0) * 100))}%` }}
                     />
                   </div>
-                  <span className="text-[10px] text-fg-3 tabular-nums">{nm}</span>
+                  <span className="text-xs text-fg-3 tabular-nums">{nm}</span>
                 </div>
               ))}
             </div>

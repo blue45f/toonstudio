@@ -19,7 +19,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 const text = (value: LocalizedText): string => bi(value.ko, value.en);
 
-const CHIP = "inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 py-1 font-display text-[0.66rem] font-bold";
+const CHIP = "inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 py-1 font-display text-xs font-bold";
 
 /** 라이선스 칩. 비상업·카피레프트처럼 조건이 까다로운 라벨은 색과 아이콘, 글자로 함께 표시한다(법률 판단 아님). */
 function LicenseChip({ license }: { readonly license: string }) {
@@ -56,7 +56,7 @@ const INFO_TONES: Readonly<Record<InfoTone, string>> = {
 function InfoBox({ tone, title, children }: { readonly tone: InfoTone; readonly title: string; readonly children: ReactNode }) {
   return (
     <div className={cx("min-w-0 rounded-2xl px-4 py-3.5", INFO_TONES[tone])}>
-      <p className="text-xs font-black text-fg">{title}</p>
+      <p className="text-xs font-bold text-fg">{title}</p>
       <div className="mt-1.5 text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">{children}</div>
     </div>
   );
@@ -71,7 +71,7 @@ function AtlasChips({ atlasIds }: { readonly atlasIds: readonly string[] }) {
   if (atlasIds.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs font-black text-fg-3">{bi("기술 도감 카드", "Tech atlas cards")}</span>
+      <span className="text-xs font-bold text-fg-3">{bi("기술 도감 카드", "Tech atlas cards")}</span>
       {atlasIds.map((id) => (
         <Link
           key={id}
@@ -105,7 +105,7 @@ export function EngineeringLibraryCard({ card }: { readonly card: LibraryCard })
         summary={(
           <span className="grid min-w-0 flex-1 gap-1.5 py-1.5">
             <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-              <span className="text-balance break-keep text-lg font-black leading-7 text-fg sm:text-xl">{card.name}</span>
+              <span className="text-balance break-keep text-lg font-bold leading-7 text-fg sm:text-xl">{card.name}</span>
               <span className={cx(CHIP, "border-line bg-panel text-fg-2")}>{text(LIBRARY_KIND_LABELS[card.kind])}</span>
               <EngineeringStatusBadge status={card.status} />
               <LicenseChip license={card.license} />
@@ -115,7 +115,7 @@ export function EngineeringLibraryCard({ card }: { readonly card: LibraryCard })
         )}
       >
         <p className="max-w-4xl text-base leading-8 text-fg">
-          <strong className="mr-2 text-sm font-black text-accent">{bi("하는 일", "What it does")}</strong>
+          <strong className="mr-2 text-sm font-bold text-accent">{bi("하는 일", "What it does")}</strong>
           {text(card.usedFor)}
         </p>
 
@@ -137,7 +137,7 @@ export function EngineeringLibraryCard({ card }: { readonly card: LibraryCard })
         </div>
 
         <dl className="grid gap-x-5 gap-y-2 text-sm leading-7 text-fg-2 sm:grid-cols-[max-content_minmax(0,1fr)]">
-          <dt className="font-black text-fg-3">{bi("라이선스", "License")}</dt>
+          <dt className="font-bold text-fg-3">{bi("라이선스", "License")}</dt>
           <dd className="min-w-0">
             <code className="eng-code rounded-lg px-2 py-0.5 font-mono text-xs">{text(localizedLicense(card.license))}</code>
             <span className="ml-2 text-xs text-fg-3">
@@ -158,7 +158,7 @@ export function EngineeringLibraryCard({ card }: { readonly card: LibraryCard })
 
         {officialLinks.length > 0 || card.mapRowId ? (
           <div className="flex flex-wrap items-center gap-2">
-            {officialLinks.length > 0 ? <span className="text-xs font-black text-fg-3">{bi("공식 사이트·저장소", "Official site or repository")}</span> : null}
+            {officialLinks.length > 0 ? <span className="text-xs font-bold text-fg-3">{bi("공식 사이트·저장소", "Official site or repository")}</span> : null}
             {officialLinks.map((link) => (
               <a
                 key={link.url}

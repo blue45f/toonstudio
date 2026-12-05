@@ -105,7 +105,7 @@ export function CharacterShaperSlotRail({ binding, activeSlot, onSelectSlot, ori
           )}
         >
           {vertical ? (
-            <p className="px-1 pb-1 pt-1.5 text-center text-[0.56rem] font-semibold tracking-wider text-fg-3" aria-hidden>
+            <p className="px-1 pb-1 pt-1.5 text-center text-xs font-semibold tracking-wider text-fg-3" aria-hidden>
               {group.label}
             </p>
           ) : null}
@@ -133,7 +133,7 @@ export function CharacterShaperSlotRail({ binding, activeSlot, onSelectSlot, ori
                 title={`${meta.label} · ${meta.hint}${supportTitle}${hotkey ? ` (${hotkey})` : ""}`}
                 onClick={() => onSelectSlot(meta.id)}
                 className={cn(
-                  "relative flex shrink-0 items-center justify-center rounded-xl border text-[0.62rem] font-semibold leading-none",
+                  "relative flex shrink-0 items-center justify-center rounded-xl border text-xs font-semibold leading-none",
                   "transition-[transform,border-color,background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.97] motion-reduce:transition-none motion-reduce:transform-none",
                   STUDIO_FOCUS_RING,
                   vertical ? "min-h-12 w-full flex-col gap-1 px-1 py-1.5" : "min-h-11 min-w-11 flex-col gap-1 px-2.5 py-1.5",
@@ -168,7 +168,7 @@ export function CharacterShaperSlotRail({ binding, activeSlot, onSelectSlot, ori
                 {vertical && hotkey ? (
                   <kbd
                     aria-hidden
-                    className="absolute right-1 top-1 font-sans text-[0.52rem] font-semibold tabular-nums text-fg-3/80"
+                    className="absolute right-1 top-1 font-sans text-xs font-semibold tabular-nums text-fg-3/80"
                   >
                     {hotkey}
                   </kbd>

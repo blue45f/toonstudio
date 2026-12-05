@@ -415,7 +415,7 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
                           </div>
                         ) : null}
                         {item.visibility === "name" ? (
-                          <div className="mt-1 text-[11px] text-fg-3">
+                          <div className="mt-1 text-xs text-fg-3">
                             {t("admin.supporters.publicSummary", { amount: item.showAmount ? "O" : "X", message: item.showMessage ? "O" : "X" })}
                           </div>
                         ) : null}
@@ -423,7 +423,7 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
                       <td className="px-3 py-3 font-semibold text-fg">
                         {formatWon(item.balanceAmount)}
                         {item.balanceAmount !== item.amount ? (
-                          <div className="text-[11px] font-normal text-fg-3">
+                          <div className="text-xs font-normal text-fg-3">
                             {t("admin.supporters.originalAmount", { amount: formatWon(item.amount) })}
                           </div>
                         ) : null}
@@ -436,7 +436,7 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
                       </td>
                       <td className="px-3 py-3 text-fg-2">{item.method || "—"}</td>
                       <td className="px-3 py-3">
-                        <code className="text-[11px] text-fg-3">{item.orderId}</code>
+                        <code className="text-xs text-fg-3">{item.orderId}</code>
                         {item.receiptUrl ? (
                           <a
                             href={item.receiptUrl}
@@ -488,7 +488,7 @@ export function AdminSupporterPayments({ uid }: { uid: string }) {
                             </button>
                           ) : null}
                           {item.status === "DONE" && item.method === "가상계좌" ? (
-                            <span className="max-w-48 text-[11px] leading-4 text-fg-3">
+                            <span className="max-w-48 text-xs leading-4 text-fg-3">
                               {t("admin.supporters.virtualAccountNote")}
                             </span>
                           ) : null}

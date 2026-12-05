@@ -54,7 +54,7 @@ const SAME_GESTURE_MS = 700;
 
 // 프리셋 칩 — StudioLevelsPanel과 동일 idiom(활성 시 accent 보더 + raised 배경).
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 // 채널별 곡선/핸들 색 — 마스터는 accent, R/G/B는 각 채널을 상징하는 색으로 그린다(포토샵과 동일 관례).
 const CHANNEL_COLORS: Record<ToneChannel, { stroke: string; fill: string }> = {
@@ -151,7 +151,7 @@ function CurveCoordinateInput({
 
   return (
     <label className="grid min-h-11 grid-cols-[1.25rem_minmax(0,1fr)] items-center rounded-xl border border-line bg-card px-2 focus-within:border-accent">
-      <span className="text-[0.65rem] font-bold text-fg-3">{axis}</span>
+      <span className="text-xs font-bold text-fg-3">{axis}</span>
       <input
         type="text"
         inputMode="numeric"
@@ -397,7 +397,7 @@ export function StudioCurvePanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀(모든 채널) */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">톤 커브 (Curves)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">톤 커브 (Curves)</p>
         <button
           type="button"
           onClick={() => {
@@ -572,10 +572,10 @@ export function StudioCurvePanel({
         className="rounded-xl border border-line/70 bg-card/55 p-2.5"
       >
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-[0.66rem] font-semibold text-fg-2">
+          <p className="text-xs font-semibold text-fg-2">
             선택한 점 {selectedIndex + 1}/{curve.length}
           </p>
-          <span className="text-[0.6rem] font-semibold text-fg-3">{channelLabel} 채널</span>
+          <span className="text-xs font-semibold text-fg-3">{channelLabel} 채널</span>
         </div>
         <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
           <CurveCoordinateInput
@@ -615,21 +615,21 @@ export function StudioCurvePanel({
             className={buttonClass({
               size: "sm",
               variant: "quiet",
-              className: "min-h-11 justify-center text-red-400 min-[420px]:px-3",
+              className: "min-h-11 justify-center text-bad min-[420px]:px-3",
             })}
           >
             <Trash2 className="size-3.5" aria-hidden />
             점 삭제
           </button>
         </div>
-        <p id={endpointHintId} className="mt-2 text-[0.6rem] leading-relaxed text-fg-3">
+        <p id={endpointHintId} className="mt-2 text-xs leading-relaxed text-fg-3">
           {selectedPointIsEndpoint
             ? "첫 점과 마지막 점은 X 위치가 고정돼서 Y만 조절할 수 있어요."
             : "X와 Y를 직접 입력하거나 화살표 키로 조금씩 조절할 수 있어요."}
         </p>
       </div>
 
-      <p id={instructionsId} className="text-[0.6rem] leading-relaxed text-fg-3">
+      <p id={instructionsId} className="text-xs leading-relaxed text-fg-3">
         그래프의 빈 곳을 클릭하면 그 자리에 점이 생기고 바로 드래그할 수 있어요. 점을 더블클릭하면 지워져요. 점을 고른 뒤 화살표 키로 1씩, Shift+화살표로 10씩 옮겨요. 점 추가 버튼을 누르면 가장 넓은 구간의 가운데에 점이 생기고, 채널마다 최대 {STUDIO_CURVE_MAX_CONTROL_POINTS}개까지 쓸 수 있어요.
       </p>
     </div>

@@ -522,7 +522,7 @@ export function Office2dProWorkspaceHud({
                     {nearbyDesk.teammate.episodeLabel} · {OFFICE2D_PIPELINE_STAGE_LABELS[nearbyDesk.teammate.pipelineStage].ko} · 진행률 {nearbyDesk.teammate.progressPercent}% ({nearbyDesk.teammate.cutLabel})
                   </p>
                   {nearbyDesk.audio ? (
-                    <p className="text-[11px] text-fg-2 tabular-nums">
+                    <p className="text-xs text-fg-2 tabular-nums">
                       거리 {nearbyDesk.distancePx}px · 벽 차폐 {nearbyDesk.audio.wallOcclusionCount}회 · 음향 대역 {nearbyDesk.audio.lowpassCutoffHz.toLocaleString("ko-KR")}Hz
                     </p>
                   ) : null}
@@ -606,7 +606,7 @@ export function Office2dProWorkspaceHud({
       <details data-testid="office2d-pro-physics-audio-details" className="overflow-hidden rounded-xl border border-line bg-panel">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden">
           <span>타이머 설정 · 2D 물리·벽체 음향·발소리 상태</span>
-          <span className="tabular-nums text-[11px] text-fg-2">근접 대화 {spatialAudio.nearbyTalkPeerIds.length}명 · SoA {soaBuffer.length / OFFICE2D_WASM64_BODY_STRIDE}강체</span>
+          <span className="tabular-nums text-xs text-fg-2">근접 대화 {spatialAudio.nearbyTalkPeerIds.length}명 · SoA {soaBuffer.length / OFFICE2D_WASM64_BODY_STRIDE}강체</span>
         </summary>
         <div className="space-y-2 border-t border-line bg-card p-3 text-xs text-fg-2">
           <div className="flex flex-wrap items-center gap-1.5">

@@ -86,7 +86,7 @@ function PlacementNumberField({
 
   return (
     <label className="min-w-0">
-      <span className="mb-1 flex items-center justify-between gap-2 text-[0.66rem] font-semibold text-fg-3">
+      <span className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold text-fg-3">
         <span>{label}</span>
         <span aria-hidden>{unit}</span>
       </span>
@@ -199,13 +199,13 @@ export function StudioBg3dSharedCharacterPlacementPanel({
             <UserRound size={15} className="shrink-0 text-accent" aria-hidden />
             배경과 캐릭터 함께 배치
           </h3>
-          <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             {previewOnly
               ? "선택한 캐릭터는 현재 모습과 위치를 확인만 할 수 있어요. 미리보기 전용 캐릭터는 이번 배경 연결에 저장되지 않아요."
               : "이 배경에서만 위치와 방향을 맞춰요. 캐릭터 원본과 다른 배경은 바뀌지 않으며, 아래 적용을 누를 때 배경 결과와 함께 저장돼요."}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-semibold text-fg-3">
+        <span className="shrink-0 rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-3">
           {characters.length}명
         </span>
       </div>
@@ -237,7 +237,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
                 }}
               >
                 <span className="block truncate text-xs font-bold">{character.label}</span>
-                <span className="mt-0.5 block text-[0.62rem] text-fg-3">
+                <span className="mt-0.5 block text-xs text-fg-3">
                   {statusCopy(status)} · X {formatNumber(characterTransform.position[0])} · Z {formatNumber(characterTransform.position[2])}
                 </span>
               </button>
@@ -250,12 +250,12 @@ export function StudioBg3dSharedCharacterPlacementPanel({
         <div className="mb-3 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-xs font-bold text-fg">{selected.label}</p>
-            <p className="mt-0.5 text-[0.64rem] text-fg-3">{runtimeStatus === "unavailable" && selected.scene.surfacePaint.textures.length
+            <p className="mt-0.5 text-xs text-fg-3">{runtimeStatus === "unavailable" && selected.scene.surfacePaint.textures.length
               ? t("studio.bg3dPanelStatus.sharedCharacterPlacement.paintUnavailable", "원본 모델과 채색 PNG를 확인해 주세요. 저장한 채널을 지원하는 재질이어야 컷을 다시 열 수 있어요.")
               : statusCopy(runtimeStatus)}</p>
           </div>
           <span className={cn(
-            "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[0.62rem] font-semibold",
+            "inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold",
             runtimeStatus === "ready"
               ? "border-success/55 bg-success/15 text-success"
               : runtimeStatus === "unavailable"
@@ -276,7 +276,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
           data-testid="studio-bg3d-shared-character-grounding"
           data-grounding-diagnosis={groundingReceipt?.diagnosis ?? "measuring"}
           className={cn(
-            "mb-3 flex items-start gap-2 rounded-lg border px-2.5 py-2 text-[0.66rem] leading-relaxed",
+            "mb-3 flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
             groundingReceipt?.diagnosis === "grounded"
               ? "border-success/35 bg-success/10 text-success"
               : groundingReceipt
@@ -388,7 +388,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
         <p
           role="note"
           aria-label="미리보기 전용 캐릭터 안내"
-          className="mt-2 text-[0.66rem] leading-relaxed text-warning"
+          className="mt-2 text-xs leading-relaxed text-warning"
         >
           이 캐릭터는 의상·소품 등 고급 상태 {selected.compatibility.previewOmissions.length}개 때문에 미리보기 전용이에요. 캐릭터와 배치는 이번 연결에 저장되지 않아요. 배경만 적용하거나, 캐릭터 편집기에서 고급 상태를 정리한 뒤 다시 연결해 주세요.
         </p>
@@ -397,7 +397,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
         <p
           role={notice.tone === "error" ? "alert" : "status"}
           className={cn(
-            "mt-2 text-[0.68rem] leading-relaxed",
+            "mt-2 text-xs leading-relaxed",
             notice.tone === "error" ? "text-danger" : "text-success",
           )}
         >

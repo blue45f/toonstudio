@@ -116,7 +116,7 @@ export function StudioLayerNavigatorTree({
           <p className="mt-2 text-xs font-semibold text-fg-2">
             {filterActive ? subStatusText("studio.subStatus.tree.searchEmpty", "조건에 맞는 레이어가 없어요") : subStatusText("studio.subStatus.tree.noLayers", "아직 레이어가 없어요")}
           </p>
-          <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             {filterActive
               ? subStatusText("studio.subStatus.tree.searchEmptyDesc", "검색어나 필터를 지우고 다시 확인해 보세요.")
               : subStatusText("studio.subStatus.tree.noLayersDesc", "이미지, 말풍선, 텍스트 또는 선화를 추가하면 이곳에서 관리할 수 있어요.")}
@@ -126,7 +126,7 @@ export function StudioLayerNavigatorTree({
               type="button"
               onClick={resetFilters}
               className={cn(
-                "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
+                "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
                 coarseTarget,
                 focusRing,
                 "mt-3"
@@ -356,7 +356,7 @@ export function StudioLayerNavigatorTree({
                   <span
                     title={`${node.group.name} · ${memberCountLabel}`}
                     className={cn(
-                      "min-w-0 flex-1 truncate text-[0.7rem] font-bold",
+                      "min-w-0 flex-1 truncate text-xs font-bold",
                       selectedChildCount > 0 ? "text-fg" : "text-fg-2",
                       node.group.hidden && "line-through decoration-fg-3/80"
                     )}
@@ -365,7 +365,7 @@ export function StudioLayerNavigatorTree({
                   </span>
                   <span
                     aria-hidden
-                    className="shrink-0 rounded bg-raised px-1 py-0.5 text-[0.62rem] font-normal tabular-nums text-fg-3 @max-[22rem]/grouprow:hidden lg:text-[0.56rem]"
+                    className="shrink-0 rounded bg-raised px-1 py-0.5 text-xs font-normal tabular-nums text-fg-3 @max-[22rem]/grouprow:hidden lg:text-xs"
                   >
                     {memberCountLabel}
                   </span>
@@ -374,7 +374,7 @@ export function StudioLayerNavigatorTree({
                       data-studio-layer-drawing-target-badge="true"
                       title="그리기 대상"
                       // 좁은 행에서는 글자 대신 펜 아이콘으로 남겨, 그리기 대상이 테두리 색만으로 구분되지 않게 한다.
-                      className="inline-flex shrink-0 items-center rounded-md bg-accent px-1.5 py-0.5 text-[0.58rem] font-bold text-on-accent [word-break:keep-all] @max-[22rem]/grouprow:px-1"
+                      className="inline-flex shrink-0 items-center rounded-md bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent [word-break:keep-all] @max-[22rem]/grouprow:px-1"
                     >
                       <PenLine size={12} aria-hidden className="hidden @max-[22rem]/grouprow:block" />
                       <span className="@max-[22rem]/grouprow:hidden">그리기 대상</span>
@@ -386,7 +386,7 @@ export function StudioLayerNavigatorTree({
                 <span
                   aria-hidden
                   className={cn(
-                    "shrink-0 rounded-md px-1.5 py-0.5 text-[0.58rem] font-bold tabular-nums @max-[22rem]/grouprow:hidden",
+                    "shrink-0 rounded-md px-1.5 py-0.5 text-xs font-bold tabular-nums @max-[22rem]/grouprow:hidden",
                     allChildrenSelected ? "bg-accent text-on-accent" : "bg-cool/15 text-cool"
                   )}
                 >

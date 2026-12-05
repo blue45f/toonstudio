@@ -138,18 +138,18 @@ function IssueRow({
       />
       <span className="min-w-0 flex-1 text-left">
         <span className="flex flex-wrap items-center gap-1.5">
-          <span className={`rounded-full border px-2 py-0.5 text-[0.64rem] font-bold ${meta.badgeClassName}`}>
+          <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${meta.badgeClassName}`}>
             {meta.label}
           </span>
-          <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.64rem] font-semibold text-fg-2">
+          <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2">
             {CATEGORY_LABELS[issue.category]}
           </span>
-          <span className="text-[0.65rem] text-fg-3">{locationText(issue)}</span>
+          <span className="text-xs text-fg-3">{locationText(issue)}</span>
         </span>
         <span className="mt-1.5 block text-xs font-bold leading-relaxed text-fg">
           {issue.title}
         </span>
-        <span className="mt-0.5 block text-[0.72rem] leading-relaxed text-fg-2">
+        <span className="mt-0.5 block text-xs leading-relaxed text-fg-2">
           {issue.message}
         </span>
       </span>
@@ -216,7 +216,7 @@ export function StudioFinishQualityView({
           <h3 id="studio-finish-quality-title" className="text-sm font-bold text-fg">
             마감 품질 검사
           </h3>
-          <p className="mt-0.5 text-[0.72rem] leading-relaxed text-fg-2">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-2">
             원고 구조, 대사, 말풍선, 레이어, 이미지, 획, 애니메이션, 승인, 댓글을 현재 문서 기준으로 늘 같은 규칙에 따라 검사해요.
           </p>
         </div>
@@ -225,8 +225,8 @@ export function StudioFinishQualityView({
             className="grid min-w-16 place-items-center rounded-xl border border-line bg-panel px-3 py-2"
             aria-label={`마감 품질 점수 ${result.score}점`}
           >
-            <strong className="text-lg font-black tabular-nums text-fg">{result.score}</strong>
-            <span className="text-[0.6rem] font-semibold text-fg-3">/ 100</span>
+            <strong className="text-lg font-bold tabular-nums text-fg">{result.score}</strong>
+            <span className="text-xs font-semibold text-fg-3">/ 100</span>
           </span>
           {onDownloadReport ? (
             <button
@@ -245,7 +245,7 @@ export function StudioFinishQualityView({
         <StatusIcon size={17} aria-hidden className="mt-0.5 shrink-0" />
         <div className="min-w-0">
           <p className="text-xs font-bold text-fg">{status.title}</p>
-          <p className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-2">{status.description}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-2">{status.description}</p>
         </div>
       </div>
 
@@ -254,8 +254,8 @@ export function StudioFinishQualityView({
           const meta = SEVERITY_META[value];
           return (
             <div key={value} className="rounded-xl border border-line bg-panel px-3 py-2">
-              <dt className="text-[0.65rem] font-semibold text-fg-3">{meta.label}</dt>
-              <dd className="mt-0.5 text-base font-black tabular-nums text-fg">{result.counts[value]}</dd>
+              <dt className="text-xs font-semibold text-fg-3">{meta.label}</dt>
+              <dd className="mt-0.5 text-base font-bold tabular-nums text-fg">{result.counts[value]}</dd>
             </div>
           );
         })}
@@ -308,7 +308,7 @@ export function StudioFinishQualityView({
         </label>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.66rem] text-fg-3">
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
         <span>페이지 {result.checkedPageCount}</span>
         <span>요소 {result.checkedElementCount}</span>
         <span>대사 {result.checkedDialogueCount}</span>
@@ -321,7 +321,7 @@ export function StudioFinishQualityView({
       </div>
 
       {result.truncated ? (
-        <p className="mt-3 rounded-lg border border-warning/35 bg-warning-soft/15 px-3 py-2 text-[0.7rem] leading-relaxed text-warning">
+        <p className="mt-3 rounded-lg border border-warning/35 bg-warning-soft/15 px-3 py-2 text-xs leading-relaxed text-warning">
           문제가 너무 많아 일부 결과만 보여 줘요. 심각한 구조 문제부터 줄인 뒤 다시 검사하세요.
         </p>
       ) : null}
@@ -343,7 +343,7 @@ export function StudioFinishQualityView({
         </ol>
       )}
 
-      <p className="mt-3 text-[0.66rem] leading-relaxed text-fg-3">
+      <p className="mt-3 text-xs leading-relaxed text-fg-3">
         자동 검사는 확실히 가릴 수 있는 구조와 기계적인 위험만 판단해요. 연출, 표현, 문맥, 플랫폼의 최신 정책은 작가와 검수자가 최종 결정해요.
       </p>
     </section>

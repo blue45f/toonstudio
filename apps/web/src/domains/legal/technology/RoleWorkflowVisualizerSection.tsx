@@ -155,7 +155,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
           </p>
           <h2
             id={headingId}
-            className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl"
+            className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl"
           >
             {ko
               ? "직군별 8단계 웹툰 제작 워크플로우 & 마일스톤 시뮬레이터"
@@ -181,7 +181,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
           <Link
             href="/about/technology/deck/ppt"
             data-testid="role-workflow-open-ppt-deck"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-black text-on-accent transition-colors duration-150 hover:bg-accent-2 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent transition-colors duration-150 hover:bg-accent-2 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none motion-reduce:transform-none"
           >
             <Presentation size={15} aria-hidden="true" />
             <span>{ko ? "PPT 발표 모드로 보기" : "Open PPT Presentation Mode"}</span>
@@ -212,8 +212,8 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
                   : "border-line bg-card text-fg-2 hover:border-accent/50 hover:text-fg",
               )}
             >
-              <span className="break-keep text-sm font-black">{pick(role.label, locale)}</span>
-              <span className={cx("text-[0.7rem] font-bold tabular-nums", selected ? "text-on-accent/85" : "text-fg-3")}>
+              <span className="break-keep text-sm font-bold">{pick(role.label, locale)}</span>
+              <span className={cx("text-xs font-bold tabular-nums", selected ? "text-on-accent/85" : "text-fg-3")}>
                 {ko ? `핵심 ${role.activeStages.length}단계` : `${role.activeStages.length} key stages`}
               </span>
             </button>
@@ -229,7 +229,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
               ? `${selectedRole.label.ko} 관점 강조 · 노드를 클릭하면 마일스톤 상태(대기 → 진행 중 → 검수 통과)가 바뀝니다.`
               : `${selectedRole.label.en} highlight · Click any stage node to cycle Pending → In progress → Approved.`}
           </p>
-          <div className="flex flex-wrap items-center gap-2 text-[0.72rem] font-bold text-fg-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-fg-3">
             <span className="inline-flex items-center gap-1">
               <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
               {ko ? "직군 담당 단계" : "Owned stage"}
@@ -364,12 +364,12 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
                   isRoleActive ? "border-accent/55 bg-panel" : "border-line bg-card/70 opacity-85",
                 )}
               >
-                <span className="break-keep text-[0.72rem] font-extrabold text-fg">
+                <span className="break-keep text-xs font-extrabold text-fg">
                   {stage.order}. {pick(stage.shortName, locale)}
                 </span>
                 <span
                   className={cx(
-                    "mt-1 inline-flex rounded-full border px-1.5 py-0.5 text-[0.65rem] font-bold",
+                    "mt-1 inline-flex rounded-full border px-1.5 py-0.5 text-xs font-bold",
                     statusTokenClasses(status),
                   )}
                 >
@@ -390,12 +390,12 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
         >
           <div className="grid gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-black text-fg">
+              <h3 className="text-base font-bold text-fg">
                 {ko ? "에피소드 마일스톤 진척률 시뮬레이터" : "Episode Milestone Readiness Simulator"}
               </h3>
               <span
                 data-testid="episode-readiness-percent"
-                className="font-display text-2xl font-black tabular-nums text-accent"
+                className="font-display text-2xl font-bold tabular-nums text-accent"
               >
                 {readiness.percent}%
               </span>
@@ -425,14 +425,14 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
                 <button
                   type="button"
                   onClick={() => applyPreset("kickoff")}
-                  className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-[0.72rem] font-bold text-fg-2 hover:border-accent hover:text-fg"
+                  className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-bold text-fg-2 hover:border-accent hover:text-fg"
                 >
                   {ko ? "초기 착수" : "Kickoff"}
                 </button>
                 <button
                   type="button"
                   onClick={() => applyPreset("mid")}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[0.72rem] font-bold text-fg-2 hover:border-accent hover:text-fg"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-bold text-fg-2 hover:border-accent hover:text-fg"
                 >
                   <RotateCcw size={12} aria-hidden="true" />
                   {ko ? "D-7 기본" : "Reset D-7"}
@@ -440,7 +440,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
                 <button
                   type="button"
                   onClick={() => applyPreset("ready")}
-                  className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-[0.72rem] font-bold text-fg-2 hover:border-accent hover:text-fg"
+                  className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-bold text-fg-2 hover:border-accent hover:text-fg"
                 >
                   {ko ? "납품 완료" : "All done"}
                 </button>
@@ -493,7 +493,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
         >
           <div className="grid gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-black text-fg">
+              <h3 className="text-base font-bold text-fg">
                 {ko ? `${selectedRole.label.ko} 핵심 인수인계 & 추천 도구` : `${selectedRole.label.en} Handoffs & Tools`}
               </h3>
               <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
@@ -522,10 +522,10 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
                 <p className="text-xs font-extrabold text-fg">
                   0{stage.order} · {pick(stage.name, locale)}
                 </p>
-                <p className="mt-1 break-keep text-[0.72rem] leading-5 text-fg-3">
+                <p className="mt-1 break-keep text-xs leading-5 text-fg-3">
                   <strong className="text-fg-2">{ko ? "입력:" : "In:"}</strong> {pick(stage.handoffInput, locale)}
                 </p>
-                <p className="break-keep text-[0.72rem] leading-5 text-fg-3">
+                <p className="break-keep text-xs leading-5 text-fg-3">
                   <strong className="text-fg-2">{ko ? "출력:" : "Out:"}</strong> {pick(stage.handoffOutput, locale)}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -533,7 +533,7 @@ export function RoleWorkflowVisualizerSection({ className }: RoleWorkflowVisuali
                     <Link
                       key={tool.href + tool.label.ko}
                       href={tool.href}
-                      className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[0.72rem] font-bold text-accent hover:border-accent"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-accent hover:border-accent"
                     >
                       <span>{pick(tool.label, locale)}</span>
                       <ArrowRight size={11} aria-hidden="true" />

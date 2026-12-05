@@ -231,7 +231,7 @@ export function StudioFieldCompatibilityAndScriptPanel({
             <p className="font-semibold text-fg">
               실제 .psd / .psb / .glb / .skp 파일 헤더 &amp; 256 MiB 예산 즉시 검사
             </p>
-            <p className="mt-0.5 text-[11px] text-fg-3">
+            <p className="mt-0.5 text-xs text-fg-3">
               파일을 끌어다 놓거나 선택하면 앞 64 KiB 헤더만 안전하게 읽어 포맷·치수·브라우저 메모리 예산을 판정해요.
             </p>
           </div>
@@ -251,7 +251,7 @@ export function StudioFieldCompatibilityAndScriptPanel({
         {droppedInspection ? (
           <div
             data-testid="asset-header-inspection-result"
-            className={`rounded-xl border p-3 text-[11px] ${
+            className={`rounded-xl border p-3 text-xs ${
               droppedGateVerdict?.level === "block"
                 ? "border-bad/45 bg-bad/10"
                 : droppedGateVerdict?.level === "warn" || droppedInspection.exceeds256MiB
@@ -278,7 +278,7 @@ export function StudioFieldCompatibilityAndScriptPanel({
         <div className="grid gap-3 lg:grid-cols-3">
           <div className="flex flex-col gap-2 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-medium text-fg-2">
+              <span className="text-xs font-medium text-fg-2">
                 레이어·폴더 경로 목록 (한 줄에 하나, `/` 구분)
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -308,12 +308,12 @@ export function StudioFieldCompatibilityAndScriptPanel({
               rows={5}
               value={layerListText}
               onChange={(e) => setLayerListText(e.target.value)}
-              className="w-full rounded-xl border border-line bg-panel p-2.5 font-mono text-[11px] text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="w-full rounded-xl border border-line bg-panel p-2.5 font-mono text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
           </div>
 
           <div className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel/60 p-3">
-            <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+            <label className="flex flex-col gap-1 text-xs text-fg-2">
               원고 마스터 가로 폭 (px · 권장 ≥ 1600)
               <input
                 type="number"
@@ -325,7 +325,7 @@ export function StudioFieldCompatibilityAndScriptPanel({
                 className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
               />
             </label>
-            <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+            <label className="flex flex-col gap-1 text-xs text-fg-2">
               원고 해상도 (DPI · 권장 ≥ 300)
               <input
                 type="number"
@@ -343,7 +343,7 @@ export function StudioFieldCompatibilityAndScriptPanel({
                 return (
                   <span
                     key={folder.name}
-                    className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${
+                    className={`rounded border px-1.5 py-0.5 font-mono text-xs ${
                       present
                         ? "border-good/45 bg-good/10 text-good"
                         : folder.required
@@ -363,13 +363,13 @@ export function StudioFieldCompatibilityAndScriptPanel({
         {psdValidation.issues.length > 0 ? (
           <ul
             data-testid="psd-validation-issues"
-            className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-3 text-[11px]"
+            className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-3 text-xs"
           >
             {psdValidation.issues.map((issue, idx) => (
               <li key={`${issue.id}-${issue.target}-${idx}`} className="flex flex-col gap-0.5">
                 <div className="flex items-center gap-1.5 font-semibold text-fg">
                   <span
-                    className={`rounded px-1.5 py-0.5 text-[10px] ${
+                    className={`rounded px-1.5 py-0.5 text-xs ${
                       issue.severity === "error"
                         ? "bg-bad/15 text-bad"
                         : "bg-warn/15 text-warn"
@@ -384,7 +384,7 @@ export function StudioFieldCompatibilityAndScriptPanel({
             ))}
           </ul>
         ) : (
-          <p className="rounded-xl border border-good/40 bg-good/10 px-3 py-2 text-[11px] font-medium text-good">
+          <p className="rounded-xl border border-good/40 bg-good/10 px-3 py-2 text-xs font-medium text-good">
             표준 8폴더·컷 번호·마스터 해상도 검수를 모두 통과했어요. 어시스턴트 인계 준비 완료입니다.
           </p>
         )}
@@ -393,17 +393,17 @@ export function StudioFieldCompatibilityAndScriptPanel({
         <details className="rounded-xl border border-line bg-panel/50 p-3">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg">
             <span>.clip 원고를 .psd 또는 .psb로 인계하는 체크리스트</span>
-            <span className="rounded bg-card px-2 py-0.5 text-[10px] tabular-nums text-fg-2">
+            <span className="rounded bg-card px-2 py-0.5 text-xs tabular-nums text-fg-2">
               {psdValidation.clipToPsdChecklist.length}단계
             </span>
           </summary>
-          <ol className="mt-2.5 space-y-2 text-[11px]">
+          <ol className="mt-2.5 space-y-2 text-xs">
             {psdValidation.clipToPsdChecklist.map((step) => (
               <li key={step.stepNumber} className="rounded-lg border border-line bg-card p-2.5">
                 <div className="font-semibold text-fg">
                   {step.stepNumber}. {step.titleKo}
                 </div>
-                <div className="mt-0.5 font-mono text-[10px] text-accent">
+                <div className="mt-0.5 font-mono text-xs text-accent">
                   {step.stepNumber === 1
                     ? "원본 편집기에서 파일을 복제 저장하고, 레이어를 유지하는 .psd 또는 대형 문서용 .psb를 선택"
                     : step.settingSummaryKo}
@@ -424,13 +424,13 @@ export function StudioFieldCompatibilityAndScriptPanel({
               초대형 3D(.skp/.glb) · 장편 .psd 로컬 컴패니언 분할 로드 명령 생성기
             </h3>
           </div>
-          <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-[10px] tabular-nums text-fg-3">
+          <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs tabular-nums text-fg-3">
             브라우저 직접 한도 256 MiB · SHA-256 청크 인덱스
           </span>
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-3">
-          <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+          <label className="flex flex-col gap-1 text-xs text-fg-2">
             대상 파일 경로 (.skp / .glb / .psd / .psb)
             <input
               type="text"
@@ -440,7 +440,7 @@ export function StudioFieldCompatibilityAndScriptPanel({
               className="min-h-11 rounded-lg border border-line bg-panel px-2.5 font-mono text-xs text-fg sm:min-h-9"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+          <label className="flex flex-col gap-1 text-xs text-fg-2">
             청크 최대 크기 (MiB)
             <input
               type="number"
@@ -452,7 +452,7 @@ export function StudioFieldCompatibilityAndScriptPanel({
               className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+          <label className="flex flex-col gap-1 text-xs text-fg-2">
             청크 출력 폴더
             <input
               type="text"
@@ -466,7 +466,7 @@ export function StudioFieldCompatibilityAndScriptPanel({
 
         <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel/70 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-[11px] text-fg-2">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs text-fg-2">
               <input
                 type="checkbox"
                 checked={cliDryRun}
@@ -502,11 +502,11 @@ export function StudioFieldCompatibilityAndScriptPanel({
 
           <pre
             data-testid="stream-pack-cli-command-output"
-            className="overflow-x-auto rounded-lg border border-line bg-card p-2.5 font-mono text-[11px] text-fg"
+            className="overflow-x-auto rounded-lg border border-line bg-card p-2.5 font-mono text-xs text-fg"
           >
             {streamPackCommand}
           </pre>
-          <p className="text-[11px] text-fg-3">
+          <p className="text-xs text-fg-3">
             분할 완료 후 로컬 터미널에서{" "}
             <code className="rounded bg-card px-1.5 py-0.5 font-mono text-fg">
               npx toonstudio gpu-pair --serve

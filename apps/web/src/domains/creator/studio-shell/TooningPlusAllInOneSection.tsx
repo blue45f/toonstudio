@@ -4,7 +4,7 @@ import {
   BookOpenText,
   Clapperboard,
   MessageSquareQuote,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useMemo, useState } from "react";
@@ -283,7 +283,7 @@ export function TooningPlusAllInOneSection({
       <header className="tp-hero">
         <div className="tp-hero-copy">
           <div className="tp-kicker">
-            <Sparkles size={13} aria-hidden="true" />
+            <Compass size={13} aria-hidden="true" />
             <span>{ko ? "초보자 3초 체험 · 올인원 제작실" : "3-Second Quick Start · All-in-One Studio"}</span>
           </div>
           <h3 className="tp-hero-title [word-break:keep-all]">
@@ -439,7 +439,7 @@ export function TooningPlusAllInOneSection({
               onClick={handleDeliverTo2dStudio}
               className="tp-primary-btn min-h-11"
             >
-              <Sparkles size={14} aria-hidden="true" />
+              <Compass size={14} aria-hidden="true" />
               <span>{ko ? "완성본 2D 스튜디오로 열기" : "Open Final Cuts in Studio"}</span>
             </button>
           )}

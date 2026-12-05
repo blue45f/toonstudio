@@ -115,11 +115,11 @@ export function ContiCutCard({
             className="relative min-h-28 overflow-hidden rounded-md border border-line bg-canvas p-2 sm:col-span-2"
             aria-label={pick(`${cut.cutNumber}컷 말풍선 순서·좌표 제안 목록`, `Cut ${cut.cutNumber} balloon order and coordinate suggestions`)}
           >
-            <div className="text-[11px] font-medium text-fg-3">{cut.sceneTitle}</div>
+            <div className="text-xs font-medium text-fg-3">{cut.sceneTitle}</div>
             {cut.sfxList.length > 0 && (
               <div className="mt-1 flex flex-wrap gap-1">
                 {cut.sfxList.map((sfx, sIdx) => (
-                  <span key={`${cut.cutId}-sfx-${sIdx}`} className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 text-[11px] font-bold text-accent">
+                  <span key={`${cut.cutId}-sfx-${sIdx}`} className="rounded border border-accent bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
                     SFX: {sfx.text}
                   </span>
                 ))}
@@ -127,14 +127,14 @@ export function ContiCutCard({
             )}
             <div className="mt-2 space-y-1.5">
               {cut.balloons.length === 0 ? (
-                <div className="rounded border border-dashed border-line px-2 py-2 text-[11px] text-fg-3">
+                <div className="rounded border border-dashed border-line px-2 py-2 text-xs text-fg-3">
                   {pick("무대사 연출 컷 (시선 호흡)", "Silent visual beat")}
                 </div>
               ) : (
                 cut.balloons.map((b) => (
                   <div
                     key={b.id}
-                    className={`rounded-md border px-2 py-1 text-[11px] ${
+                    className={`rounded-md border px-2 py-1 text-xs ${
                       b.isOvercrowded
                         ? "border-warn/40 bg-warn/15 text-fg"
                         : b.style === "thought"
@@ -142,7 +142,7 @@ export function ContiCutCard({
                           : "border-line-strong bg-raised text-fg"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-1 text-[10px] text-fg-2 tabular-nums">
+                    <div className="flex items-center justify-between gap-1 text-xs text-fg-2 tabular-nums">
                       <span className="font-semibold text-accent">
                         Z{b.zOrder} · {b.speaker ?? (b.style === "thought" ? pick("속마음", "Thought") : pick("대사", "Speech"))}
                       </span>
@@ -159,7 +159,7 @@ export function ContiCutCard({
             <p className="text-fg-2">{cut.shotReasonKo}</p>
             {cut.stageDirections.length > 0 && (
               <div className="rounded-md border border-line bg-raised p-2 text-fg-2">
-                <div className="text-[11px] font-semibold text-fg">{pick("지문 · 연출 노트", "Stage Direction")}</div>
+                <div className="text-xs font-semibold text-fg">{pick("지문 · 연출 노트", "Stage Direction")}</div>
                 <p className="mt-0.5 leading-relaxed">{cut.stageDirections.join(" ")}</p>
               </div>
             )}
@@ -177,7 +177,7 @@ export function ContiCutCard({
         </div>
       </article>
 
-      <div className="flex items-center justify-center gap-2 text-[11px] text-fg-3 tabular-nums">
+      <div className="flex items-center justify-center gap-2 text-xs text-fg-3 tabular-nums">
         <span className="h-px flex-1 bg-line" aria-hidden="true" />
         <span>
           {isLast ? pick("엔딩 여백", "Ending Gutter") : pick("세로 거터", "Vertical Gutter")} {cut.gutterAfterPx}px · {cut.gutterMoodKo}

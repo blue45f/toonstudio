@@ -203,14 +203,14 @@ export function StudioActiveBrushSummary({
 
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 items-baseline gap-1.5">
-          <span className="shrink-0 text-[0.58rem] font-semibold uppercase tracking-wide text-fg-3">
+          <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-fg-3">
             {label}
           </span>
           <span aria-live="polite" className="truncate text-xs font-bold text-fg">
             {displayBrushName}
           </span>
         </span>
-        <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1 text-[0.6rem] leading-none text-fg-3">
+        <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1 text-xs leading-none text-fg-3">
           <span aria-hidden className="size-2.5 shrink-0 rounded-full border border-line-strong" style={{ backgroundColor: color }} />
           <span className="rounded-md bg-raised px-1.5 py-1 font-semibold tabular-nums text-fg">
             {Math.round(strokeWidth * 10) / 10}px

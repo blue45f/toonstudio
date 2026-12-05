@@ -8,6 +8,10 @@ import {
   type FreshIdeasSourceKind,
   type SourceDensityTier,
 } from "./fresh-ideas-contracts";
+import {
+  extractMultimodalStructuralAnchors,
+  type MultimodalStructuralAnchors,
+} from "./fresh-ideas-structural-anchors";
 
 export type RegulatedDomainCategory = "none" | "medical" | "legal" | "financial";
 
@@ -19,16 +23,6 @@ export interface FreshIdeasSourceItem {
   readonly url?: string;
   readonly authorOrSpeaker?: string;
   readonly publishedYear?: number;
-}
-
-export interface ExtractedChapterAnchor {
-  readonly timestamp: string;
-  readonly summaryKo: string;
-}
-
-export interface ExtractedTableSignal {
-  readonly columns: readonly string[];
-  readonly dataRowCount: number;
 }
 
 export interface MultiSourceIngestionBundle {
@@ -48,10 +42,7 @@ export interface MultiSourceIngestionBundle {
   readonly topSoundbites: readonly string[];
   readonly extractedMetrics: readonly string[];
   readonly extractedSpeakers: readonly string[];
-  readonly extractedChapters: readonly ExtractedChapterAnchor[];
-  readonly extractedTableSignal: ExtractedTableSignal | null;
-  readonly extractedReleaseNotes: readonly string[];
-  readonly extractedReaderQuestions: readonly string[];
+  readonly structuralAnchors: MultimodalStructuralAnchors;
   readonly normalizedBodyText: string;
   readonly sourceKindTags: readonly FreshIdeasSourceKind[];
 }
@@ -87,91 +78,6 @@ function extractMetricsFromText(text: string): readonly string[] {
   return Object.freeze(Array.from(new Set(matches.map((m) => m.trim()))).slice(0, 8));
 }
 
-function extractChapterAnchors(text: string): readonly ExtractedChapterAnchor[] {
-  const anchors: ExtractedChapterAnchor[] = [];
-  const seen = new Set<string>();
-  const regex = /(?:\[|\b)(\d{1,2}:\d{2}(?::\d{2})?)(?:\]|\b)\s*[-–·:]?\s*([^\n]{4,80})/g;
-  for (const match of text.matchAll(regex)) {
-    const timestamp = match[1]?.trim();
-    const summaryKo = match[2]?.trim().replace(/!+/g, "");
-    if (!timestamp || !summaryKo || seen.has(timestamp)) continue;
-    seen.add(timestamp);
-    anchors.push(Object.freeze({ timestamp, summaryKo }));
-    if (anchors.length >= 6) break;
-  }
-  return Object.freeze(anchors);
-}
-
-function extractInlineSpeakers(text: string): readonly string[] {
-  const found: string[] = [];
-  const lineRegex = /^(?:\[([가-힣A-Za-z0-9\s·_-]{2,18})\]|([가-힣A-Za-z][가-힣A-Za-z0-9\s_-]{1,14}))\s*:\s+\S/gm;
-  const ignore = new Set(["출처", "참고", "요약", "결론", "목표", "문제", "원인", "대안", "나레이션", "효과음", "http", "https"]);
-  for (const match of text.matchAll(lineRegex)) {
-    const candidate = (match[1] ?? match[2] ?? "").trim();
-    if (!candidate || ignore.has(candidate.toLowerCase())) continue;
-    found.push(candidate);
-  }
-  return found;
-}
-
-function extractTableSignal(sources: readonly FreshIdeasSourceItem[]): ExtractedTableSignal | null {
-  for (const src of sources) {
-    const lines = src.content
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (lines.length < 2) continue;
-    const delimiter = lines[0]!.includes("\t")
-      ? "\t"
-      : lines[0]!.split(",").length >= 3 && lines[1]!.split(",").length >= 3
-        ? ","
-        : lines[0]!.split("|").length >= 3 && lines[1]!.split("|").length >= 3
-          ? "|"
-          : null;
-    if (!delimiter) continue;
-    const rawCols = lines[0]!
-      .split(delimiter)
-      .map((c) => c.trim().replace(/^["']|["']$/g, ""))
-      .filter((c) => Boolean(c) && !/^-+$/.test(c));
-    if (rawCols.length < 2) continue;
-    const dataRows = lines.slice(1).filter((line) => !/^[\s|:-]+$/.test(line));
-    if (dataRows.length >= 1) {
-      return Object.freeze({
-        columns: Object.freeze(rawCols.slice(0, 6)),
-        dataRowCount: dataRows.length,
-      });
-    }
-  }
-  return null;
-}
-
-function extractReleaseNotes(text: string): readonly string[] {
-  const notes: string[] = [];
-  const regex = /(?:^|\n)\s*(?:[-*•]\s*)?((?:feat|fix|perf|refactor|breaking)(?:\([^)]+\))?:\s*[^\n]{6,100}|#\d{2,6}\b[^\n]{0,80})/gi;
-  for (const match of text.matchAll(regex)) {
-    const line = match[1]?.trim().replace(/!+/g, "");
-    if (line && !notes.includes(line)) notes.push(line);
-    if (notes.length >= 5) break;
-  }
-  return Object.freeze(notes);
-}
-
-function extractReaderQuestions(text: string): readonly string[] {
-  const items: string[] = [];
-  const sentences = text
-    .split(/(?<=[.?!。])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 8 && s.length <= 120);
-  for (const sentence of sentences) {
-    if (/\?$/.test(sentence) || /왜\s|어떻게\s|아쉽|불편|막히|어렵/.test(sentence)) {
-      const cleaned = sentence.replace(/!+/g, "");
-      if (!items.includes(cleaned)) items.push(cleaned);
-    }
-    if (items.length >= 4) break;
-  }
-  return Object.freeze(items);
-}
-
 function extractTopSoundbites(text: string): readonly string[] {
   const cleaned = text.replace(/\[\d{1,2}:\d{2}(?::\d{2})?\]/g, "");
   const sentences = cleaned
@@ -196,8 +102,20 @@ function extractTopSoundbites(text: string): readonly string[] {
 function detectRegulatedDomain(text: string): RegulatedDomainCategory {
   const lower = text.toLocaleLowerCase("ko-KR");
   if (/처방|진단|투약|임상|환자|수술|의료법|증상\s*치료/.test(lower)) return "medical";
-  if (/소송|판례|세무\s*조사|탈세|위법|법률\s*자문|공정거래|저작권\s*계약|라이선스\s*계약|계약\s*조항/.test(lower)) return "legal";
-  if (/레버리지|종목\s*추천|원금\s*보장|수익률\s*보장|공매도|파생상품|정산\s*수익률|수익\s*배분/.test(lower)) return "financial";
+  if (
+    /소송|판례|세무\s*조사|탈세|위법|법률\s*자문|공정거래|저작권\s*계약|라이선스\s*계약|계약\s*조항/.test(
+      lower,
+    )
+  ) {
+    return "legal";
+  }
+  if (
+    /레버리지|종목\s*추천|원금\s*보장|수익률\s*보장|공매도|파생상품|정산\s*수익률|수익\s*배분/.test(
+      lower,
+    )
+  ) {
+    return "financial";
+  }
   return "none";
 }
 
@@ -224,8 +142,8 @@ export function ingestFreshIdeasSources(
         ];
 
   const combinedText = safeSources.map((s) => `${s.title}\n${s.content}`).join("\n\n");
-  const bodyOnlyText = safeSources.map((s) => s.content).join("\n\n");
   const densityTier = classifySourceDensity(combinedText, safeSources.length);
+  const structuralAnchors = extractMultimodalStructuralAnchors(safeSources);
   const preservedUrls = Object.freeze(
     Array.from(
       new Set(
@@ -236,21 +154,19 @@ export function ingestFreshIdeasSources(
     ),
   );
   const extractedMetrics = extractMetricsFromText(combinedText);
-  const extractedChapters = extractChapterAnchors(bodyOnlyText);
-  const extractedTableSignal = extractTableSignal(safeSources);
-  const extractedReleaseNotes = extractReleaseNotes(bodyOnlyText);
-  const extractedReaderQuestions = extractReaderQuestions(bodyOnlyText);
-  const explicitSpeakers = safeSources
-    .map((s) => s.authorOrSpeaker?.trim())
-    .filter((sp): sp is string => Boolean(sp));
-  const inlineSpeakers = extractInlineSpeakers(bodyOnlyText);
   const extractedSpeakers = Object.freeze(
-    Array.from(new Set([...explicitSpeakers, ...inlineSpeakers])).slice(0, 8),
+    Array.from(
+      new Set([
+        ...safeSources
+          .map((s) => s.authorOrSpeaker?.trim())
+          .filter((sp): sp is string => Boolean(sp)),
+        ...structuralAnchors.speakerTurns.map((turn) => turn.speaker),
+      ]),
+    ),
   );
-
   const isDataHeavy =
     extractedMetrics.length >= 4 ||
-    extractedTableSignal !== null ||
+    structuralAnchors.tabular !== null ||
     safeSources.some((s) => s.kind === "sheet-csv" || s.kind === "visual-diagram");
   const isMultiDoc = safeSources.length >= 2;
   const isForeignContext = detectForeignContext(combinedText);
@@ -266,16 +182,15 @@ export function ingestFreshIdeasSources(
   const hasYoutube = safeSources.some((s) => s.kind === "youtube-transcript");
   const hasSlidePdf = safeSources.some((s) => s.kind === "slide-pdf");
   const hasMeeting = safeSources.some((s) => s.kind === "meeting-transcript");
-  const hasDiagram = safeSources.some((s) => s.kind === "visual-diagram");
+  const hasDiagram =
+    safeSources.some((s) => s.kind === "visual-diagram") || structuralAnchors.diagramFlows.length > 0;
 
   const sharedConsensusKo = isMultiDoc
     ? `${safeSources.map((s) => s.title).join("·")} 모두 기존 방식의 효율 저하를 핵심 과제로 전제해요.`
     : hasNewsletter
       ? "최근 뉴스레터 묶음 전반이 도구 도입 자체를 즉각적 생산성 향상으로 동일시해요."
       : hasYoutube
-        ? extractedChapters.length > 0
-          ? `영상 챕터 ${extractedChapters.length}개 구간(${extractedChapters[0]!.timestamp} 등) 전반이 단일 노하우 적용만으로 시행착오가 사라진다고 전제해요.`
-          : "영상 발표 전반이 핵심 노하우 한 가지만 적용하면 시행착오가 사라진다고 전제해요."
+        ? "영상 발표 전반이 핵심 노하우 한 가지만 적용하면 시행착오가 사라진다고 전제해요."
         : hasSlidePdf
           ? "발표 슬라이드 요약본이 이상적인 정상 경로만 강조하고 예외 비용을 생략해요."
           : `${primaryTopic}에서 단일 요인만 고치면 전체 문제가 풀린다고 전제해요.`;
@@ -283,23 +198,19 @@ export function ingestFreshIdeasSources(
   const directClashKo = isMultiDoc
     ? `${safeSources[0]!.title}의 단기 속도 우선 관점과 ${safeSources[1]!.title}의 장기 품질·유지보수 관점이 정면 충돌해요.`
     : hasComments
-      ? extractedReaderQuestions.length > 0
-        ? `원문 주장과 달리 현장 독자 반응("${extractedReaderQuestions[0]}")에서는 소팀 전환 비용을 핵심 걸림돌로 지목해요.`
+      ? structuralAnchors.readerObjections[0]
+        ? `현장 반응 충돌: ${structuralAnchors.readerObjections[0]}`
         : "원문 주장과 달리 현장 댓글에서는 소규모 팀 적용 시 발생하는 전환 비용을 가장 큰 걸림돌로 지목해요."
       : hasChangelog
-        ? extractedReleaseNotes.length > 0
-          ? `기술 배포 항목(${extractedReleaseNotes[0]})과 실제 사용자가 체감하는 작업 마찰 감소 구간 사이에 해석 간극이 있어요.`
-          : "내부 기술 변경 로그와 실제 사용자가 체감하는 작업 마찰 감소 구간 사이에 해석 간극이 있어요."
+        ? "내부 기술 변경 로그와 실제 사용자가 체감하는 작업 마찰 감소 구간 사이에 해석 간극이 있어요."
         : hasMeeting
-          ? extractedSpeakers.length >= 2
-            ? `회의 참석자(${extractedSpeakers.slice(0, 2).join(" vs ")}) 간에도 마감 속도 우선과 검수 기준선 유지의 우선순위가 갈려요.`
-            : "회의 참석자 간에도 마감 속도 우선파와 검수 기준선 유지파의 우선순위가 갈려요."
+          ? (structuralAnchors.speakerClashSummaryKo || "회의 참석자 간에도 마감 속도 우선파와 검수 기준선 유지파의 우선순위가 갈려요.")
           : hasDiagram
             ? "도식화된 선형 화살표와 달리 실제 현장에서는 역방향 재검수 루프가 반복돼요."
             : "단기 지표 개선과 팀 전체의 지속 가능성 사이에 뚜렷한 긴장이 존재해요.";
 
-  const mutualBlindSpotKo = hasSelfRemix
-    ? "과거 작성 시점과 달라진 2026년 현재의 자동화 기준선 및 팀 협업 비용 변화가 빠져 있어요."
+  const mutualBlindSpotKo = hasSelfRemix || Boolean(structuralAnchors.temporalRefreshSummaryKo)
+    ? `${structuralAnchors.temporalRefreshSummaryKo || "과거 작성 시점"} 대비 달라진 2026년 자동화 기준선 및 팀 협업 비용 변화가 빠져 있어요.`
     : "도입 6개월 이후 누적되는 유지보수 부채, 검수 병목, 그리고 의사결정 권한 충돌이 다뤄지지 않았어요.";
 
   return Object.freeze({
@@ -319,10 +230,7 @@ export function ingestFreshIdeasSources(
     topSoundbites,
     extractedMetrics,
     extractedSpeakers,
-    extractedChapters,
-    extractedTableSignal,
-    extractedReleaseNotes,
-    extractedReaderQuestions,
+    structuralAnchors,
     normalizedBodyText: combinedText,
     sourceKindTags,
   });
@@ -339,6 +247,21 @@ export function deconstructFreshIdeasThesis(
       concreteText = concreteText.replace(pattern, replacement);
     }
   }
+  if (bundle.structuralAnchors.tabular) {
+    concreteBehaviorTerms.push(
+      bundle.structuralAnchors.tabular.peakCellSummaryKo
+        ? `표 피크(${bundle.structuralAnchors.tabular.peakCellSummaryKo})`
+        : `표 핵심 열(${bundle.structuralAnchors.tabular.headers.slice(0, 2).join("·")})`,
+    );
+  }
+  if (bundle.structuralAnchors.chapters.length > 0) {
+    concreteBehaviorTerms.push(
+      `전환 챕터(${bundle.structuralAnchors.chapters[0]!.timestamp} ${bundle.structuralAnchors.chapters[0]!.titleKo})`,
+    );
+  }
+  if (bundle.structuralAnchors.diagramFlows.length > 0) {
+    concreteBehaviorTerms.push(`도식 흐름(${bundle.structuralAnchors.diagramFlows[0]})`);
+  }
   if (concreteBehaviorTerms.length === 0) {
     concreteBehaviorTerms.push("실무 핸드오프 시간", "주간 수정 횟수", "검수 통과율");
   }
@@ -353,11 +276,9 @@ export function deconstructFreshIdeasThesis(
   ]);
 
   const logicalLeapKo =
-    bundle.extractedTableSignal !== null
-      ? `정량 표(${bundle.extractedTableSignal.columns.slice(0, 3).join("·")}, ${bundle.extractedTableSignal.dataRowCount}행)의 표면 상관성만으로 인과관계를 단정하고 조직 규모 차이를 생략한 비약`
-      : bundle.extractedMetrics.length > 0
-        ? `관찰된 수치(${bundle.extractedMetrics.slice(0, 2).join(", ")})만으로 인과관계를 단정하고 조직 규모 차이를 생략한 비약`
-        : "특정 성공 사례의 표면 결과를 곧바로 보편적 인과 법칙으로 일반화한 논리 도약";
+    bundle.extractedMetrics.length > 0
+      ? `관찰된 수치(${bundle.extractedMetrics.slice(0, 2).join(", ")})만으로 인과관계를 단정하고 조직 규모 차이를 생략한 비약`
+      : "특정 성공 사례의 표면 결과를 곧바로 보편적 인과 법칙으로 일반화한 논리 도약";
 
   const stakeholderAsymmetryKo = `${bundle.targetPersonaKo} 입장에서는 마감·품질 일관성이 최우선이지만, 개별 실무자는 잦은 맥락 전환과 검수 대기를 가장 큰 피로 요인으로 체감해요.`;
 
@@ -374,6 +295,10 @@ export function deconstructFreshIdeasThesis(
     "도구를 '만능 비서'로 비유할 때 놓치는 핵심은, 기준선 없는 자동화는 실수를 10배 빠르게 복제하는 증폭기로 작동한다는 점이에요.";
 
   const elevatedCaveatKo =
+    bundle.structuralAnchors.readerObjections[0] ??
+    (bundle.structuralAnchors.tabular?.peakCellSummaryKo
+      ? `정량 표 최고 부하 구간(${bundle.structuralAnchors.tabular.peakCellSummaryKo})에서 실제 재작업 병목이 집중돼요.`
+      : undefined) ??
     bundle.topSoundbites[2] ??
     "원문 말미의 단서 조항처럼 예외 케이스와 비정형 수정 요청이 실제 마감 시간의 절반 이상을 좌우해요.";
 

@@ -305,10 +305,10 @@ export function HomeGpuLocalAiOffloadCard(): ReactElement {
             className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-bold tabular-nums text-fg-3">
+              <span className="text-xs font-bold tabular-nums text-fg-3">
                 {pillar.stepKo}
               </span>
-              <span className="rounded-md border border-accent bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+              <span className="rounded-md border border-accent bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
                 {pillar.badgeKo}
               </span>
             </div>
@@ -333,7 +333,7 @@ export function HomeGpuLocalAiOffloadCard(): ReactElement {
               <h3 className="text-sm font-bold text-fg [word-break:keep-all]">
                 집 PC 로컬 GPU · Ollama 브리지 1줄 실행
               </h3>
-              <span className="rounded-md border border-good bg-good-soft px-2 py-0.5 text-[11px] font-semibold tabular-nums text-good">
+              <span className="rounded-md border border-good bg-good-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-good">
                 127.0.0.1 전용 · ₩0
               </span>
             </div>
@@ -361,7 +361,7 @@ export function HomeGpuLocalAiOffloadCard(): ReactElement {
 
           <div className="flex flex-wrap items-end gap-2">
             <label htmlFor={`${uid}-pair-token`} className="min-w-44 flex-1 space-y-1">
-              <span className="block text-[11px] font-semibold text-fg-3 [word-break:keep-all]">
+              <span className="block text-xs font-semibold text-fg-3 [word-break:keep-all]">
                 세션 페어링 토큰 (선택 · 채팅 인증 확인)
               </span>
               <input
@@ -393,7 +393,7 @@ export function HomeGpuLocalAiOffloadCard(): ReactElement {
           >
             <p className="font-semibold text-fg">{bridgeState.messageKo}</p>
             {bridgeState.status === "connected" ? (
-              <p className="mt-1 text-[11px] tabular-nums text-fg-3">
+              <p className="mt-1 text-xs tabular-nums text-fg-3">
                 {bridgeState.ollamaModels.length > 0
                   ? `설치된 로컬 모델: ${bridgeState.ollamaModels.join(", ")}`
                   : "설치된 모델이 없으면 터미널에서 `ollama pull qwen2.5:7b`를 실행하세요."}
@@ -417,7 +417,7 @@ export function HomeGpuLocalAiOffloadCard(): ReactElement {
               </h3>
               <span
                 data-guard-decision-code={turnGuard.code}
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                className={`rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${
                   turnGuard.allowed
                     ? "border-good bg-good-soft text-good"
                     : "border-line bg-warning-soft text-warn"
@@ -484,7 +484,7 @@ export function HomeGpuLocalAiOffloadCard(): ReactElement {
             </div>
           </dl>
 
-          <p className="text-[11px] leading-relaxed text-fg-2 [word-break:keep-all]">
+          <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             {turnGuard.reason} {viewportPreview.notes}
           </p>
         </div>

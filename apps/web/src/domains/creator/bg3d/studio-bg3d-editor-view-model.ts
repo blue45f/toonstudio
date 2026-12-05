@@ -20,7 +20,7 @@ export function bindStudioBg3dEditorViewModel(h: Record<string, any>) {
     MoveDown, PencilLine, Redo2, RotateCcw,
     RotateCw, Ruler, Save, ScanLine,
     Scissors, Trash2, SunMoon, Undo2,
-    Unlock, Upload, WandSparkles, X,
+    Unlock, Upload, SlidersVertical, X,
     ZoomIn, ZoomOut, Suspense, useEffect,
     useEffectEvent, useCallback, useLayoutEffect, useRef,
     useState, Fragment, lazy, createPortal,

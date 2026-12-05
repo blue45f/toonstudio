@@ -296,7 +296,7 @@ export function AccountMergeSettings({ userId }: { userId: string | null }) {
         <div className="rounded-xl border border-accent/30 bg-accent-soft/20 p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-line bg-card/70 p-3">
-              <p className="text-[0.68rem] font-bold uppercase tracking-wide text-fg-3">보조 계정 · 통합 후 비활성</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-fg-3">보조 계정 · 통합 후 비활성</p>
               <p className="mt-1 text-sm font-semibold text-fg">{preview.source.name ?? "이름 없음"}</p>
               <p className="mt-0.5 text-xs text-fg-3">{preview.source.email ?? "연락 이메일 없음"}</p>
               <p className="mt-2 text-xs text-fg-2">
@@ -304,7 +304,7 @@ export function AccountMergeSettings({ userId }: { userId: string | null }) {
               </p>
             </div>
             <div className="rounded-lg border border-good/30 bg-good/5 p-3">
-              <p className="text-[0.68rem] font-bold uppercase tracking-wide text-good">주 계정 · 유지</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-good">주 계정 · 유지</p>
               <p className="mt-1 text-sm font-semibold text-fg">{preview.target.name ?? "이름 없음"}</p>
               <p className="mt-0.5 text-xs text-fg-3">{preview.target.email ?? "연락 이메일 없음"}</p>
               <p className="mt-2 text-xs text-fg-2">
@@ -326,7 +326,7 @@ export function AccountMergeSettings({ userId }: { userId: string | null }) {
 
           <fieldset className="mt-4 rounded-xl border border-line bg-card/60 p-3">
             <legend className="px-1 text-xs font-semibold text-fg">통합 후 사용할 프로필</legend>
-            <p className="mb-3 mt-1 text-[0.72rem] leading-relaxed text-fg-3">
+            <p className="mb-3 mt-1 text-xs leading-relaxed text-fg-3">
               연락 이메일과 로그인 계정은 항상 현재 주 계정을 유지하고, 이름·아바타·소개·창작자 역할 프로필만 선택한 쪽을 사용해요.
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -358,7 +358,7 @@ export function AccountMergeSettings({ userId }: { userId: string | null }) {
                     <span className="mt-2 block text-sm font-medium text-fg">
                       {account.profile.name ?? account.name ?? "이름 없음"}
                     </span>
-                    <span className="mt-0.5 line-clamp-2 block text-[0.72rem] text-fg-3">
+                    <span className="mt-0.5 line-clamp-2 block text-xs text-fg-3">
                       {account.profile.bio?.trim() || "소개 없음"}
                     </span>
                   </label>

@@ -228,7 +228,7 @@ export function MarketBrowseFacetBar({
             <EyeOff className="size-3.5" aria-hidden="true" />
             <span>{t("보유 소재 숨기기", "Hide acquired")}</span>
             {acquiredCount > 0 ? (
-              <span className="numeral tnum rounded-full bg-raised px-1.5 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">
+              <span className="numeral tnum rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
                 {acquiredCount}
               </span>
             ) : null}
@@ -449,7 +449,7 @@ export function MarketBrowseFacetBar({
                 <Link
                   href={`/market/creator/${encodeURIComponent(creator.id)}`}
                   aria-label={`${creator.name} 스토어 이동`}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center border-l border-line px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center border-l border-line px-2.5 py-1 text-xs font-medium text-accent hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                 >
                   {t("스토어", "Store")}
                 </Link>

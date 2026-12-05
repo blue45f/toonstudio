@@ -204,7 +204,7 @@ export function CollaborationBoardPage() {
   );
   return <Container size="wide" className="py-8 sm:py-12">
     <SiteContextualSubNav pathnameOverride="/collaborate" className="mb-5" />
-    <header className="rounded-2xl border border-line bg-panel p-5 sm:p-8">
+    <header className="rounded-2xl border border-line bg-panel p-5 shadow-[inset_0_2px_0_var(--spectrum-pigment-collab)] sm:p-8">
       <h1 className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">{bt("구인·의뢰", "Gigs & commissions")}</h1>
       <p className="mt-3 max-w-2xl text-sm leading-7 text-fg-2 [word-break:keep-all] sm:text-base">{isPlazaView
         ? bt("구인 광장은 보조 작가나 외주 파트너를 찾는 곳이에요. 대화는 광장 전체 또는 공고에 공개돼요. 팀끼리 작업하려면 내 작업에서 프로젝트의 가상 작업실을 열어요.", "Use the recruiting plaza to find assistants and freelancers. Messages are visible to the plaza or the listing. To work with your team, open the project's virtual studio from My work.")
@@ -218,12 +218,12 @@ export function CollaborationBoardPage() {
         )}
         <button type="button" data-testid="collab-hero-plaza-btn" onClick={handleOpenPlazaView} className={collabButton}><Compass size={17} aria-hidden="true" />{bt("구인 광장 보기", "Open recruiting plaza")}</button>
       </div>
-      <nav aria-label={bt("구인·의뢰 보조 메뉴", "Gigs auxiliary menu")} className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <Link href="/collaborate/positions" className="min-h-11 content-center text-fg-2 underline-offset-4 hover:text-fg hover:underline">{bt("조건 상세 검색", "Advanced search")}</Link>
-        <Link href="/team/recruiting" className="min-h-11 content-center text-fg-2 underline-offset-4 hover:text-fg hover:underline">{bt("인재·지원 관리", "Talent & applications")}</Link>
-        {isPlazaView ? <Link href="/studio" className="min-h-11 content-center text-fg-2 underline-offset-4 hover:text-fg hover:underline">{bt("프로젝트 작업실 찾기", "Find a project studio")}</Link> : null}
-        <Link href="/collaborate/gallery" className="min-h-11 content-center text-fg-2 underline-offset-4 hover:text-fg hover:underline">{bt("포트폴리오 전시", "Portfolio gallery")}</Link>
-        <Link href="/showcase" className="inline-flex min-h-11 items-center gap-1 text-fg-2 underline-offset-4 hover:text-fg hover:underline">{bt("창작 갤러리", "Creator gallery")}<ArrowRight size={16} aria-hidden="true" /></Link>
+      <nav aria-label={bt("구인·의뢰 보조 메뉴", "Gigs auxiliary menu")} className="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm">
+        <Link href="/collaborate/positions" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("조건 상세 검색", "Advanced search")}</Link>
+        <Link href="/team/recruiting" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("인재·지원 관리", "Talent & applications")}</Link>
+        {isPlazaView ? <Link href="/studio" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("프로젝트 작업실 찾기", "Find a project studio")}</Link> : null}
+        <Link href="/collaborate/gallery" className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("포트폴리오 전시", "Portfolio gallery")}</Link>
+        <Link href="/showcase" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-fg-2 underline-offset-4 hover:bg-raised hover:text-fg hover:underline">{bt("창작 갤러리", "Creator gallery")}<ArrowRight size={16} aria-hidden="true" /></Link>
       </nav>
       <p className="mt-3 flex items-center gap-2 text-xs text-fg-3"><ShieldCheck size={15} aria-hidden="true" />{bt("지원 연락처 비공개 · 보수 조건 명시 · 결제 중개 없음", "Application contacts stay private · pay terms required · no payment brokering")}</p>
     </header>

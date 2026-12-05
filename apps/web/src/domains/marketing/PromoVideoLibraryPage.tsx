@@ -2,12 +2,17 @@ import { SITE_URL } from "@toonstudio/core/business";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
+  Copy,
   Download,
+  FileSpreadsheet,
   Film,
   LayoutGrid,
+  Link2,
   List,
   RotateCcw,
   Search,
+  X,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
@@ -66,6 +71,8 @@ const COPY = {
     specLabel: "규격",
     usageLabel: "쓰는 곳",
     download: "원본 내려받기",
+    copyClipLink: "클립 링크 복사",
+    clipLinkCopied: "클립 링크 복사됨",
     conceptBadge: "개념 영상",
     closingTitle: "영상이 쓰이는 자리도 함께 보세요.",
     closingBody:
@@ -84,6 +91,13 @@ const COPY = {
     aspectSquare: "정사각 1:1",
     searchPlaceholder: "영상 제목·설명·쓰는 곳으로 검색",
     resetFilter: "필터 초기화",
+    copyFilterLink: "조건 주소 복사",
+    filterLinkCopied: "조건 주소 복사됨",
+    exportCsv: "목록 CSV 저장",
+    activeFiltersLabel: "적용 중인 조건",
+    clearQueryPrefix: "검색어 해제",
+    clearCategoryPrefix: "분류 해제",
+    clearAspectPrefix: "비율 해제",
     reaBenchmarkTitle:
       "웹툰·창작 서비스의 구성과 사용 흐름 참고 자료",
     pipelineLabel: "창작·예고편·배포 6단계 통합 동선",
@@ -118,6 +132,8 @@ const COPY = {
     specLabel: "Spec",
     usageLabel: "Used on",
     download: "Download original",
+    copyClipLink: "Copy clip link",
+    clipLinkCopied: "Clip link copied",
     conceptBadge: "Concept clip",
     closingTitle: "See the clips where they run.",
     closingBody:
@@ -136,6 +152,13 @@ const COPY = {
     aspectSquare: "1:1 Square",
     searchPlaceholder: "Search by clip title, description or usage",
     resetFilter: "Reset filters",
+    copyFilterLink: "Copy filtered URL",
+    filterLinkCopied: "Filtered URL copied",
+    exportCsv: "Export CSV manifest",
+    activeFiltersLabel: "Active filters",
+    clearQueryPrefix: "Clear query",
+    clearCategoryPrefix: "Clear category",
+    clearAspectPrefix: "Clear ratio",
     reaBenchmarkTitle:
       "Reference material on webtoon and creator service workflows",
     pipelineLabel: "6-Step Creator-to-Promotion Pipeline",
@@ -152,6 +175,38 @@ const COPY = {
     jumpHelp: "Jump to categories that match the current filters. Select all categories above to browse another category.",
   },
 } as const;
+
+function escapeCsvCell(value: string | number): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildPromoLibraryManifestCsv(
+  items: readonly PromoVideoItem[],
+  isKo: boolean,
+): string {
+  const header = isKo
+    ? ["클립 ID", "분류", "제목", "가로(px)", "세로(px)", "길이", "쓰는 곳", "원본 MP4 경로"]
+    : ["Clip ID", "Category", "Title", "Width(px)", "Height(px)", "Duration", "Used On", "MP4 Source"];
+  const rows = items.map((item) => {
+    const category = PROMO_VIDEO_CATEGORIES.find((entry) => entry.id === item.categoryId);
+    const categoryLabel = category ? (isKo ? category.ko.title : category.en.title) : item.categoryId;
+    const title = isKo ? item.ko.title : item.en.title;
+    const usage = isKo ? item.usage.ko : item.usage.en;
+    return [
+      item.id,
+      categoryLabel,
+      title,
+      item.width,
+      item.height,
+      item.durationLabel,
+      usage,
+      item.src,
+    ].map(escapeCsvCell).join(",");
+  });
+  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...rows].join("\r\n")}`;
+}
 
 function readPromoFilter(search: string): PromoMediaFilterState {
   const params = new URLSearchParams(search);
@@ -178,14 +233,38 @@ function closePromoDisclosure(event: globalThis.KeyboardEvent, root: HTMLElement
   nested.querySelector("summary")?.focus();
 }
 
-function PromoVideoCard({ item }: { readonly item: PromoVideoItem }) {
+function PromoVideoCard({
+  item,
+  pathname,
+}: {
+  readonly item: PromoVideoItem;
+  readonly pathname: string;
+}) {
   const bi = useBilingualLocalizer("domains.marketing.PromoVideoLibraryPage");
   const copy = bi(COPY.ko, COPY.en);
   const itemCopy = bi(item.ko, item.en);
   const usage = bi(item.usage.ko, item.usage.en);
   const note = item.note ? bi(item.note.ko, item.note.en) : undefined;
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyClipLink = async () => {
+    const clipAnchor = `promo-clip-${item.id}`;
+    const targetUrl = `${window.location.origin}${pathname}?promo-q=${encodeURIComponent(itemCopy.title)}#${clipAnchor}`;
+    try {
+      await navigator.clipboard?.writeText(targetUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
+
   return (
-    <li className="promo-library__card mk-card" data-promo-video={item.id}>
+    <li
+      id={`promo-clip-${item.id}`}
+      className="promo-library__card mk-card"
+      data-promo-video={item.id}
+    >
       <header className="promo-library__card-heading"><h3>{itemCopy.title}</h3></header>
       {/*
         자료실은 목록 페이지라 자동재생을 쓰지 않는다. 수십 개 영상이 한꺼번에
@@ -215,11 +294,20 @@ function PromoVideoCard({ item }: { readonly item: PromoVideoItem }) {
           <span>{copy.usageLabel}</span>
           {usage}
         </p>
-        <div className="promo-library__card-actions">
-          <a href={item.src} download className="mk-button">
+        <div className="promo-library__card-actions flex flex-wrap items-center gap-2">
+          <a href={item.src} download className="mk-button min-h-11">
             <Download size={15} aria-hidden="true" />
             {copy.download}
           </a>
+          <button
+            type="button"
+            data-testid={`promo-copy-clip-${item.id}`}
+            onClick={() => { void handleCopyClipLink(); }}
+            className="mk-button min-h-11"
+          >
+            {copied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+            {copied ? copy.clipLinkCopied : copy.copyClipLink}
+          </button>
         </div>
       </div>
     </li>
@@ -242,6 +330,7 @@ export function PromoVideoLibraryPage() {
   const mounted = useRef(true);
   const [filter, setFilter] = useState<PromoMediaFilterState>(() => readPromoFilter(location.search));
   const [visibleLimit, setVisibleLimit] = useState(INITIAL_PROMO_VISIBLE);
+  const [urlCopied, setUrlCopied] = useState(false);
   const filterRef = useRef(filter);
   const authoredSearch = useRef<string | null>(null);
   const composing = useRef(false);
@@ -310,7 +399,8 @@ export function PromoVideoLibraryPage() {
     filter.searchQuery.trim().length > 0;
 
   const categoryResults = PROMO_VIDEO_CATEGORIES.map((category) => ({ category, items: promoVideosByCategory(category.id).filter((item) => matchesPromoMediaFilter(item, filter)) }));
-  const resultCount = categoryResults.reduce((count, result) => count + result.items.length, 0);
+  const matchedItems = categoryResults.flatMap((entry) => entry.items);
+  const resultCount = matchedItems.length;
   const autoExpandPromo = hasActiveFilter || Boolean(location.hash);
   const initialWindowBudget = autoExpandPromo ? Number.POSITIVE_INFINITY : visibleLimit;
   const windowedCategoryResults = categoryResults.reduce<{
@@ -335,6 +425,34 @@ export function PromoVideoLibraryPage() {
     { id: "vertical-9-16", label: copy.aspectVertical },
     { id: "square-1-1", label: copy.aspectSquare },
   ];
+
+  const activeCategoryObj = PROMO_VIDEO_CATEGORIES.find((entry) => entry.id === filter.categoryFilter);
+  const activeAspectObj = aspectOptions.find((entry) => entry.id === filter.aspectFilter);
+
+  const handleCopyFilteredUrl = async () => {
+    const fullUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
+    try {
+      await navigator.clipboard?.writeText(fullUrl);
+      setUrlCopied(true);
+      window.setTimeout(() => setUrlCopied(false), 1800);
+    } catch {
+      setUrlCopied(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    if (matchedItems.length === 0) return;
+    const csv = buildPromoLibraryManifestCsv(matchedItems, isKo);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-promo-clips-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   return (
     <div
@@ -389,16 +507,77 @@ export function PromoVideoLibraryPage() {
               }}>{aspectOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select>
             </label>
           </div>
+          {hasActiveFilter ? (
+            <div
+              data-testid="promo-active-filters"
+              role="group"
+              aria-label={copy.activeFiltersLabel}
+              className="mt-2 flex flex-wrap items-center gap-2"
+            >
+              {filter.searchQuery.trim().length > 0 ? (
+                <button
+                  type="button"
+                  data-testid="promo-clear-query"
+                  onClick={() => patchFilter({ searchQuery: "" })}
+                  className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5"
+                >
+                  <span>{`${copy.clearQueryPrefix}: ${filter.searchQuery.trim()}`}</span>
+                  <X size={13} aria-hidden="true" />
+                </button>
+              ) : null}
+              {filter.categoryFilter !== "all" && activeCategoryObj ? (
+                <button
+                  type="button"
+                  data-testid="promo-clear-category"
+                  onClick={() => patchFilter({ categoryFilter: "all" })}
+                  className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5"
+                >
+                  <span>{`${copy.clearCategoryPrefix}: ${bi(activeCategoryObj.ko, activeCategoryObj.en).title}`}</span>
+                  <X size={13} aria-hidden="true" />
+                </button>
+              ) : null}
+              {filter.aspectFilter !== "all" && activeAspectObj ? (
+                <button
+                  type="button"
+                  data-testid="promo-clear-aspect"
+                  onClick={() => updateAspectFilter("all")}
+                  className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5"
+                >
+                  <span>{`${copy.clearAspectPrefix}: ${activeAspectObj.label}`}</span>
+                  <X size={13} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           <div className="promo-library__controls-secondary">
             <p role="status" aria-live="polite" aria-atomic="true" className="promo-library__results-count">{bi(`${resultCount} / ${PROMO_VIDEO_ITEMS.length}편`, `${resultCount} / ${PROMO_VIDEO_ITEMS.length} clips`)}</p>
-            {hasActiveFilter && resultCount > 0 ? <button type="button" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)} className="promo-library__filter-btn"><RotateCcw size={14} aria-hidden="true" />{copy.resetFilter}</button> : null}
+            {hasActiveFilter && resultCount > 0 ? <button type="button" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)} className="promo-library__filter-btn min-h-11"><RotateCcw size={14} aria-hidden="true" />{copy.resetFilter}</button> : null}
+            <button
+              type="button"
+              data-testid="promo-copy-filter-link"
+              onClick={() => { void handleCopyFilteredUrl(); }}
+              className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5"
+            >
+              {urlCopied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              <span>{urlCopied ? copy.filterLinkCopied : copy.copyFilterLink}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="promo-export-csv-btn"
+              disabled={resultCount === 0}
+              onClick={handleExportCsv}
+              className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5 disabled:opacity-45"
+            >
+              <FileSpreadsheet size={14} aria-hidden="true" />
+              <span>{copy.exportCsv}</span>
+            </button>
             <details className="promo-library__guidance" data-promo-disclosure="true">
               <summary>{copy.helpLabel}</summary>
               <div className="promo-library__guidance-panel">
                 <p className="mk-body">{copy.lead}</p><p className="mk-body promo-library__notice">{copy.notice}</p><p className="mk-body">{copy.howto}</p>
                 <nav className="mk-actions" aria-label={copy.wayfindingLabel}>
-                  <Link href="/showcase/promo" className="mk-button">{copy.closingPromoStudio}<ArrowRight size={17} aria-hidden="true" /></Link>
-                  <Link href="/community/promote" className="mk-button">{copy.closingPromoteBoard}</Link><Link href="/cuts" className="mk-button">{copy.closingCuts}</Link>
+                  <Link href="/showcase/promo" className="mk-button min-h-11">{copy.closingPromoStudio}<ArrowRight size={17} aria-hidden="true" /></Link>
+                  <Link href="/community/promote" className="mk-button min-h-11">{copy.closingPromoteBoard}</Link><Link href="/cuts" className="mk-button min-h-11">{copy.closingCuts}</Link>
                 </nav>
                 <details className="promo-library__rea-benchmark">
                   <summary>{bi("분류별 영상 안내", "About each clip category")}</summary>
@@ -408,7 +587,7 @@ export function PromoVideoLibraryPage() {
                 <nav className="promo-library__nav" aria-label={copy.jumpLabel}>
                   {categoryResults.map(({ category, items }) => {
                     const label = `${bi(category.ko, category.en).title} · ${items.length}${copy.clipsUnit}`;
-                    return items.length > 0 ? <a key={category.id} href={`#promo-category-${category.id}`} className="mk-chip promo-library__nav-chip">{label}</a> : <span key={category.id} className="mk-chip promo-library__nav-chip" aria-disabled="true">{label}</span>;
+                    return items.length > 0 ? <a key={category.id} href={`#promo-category-${category.id}`} className="mk-chip promo-library__nav-chip min-h-11">{label}</a> : <span key={category.id} className="mk-chip promo-library__nav-chip" aria-disabled="true">{label}</span>;
                   })}
                 </nav>
         <details className="promo-library__rea-benchmark">
@@ -443,7 +622,7 @@ export function PromoVideoLibraryPage() {
               <Link
                 key={preset.id}
                 href={preset.toonstudioHref}
-                className="mk-chip promo-library__nav-chip"
+                className="mk-chip promo-library__nav-chip min-h-11"
               >
                 {isKo ? preset.koLabel : preset.enLabel}
               </Link>
@@ -455,7 +634,7 @@ export function PromoVideoLibraryPage() {
             <details className="promo-library__view-options" data-promo-disclosure="true">
               <summary>{copy.viewOptions}</summary>
               <div className="promo-library__view-switcher" role="group" aria-label={copy.viewModeLabel}>
-                {SERIES_LANDING_VIEW_MODES.map((mode) => <button key={mode.id} type="button" aria-pressed={filter.viewMode === mode.id} onClick={() => updateViewMode(mode.id)} className="promo-library__filter-btn" data-view-switcher={mode.id}>
+                {SERIES_LANDING_VIEW_MODES.map((mode) => <button key={mode.id} type="button" aria-pressed={filter.viewMode === mode.id} onClick={() => updateViewMode(mode.id)} className="promo-library__filter-btn min-h-11" data-view-switcher={mode.id}>
                   {mode.id === "list" ? <List size={14} aria-hidden="true" /> : <LayoutGrid size={14} aria-hidden="true" />}<span>{isKo ? mode.koLabel : mode.enLabel}</span>
                 </button>)}
               </div>
@@ -463,7 +642,7 @@ export function PromoVideoLibraryPage() {
           </div>
         </form>
       </header>
-      {resultCount === 0 ? <section className="mk-shell promo-library__empty" aria-labelledby="promo-library-empty-title"><h2 id="promo-library-empty-title" className="mk-h2">{copy.emptyTitle}</h2><p className="mk-body">{copy.emptyBody}</p><button type="button" className="mk-button mk-button--primary" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)}>{copy.resetFilter}</button></section> : null}
+      {resultCount === 0 ? <section className="mk-shell promo-library__empty" aria-labelledby="promo-library-empty-title"><h2 id="promo-library-empty-title" className="mk-h2">{copy.emptyTitle}</h2><p className="mk-body">{copy.emptyBody}</p><button type="button" className="mk-button mk-button--primary min-h-11" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)}>{copy.resetFilter}</button></section> : null}
 
       {windowedCategoryResults.map(({ category, items }) => {
         const categoryCopy = bi(category.ko, category.en);
@@ -483,7 +662,7 @@ export function PromoVideoLibraryPage() {
             </div>
             <ul className={`promo-library__grid${category.id === "shorts" ? " promo-library__grid--portrait" : ""}`}>
               {items.map((item) => (
-                <PromoVideoCard key={item.id} item={item} />
+                <PromoVideoCard key={item.id} item={item} pathname={location.pathname} />
               ))}
             </ul>
           </section>
@@ -516,23 +695,23 @@ export function PromoVideoLibraryPage() {
             <p className="mk-body">{copy.closingBody}</p>
           </div>
           <div className="mk-actions">
-            <Link href="/brand-film" className="mk-button mk-button--primary">
+            <Link href="/brand-film" className="mk-button mk-button--primary min-h-11">
               {copy.closingBrandFilm}
               <ArrowRight size={17} aria-hidden="true" />
             </Link>
-            <Link href="/product-tour" className="mk-button">
+            <Link href="/product-tour" className="mk-button min-h-11">
               {copy.closingTour}
             </Link>
-            <Link href="/showcase/promo" className="mk-button">
+            <Link href="/showcase/promo" className="mk-button min-h-11">
               {copy.closingPromoStudio}
             </Link>
-            <Link href="/community/promote" className="mk-button">
+            <Link href="/community/promote" className="mk-button min-h-11">
               {copy.closingPromoteBoard}
             </Link>
           </div>
         </section>
         <div className="promo-library__back">
-          <Link href="/about" className="mk-back">
+          <Link href="/about" className="mk-back inline-flex min-h-11 items-center">
             <ArrowLeft size={16} aria-hidden="true" />
             {copy.back}
           </Link>

@@ -174,7 +174,7 @@ export function StudioAiCharacterConsistencyPanel({
         {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "AI 캐릭터 일관성 생성")} <StudioAiConnectionBadge configured={ready} /></div>
 
       {freeImage ? (
-        <p data-testid="ai-character-free-notice" className="rounded-lg border border-accent/30 bg-accent/5 p-2 text-[0.62rem] leading-relaxed text-fg-2">
+        <p data-testid="ai-character-free-notice" className="rounded-lg border border-accent/30 bg-accent/5 p-2 text-xs leading-relaxed text-fg-2">
           {aiStatusText("studio.aiStatus.freeImageCharacterNotice", { count: freeImage.userDailyLimit }, "개인 이미지 키 없이 무료 이미지 AI로 같은 캐릭터를 새 상황에 그려요. 로그인이 필요하고, 기준 캐릭터 이미지가 ToonStudio 서버를 거쳐 Cloudflare Workers AI로 전송돼요. 한국어 상황 설명은 먼저 AI 설정의 텍스트 경로(ToonStudio AI 또는 내 텍스트 키)로 영어로 옮기며, 그 번역에는 해당 텍스트 AI의 데이터 약관이 적용돼요. 결과는 1024×1024 정사각형이며, 한 번에 하루 무료 장수({count}장) 중 1장을 써요.")}
           {freeImageDataTermsSuffix(freeImage)}
         </p>
@@ -189,7 +189,7 @@ export function StudioAiCharacterConsistencyPanel({
 
       {!hasReference && (
         <div
-          className="rounded-md border border-line bg-card/70 p-2 text-[0.63rem] leading-relaxed text-fg-3"
+          className="rounded-md border border-line bg-card/70 p-2 text-xs leading-relaxed text-fg-3"
           role="status"
           aria-live="polite"
         >
@@ -203,14 +203,14 @@ export function StudioAiCharacterConsistencyPanel({
           >
             <MousePointer2 size={14} aria-hidden />
             {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "기준 이미지 선택하기")}</button>
-          <p className="mt-1.5 text-[0.6rem] text-fg-3">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "Esc를 누르면 선택을 취소할 수 있어요.")}</p>
+          <p className="mt-1.5 text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "Esc를 누르면 선택을 취소할 수 있어요.")}</p>
         </div>
       )}
 
       {hasReference && referenceThumbnail && (
         <div className="flex items-center gap-2 rounded-md border border-line bg-card/70 px-2 py-1.5">
           <img src={referenceThumbnail} alt={translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "기준 캐릭터 미리보기")} className="h-9 w-9 shrink-0 rounded object-cover" />
-          <p className="text-[0.63rem] leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "이 이미지를 기준 캐릭터로 사용해요.")}</p>
+          <p className="text-xs leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "이 이미지를 기준 캐릭터로 사용해요.")}</p>
         </div>
       )}
 
@@ -220,13 +220,13 @@ export function StudioAiCharacterConsistencyPanel({
         className="flex flex-col gap-1.5 rounded-lg border border-accent/25 bg-card/60 p-2"
       >
         <div className="flex items-center justify-between gap-1">
-          <span className="inline-flex items-center gap-1 text-[0.62rem] font-bold text-fg">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-fg">
             <ShieldCheck size={12} className="text-accent" aria-hidden />
             7대 웹툰 일관성 DNA 락 ({activeLocks.length}/7 활성)
           </span>
           <span
             data-testid="consistency-guardrail-score-badge"
-            className="rounded bg-accent/15 px-1.5 py-0.5 text-[0.58rem] font-bold text-accent"
+            className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent"
           >
             작붕 방어력 {consistencyScore}점
           </span>
@@ -242,7 +242,7 @@ export function StudioAiCharacterConsistencyPanel({
                 aria-pressed={isChecked}
                 onClick={() => toggleLock(lock.id)}
                 data-testid={`consistency-lock-toggle-${lock.id}`}
-                className={`flex items-center justify-between rounded border px-1.5 py-1 text-left text-[0.6rem] transition-colors ${
+                className={`flex items-center justify-between rounded border px-1.5 py-1 text-left text-xs transition-colors ${
                   isChecked
                     ? "border-accent/50 bg-accent/12 text-fg"
                     : "border-line/70 bg-panel/60 text-fg-3 hover:text-fg-2"
@@ -256,7 +256,7 @@ export function StudioAiCharacterConsistencyPanel({
                   )}
                   {lock.labelKo}
                 </span>
-                <span className="rounded bg-panel px-1 py-0.2 font-mono text-[0.54rem] text-accent">
+                <span className="rounded bg-panel px-1 py-0.2 font-mono text-xs text-accent">
                   {lock.badgeKo}
                 </span>
               </button>
@@ -273,7 +273,7 @@ export function StudioAiCharacterConsistencyPanel({
                 type="button"
                 onClick={() => setSelectedAngleId(angle.id)}
                 data-testid={`consistency-angle-${angle.id}`}
-                className={`rounded border px-1.5 py-0.5 text-[0.56rem] font-semibold transition-colors ${
+                className={`rounded border px-1.5 py-0.5 text-xs font-semibold transition-colors ${
                   active
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-panel text-fg-2 hover:bg-card"
@@ -290,7 +290,7 @@ export function StudioAiCharacterConsistencyPanel({
           onClick={handleInjectConsistencyDnaPrompt}
           disabled={busy}
           data-testid="inject-consistency-dna-prompt-btn"
-          className="inline-flex items-center justify-center gap-1 rounded-md border border-accent/40 bg-accent/15 px-2 py-1 text-[0.6rem] font-bold text-accent transition-colors hover:bg-accent/25 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1 rounded-md border border-accent/40 bg-accent/15 px-2 py-1 text-xs font-bold text-accent transition-colors hover:bg-accent/25 disabled:opacity-50"
         >
           <Wand2 size={11} aria-hidden />
           선택한 일관성 DNA 락 프롬프트 주입
@@ -306,7 +306,7 @@ export function StudioAiCharacterConsistencyPanel({
         placeholder={translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "예: 이 캐릭터가 비 오는 골목에서 우산을 쓰고 서 있는 모습")}
         rows={2}
         disabled={busy}
-        className="h-14 w-full resize-none rounded-md border border-line bg-panel px-2 py-1 text-[0.65rem] leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent disabled:opacity-60"
+        className="h-14 w-full resize-none rounded-md border border-line bg-panel px-2 py-1 text-xs leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent disabled:opacity-60"
       />
 
       <div className="flex items-center gap-1.5">
@@ -339,7 +339,7 @@ export function StudioAiCharacterConsistencyPanel({
         />
       ) : null}
 
-      <p className="text-[0.6rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "참고 이미지 기반 근사치예요. 매번 완벽히 동일한 얼굴을 보장하진 않아요. 생성된 이미지는 캔버스에 새 이미지 요소로 추가돼요(기준 이미지는 그대로 남아요).")}</p>
     </div>
   );

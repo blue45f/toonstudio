@@ -40,7 +40,7 @@ function IssueItem({ issue, locale }: { readonly issue: SubmissionIssue; readonl
     <li className={cn("flex gap-2 rounded-xl border p-3 text-sm", style.className)}>
       <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <span className="min-w-0">
-        <span className="mr-1.5 rounded-full border border-line-strong px-1.5 py-0.5 text-[0.6875rem] font-bold text-fg-2">{severityLabel[issue.severity]}</span>
+        <span className="mr-1.5 rounded-full border border-line-strong px-1.5 py-0.5 text-xs font-bold text-fg-2">{severityLabel[issue.severity]}</span>
         <span className="font-semibold text-fg">{text.title}</span>
         <span className="mt-0.5 block text-xs leading-relaxed text-fg-2">{text.hint}</span>
       </span>
@@ -58,7 +58,7 @@ export function SubmissionPreflightReport({ report, locale }: SubmissionPrefligh
 
   return (
     <section aria-labelledby={titleId} className="space-y-3">
-      <h3 id={titleId} className="text-base font-black text-fg">
+      <h3 id={titleId} className="text-base font-bold text-fg">
         {bt("만들기 전 점검", "Pre-build check")}
       </h3>
 

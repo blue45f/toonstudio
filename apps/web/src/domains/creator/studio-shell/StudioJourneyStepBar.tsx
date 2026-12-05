@@ -1,4 +1,4 @@
-import { ArrowRight, Brush, Check, Download, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowRight, Brush, Check, Download, Compass, type LucideIcon } from "lucide-react";
 
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -20,7 +20,7 @@ const JOURNEY_STEPS: readonly StepConfig[] = [
   {
     id: "start",
     index: 1,
-    icon: Sparkles,
+    icon: Compass,
     labelKo: "시작·기획",
     labelEn: "Start & Plan",
     hintKo: "장르·형식 선택과 줄거리 초안",
@@ -93,11 +93,11 @@ export function StudioJourneyStepBar({
       )}
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[0.68rem] font-extrabold tracking-wider text-accent">
-          <Sparkles size={12} aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-wider text-accent">
+          <Compass size={12} aria-hidden="true" />
           {bt("초보자 3단계 완성 가이드", "3-Step Guided Flow")}
         </span>
-        <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.65rem] font-bold text-fg-2">
+        <span className="rounded-full bg-card px-2.5 py-0.5 text-xs font-bold text-fg-2">
           {bt(`${activeOrder} / 3 단계 진행 중`, `Step ${activeOrder} of 3`)}
         </span>
       </div>
@@ -108,7 +108,7 @@ export function StudioJourneyStepBar({
       >
         <div
           style={{ width: `${progressPercent}%` }}
-          className="h-full rounded-full bg-accent transition-all duration-300 motion-reduce:transition-none"
+          className="h-full rounded-full bg-accent transition-[background-color,border-color,color,transform,opacity] duration-300 motion-reduce:transition-none"
         />
       </div>
 
@@ -122,20 +122,20 @@ export function StudioJourneyStepBar({
           const stepTitle = `${step.index}. ${bt(step.labelKo, step.labelEn)}`;
           const stepHint = bt(step.hintKo, step.hintEn);
           const itemClassName = cn(
-            "group flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all motion-reduce:transition-none motion-reduce:transform-none",
+            "group flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left transition-[background-color,color,transform,opacity] motion-reduce:transition-none motion-reduce:transform-none",
             "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
             isCurrent
-              ? "border-accent bg-card text-fg shadow-sm"
+              ? "bg-card text-fg shadow-sm ring-1 ring-inset ring-accent"
               : isCompleted
-                ? "border-success/35 bg-card/70 text-fg-2 hover:-translate-y-0.5 hover:border-accent/50 hover:text-fg"
-                : "border-line/80 bg-panel/60 text-fg-2 hover:-translate-y-0.5 hover:border-accent/50 hover:text-fg",
+                ? "bg-card/80 text-fg-2 hover:-translate-y-0.5 hover:bg-card hover:text-fg"
+                : "bg-raised/65 text-fg-2 hover:-translate-y-0.5 hover:bg-raised hover:text-fg",
           );
 
           const badge = (
             <span
               aria-hidden="true"
               className={cn(
-                "grid size-8 shrink-0 place-items-center rounded-xl text-xs font-black",
+                "grid size-8 shrink-0 place-items-center rounded-xl text-xs font-bold",
                 isCurrent
                   ? "bg-accent text-on-accent"
                   : isCompleted
@@ -154,16 +154,16 @@ export function StudioJourneyStepBar({
                   {stepTitle}
                 </strong>
                 {isCurrent ? (
-                  <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-on-accent">
+                  <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-on-accent">
                     {bt("현재 단계", "Current")}
                   </span>
                 ) : isCompleted ? (
-                  <span className="rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-bold text-success">
+                  <span className="rounded-full bg-success/15 px-2 py-0.5 text-xs font-bold text-success">
                     {bt("완료", "Done")}
                   </span>
                 ) : null}
               </span>
-              <span className="mt-0.5 block truncate text-[0.68rem] text-fg-3">
+              <span className="mt-0.5 block truncate text-xs text-fg-3">
                 {stepHint}
               </span>
             </span>

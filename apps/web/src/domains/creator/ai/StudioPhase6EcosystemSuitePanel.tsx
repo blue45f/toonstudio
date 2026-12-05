@@ -21,7 +21,7 @@ import {
   Palette,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
+  SlidersHorizontal,
   Wand2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -283,11 +283,11 @@ export function StudioPhase6EcosystemSuitePanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="size-3.5 text-accent" />
-          <span className="text-[11px] font-semibold text-fg">
+          <SlidersHorizontal className="size-3.5 text-accent" />
+          <span className="text-xs font-semibold text-fg">
             Phase 6 글로벌·국내 20대 웹툰 AI 생태계 확장 & 스마트 모델 라우터
           </span>
-          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[9px] font-medium text-accent">
+          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-medium text-accent">
             Haiku 5.5 ({routerSummary.byModel["claude-haiku-5-5"]}) · Sonnet 5.5 (
             {routerSummary.byModel["claude-sonnet-5-5"]}) · Opus 5.5 (
             {routerSummary.byModel["claude-opus-5-5"]})
@@ -300,7 +300,7 @@ export function StudioPhase6EcosystemSuitePanel({
           disabled={isRunning}
           data-testid="phase6-ecosystem-run-claude-btn"
           className={cn(
-            "inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2.5 py-1 text-[10px] font-semibold text-accent hover:bg-accent/25 disabled:opacity-50",
+            "inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent/25 disabled:opacity-50",
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
           )}
@@ -329,8 +329,8 @@ export function StudioPhase6EcosystemSuitePanel({
                 STUDIO_FOCUS_RING,
               )}
             >
-              <span className="text-[10px] font-semibold leading-tight">{tab.labelKo}</span>
-              <span className="text-[9px] text-fg-3">
+              <span className="text-xs font-semibold leading-tight">{tab.labelKo}</span>
+              <span className="text-xs text-fg-3">
                 {tab.badgeKo} · <strong className="text-accent">{tab.tierBadgeKo}</strong>
               </span>
             </button>
@@ -339,7 +339,7 @@ export function StudioPhase6EcosystemSuitePanel({
       </div>
 
       {activeEnvelope ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-accent/30 bg-accent/5 px-2 py-1 text-[10px] text-fg-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-accent/30 bg-accent/5 px-2 py-1 text-xs text-fg-2">
           <span>
             실행 소스:{" "}
             <strong className="text-fg">
@@ -360,7 +360,7 @@ export function StudioPhase6EcosystemSuitePanel({
 
       {/* 탭 1: NovelAI V4.5/V5 */}
       {activeTab === "novelai-multi-char-vibe" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-[10px]">
+        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-fg">
               <Layers className="mr-1 inline size-3 text-accent" />
@@ -374,7 +374,7 @@ export function StudioPhase6EcosystemSuitePanel({
                   `[NovelAI V4.5/V5 다중 캐릭터 좌표·Vibe] ${activeNovelAi.sceneCompositionSummaryKo}`,
                 )
               }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-[9px] font-medium text-fg-2 hover:text-fg"
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
             >
               콘티 지시문에 추가
             </button>
@@ -400,7 +400,7 @@ export function StudioPhase6EcosystemSuitePanel({
 
       {/* 탭 2: MangaFlow & DiffSensei */}
       {activeTab === "mangaflow-identity-audit" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-[10px]">
+        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-fg">
               <ShieldCheck className="mr-1 inline size-3 text-accent" />
@@ -415,7 +415,7 @@ export function StudioPhase6EcosystemSuitePanel({
                   `[MangaFlow & DiffSensei 동일성] ${activeMangaFlow.diffSenseiAdapterSummaryKo}`,
                 )
               }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-[9px] font-medium text-fg-2 hover:text-fg"
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
             >
               콘티 지시문에 추가
             </button>
@@ -443,7 +443,7 @@ export function StudioPhase6EcosystemSuitePanel({
 
       {/* 탭 3: 그림나비 (Glimnavi) */}
       {activeTab === "glimnavi-color-hint" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-[10px]">
+        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-fg">
               <Brush className="mr-1 inline size-3 text-accent" />
@@ -457,7 +457,7 @@ export function StudioPhase6EcosystemSuitePanel({
                   `[그림나비 컬러 힌트 채색] ${activeGlimnavi.humanInTheLoopGuideKo}`,
                 )
               }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-[9px] font-medium text-fg-2 hover:text-fg"
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
             >
               콘티 지시문에 추가
             </button>
@@ -475,7 +475,7 @@ export function StudioPhase6EcosystemSuitePanel({
                     레이어: {stroke.targetLayer} · 반경 {stroke.brushRadiusPx}px
                   </div>
                 </div>
-                <span className="rounded border border-line px-1.5 py-0.5 font-mono text-[9px]">
+                <span className="rounded border border-line px-1.5 py-0.5 font-mono text-xs">
                   {stroke.hexColor}
                 </span>
               </div>
@@ -486,7 +486,7 @@ export function StudioPhase6EcosystemSuitePanel({
 
       {/* 탭 4: 스냅툰 & ACON3D */}
       {activeTab === "snaptoon-acon3d-shader" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-[10px]">
+        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-fg">
               <Box className="mr-1 inline size-3 text-accent" />
@@ -499,7 +499,7 @@ export function StudioPhase6EcosystemSuitePanel({
                   `[스냅툰·ACON3D 배경] ${activeSnaptoon.masterEnvironmentSummaryKo}`,
                 )
               }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-[9px] font-medium text-fg-2 hover:text-fg"
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
             >
               콘티 지시문에 추가
             </button>
@@ -526,7 +526,7 @@ export function StudioPhase6EcosystemSuitePanel({
 
       {/* 탭 5: 더컬쳐툰·마이닝5000·Storyflow */}
       {activeTab === "culturetoon-osmu-adaptation" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-[10px]">
+        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-fg">
               <BookOpen className="mr-1 inline size-3 text-accent" />
@@ -540,7 +540,7 @@ export function StudioPhase6EcosystemSuitePanel({
                   `[웹소설 각색·OSMU] ${activeAdaptation.narrativePacingVerdictKo}`,
                 )
               }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-[9px] font-medium text-fg-2 hover:text-fg"
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
             >
               콘티 지시문에 추가
             </button>
@@ -564,7 +564,7 @@ export function StudioPhase6EcosystemSuitePanel({
 
       {/* 탭 6: ToonCrafter & Krita/Comistitch */}
       {activeTab === "tooncrafter-krita-stitch" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-[10px]">
+        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-fg">
               <Film className="mr-1 inline size-3 text-accent" />
@@ -578,7 +578,7 @@ export function StudioPhase6EcosystemSuitePanel({
                   `[ToonCrafter·Comistitch] ${activeToonCrafter.productionSummaryKo}`,
                 )
               }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-[9px] font-medium text-fg-2 hover:text-fg"
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
             >
               콘티 지시문에 추가
             </button>
@@ -603,7 +603,7 @@ export function StudioPhase6EcosystemSuitePanel({
 
       {/* 탭 7: 비대칭 복식·흉터·무기 파지 비례·부상 누적 연속성 원장 */}
       {activeTab === "asymmetric-costume-wound-ledger" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-[10px]">
+        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-fg">
               <ShieldAlert className="mr-1 inline size-3 text-accent" />
@@ -618,7 +618,7 @@ export function StudioPhase6EcosystemSuitePanel({
                   `[비대칭 복식·흉터·부상 락] ${activeAsymLedger.ledgerSummaryKo}`,
                 )
               }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-[9px] font-medium text-fg-2 hover:text-fg"
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
             >
               콘티 지시문에 추가
             </button>
@@ -632,7 +632,7 @@ export function StudioPhase6EcosystemSuitePanel({
                 </div>
                 <div className="text-fg-2">{item.canonicalSpecKo}</div>
                 <div className="text-fg-3">비례: {item.weaponToHandScaleRatio}</div>
-                <div className="font-mono text-[9px] text-accent">{item.persistencePromptLock}</div>
+                <div className="font-mono text-xs text-accent">{item.persistencePromptLock}</div>
               </div>
             ))}
           </div>
@@ -641,7 +641,7 @@ export function StudioPhase6EcosystemSuitePanel({
 
       {/* 탭 8: 180도 시선 축·다중 인물 키 차이·원근 소실점 일관성 감독 */}
       {activeTab === "camera-axis-eyeline-height-lock" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-[10px]">
+        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-fg">
               <Compass className="mr-1 inline size-3 text-accent" />
@@ -655,7 +655,7 @@ export function StudioPhase6EcosystemSuitePanel({
                   `[180° 카메라 축·신장비 락] ${activeCameraAxis.spatialContinuitySummaryKo}`,
                 )
               }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-[9px] font-medium text-fg-2 hover:text-fg"
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
             >
               콘티 지시문에 추가
             </button>
@@ -677,7 +677,7 @@ export function StudioPhase6EcosystemSuitePanel({
 
       {/* 탭 9: 컷간 피부톤·의상 고유색(Albedo) 드리프트 방지 고정기 */}
       {activeTab === "cross-cut-color-albedo-lock" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-[10px]">
+        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-fg">
               <Palette className="mr-1 inline size-3 text-accent" />
@@ -691,7 +691,7 @@ export function StudioPhase6EcosystemSuitePanel({
                   `[컷간 고유색 Albedo 락] ${activeColorAlbedo.sceneLightingKelvinsSummaryKo}`,
                 )
               }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-[9px] font-medium text-fg-2 hover:text-fg"
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
             >
               콘티 지시문에 추가
             </button>
@@ -712,7 +712,7 @@ export function StudioPhase6EcosystemSuitePanel({
                     {lock.lightingKelvinK}K
                   </div>
                 </div>
-                <span className="rounded border border-line px-1.5 py-0.5 font-mono text-[9px]">
+                <span className="rounded border border-line px-1.5 py-0.5 font-mono text-xs">
                   {lock.renderedApparentHex}
                 </span>
               </div>
@@ -723,7 +723,7 @@ export function StudioPhase6EcosystemSuitePanel({
 
       {/* 탭 10: 컷간 미세 표정(FACS 근육)·시선 궤적·호흡 감정선 연속성 디렉터 */}
       {activeTab === "micro-expression-acting-continuity" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-[10px]">
+        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-fg">
               <Eye className="mr-1 inline size-3 text-accent" />
@@ -737,7 +737,7 @@ export function StudioPhase6EcosystemSuitePanel({
                   `[FACS 미세표정·시선 락] ${activeMicroExpr.actingArcSummaryKo}`,
                 )
               }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-[9px] font-medium text-fg-2 hover:text-fg"
+              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
             >
               콘티 지시문에 추가
             </button>
@@ -755,7 +755,7 @@ export function StudioPhase6EcosystemSuitePanel({
                 <div className="text-fg-3">
                   동공: {beat.pupilConstrictionLevel} · 시선: {beat.gazeTrajectoryKo}
                 </div>
-                <div className="font-mono text-[9px] text-accent">{beat.actingPromptLock}</div>
+                <div className="font-mono text-xs text-accent">{beat.actingPromptLock}</div>
               </div>
             ))}
           </div>

@@ -254,11 +254,11 @@ export function StudioSceneSnapshotPanel({
               <h2 id="studio-scene-snapshot-title" className="text-sm font-bold text-fg">
                 장면 스냅샷
               </h2>
-              <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.68rem] font-semibold text-fg-2">
+              <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2">
                 개인 · 이 기기 전용
               </span>
               <span
-                className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.68rem] font-semibold text-fg-3"
+                className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3"
                 data-studio-scene-snapshot-authority={storageState}
               >
                 {storageState === "loading"
@@ -296,11 +296,11 @@ export function StudioSceneSnapshotPanel({
           <div className="flex items-center justify-between gap-3">
             <div>
               <h3 className="text-xs font-bold text-fg">현재 페이지 보관</h3>
-              <p className="mt-0.5 text-[0.7rem] text-fg-3">
+              <p className="mt-0.5 text-xs text-fg-3">
                 원본 data URL과 3D 편집 데이터에는 안전 용량 제한이 적용돼요.
               </p>
             </div>
-            <span className="shrink-0 text-[0.68rem] tabular-nums text-fg-3">
+            <span className="shrink-0 text-xs tabular-nums text-fg-3">
               레이어 {sourcePage.elements.length}개
             </span>
           </div>
@@ -346,7 +346,7 @@ export function StudioSceneSnapshotPanel({
             <h3 className="text-xs font-bold text-fg">
               개인 라이브러리 <span className="text-fg-3">{snapshots.length}개</span>
             </h3>
-            <p className="flex items-center gap-1 text-[0.68rem] tabular-nums text-fg-3">
+            <p className="flex items-center gap-1 text-xs tabular-nums text-fg-3">
               <HardDrive size={13} aria-hidden="true" />
               {formatBytes(usedBytes)} / {formatBytes(STUDIO_SCENE_SNAPSHOT_TOTAL_MAX_BYTES)}
               {" · "}
@@ -428,11 +428,11 @@ export function StudioSceneSnapshotPanel({
                         <p className="min-w-0 truncate text-sm font-semibold text-fg">
                           {snapshot.name}
                         </p>
-                        <span className="text-[0.65rem] font-semibold text-fg-3">
+                        <span className="text-xs font-semibold text-fg-3">
                           v{snapshot.version}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[0.68rem] text-fg-3">
+                      <p className="mt-0.5 text-xs text-fg-3">
                         {snapshot.page.elements.length}개 레이어 ·{" "}
                         {formatBytes(snapshot.byteSize)} · {formatTimestamp(snapshot.updatedAt)}
                       </p>
@@ -441,7 +441,7 @@ export function StudioSceneSnapshotPanel({
                           {snapshot.tags.map((tag) => (
                             <span
                               key={tag}
-                              className="rounded-full bg-card px-2 py-0.5 text-[0.65rem] text-fg-2"
+                              className="rounded-full bg-card px-2 py-0.5 text-xs text-fg-2"
                             >
                               {tag}
                             </span>
@@ -451,7 +451,7 @@ export function StudioSceneSnapshotPanel({
                     </div>
                   </div>
 
-                  <p className="mt-2 text-[0.68rem] leading-relaxed text-warning">
+                  <p className="mt-2 text-xs leading-relaxed text-warning">
                     적용하면 현재 페이지 전체가 이 스냅샷으로 바뀌어요. 최종 확인과
                     실행은 편집기에서 해요.
                   </p>
@@ -472,7 +472,7 @@ export function StudioSceneSnapshotPanel({
                         type="button"
                         disabled={busy}
                         onClick={() => void deleteSnapshot(snapshot.id)}
-                        className="min-h-11 rounded-xl bg-danger px-3 text-xs font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-50"
+                        className="min-h-11 rounded-xl bg-danger px-3 text-xs font-bold text-on-scrim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:opacity-50"
                       >
                         {busy
                           ? t("studio.panelStatus.sceneSnapshot.deleting", "삭제 중…")

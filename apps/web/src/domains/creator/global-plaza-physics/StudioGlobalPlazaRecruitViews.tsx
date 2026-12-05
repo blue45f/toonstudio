@@ -9,7 +9,7 @@ import {
   Lock,
   Search,
   ShieldCheck,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
@@ -568,7 +568,7 @@ export function OutsourcingQuestHandoffView({
             data-testid="gpp-submit-negotiation-btn"
             onClick={() => onNegotiate(proposedRateKrw, negCutCount)}
           >
-            <Sparkles className="size-4" aria-hidden="true" />
+            <Compass className="size-4" aria-hidden="true" />
             <span>에스크로 조건 포함 1:1 단가 제안 보내기</span>
           </button>
 

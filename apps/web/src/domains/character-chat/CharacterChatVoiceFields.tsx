@@ -87,7 +87,7 @@ export function CharacterChatVoiceFields({
       <legend className="px-1 text-xs font-bold text-fg-2">
         {t("음성 낭독 (선택)", "Read-aloud voice (optional)")}
       </legend>
-      <p className="mb-3 text-[0.65rem] leading-relaxed text-fg-3">
+      <p className="mb-3 text-xs leading-relaxed text-fg-3">
         {t(
           "팬이 ‘듣기’를 누르면 브라우저 내장 음성이 이 캐릭터의 답변을 읽어요. 음성 파일은 만들지도 저장하지도 않아요. 팬의 기기에 같은 음성이 없으면 음색 힌트에 맞는 다른 한국어 음성으로 읽어요.",
           "When a fan presses Listen, their browser's built-in voice reads this character's replies. No audio file is created or stored. If a fan's device doesn't have the same voice, a Korean voice that matches the tone hint is used instead.",
@@ -96,7 +96,7 @@ export function CharacterChatVoiceFields({
       {!speech.supported ? (
         <p
           role="note"
-          className="mb-3 rounded-lg border border-line bg-panel px-3 py-2 text-[0.65rem] leading-relaxed text-fg-3"
+          className="mb-3 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-relaxed text-fg-3"
         >
           {t(
             "이 브라우저는 음성 낭독을 지원하지 않아 음성 목록을 불러오거나 미리 들을 수 없어요. 아래 값은 그대로 저장되고, 낭독을 지원하는 기기의 팬 화면에서 쓰여요.",
@@ -134,7 +134,7 @@ export function CharacterChatVoiceFields({
             ))}
           </select>
           {speech.supported && candidates.length === 0 ? (
-            <span className="mt-1 block text-[0.65rem] leading-relaxed text-fg-3">
+            <span className="mt-1 block text-xs leading-relaxed text-fg-3">
               {speech.voices.length === 0
                 ? t("음성 목록을 불러오는 중이거나, 이 기기에 설치된 음성이 없어요.", "The voice list is still loading, or this device has no voices installed.")
                 : t("보여 줄 한국어 음성이 없어요. 아래 ‘온라인 음성도 보기’를 켜면 더 나올 수 있어요.", "No Korean voices to show. Turn on “Show online voices” below to see more.")}
@@ -161,7 +161,7 @@ export function CharacterChatVoiceFields({
               </option>
             ))}
           </select>
-          <span className="mt-1 block text-[0.65rem] leading-relaxed text-fg-3">
+          <span className="mt-1 block text-xs leading-relaxed text-fg-3">
             {t(
               "고른 음성이 팬 기기에 없을 때, 비슷한 음색의 음성을 고르는 데만 쓰여요.",
               "Used only to pick a similar voice when the chosen one isn't on a fan's device.",
@@ -210,7 +210,7 @@ export function CharacterChatVoiceFields({
           />
         </div>
       </div>
-      <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">
         {t(
           `알아듣기 어려운 소리가 되지 않도록 속도는 ${formatMultiplier(CHARACTER_CHAT_VOICE_RATE_MIN)}~${formatMultiplier(CHARACTER_CHAT_VOICE_RATE_MAX)}배, 높낮이는 ${formatMultiplier(CHARACTER_CHAT_VOICE_PITCH_MIN)}~${formatMultiplier(CHARACTER_CHAT_VOICE_PITCH_MAX)}배로 제한돼요.`,
           `To keep the voice intelligible, speed is limited to ${formatMultiplier(CHARACTER_CHAT_VOICE_RATE_MIN)}–${formatMultiplier(CHARACTER_CHAT_VOICE_RATE_MAX)}× and pitch to ${formatMultiplier(CHARACTER_CHAT_VOICE_PITCH_MIN)}–${formatMultiplier(CHARACTER_CHAT_VOICE_PITCH_MAX)}×.`,
@@ -241,7 +241,7 @@ export function CharacterChatVoiceFields({
               <p id={onlineLabelId} className="text-xs font-bold text-fg">
                 {t("온라인 음성도 보기", "Show online voices")}
               </p>
-              <p id={onlineHintId} className="mt-0.5 max-w-sm text-[0.65rem] leading-relaxed text-fg-3">
+              <p id={onlineHintId} className="mt-0.5 max-w-sm text-xs leading-relaxed text-fg-3">
                 {t(
                   "끄면(기본) 이 기기 안에서 합성하는 음성만 보여요. 브라우저가 ‘원격’으로 표시한 음성은 읽을 문장을 외부 서버로 보낼 수 있고, 이 선택은 이 기기에만 적용돼요.",
                   "Off by default — only voices synthesized on this device are listed. Voices your browser marks as remote may send the text to an outside server. This choice applies to this device only.",

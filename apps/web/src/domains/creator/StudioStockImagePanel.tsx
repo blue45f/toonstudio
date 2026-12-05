@@ -119,7 +119,7 @@ export function StudioStockImagePanel({ onInsert, onOpenSettings }: StudioStockI
       </div>
 
       {!configured && (
-        <p className="rounded-lg border border-dashed border-line px-2 py-2 text-[0.66rem] leading-relaxed text-fg-3">
+        <p className="rounded-lg border border-dashed border-line px-2 py-2 text-xs leading-relaxed text-fg-3">
           설정에서 Unsplash Access Key를 등록하세요.{" "}
           <button type="button" onClick={onOpenSettings} className="font-medium text-accent hover:underline">
             연동 설정 열기
@@ -139,14 +139,14 @@ export function StudioStockImagePanel({ onInsert, onOpenSettings }: StudioStockI
             }}
             placeholder="예: 도시 야경, 카페, 바다"
             disabled={!configured || loading}
-            className="w-full rounded-lg border border-line bg-card py-1 pl-6 pr-2 text-[0.65rem] placeholder:text-fg-3 outline-none transition-colors focus:border-accent disabled:opacity-60"
+            className="w-full rounded-lg border border-line bg-card py-1 pl-6 pr-2 text-xs placeholder:text-fg-3 outline-none transition-colors focus:border-accent disabled:opacity-60"
           />
         </div>
         <button
           type="button"
           onClick={() => void runSearch(1)}
           disabled={!configured || loading || !query.trim()}
-          className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-[0.65rem] font-medium text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-55"
+          className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 text-xs font-medium text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-55"
         >
           {loading ? <Loader2 size={12} className="animate-spin" /> : <Search size={12} />}
           검색
@@ -156,7 +156,7 @@ export function StudioStockImagePanel({ onInsert, onOpenSettings }: StudioStockI
       {/* 검색 결과 없이 정적으로 항상 보이는 문구는 아니다 — 실제로 검색을 해서 헤더에 요청 한도가
           왔을 때만 보여준다(무료 티어 시간당 50회를 사용자가 스스로 가늠할 수 있게). */}
       {rateLimit && (
-        <p className="text-[0.58rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           이번 시간 남은 검색 한도: {rateLimit.remaining}/{rateLimit.limit} (Unsplash 무료 티어)
         </p>
       )}
@@ -193,14 +193,14 @@ export function StudioStockImagePanel({ onInsert, onOpenSettings }: StudioStockI
                   className="h-full w-full object-cover transition-transform group-hover:scale-105"
                 />
                 {insertingId === photo.id && (
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/50">
-                    <Loader2 size={16} className="animate-spin text-white" />
+                  <span className="absolute inset-0 flex items-center justify-center bg-scrim/50">
+                    <Loader2 size={16} className="animate-spin text-on-scrim" />
                   </span>
                 )}
               </button>
               {/* Unsplash API Guidelines 크레딧 표시 — 작가·Unsplash 양쪽 링크(UTM 포함, 이미
                   studio-stock-image-client.ts에서 붙여서 온다). */}
-              <p className="truncate text-center text-[0.55rem] text-fg-3">
+              <p className="truncate text-center text-xs text-fg-3">
                 <a
                   href={photo.credit.photographerProfileUrl}
                   target="_blank"
@@ -236,7 +236,7 @@ export function StudioStockImagePanel({ onInsert, onOpenSettings }: StudioStockI
         </button>
       )}
 
-      <p className="text-[0.6rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         Unsplash 무료 사진 — 상업적 이용 가능, 사진작가·Unsplash 출처 표시가 자동으로 포함돼요.
       </p>
     </div>

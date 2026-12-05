@@ -9,6 +9,7 @@
  * <details> 고급 설정으로 접는다. 빈 상태마다 다음 행동을 안내한다.
  */
 
+import { Clapperboard, Film, Play } from "lucide-react";
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
@@ -306,19 +307,21 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
     <div className="mw-editor">
       {/* 히어로 — 핵심 액션 1개만 강조 */}
       <header className="mw-hero">
-        <div className="mw-hero-orb mw-hero-orb-a" aria-hidden="true" />
-        <div className="mw-hero-orb mw-hero-orb-b" aria-hidden="true" />
-        <div className="mw-hero-orb mw-hero-orb-c" aria-hidden="true" />
         <div className="mw-hero-inner">
-          <span className="mw-hero-badge">{t(L.heroBadge.titleKo, L.heroBadge.titleEn)}</span>
+          <span className="mw-hero-badge">
+            <Film size={14} aria-hidden="true" />
+            {t(L.heroBadge.titleKo, L.heroBadge.titleEn)}
+          </span>
           <h1 className="mw-hero-title">{t(L.heroTitle.titleKo, L.heroTitle.titleEn)}</h1>
           <p className="mw-hero-subtitle">{t(L.heroSubtitle.titleKo, L.heroSubtitle.titleEn)}</p>
           <button type="button" className="mw-cta-primary" onClick={handleHeroCta}>
-            {t(L.heroCta.titleKo, L.heroCta.titleEn)}
+            <Clapperboard size={18} aria-hidden="true" />
+            <span>{t(L.heroCta.titleKo, L.heroCta.titleEn)}</span>
           </button>
           <span className="mw-cta-hint">{t(L.heroCtaHint.titleKo, L.heroCtaHint.titleEn)}</span>
           <button type="button" className="mw-hero-ghost" onClick={loadSamples}>
-            {t(L.heroSecondary.titleKo, L.heroSecondary.titleEn)}
+            <Play size={14} aria-hidden="true" />
+            <span>{t(L.heroSecondary.titleKo, L.heroSecondary.titleEn)}</span>
           </button>
         </div>
       </header>

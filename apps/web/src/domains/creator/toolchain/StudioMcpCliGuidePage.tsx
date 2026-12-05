@@ -176,7 +176,7 @@ export function StudioMcpCliGuidePage() {
       <ToolchainPageHeader
         mode="mcp"
         projectId={projectId}
-        eyebrow="MCP & CLI Automation"
+        eyebrow={bt("MCP · CLI 자동화", "MCP & CLI Automation")}
         title={bt("MCP · CLI 연동 안내", "MCP & CLI Integration Guide")}
         lede={bt(
           "외부 AI 에이전트(Claude Desktop, Cursor, Codex, Gemini CLI)와 로컬 터미널에서 툰스튜디오의 드로잉, 장면 VFX, 웹툰 모델러, IP 확장, 구인 광장, 카페, RBAC 보안 기능을 표준 JSON-RPC 2.0 프로토콜로 제어할 수 있어요.",
@@ -311,10 +311,10 @@ export function StudioMcpCliGuidePage() {
                     setActiveClient(item.id);
                     setCopiedId(null);
                   }}
-                  className={`min-h-11 shrink-0 snap-start rounded-lg border px-3 text-xs transition-colors duration-150 sm:min-h-8 ${
+                  className={`min-h-11 shrink-0 snap-start rounded-lg px-3 text-xs transition-colors duration-150 sm:min-h-8 ${
                     selected
-                      ? "border-accent bg-accent-soft font-medium text-accent"
-                      : "border-line bg-card text-fg-2 hover:text-fg"
+                      ? "bg-accent-soft font-medium text-accent ring-1 ring-inset ring-accent"
+                      : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg"
                   }`}
                 >
                   {item.labelKo}
@@ -324,7 +324,7 @@ export function StudioMcpCliGuidePage() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3 sm:p-4">
+        <div className="flex flex-col gap-2 rounded-lg bg-raised/65 p-3 sm:p-4">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-xs text-fg-3">{currentSnippet.fileHintKo}</span>
             <button
@@ -332,7 +332,7 @@ export function StudioMcpCliGuidePage() {
               onClick={() => {
                 void handleCopy(currentSnippet.id, currentSnippet.code);
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-8"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-card px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg sm:min-h-8"
             >
               {copiedId === currentSnippet.id ? (
                 <Check className="size-3.5 text-good" strokeWidth={1.5} aria-hidden="true" />
@@ -342,7 +342,7 @@ export function StudioMcpCliGuidePage() {
               {copiedId === currentSnippet.id ? "복사됨" : "설정 복사"}
             </button>
           </div>
-          <pre className="max-w-full overflow-x-auto rounded-lg border border-line bg-panel p-3 font-mono text-[11px] leading-[1.6] text-fg [word-break:normal]">
+          <pre className="max-w-full overflow-x-auto rounded-lg bg-canvas/75 p-3 font-mono text-xs leading-[1.6] text-fg [word-break:normal]">
             <code>{currentSnippet.code}</code>
           </pre>
         </div>
@@ -377,8 +377,8 @@ export function StudioMcpCliGuidePage() {
               </header>
               <ul className="space-y-2 text-xs">
                 {group.tools.map((tool) => (
-                  <li key={tool.name} className="rounded-lg border border-line bg-card p-2.5">
-                    <p className="font-mono text-[11px] font-medium text-fg [word-break:normal]">
+                  <li key={tool.name} className="rounded-lg bg-raised/65 p-2.5">
+                    <p className="font-mono text-xs font-medium text-fg [word-break:normal]">
                       {tool.name}
                     </p>
                     <p className="mt-1 leading-[1.5] text-fg-2">{tool.summaryKo}</p>
@@ -403,12 +403,12 @@ export function StudioMcpCliGuidePage() {
         <ul className="space-y-1.5 leading-[1.6] text-fg-2">
           <li>
             · <strong className="font-medium text-fg">최소 권한 원칙</strong>: 외부 에이전트 드로잉은{" "}
-            <code className="font-mono text-[11px] text-fg">mcp:execute_draw</code> 권한이 부여된 역할에서만 허용되며, 역할 변경은{" "}
-            <code className="font-mono text-[11px] text-fg">rbac:manage_roles</code> 권한 검증과 감사 로그 기록을 거쳐요.
+            <code className="font-mono text-xs text-fg">mcp:execute_draw</code> 권한이 부여된 역할에서만 허용되며, 역할 변경은{" "}
+            <code className="font-mono text-xs text-fg">rbac:manage_roles</code> 권한 검증과 감사 로그 기록을 거쳐요.
           </li>
           <li>
             · <strong className="font-medium text-fg">원본 비파괴 격리</strong>: MCP/CLI 세션 상태는 지정된 로컬{" "}
-            <code className="font-mono text-[11px] text-fg">--state-file</code>에 분리 저장되어 브라우저 OPFS 원고 원본을 덮어쓰지 않아요.
+            <code className="font-mono text-xs text-fg">--state-file</code>에 분리 저장되어 브라우저 OPFS 원고 원본을 덮어쓰지 않아요.
           </li>
         </ul>
       </section>

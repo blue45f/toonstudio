@@ -94,7 +94,7 @@ export function ChunkedUploadProgress({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-2xl font-black text-fg" aria-live="polite">
+        <p className="text-2xl font-bold text-fg" aria-live="polite">
           {state.percent}%
         </p>
         <p className="text-sm text-fg-3">

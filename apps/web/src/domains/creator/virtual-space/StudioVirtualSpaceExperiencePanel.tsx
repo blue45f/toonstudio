@@ -1,4 +1,4 @@
-import { Accessibility, BatteryCharging, Camera, Gauge, MousePointer2, Sparkles, Type, Volume2 } from "lucide-react";
+import { Accessibility, BatteryCharging, Camera, Gauge, MousePointer2, Compass, Type, Volume2 } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
@@ -72,7 +72,7 @@ export function StudioVirtualSpaceExperiencePanel({
       </button> : null}</fieldset>
     <fieldset><legend><Type size={15} aria-hidden />{bt("이름표·대화 글자", "Nameplates and dialogue")}</legend>
       {group(value.nameplateMode, STUDIO_VIRTUAL_NAMEPLATE_MODES, LABELS.nameplateMode, (nameplateMode) => patch({ nameplateMode }))}{group(value.dialogueScale, STUDIO_VIRTUAL_DIALOGUE_SCALES, LABELS.dialogueScale, (dialogueScale) => patch({ dialogueScale }))}</fieldset>
-    <fieldset><legend><Sparkles size={15} aria-hidden />{bt("환경 효과", "Environment effects")}</legend>
+    <fieldset><legend><Compass size={15} aria-hidden />{bt("환경 효과", "Environment effects")}</legend>
       {group(value.effectLevel, STUDIO_VIRTUAL_EFFECT_LEVELS, LABELS.effectLevel, (effectLevel) => patch({ effectLevel }))}
       <label><input type="checkbox" checked={value.interactionRings} onChange={(event) => patch({ interactionRings: event.target.checked })} />{bt("근처 상호작용 링 표시", "Show nearby interaction rings")}</label></fieldset>
     <fieldset><legend><Volume2 size={15} aria-hidden />{bt("NPC 읽기", "NPC reading")}</legend>

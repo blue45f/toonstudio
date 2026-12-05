@@ -1,4 +1,4 @@
-import { Clapperboard, Cpu, Smartphone, Sparkles, Zap } from "lucide-react";
+import { Clapperboard, Cpu, Smartphone, Compass, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -290,10 +290,10 @@ export function StudioNextGenWebPlatformHub({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-accent">
-            <Sparkles size={14} aria-hidden="true" />
+            <Compass size={14} aria-hidden="true" />
             {bt("차세대 웹 스튜디오 엔진", "Next-Gen Web Studio Engine")}
           </p>
-          <h3 className="mt-1 text-lg font-black tracking-tight text-fg">
+          <h3 className="mt-1 text-lg font-bold tracking-tight text-fg">
             {bt(
               "빠른 브라우저 가속 · 30초 컷츠 영상 · 60초 첫 1컷 가이드",
               "Fast Browser Boost · 30s Cuts Video · 60s First-Panel Guide",

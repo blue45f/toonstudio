@@ -13,7 +13,7 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
+  Compass,
   Sun,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
@@ -286,10 +286,10 @@ export function Market3dTurntablePreviewCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-accent">
-            <Sparkles size={14} aria-hidden="true" />
+            <Compass size={14} aria-hidden="true" />
             {bt("3D 소재 인터랙티브 턴테이블 프리뷰", "Interactive 3D Turntable Preview")}
           </p>
-          <h2 id="market-3d-turntable-heading" className="mt-1 text-base font-black text-fg">
+          <h2 id="market-3d-turntable-heading" className="mt-1 text-base font-bold text-fg">
             {bt(
               `${record.name} — 설치 전 360° 각도·와이어프레임·웹툰 선화 미리보기`,
               `${record.name} — Inspect 360° solid, wireframe & webtoon line-art before installing`,
@@ -492,7 +492,7 @@ export function Market3dTurntablePreviewCard({
 
           <div
             data-testid="market-3d-angle-readout"
-            className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-panel/80 px-3 py-2 text-[0.72rem] font-bold text-fg-2 tabular-nums"
+            className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-panel/80 px-3 py-2 text-xs font-bold text-fg-2 tabular-nums"
           >
             <span>{bt(`수평 ${yawDeg}° · 상하 ${pitchDeg}° · 확대 ${zoomPercent}%`, `Yaw ${yawDeg}° · Pitch ${pitchDeg}° · Zoom ${zoomPercent}%`)}</span>
             <span>
@@ -553,7 +553,7 @@ export function Market3dTurntablePreviewCard({
                   setYawDeg(preset.yaw);
                   setPitchDeg(preset.pitch);
                 }}
-                className="min-h-11 rounded-lg border border-line bg-card px-2 text-[0.7rem] font-bold text-fg-2 hover:border-accent/50 hover:text-fg"
+                className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-bold text-fg-2 hover:border-accent/50 hover:text-fg"
               >
                 {bt(preset.labelKo, preset.labelEn)}
               </button>
@@ -574,7 +574,7 @@ export function Market3dTurntablePreviewCard({
                 aria-pressed={lightPreset === light.id}
                 onClick={() => setLightPreset(light.id)}
                 className={cn(
-                  "inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg border px-2 text-[0.68rem] font-bold",
+                  "inline-flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-bold",
                   lightPreset === light.id
                     ? "border-accent bg-accent-soft text-fg"
                     : "border-line bg-card text-fg-2",
@@ -594,7 +594,7 @@ export function Market3dTurntablePreviewCard({
                   prev === "studio" ? "paper" : prev === "paper" ? "grid" : "studio",
                 )
               }
-              className="min-h-11 flex-1 rounded-lg border border-line bg-card px-2.5 text-[0.7rem] font-bold text-fg-2 hover:text-fg"
+              className="min-h-11 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:text-fg"
             >
               {backdrop === "studio"
                 ? bt("배경: 스튜디오", "Backdrop: Studio")

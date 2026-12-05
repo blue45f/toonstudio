@@ -141,7 +141,7 @@ export function StudioPublishingHandoffLocalBadge({
       data-testid="studio-publish-handoff-local-badge"
       data-handoff-auth={loggedIn ? "authenticated" : "guest"}
       className={cn(
-        "inline-flex min-h-7 items-center rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold [word-break:keep-all]",
+        "inline-flex min-h-7 items-center rounded-full border px-2.5 py-1 text-xs font-semibold [word-break:keep-all]",
         loggedIn
           ? "border-accent/35 bg-accent/10 text-accent"
           : "border-warn/40 bg-warn/10 text-warn",

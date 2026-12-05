@@ -116,7 +116,7 @@ function CommentComposer({
           compact ? "min-h-14" : "min-h-20",
         )}
       />
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[0.68rem] text-fg-3">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-3">
         <span className="numeral">{value.length}/{maxLength}</span>
         <div className="flex items-center gap-2">
           {onCancel ? (
@@ -140,7 +140,7 @@ function CommentComposer({
           </button>
         </div>
       </div>
-      <p className="mt-1 text-[0.62rem] text-fg-3">⌘/Ctrl + Enter로 등록 · Esc로 닫기</p>
+      <p className="mt-1 text-xs text-fg-3">⌘/Ctrl + Enter로 등록 · Esc로 닫기</p>
     </div>
   );
 }
@@ -423,7 +423,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
           <div className="flex items-start gap-2.5">
             <CommentAvatar comment={comment} />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.7rem] text-fg-3">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
                 {href && !deleted ? (
                   <Link href={href} className="max-w-48 truncate font-semibold text-fg-2 hover:text-accent">
                     {comment.author.name}
@@ -464,7 +464,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
               )}
 
               {!isEditing ? (
-                <div className="mt-2 flex flex-wrap items-center gap-1 text-[0.68rem]">
+                <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
                   {!deleted ? (
                     <button
                       type="button"
@@ -587,7 +587,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
               onClick={() => setSort(option.value)}
               aria-pressed={sort === option.value}
               className={cn(
-                "min-h-8 rounded-lg px-2.5 text-[0.68rem] font-medium text-fg-3 transition-colors hover:text-fg",
+                "min-h-8 rounded-lg px-2.5 text-xs font-medium text-fg-3 transition-colors hover:text-fg",
                 sort === option.value && "bg-raised text-fg shadow-sm",
               )}
             >

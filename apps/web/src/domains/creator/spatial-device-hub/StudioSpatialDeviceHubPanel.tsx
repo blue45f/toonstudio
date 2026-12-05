@@ -47,7 +47,7 @@ export interface StudioSpatialDeviceHubPanelProps {
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const BTN_PRIMARY = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-accent bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-2 ${FOCUS_RING}`;
 const BTN_OUTLINE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised ${FOCUS_RING}`;
-const BTN_PILL = `min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING}`;
+const BTN_PILL = `min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING}`;
 const BTN_ACTIVE = "border-accent bg-accent-soft text-accent";
 const BTN_IDLE = "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg";
 
@@ -215,7 +215,7 @@ export function StudioSpatialDeviceHubPanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Glasses className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("Display-P3 · ProMotion 120Hz · Web Bluetooth · WebXR · Spatial Audio", "Display-P3 · ProMotion 120Hz · Web Bluetooth · WebXR · Spatial Audio")}</span>
           </div>
@@ -257,17 +257,17 @@ export function StudioSpatialDeviceHubPanel({
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs tabular-nums">
-            <div className="rounded-xl border border-line bg-card p-3"><div className="text-[11px] text-fg-3">{pick("색역 공간", "Color Gamut")}</div><div data-testid="apple-color-gamut" className="mt-1 text-base font-bold text-fg">{appleCaps.canvasColorSpace}</div></div>
-            <div className="rounded-xl border border-line bg-card p-3"><div className="text-[11px] text-fg-3">{pick("프레임 버짓", "Frame Budget")}</div><div data-testid="apple-frame-budget" className="mt-1 text-base font-bold text-accent">{appleCaps.frameBudgetMs} ms</div></div>
-            <div className="rounded-xl border border-line bg-card p-3"><div className="text-[11px] text-fg-3">{pick("잉크 예측 리드", "Ink Lead")}</div><div className="mt-1 text-base font-bold text-fg">{appleCaps.inkPredictionLeadMs} ms</div></div>
-            <div className="rounded-xl border border-line bg-card p-3"><div className="text-[11px] text-fg-3">{pick("스트로크 모드", "Stroke Mode")}</div><div className="mt-1 text-xs font-bold text-good">{appleCaps.strokeCoalescingMode}</div></div>
+            <div className="rounded-xl border border-line bg-card p-3"><div className="text-xs text-fg-3">{pick("색역 공간", "Color Gamut")}</div><div data-testid="apple-color-gamut" className="mt-1 text-base font-bold text-fg">{appleCaps.canvasColorSpace}</div></div>
+            <div className="rounded-xl border border-line bg-card p-3"><div className="text-xs text-fg-3">{pick("프레임 버짓", "Frame Budget")}</div><div data-testid="apple-frame-budget" className="mt-1 text-base font-bold text-accent">{appleCaps.frameBudgetMs} ms</div></div>
+            <div className="rounded-xl border border-line bg-card p-3"><div className="text-xs text-fg-3">{pick("잉크 예측 리드", "Ink Lead")}</div><div className="mt-1 text-base font-bold text-fg">{appleCaps.inkPredictionLeadMs} ms</div></div>
+            <div className="rounded-xl border border-line bg-card p-3"><div className="text-xs text-fg-3">{pick("스트로크 모드", "Stroke Mode")}</div><div className="mt-1 text-xs font-bold text-good">{appleCaps.strokeCoalescingMode}</div></div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="inline-flex items-center gap-1.5 font-bold text-fg"><Laptop className="h-4 w-4 text-accent" aria-hidden="true" />{pick("Mac 포스터치 트랙패드 제스처", "Mac Force Touch Trackpad")}</h3>
-                <span data-testid="trackpad-readout" className="tabular-nums text-[11px] font-semibold text-fg-2">{trackpadState.zoomPercent}% · {trackpadState.rotationDeg}° · Undo {trackpadState.undoCount}</span>
+                <span data-testid="trackpad-readout" className="tabular-nums text-xs font-semibold text-fg-2">{trackpadState.zoomPercent}% · {trackpadState.rotationDeg}° · Undo {trackpadState.undoCount}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" onClick={() => runTrackpad({ kind: "pinch-zoom", scaleFactor: 1.2 })} className={`${BTN_PILL} ${BTN_IDLE}`}>{pick("핀치 확대 +20%", "Pinch Zoom +20%")}</button>
@@ -281,14 +281,14 @@ export function StudioSpatialDeviceHubPanel({
             <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="inline-flex items-center gap-1.5 font-bold text-fg"><Camera className="h-4 w-4 text-accent" aria-hidden="true" />{pick("iPad Sidecar · Continuity Camera 핸드오프", "iPad Sidecar & Continuity Camera")}</h3>
-                <span className="tabular-nums text-[11px] font-semibold text-good">{pick(`뷰포트 ${handoffSession.sidecarViewportRatioPercent}%`, `Viewport ${handoffSession.sidecarViewportRatioPercent}%`)}</span>
+                <span className="tabular-nums text-xs font-semibold text-good">{pick(`뷰포트 ${handoffSession.sidecarViewportRatioPercent}%`, `Viewport ${handoffSession.sidecarViewportRatioPercent}%`)}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" aria-pressed={handoffMode === "continuity-camera-photo"} onClick={() => setHandoffMode("continuity-camera-photo")} className={`${BTN_PILL} ${handoffMode === "continuity-camera-photo" ? BTN_ACTIVE : BTN_IDLE}`}>{pick("Continuity 사진 촬영", "Continuity Photo")}</button>
                 <button type="button" aria-pressed={handoffMode === "ipad-sidecar-canvas"} onClick={() => setHandoffMode("ipad-sidecar-canvas")} className={`${BTN_PILL} ${handoffMode === "ipad-sidecar-canvas" ? BTN_ACTIVE : BTN_IDLE}`}>{pick("iPad Sidecar 펜 캔버스", "iPad Sidecar Pen Canvas")}</button>
                 <button type="button" onClick={runContinuityPhotoSample} className={BTN_PRIMARY}>{pick("원클릭 사진→캔버스 배치", "1-Click Photo to Canvas")}</button>
               </div>
-              <p data-testid="handoff-status" className="rounded-lg border border-line bg-canvas p-2.5 text-[11px] text-fg-2">
+              <p data-testid="handoff-status" className="rounded-lg border border-line bg-canvas p-2.5 text-xs text-fg-2">
                 {photoReceipt ? pick(photoReceipt.summaryKo, photoReceipt.summaryEn) : pick(handoffSession.statusKo, handoffSession.statusEn)}
               </p>
             </article>
@@ -304,7 +304,7 @@ export function StudioSpatialDeviceHubPanel({
               <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
                 <span
                   data-testid="watch-live-canvas-sync-badge"
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                     hardwareBusSnapshot.subscriberCount > 0
                       ? watchSyncStatus === "queued-stroke-active" || hardwareBusSnapshot.queuedCount > 0
                         ? "border-line bg-warning-soft text-warn"
@@ -320,7 +320,7 @@ export function StudioSpatialDeviceHubPanel({
                         : pick("실캔버스 연결됨", "Canvas Connected")
                     : pick("실캔버스 대기", "Canvas Standby")}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent"><Bluetooth className="h-3 w-3" aria-hidden="true" />{watchState.connectedBatteryPercent}%</span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent"><Bluetooth className="h-3 w-3" aria-hidden="true" />{watchState.connectedBatteryPercent}%</span>
               </div>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -333,7 +333,7 @@ export function StudioSpatialDeviceHubPanel({
                 <button key={m.id} type="button" aria-pressed={watchState.crownMode === m.id} onClick={() => setWatchState((s) => ({ ...s, crownMode: m.id }))} className={`${BTN_PILL} ${watchState.crownMode === m.id ? BTN_ACTIVE : BTN_IDLE}`}>{pick(m.ko, m.en)}</button>
               ))}
             </div>
-            <div className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-canvas p-2.5 tabular-nums text-[11px]">
+            <div className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-canvas p-2.5 tabular-nums text-xs">
               <div data-testid="watch-brush-zoom">{pick(`브러시 ${watchState.brushSizePx}px · 줌 ${watchState.canvasZoomPercent}%`, `Brush ${watchState.brushSizePx}px · Zoom ${watchState.canvasZoomPercent}%`)}</div>
               <div data-testid="watch-timeline-layer">{pick(`프레임 ${watchState.timelineFrame}/${watchState.totalTimelineFrames} · 레이어 ${watchState.activeLayerVisible ? "표시" : "숨김"}`, `Frame ${watchState.timelineFrame}/${watchState.totalTimelineFrames} · Layer ${watchState.activeLayerVisible ? "On" : "Off"}`)}</div>
             </div>
@@ -343,18 +343,18 @@ export function StudioSpatialDeviceHubPanel({
               <button type="button" onClick={() => runWatchPacket(new Uint8Array([0x02, 0, 0, watchState.connectedBatteryPercent]))} className={BTN_OUTLINE}>{pick("더블탭 실행", "Trigger Double-Tap")}</button>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
-              <span className="text-[11px] font-semibold text-fg-3">{pick("더블탭 지정:", "Double-Tap:")}</span>
+              <span className="text-xs font-semibold text-fg-3">{pick("더블탭 지정:", "Double-Tap:")}</span>
               {DOUBLE_TAP_OPTIONS.map((b) => (
                 <button key={b.id} type="button" aria-pressed={watchState.doubleTapBinding === b.id} onClick={() => setWatchState((s) => ({ ...s, doubleTapBinding: b.id }))} className={`${BTN_PILL} ${watchState.doubleTapBinding === b.id ? BTN_ACTIVE : BTN_IDLE}`}>{pick(b.ko, b.en)}</button>
               ))}
             </div>
-            <p className="text-[11px] text-fg-3">GATT Service: <code className="font-mono text-fg-2">{WATCH_BLE_GATT_SPEC.companionServiceUuid}</code></p>
+            <p className="text-xs text-fg-3">GATT Service: <code className="font-mono text-fg-2">{WATCH_BLE_GATT_SPEC.companionServiceUuid}</code></p>
           </article>
 
           <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs">
             <div className="flex items-center justify-between gap-2">
               <h3 className="inline-flex items-center gap-1.5 font-bold text-fg"><Timer className="h-4 w-4 text-accent" aria-hidden="true" />{pick("안전 작업 시간 · 스트레칭 리마인더", "Work-Timer & Stretch Reminder")}</h3>
-              <span data-testid="break-level-badge" className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${breakBadgeClass(breakReport.level)}`}>{pick(breakReport.titleKo, breakReport.titleEn)}</span>
+              <span data-testid="break-level-badge" className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${breakBadgeClass(breakReport.level)}`}>{pick(breakReport.titleKo, breakReport.titleEn)}</span>
             </div>
             <div className="flex flex-wrap gap-1.5 tabular-nums">
               {[25, 44, 52, 90].map((mins) => (
@@ -363,8 +363,8 @@ export function StudioSpatialDeviceHubPanel({
             </div>
             <div className="space-y-1.5 rounded-lg border border-line bg-canvas p-3">
               <p data-testid="break-reminder-message" className="font-semibold text-fg">{pick(breakReport.messageKo, breakReport.messageEn)}</p>
-              <p className="text-[11px] text-fg-2">{pick(breakReport.stretchGuideKo, breakReport.stretchGuideEn)}</p>
-              <p className="text-[10px] text-fg-3">{pick(breakReport.noteKo, breakReport.noteEn)}</p>
+              <p className="text-xs text-fg-2">{pick(breakReport.stretchGuideKo, breakReport.stretchGuideEn)}</p>
+              <p className="text-xs text-fg-3">{pick(breakReport.noteKo, breakReport.noteEn)}</p>
             </div>
           </article>
         </div>
@@ -375,7 +375,7 @@ export function StudioSpatialDeviceHubPanel({
           <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="inline-flex items-center gap-1.5 font-bold text-fg"><Glasses className="h-4 w-4 text-accent" aria-hidden="true" />{pick("AR 6DoF 공간 HUD & 실물 OKLCH 스포이드", "AR 6DoF Spatial HUD & OKLCH Eyedropper")}</h3>
-              <span data-testid="ar-hud-collision-badge" className="rounded-full bg-good-soft px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-good">{pick(`충돌 ${spatialHud.collisionCount} · 캔버스 침범 ${spatialHud.canvasOverlapCount}`, `Collisions ${spatialHud.collisionCount} · Keepout ${spatialHud.canvasOverlapCount}`)}</span>
+              <span data-testid="ar-hud-collision-badge" className="rounded-full bg-good-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-good">{pick(`충돌 ${spatialHud.collisionCount} · 캔버스 침범 ${spatialHud.canvasOverlapCount}`, `Collisions ${spatialHud.collisionCount} · Keepout ${spatialHud.canvasOverlapCount}`)}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {AR_DEVICE_OPTIONS.map((dev) => (
@@ -385,7 +385,7 @@ export function StudioSpatialDeviceHubPanel({
             </div>
             <ul data-testid="ar-hud-anchor-list" className="space-y-1.5 tabular-nums">
               {spatialHud.anchors.map((a) => (
-                <li key={a.id} className="flex items-center justify-between rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-[11px]">
+                <li key={a.id} className="flex items-center justify-between rounded-lg border border-line bg-canvas px-2.5 py-1.5 text-xs">
                   <span className="font-semibold text-fg">{pick(a.labelKo, a.labelEn)} ({a.slot})</span>
                   <span className="text-fg-2">({a.positionMeters.x}m, {a.positionMeters.y}m, {a.positionMeters.z}m) · {a.azimuthDeg}°</span>
                 </li>
@@ -400,7 +400,7 @@ export function StudioSpatialDeviceHubPanel({
               </div>
               <div data-testid="ar-oklch-swatch" className="flex items-center gap-3 rounded-lg border border-line bg-canvas p-2.5 tabular-nums">
                 <span aria-hidden="true" className="h-9 w-9 shrink-0 rounded-lg border border-line-strong" style={{ backgroundColor: sampledSwatch.cssOklch }} />
-                <div className="min-w-0 text-[11px]">
+                <div className="min-w-0 text-xs">
                   <div className="font-bold text-fg">{pick(sampledSwatch.labelKo, sampledSwatch.labelEn)} · {sampledSwatch.cssOklch}</div>
                   <div className="text-fg-2">{pick(sampledSwatch.hueFamilyKo, sampledSwatch.hueFamilyEn)} · {sampledSwatch.wideGamutOutsideSrgb ? "Display-P3 Wide" : "sRGB Safe"} · {pick(`명암비 ${sampledSwatch.contrastVsLightCanvas}:1`, `Contrast ${sampledSwatch.contrastVsLightCanvas}:1`)}</div>
                 </div>
@@ -411,7 +411,7 @@ export function StudioSpatialDeviceHubPanel({
           <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="inline-flex items-center gap-1.5 font-bold text-fg"><Compass className="h-4 w-4 text-accent" aria-hidden="true" />{pick("VR 3D 배경 스카우팅 & 2D 컷 스냅", "VR 3D Scouting & 2D Cut Snap")}</h3>
-              <span data-testid="vr-rig-pose" className="tabular-nums text-[11px] font-semibold text-accent">{vrRig.shotType} · FOV {vrRig.verticalFovDeg}°</span>
+              <span data-testid="vr-rig-pose" className="tabular-nums text-xs font-semibold text-accent">{vrRig.shotType} · FOV {vrRig.verticalFovDeg}°</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {VR_SCENE_OPTIONS.map((sc) => (
@@ -425,7 +425,7 @@ export function StudioSpatialDeviceHubPanel({
               <button type="button" onClick={() => handleVrSceneSwitch(vrRig.sceneId)} className={`${BTN_PILL} ${BTN_IDLE}`}><RotateCcw className="inline h-3 w-3" aria-hidden="true" /> {pick("초기화", "Reset")}</button>
             </div>
             <button type="button" onClick={handleCaptureVrCut} className={BTN_PRIMARY}>{pick("2D 콘티 컷 카메라 스냅 + 공간 음향 산출", "Snap 2D Storyboard Cut + Spatial Audio")}</button>
-            <div data-testid="vr-cut-snapshot-card" className="space-y-1.5 rounded-lg border border-line bg-canvas p-2.5 tabular-nums text-[11px]">
+            <div data-testid="vr-cut-snapshot-card" className="space-y-1.5 rounded-lg border border-line bg-canvas p-2.5 tabular-nums text-xs">
               <div className="font-bold text-fg">{capturedCut.snapshotId} · {pick(capturedCut.composition.framingNotesKo, capturedCut.composition.framingNotesEn)} · {pick(`드라마 점수 ${capturedCut.composition.dramaScore}`, `Drama ${capturedCut.composition.dramaScore}`)}</div>
               {capturedCut.spatialAudioSources.map((src) => (
                 <div key={src.cueId} className="flex items-center justify-between text-fg-2">

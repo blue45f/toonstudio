@@ -79,7 +79,7 @@ export function StudioStrokeProposalReviewPanel({
         <div>
           <h3 className="text-sm font-bold">스마트 획 보정 제안</h3>
           <StudioAiConnectionBadge kind="local" />
-          <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             생성형 AI가 아닌 기기 내 선 보정 알고리즘이에요. 원본은 바꾸지 않고 최근 획을 부드럽게 다듬은 ghost 획만 제안해요.
           </p>
         </div>

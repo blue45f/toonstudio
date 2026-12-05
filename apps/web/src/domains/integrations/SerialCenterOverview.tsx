@@ -95,7 +95,7 @@ export function SerialCenterOverview({
           <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
             {ko ? "연재 현황" : "Serialization status"}
           </p>
-          <h2 className="mt-1.5 text-xl font-black tracking-tight text-fg">
+          <h2 className="mt-1.5 text-xl font-bold tracking-tight text-fg">
             {ko ? "내 작품은 지금 어디까지 왔나" : "Where each of my works stands"}
           </h2>
         </div>
@@ -199,7 +199,7 @@ function SerialProjectCard({
       <div className="flex items-start justify-between gap-3">
         <strong className="min-w-0 truncate text-base font-bold text-fg">{project.title}</strong>
         {!selectionMode && project.criticalRiskCount > 0 ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger/10 px-2 py-0.5 text-[0.7rem] font-semibold text-danger">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger/10 px-2 py-0.5 text-xs font-semibold text-danger">
             <TriangleAlert size={11} aria-hidden /> {ko ? `위험 ${project.criticalRiskCount}` : `${project.criticalRiskCount} risk(s)`}
           </span>
         ) : null}

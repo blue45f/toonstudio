@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { StudioScene3dBg3dCutPanel } from "../scene3d/StudioScene3dBg3dCutPanel";
 import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
 import { StudioBg3dAssistantFrameStep } from "./StudioBg3dAssistantFrameStep";
+import { useScrollClippedControls } from "../studio-shell/studio-scroll-clip-visibility";
 import { StudioBg3dAssistantHostReadinessBanner, type StudioBg3dAssistantReadinessHostLike } from "./StudioBg3dAssistantReadinessBanner";
 import { StudioBg3dAssistantScenePicker } from "./StudioBg3dAssistantScenePicker";
 import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
@@ -37,12 +38,8 @@ import {
   studioBg3dAssistantOutputSettings,
   studioBg3dAssistantStepIndex,
 } from "./studio-bg3d-scene-assistant";
-import {
-  spawnDialogueDuoOnHost,
-  spawnStageActorOnHost,
-  type StudioStageSpawnerHostLike,
-} from "./studio-stage-actor-spawner";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
+import { spawnDialogueDuoOnHost, spawnStageActorOnHost, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { AssetCard, AssistantStepper, GoalPicker, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantSheetState, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
@@ -386,8 +383,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   const [sceneFramingRequest, requestSceneFraming] = useReducer((revision: number) => revision + 1, 0);
   const hydratedRef = useRef(false);
   const completedSceneFramingRequestRef = useRef(0);
-  const sheetHandleRef = useRef<HTMLButtonElement>(null);
-  const panelScrollRef = useRef<HTMLDivElement>(null);
+  const sheetHandleRef = useRef<HTMLButtonElement>(null), panelScrollRef = useRef<HTMLDivElement>(null);
+  useScrollClippedControls(panelScrollRef, { axis: "y", mode: "partial" });
   const aspectSelectRef = useRef<HTMLSelectElement>(null);
   const cropPreviewReturnRef = useRef<{ sheet: "half" | "full"; scrollTop: number } | null>(null);
 

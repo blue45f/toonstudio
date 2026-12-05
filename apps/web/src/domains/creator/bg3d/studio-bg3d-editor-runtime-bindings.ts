@@ -45,7 +45,7 @@ export {
   Undo2,
   Unlock,
   Upload,
-  WandSparkles,
+  SlidersVertical,
   X,
   ZoomIn,
   ZoomOut,

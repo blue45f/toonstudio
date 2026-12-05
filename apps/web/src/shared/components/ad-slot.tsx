@@ -148,7 +148,7 @@ function AdCarousel({
       <div className="flex items-center justify-between">
         <p className="eyebrow text-accent">{t("ad.slotLabel")}</p>
         <span
-          className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wide text-fg-3"
+          className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-fg-3"
           title={t("ad.slotTitle")}
         >
           <Megaphone size={10} aria-hidden />
@@ -234,7 +234,7 @@ function AdCard({ creative, client }: { creative: AdCreative; client: AdClient }
           <p className="line-clamp-1 text-sm font-semibold text-on-accent drop-shadow-sm">
             {creative.alt}
           </p>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[0.7rem] font-semibold text-on-accent">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent">
             {t("ad.ctaDetails")}
             <ArrowUpRight size={12} aria-hidden />
           </span>
@@ -255,7 +255,7 @@ function HousePlaceholder({ label, className }: { label?: string; className?: st
         className
       )}
     >
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.62rem] font-semibold uppercase tracking-wide text-fg-3">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-fg-3">
         <Megaphone size={11} aria-hidden />
         AD · {t("ad.tag")}
       </span>

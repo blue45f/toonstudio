@@ -78,7 +78,7 @@ export function BoardSelectionBar({ selectedIds, canBulkEdit, busy, target, onTa
           {productionText("선택 해제")}
         </button>
       ) : null}
-      <p id={noteId} className={cn("w-full text-[0.6875rem] leading-5 text-fg-3", count === 0 && "sr-only")}>
+      <p id={noteId} className={cn("w-full text-xs leading-5 text-fg-3", count === 0 && "sr-only")}>
         {count > 0 && !canBulkEdit ? (
           <span className="text-warn">{productionText("일괄 편집하려면 승인, 완료, 보관된 작업의 선택을 해제하세요.")} </span>
         ) : null}

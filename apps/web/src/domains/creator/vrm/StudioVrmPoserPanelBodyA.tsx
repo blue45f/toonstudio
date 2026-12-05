@@ -13,7 +13,7 @@ import {
   FlipHorizontal2,
   Search,
   Sliders,
-  Sparkles,
+  Compass,
   Trash2,
   UserRound,
 } from "lucide-react";
@@ -261,7 +261,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                           tabIndex={selected ? 0 : -1}
                           onKeyDown={handleCharacterTabKeyDown}
                           className={cx(
-                            "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-[0.64rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                            "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border px-1 py-1 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                             selected
                               ? "border-accent/55 bg-accent-soft text-accent"
                               : "border-transparent text-fg-3 hover:bg-raised hover:text-fg"
@@ -415,7 +415,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
 
               <section hidden={hideOnTab("face")}>
                 <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-fg">
-                  <Sparkles size={15} className="text-accent" aria-hidden />
+                  <Compass size={15} className="text-accent" aria-hidden />
                   표정
                 </h3>
                 {availableExpressionActions.length > 0 ? (
@@ -434,7 +434,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                         onClick={() => handleExpressionSelect(action)}
                       >
                         <span className="block truncate text-xs font-bold">{action.label}</span>
-                        <span className="mt-0.5 block text-[0.68rem] text-fg-3">{action.tone}</span>
+                        <span className="mt-0.5 block text-xs text-fg-3">{action.tone}</span>
                       </button>
                     ))}
                   </div>
@@ -444,7 +444,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
 
                 {/* 표정 조합 프리셋(studio-pose-presets) — 여러 blendshape를 섞은 만화식 표정을 원클릭 적용 */}
                 <div className="mt-3 border-t border-line/45 pt-3">
-                  <p className="mb-2 text-[0.65rem] font-bold uppercase tracking-wider text-fg-3">원클릭 표정 조합 ({EXPRESSION_PRESETS.length})</p>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-fg-3">원클릭 표정 조합 ({EXPRESSION_PRESETS.length})</p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {EXPRESSION_PRESETS.map((preset) => (
                       <button
@@ -461,7 +461,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                         onClick={() => handleExpressionPresetSelect(preset)}
                       >
                         <StudioVrmExpressionPresetVisual preset={preset} className="size-8" />
-                        <span className="block w-full truncate text-[0.66rem] font-bold">{preset.label}</span>
+                        <span className="block w-full truncate text-xs font-bold">{preset.label}</span>
                       </button>
                     ))}
                   </div>
@@ -473,7 +473,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   <Sliders size={14} className="text-accent" aria-hidden />
                   표정 세부 조절 (Blendshape Mix)
                 </h3>
-                <p className="mb-3 text-[0.68rem] leading-relaxed text-fg-3">
+                <p className="mb-3 text-xs leading-relaxed text-fg-3">
                   각 표정 슬라이더를 조절하여 여러 표정을 믹스해 보세요.
                 </p>
 
@@ -488,7 +488,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       key={cat.id}
                       type="button"
                       className={cx(
-                        "rounded-lg border px-2 py-1 text-[0.68rem] font-bold transition-colors",
+                        "rounded-lg border px-2 py-1 text-xs font-bold transition-colors",
                         activeExpressionCategory === cat.id
                           ? "border-accent/60 bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -515,7 +515,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                           // 섞여 있을 수 있어, 슬라이더 대신 켜기/끄기 토글로 보여준다.
                           const isBinary = vrm?.expressionManager?.getExpression(name)?.isBinary ?? false;
                           return (
-                            <div key={name} className="flex items-center gap-2 text-[0.65rem] text-fg-3">
+                            <div key={name} className="flex items-center gap-2 text-xs text-fg-3">
                               <span className="w-20 shrink-0 truncate font-semibold text-fg-2" title={action.label}>
                                 {action.label}:
                               </span>
@@ -553,7 +553,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   }
 
                   return (
-                    <p className="text-center py-2 text-[0.68rem] text-fg-3">{frozenStatus4Text("studio.frozenStatus4.vrmA.emptyNoCategoryExpressions", "이 카테고리에 해당하는 표정이 없어요.")}</p>
+                    <p className="text-center py-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.vrmA.emptyNoCategoryExpressions", "이 카테고리에 해당하는 표정이 없어요.")}</p>
                   );
                 })()}
 
@@ -584,7 +584,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       type="button"
                       disabled={!vrm}
                       onClick={() => handleMirrorPose("all")}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-[0.68rem] font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
                       title="현재 포즈를 좌우로 반전"
                     >
                       <FlipHorizontal2 size={11} aria-hidden /> 반전
@@ -593,7 +593,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       type="button"
                       disabled={!vrm}
                       onClick={handleCopyPose}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-[0.68rem] font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
                       title="클립보드로 포즈 데이터 복사"
                     >
                       복사
@@ -602,7 +602,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       type="button"
                       disabled={!vrm}
                       onClick={handlePastePose}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-[0.68rem] font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
                       title="클립보드 포즈 데이터 붙여넣기"
                     >
                       붙여넣기
@@ -611,9 +611,9 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       type="button"
                       disabled={!vrm || vrmCreativeReadOnly}
                       onClick={handleSavePose}
-                      className="inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/40 px-2 py-1 text-[0.68rem] font-bold text-accent hover:bg-accent-soft disabled:opacity-45"
+                      className="inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/40 px-2 py-1 text-xs font-bold text-accent hover:bg-accent-soft disabled:opacity-45"
                     >
-                      <Sparkles size={11} /> 저장
+                      <Compass size={11} /> 저장
                     </button>
                   </div>
                 </div>
@@ -621,8 +621,8 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                 <div className="mb-3 rounded-xl border border-accent/25 bg-accent-soft/20 p-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-[0.7rem] font-bold text-fg">직접 관절 조작 · 손발 IK</p>
-                      <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
+                      <p className="text-xs font-bold text-fg">직접 관절 조작 · 손발 IK</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                         원형 관절은 끌어서 직접 회전하고, 손·발 마름모는 IK 위치, 주황색 P는 굽힘 방향을 조절해요. 우클릭·길게 누르기로 잠글 수 있어요.
                       </p>
                     </div>
@@ -635,7 +635,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                         setJointHandleStatus("");
                       }}
                       className={cx(
-                        "min-h-11 min-w-11 shrink-0 rounded-lg border px-2.5 py-1.5 text-[0.68rem] font-bold transition-colors disabled:opacity-45",
+                        "min-h-11 min-w-11 shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors disabled:opacity-45",
                         jointHandlesVisible
                           ? "border-accent/60 bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -646,7 +646,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   </div>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     <div>
-                      <p className="mb-1 text-[0.62rem] font-bold text-fg-3">이동 방식</p>
+                      <p className="mb-1 text-xs font-bold text-fg-3">이동 방식</p>
                       <div
                         className="flex max-w-full gap-1 overflow-x-auto"
                         role="group"
@@ -665,7 +665,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                               setJointHandleStatus(mode.id === "depth" ? frozenStatus4Text("studio.frozenStatus4.vrmA.ikDepthMode", "깊이 이동 · 위로 끌면 멀리, 아래로 끌면 가까이 이동해요.") : frozenStatus4Text("studio.frozenStatus4.vrmA.ikScreenMode", "화면 이동 · 현재 화면과 나란한 평면에서 움직여요."));
                             }}
                             className={cx(
-                              "min-h-11 min-w-11 flex-1 rounded-lg border px-2 text-[0.66rem] font-bold transition-colors disabled:opacity-45",
+                              "min-h-11 min-w-11 flex-1 rounded-lg border px-2 text-xs font-bold transition-colors disabled:opacity-45",
                               ikHandleDragMode === mode.id
                                 ? "border-accent/60 bg-accent-soft text-accent"
                                 : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -677,7 +677,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       </div>
                     </div>
                     <div>
-                      <p className="mb-1 text-[0.62rem] font-bold text-fg-3">축 제한</p>
+                      <p className="mb-1 text-xs font-bold text-fg-3">축 제한</p>
                       <div
                         className="flex max-w-full gap-1 overflow-x-auto"
                         role="group"
@@ -696,7 +696,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                               setJointHandleStatus(frozenStatus4Text("studio.frozenStatus4.vrmA.axisModeStatus", { mode: axis.description }, "관절 회전은 로컬 축, 손·발 IK는 장면 축 기준의 {mode} 모드예요."));
                             }}
                             className={cx(
-                              "min-h-11 min-w-11 flex-1 rounded-lg border px-2 text-[0.66rem] font-bold transition-colors disabled:opacity-45",
+                              "min-h-11 min-w-11 flex-1 rounded-lg border px-2 text-xs font-bold transition-colors disabled:opacity-45",
                               ikHandleAxisLock === axis.id
                                 ? "border-accent/60 bg-accent-soft text-accent"
                                 : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -709,12 +709,12 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                     </div>
                   </div>
                   {webcamActive || idleAnimation ? (
-                    <p className="mt-1.5 text-[0.65rem] text-warn" role="status">
+                    <p className="mt-1.5 text-xs text-warn" role="status">
                       {frozenStatus4Text("studio.frozenStatus4.vrmA.trackingBlocksHandles", "실시간 추적 또는 대기 애니메이션을 끄면 관절 핸들을 편집할 수 있어요.")}
                     </p>
                   ) : null}
                   {jointHandleStatus ? (
-                    <p className="mt-1.5 text-[0.65rem] leading-relaxed text-fg-2" role="status" aria-live="polite">
+                    <p className="mt-1.5 text-xs leading-relaxed text-fg-2" role="status" aria-live="polite">
                       {jointHandleStatus}
                     </p>
                   ) : null}
@@ -835,7 +835,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                         title={`${bucket.hint} · ${studioVrmPoseBucketCountLabel(bucket.id, count)}`}
                         aria-pressed={poseBucket === bucket.id}
                         className={cx(
-                          "min-h-8 rounded-full border px-2.5 text-[0.65rem] font-bold transition-colors",
+                          "min-h-8 rounded-full border px-2.5 text-xs font-bold transition-colors",
                           poseBucket === bucket.id
                             ? "border-accent/55 bg-accent text-on-accent"
                             : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -861,7 +861,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   />
                 </div>
                 {poseResultCount === 0 ? (
-                  <p className="rounded-xl border border-dashed border-line/55 bg-card/20 py-4 text-center text-[0.68rem] italic text-fg-3">
+                  <p className="rounded-xl border border-dashed border-line/55 bg-card/20 py-4 text-center text-xs italic text-fg-3">
                     {poseQ
                       ? frozenStatus4Text("studio.frozenStatus4.vrmA.poseSearchEmpty", { query: poseQuery }, "“{query}” 검색 결과가 없어요.")
                       : poseBucket === "recent"
@@ -885,14 +885,14 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       onClick={() => handlePoseSelect(pose.id)}
                     >
                       <span className="block text-xs font-bold">{pose.label}</span>
-                      <span className="mt-0.5 block text-[0.68rem] text-fg-3">{pose.tone}</span>
+                      <span className="mt-0.5 block text-xs text-fg-3">{pose.tone}</span>
                     </button>
                   ))}
                 </div>
 
                 {/* 자연 아이들 포즈 — 캐릭터 스폰 시 자동 적용되는 비대칭 컨트라포스토 대기 */}
                 <div className={cx("mt-3.5 border-t border-line/45 pt-3", poseQ && !NATURAL_IDLE_POSES.some(poseMatches) && "hidden")}>
-                  <p className="mb-2 text-[0.65rem] font-bold uppercase tracking-wider text-fg-3">자연 대기 · 스폰 포즈 ({poseQ ? NATURAL_IDLE_POSES.filter(poseMatches).length : NATURAL_IDLE_POSES.length})</p>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-fg-3">자연 대기 · 스폰 포즈 ({poseQ ? NATURAL_IDLE_POSES.filter(poseMatches).length : NATURAL_IDLE_POSES.length})</p>
                   <div className="grid grid-cols-2 gap-2">
                     {NATURAL_IDLE_POSES.filter(poseMatches).map((pose) => (
                       <button
@@ -908,7 +908,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                         onClick={() => handlePoseSelect(pose.id)}
                       >
                         <span className="block text-xs font-bold">{pose.label}</span>
-                        <span className="mt-0.5 block text-[0.68rem] text-fg-3">{pose.tone}</span>
+                        <span className="mt-0.5 block text-xs text-fg-3">{pose.tone}</span>
                       </button>
                     ))}
                   </div>
@@ -916,7 +916,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
 
                 {/* 확장 포즈 프리셋(studio-pose-presets) — 코미Po!식 상황별 포즈 팩 */}
                 <div className={cx("mt-3.5 border-t border-line/45 pt-3", poseQ && !EXTRA_POSE_PRESETS.some(poseMatches) && "hidden")}>
-                  <p className="mb-2 text-[0.65rem] font-bold uppercase tracking-wider text-fg-3">확장 포즈 팩 ({poseQ ? EXTRA_POSE_PRESETS.filter(poseMatches).length : EXTRA_POSE_PRESETS.length})</p>
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-fg-3">확장 포즈 팩 ({poseQ ? EXTRA_POSE_PRESETS.filter(poseMatches).length : EXTRA_POSE_PRESETS.length})</p>
                   <div className="grid grid-cols-2 gap-2">
                     {EXTRA_POSE_PRESETS.filter(poseMatches).map((pose) => (
                       <button
@@ -932,7 +932,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                         onClick={() => handlePoseSelect(pose.id)}
                       >
                         <span className="block text-xs font-bold">{pose.label}</span>
-                        <span className="mt-0.5 block text-[0.68rem] text-fg-3">{pose.tone}</span>
+                        <span className="mt-0.5 block text-xs text-fg-3">{pose.tone}</span>
                       </button>
                     ))}
                   </div>
@@ -940,13 +940,13 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
 
                 <div className={cx("mt-3.5 space-y-2 border-t border-line/45 pt-3", poseQ && !savedPoses.some(poseMatches) && "hidden")}>
                   <div className="flex items-center justify-between">
-                    <p className="text-[0.65rem] font-bold text-fg-3 uppercase tracking-wider">내가 만든 포즈 ({savedPoses.length})</p>
+                    <p className="text-xs font-bold text-fg-3 uppercase tracking-wider">내가 만든 포즈 ({savedPoses.length})</p>
                     <div className="flex gap-1">
                       <button
                         type="button"
                         onClick={handleExportPoses}
                         disabled={savedPoses.length === 0}
-                        className="inline-flex items-center rounded border border-line bg-card px-1.5 py-0.5 text-[0.68rem] font-bold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40"
+                        className="inline-flex items-center rounded border border-line bg-card px-1.5 py-0.5 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-40"
                         title="JSON 파일로 백업 내보내기"
                       >
                         내보내기
@@ -955,7 +955,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                         type="button"
                         onClick={handleImportPoses}
                         disabled={vrmCreativeReadOnly}
-                        className="inline-flex items-center rounded border border-line bg-card px-1.5 py-0.5 text-[0.68rem] font-bold text-fg-2 hover:bg-raised hover:text-fg"
+                        className="inline-flex items-center rounded border border-line bg-card px-1.5 py-0.5 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg"
                         title="JSON 포즈 파일 가져오기"
                       >
                         가져오기
@@ -968,7 +968,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   ) : null}
                   
                   {savedPoses.length === 0 ? (
-                    <p className="text-center py-4 text-[0.68rem] text-fg-3/60 italic bg-card/20 rounded-xl border border-dashed border-line/55">{frozenStatus4Text("studio.frozenStatus4.vrmA.customPosesEmpty", "저장된 커스텀 포즈가 없어요.")}</p>
+                    <p className="text-center py-4 text-xs text-fg-3/60 italic bg-card/20 rounded-xl border border-dashed border-line/55">{frozenStatus4Text("studio.frozenStatus4.vrmA.customPosesEmpty", "저장된 커스텀 포즈가 없어요.")}</p>
                   ) : (
                     <div className="grid grid-cols-2 gap-2">
                       {savedPoses.filter((pose: CustomPose) => poseMatches(pose)).map((pose: CustomPose) => (
@@ -988,7 +988,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                             onClick={() => handleCustomPoseSelect(pose)}
                           >
                             <span className="block text-xs font-bold truncate pr-5">{pose.label}</span>
-                            <span className="mt-0.5 block text-[0.65rem] text-fg-3">Y-Offset: {pose.yOffset.toFixed(2)}m</span>
+                            <span className="mt-0.5 block text-xs text-fg-3">Y-Offset: {pose.yOffset.toFixed(2)}m</span>
                           </button>
                           <button
                             type="button"

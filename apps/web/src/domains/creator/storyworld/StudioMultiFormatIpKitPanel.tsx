@@ -60,7 +60,7 @@ export function StudioMultiFormatIpKitPanel({
             <FileText className="size-4 shrink-0 text-accent" strokeWidth={1.5} aria-hidden="true" />
             멀티포맷 배포 규격 ({MULTI_FORMAT_DISTRIBUTION_SPECS.length}종)
           </h4>
-          <span className="font-mono text-[11px] tabular-nums text-fg-2">
+          <span className="font-mono text-xs tabular-nums text-fg-2">
             {activeFormat.resolutionLabel} · {activeFormat.colorSpace}
           </span>
         </div>
@@ -81,7 +81,7 @@ export function StudioMultiFormatIpKitPanel({
                 }`}
               >
                 <span className="font-semibold leading-[1.4]">{spec.labelKo}</span>
-                <span className="font-mono text-[11px] tabular-nums text-fg-2">
+                <span className="font-mono text-xs tabular-nums text-fg-2">
                   {spec.resolutionLabel} · 권장 {spec.recommendedCuts}컷
                 </span>
               </button>
@@ -89,7 +89,7 @@ export function StudioMultiFormatIpKitPanel({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-fg-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-fg-2">
           {activeFormat.deliverablesKo.map((item) => (
             <span key={item} className="rounded-lg bg-card px-2.5 py-1">
               {item}
@@ -118,7 +118,7 @@ export function StudioMultiFormatIpKitPanel({
               className="rounded-xl border border-line bg-card p-3 text-xs leading-[1.6] tracking-[-0.01em] text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
           </label>
-          <p className="inline-flex items-center gap-1.5 text-[11px] font-medium leading-[1.5]">
+          <p className="inline-flex items-center gap-1.5 text-xs font-medium leading-[1.5]">
             {pilotPlan.pacingPass ? (
               <>
                 <CheckCircle2 className="size-3.5 shrink-0 text-good" strokeWidth={1.5} aria-hidden="true" />
@@ -141,7 +141,7 @@ export function StudioMultiFormatIpKitPanel({
                   {cut.roleLabelKo} · {cut.cameraShotKo}
                 </strong>
                 <span
-                  className={`shrink-0 font-mono text-[11px] tabular-nums ${
+                  className={`shrink-0 font-mono text-xs tabular-nums ${
                     cut.overBalloonLimit ? "text-warn" : "text-fg-3"
                   }`}
                 >
@@ -223,7 +223,7 @@ export function StudioMultiFormatIpKitPanel({
               {goodsReport.printReady ? `마진 ${goodsReport.marginPercent}%` : "출고 보류"}
             </span>
           </div>
-          <dl className="grid grid-cols-2 gap-2 text-[11px]">
+          <dl className="grid grid-cols-2 gap-2 text-xs">
             <div>
               <dt className="text-fg-3">예상 제작 단가</dt>
               <dd className="mt-0.5 font-semibold tabular-nums text-fg">
@@ -237,10 +237,10 @@ export function StudioMultiFormatIpKitPanel({
               </dd>
             </div>
           </dl>
-          <p className="text-[11px] leading-[1.6] text-fg-2">인쇄 규격: {goodsReport.bleedSpecKo}</p>
-          <p className="text-[11px] leading-[1.6] text-fg-2">{goodsReport.qrFlowSummaryKo}</p>
+          <p className="text-xs leading-[1.6] text-fg-2">인쇄 규격: {goodsReport.bleedSpecKo}</p>
+          <p className="text-xs leading-[1.6] text-fg-2">{goodsReport.qrFlowSummaryKo}</p>
           {goodsReport.blockersKo.length > 0 ? (
-            <ul className="space-y-1 text-[11px] font-medium leading-[1.55] text-warn">
+            <ul className="space-y-1 text-xs font-medium leading-[1.55] text-warn">
               {goodsReport.blockersKo.map((blocker) => (
                 <li key={blocker}>· {blocker}</li>
               ))}

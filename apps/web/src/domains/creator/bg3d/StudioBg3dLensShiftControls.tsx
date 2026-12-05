@@ -112,10 +112,10 @@ export function StudioBg3dLensShiftControls({
           {copy("시프트 초기화")}
         </button>
       </div>
-      <p className="mt-2 text-[0.64rem] leading-relaxed text-fg-3">
+      <p className="mt-2 text-xs leading-relaxed text-fg-3">
         {copy(STUDIO_BG3D_LENS_SHIFT_SIGN_HELP)}
       </p>
-      <p className="mt-1.5 text-[0.64rem] leading-relaxed text-fg-3">
+      <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
         {copy(STUDIO_BG3D_LENS_SHIFT_USAGE_HELP)}
       </p>
     </div>

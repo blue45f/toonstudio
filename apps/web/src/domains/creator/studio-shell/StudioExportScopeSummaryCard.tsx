@@ -74,7 +74,7 @@ export function StudioExportScopeSummaryCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-black text-fg">
+          <h3 className="text-sm font-bold text-fg">
             {bt(
               "내보내기 전 범위 요약 · 실측 / 플랫폼 추천치 / 추정치 구분",
               "Pre-export scope summary · Actual vs Platform spec vs Estimate",
@@ -87,7 +87,7 @@ export function StudioExportScopeSummaryCard({
             )}
           </p>
         </div>
-        <span className="rounded-full border border-line bg-card px-2.5 py-1 text-[0.68rem] font-bold text-fg-2">
+        <span className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-bold text-fg-2">
           {actual.sourceAuthority === "manuscript-snapshot"
             ? bt("실제 편집 원고 연결됨", "Live manuscript linked")
             : actual.sourceAuthority === "document-metadata"
@@ -107,7 +107,7 @@ export function StudioExportScopeSummaryCard({
               <ListOrdered size={14} className="text-accent" aria-hidden="true" />
               {bt("① 실제 해상도 · 선택 순서", "1. Actual resolution & order")}
             </span>
-            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.62rem] font-bold text-accent">
+            <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
               {bt("실제 출력 기준", "Actual output")}
             </span>
           </div>
@@ -176,7 +176,7 @@ export function StudioExportScopeSummaryCard({
                   aria-pressed={actual.selectionMode === "all"}
                   onClick={() => onChangeSelectionMode("all")}
                   className={cn(
-                    "min-h-8 rounded-lg border px-2.5 text-[0.68rem] font-bold transition-colors",
+                    "min-h-8 rounded-lg border px-2.5 text-xs font-bold transition-colors",
                     actual.selectionMode === "all"
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -190,7 +190,7 @@ export function StudioExportScopeSummaryCard({
                   aria-pressed={actual.selectionMode === "custom"}
                   onClick={() => onChangeSelectionMode("custom")}
                   className={cn(
-                    "min-h-8 rounded-lg border px-2.5 text-[0.68rem] font-bold transition-colors",
+                    "min-h-8 rounded-lg border px-2.5 text-xs font-bold transition-colors",
                     actual.selectionMode === "custom"
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -217,14 +217,14 @@ export function StudioExportScopeSummaryCard({
                     <p
                       role="alert"
                       data-testid="studio-export-scope-selection-error"
-                      className="mt-1 text-[0.68rem] font-semibold text-danger"
+                      className="mt-1 text-xs font-semibold text-danger"
                     >
                       {actual.selectionError}
                     </p>
                   ) : actual.selectionReorderedToDocumentOrder ? (
                     <p
                       data-testid="studio-export-scope-reorder-note"
-                      className="mt-1 text-[0.68rem] text-fg-3"
+                      className="mt-1 text-xs text-fg-3"
                     >
                       {bt(
                         "중복을 제외하고 원고 페이지 순서대로 정렬해 편집기 로컬 출력과 동일하게 저장해요.",
@@ -248,7 +248,7 @@ export function StudioExportScopeSummaryCard({
               <Ruler size={14} className="text-fg-2" aria-hidden="true" />
               {bt("② 플랫폼 추천치 · 규격", "2. Platform recommended spec")}
             </span>
-            <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.62rem] font-bold text-fg-2">
+            <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-bold text-fg-2">
               {bt("플랫폼 기준", "Platform rule")}
             </span>
           </div>
@@ -295,7 +295,7 @@ export function StudioExportScopeSummaryCard({
               <Gauge size={14} className="text-fg-2" aria-hidden="true" />
               {bt("③ 용량 · 분할 추정치", "3. File size & slice estimate")}
             </span>
-            <span className="rounded-full border border-warning/35 bg-warning-soft/20 px-2 py-0.5 text-[0.62rem] font-bold text-warning">
+            <span className="rounded-full border border-warning/35 bg-warning-soft/20 px-2 py-0.5 text-xs font-bold text-warning">
               {bt("사전 추정치", "Estimate")}
             </span>
           </div>
@@ -326,7 +326,7 @@ export function StudioExportScopeSummaryCard({
               </dd>
             </div>
           </dl>
-          <p className="mt-2.5 border-t border-line/70 pt-2 text-[0.68rem] leading-4 text-fg-3">
+          <p className="mt-2.5 border-t border-line/70 pt-2 text-xs leading-4 text-fg-3">
             {bt(
               "위 용량은 인코딩 전 추정치이며, 실제 로컬 파일 바이트 크기는 편집기에서 저장을 마칠 때 확정돼요.",
               "File size above is a pre-encoding estimate; exact byte length is finalized when exported locally.",

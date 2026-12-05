@@ -40,11 +40,11 @@ export function ReturnContextBannerView({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[0.7rem] font-bold text-accent">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-accent">
             <Undo2 size={14} aria-hidden /> {title}
           </p>
           {hasWorkContext ? (
-            <p className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {lang === "ko"
                 ? "떠난 표면의 프로젝트·회차 맥락이 이어져 있어요."
                 : "The project and episode context from the surface you left carries over."}

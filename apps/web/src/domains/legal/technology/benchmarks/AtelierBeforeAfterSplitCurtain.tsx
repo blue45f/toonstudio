@@ -258,7 +258,7 @@ export function AtelierBeforeAfterSplitCurtain({
           </p>
           <h2
             id="atelier-visual-diff-title"
-            className="mt-2 font-display text-2xl font-black tracking-tight text-fg [text-wrap:balance] sm:text-3xl"
+            className="mt-2 font-display text-2xl font-bold tracking-tight text-fg [text-wrap:balance] sm:text-3xl"
           >
             {isEn
               ? "Inspect v1 vs. v2 changes and walk one cut across 6 production stations"
@@ -321,7 +321,7 @@ export function AtelierBeforeAfterSplitCurtain({
                         : "border-line bg-card text-fg-2 hover:border-accent/45 hover:text-fg"
                     }`}
                   >
-                    <span className="font-mono text-[11px] font-bold tabular-nums opacity-80">
+                    <span className="font-mono text-xs font-bold tabular-nums opacity-80">
                       {isEn ? `STN ${station.step}` : `${station.step}역`}
                     </span>
                     <span className="text-xs font-bold text-fg">
@@ -432,7 +432,7 @@ export function AtelierBeforeAfterSplitCurtain({
                         aria-pressed={selected}
                         onClick={() => setActivePinId(pin.id)}
                         style={{ left: `${pin.xPct}%`, top: `${pin.yPct}%` }}
-                        className={`absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 font-mono text-xs font-black tabular-nums shadow-md transition-transform ${
+                        className={`absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 font-mono text-xs font-bold tabular-nums shadow-md transition-transform ${
                           selected
                             ? "scale-110 border-on-accent bg-accent text-on-accent"
                             : "border-accent bg-card text-accent hover:scale-105"
@@ -445,10 +445,10 @@ export function AtelierBeforeAfterSplitCurtain({
                 : null}
 
               {/* Corner badges */}
-              <span className="pointer-events-none absolute top-3 left-3 rounded-lg border border-line bg-card/90 px-2.5 py-1 text-[11px] font-bold text-fg">
+              <span className="pointer-events-none absolute top-3 left-3 rounded-lg border border-line bg-card/90 px-2.5 py-1 text-xs font-bold text-fg">
                 {isEn ? "v1 · 3D Watertight Base" : "v1 · 3D 수밀 배경 원형"}
               </span>
-              <span className="pointer-events-none absolute top-3 right-3 rounded-lg border border-accent/40 bg-card/90 px-2.5 py-1 text-[11px] font-bold text-accent">
+              <span className="pointer-events-none absolute top-3 right-3 rounded-lg border border-accent/40 bg-card/90 px-2.5 py-1 text-xs font-bold text-accent">
                 {isEn ? "v2 · Final Webtoon Cut" : "v2 · 완성 웹툰 연출 컷"}
               </span>
             </div>
@@ -524,19 +524,19 @@ export function AtelierBeforeAfterSplitCurtain({
                             <span className="mr-1.5 font-mono text-accent">#{pin.number}</span>
                             {isEn ? pin.titleEn : pin.titleKo}
                           </span>
-                          <span className="rounded bg-card px-1.5 py-0.5 text-[10px] font-semibold text-fg-2">
+                          <span className="rounded bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-2">
                             {isEn ? pin.categoryEn : pin.categoryKo}
                           </span>
                         </div>
-                        <p className="text-[11px] text-fg-3">{isEn ? pin.beforeEn : pin.beforeKo}</p>
-                        <p className="text-[11px] font-semibold text-fg">{isEn ? pin.afterEn : pin.afterKo}</p>
+                        <p className="text-xs text-fg-3">{isEn ? pin.beforeEn : pin.beforeKo}</p>
+                        <p className="text-xs font-semibold text-fg">{isEn ? pin.afterEn : pin.afterKo}</p>
                       </button>
                     </li>
                   );
                 })}
               </ul>
             </div>
-            <p className="text-[11px] leading-5 text-fg-3">
+            <p className="text-xs leading-5 text-fg-3">
               {isEn
                 ? "Visual showcase built on real ToonStudio watertight 3D assets and editorial panels; full manuscript pixel-diff runs inside /collaborate review rooms."
                 : "실제 수밀 3D 히어로와 완성 컷으로 시연한 버전 비교 뷰어입니다. 실제 원고 픽셀 Diff·어시스턴트 검수는 /collaborate 공유 검수방에서 바로 사용할 수 있습니다."}

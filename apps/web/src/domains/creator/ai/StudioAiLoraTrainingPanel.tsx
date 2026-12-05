@@ -17,7 +17,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ImagePlus, Layers, Loader2, Play, RefreshCw, Sparkles, Trash2, TriangleAlert, X } from "lucide-react";
+import { ImagePlus, Layers, Loader2, Play, RefreshCw, Compass, Trash2, TriangleAlert, X } from "lucide-react";
 
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
@@ -398,7 +398,7 @@ export function StudioAiLoraTrainingPanel({
             {text("캐릭터·화풍 학습 (LoRA)")}
           </h4>
           <StudioAiConnectionBadge configured={effectiveReady} className="mt-1" />
-          <p className="mt-1 text-[11px] leading-5 text-fg-3">
+          <p className="mt-1 text-xs leading-5 text-fg-3">
             {text(
               "참조 이미지를 몇 장 모아 학습시키면, 그 캐릭터·화풍을 부를 수 있는 나만의 모델이 돼요. 학습과 생성은 본인의 fal.ai 키로 실행돼요.",
             )}
@@ -408,7 +408,7 @@ export function StudioAiLoraTrainingPanel({
 
       {!effectiveReady ? (
         <div className="mt-3 rounded-xl border border-dashed border-line bg-panel px-3 py-3">
-          <p className="flex items-start gap-1.5 text-[11px] leading-5 text-fg-2" role="status">
+          <p className="flex items-start gap-1.5 text-xs leading-5 text-fg-2" role="status">
             <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
             {text(
               "fal.ai 키가 없어 학습 기능이 꺼져 있어요. 키가 없을 때는 위쪽 참조 이미지 방식(캐릭터 일관성)이 그대로 동작해요.",
@@ -417,7 +417,7 @@ export function StudioAiLoraTrainingPanel({
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Link
               to="/settings/api-keys"
-              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-3 text-[12px] font-bold text-white transition hover:bg-accent-2"
+              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-3 text-[12px] font-bold text-on-scrim transition hover:bg-accent-2"
             >
               {text("통합 API 키 설정에서 fal.ai 키 등록하기")}
             </Link>
@@ -434,7 +434,7 @@ export function StudioAiLoraTrainingPanel({
       ) : (
         <>
           <div className="mt-3 grid gap-2">
-            <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid gap-1 text-xs font-semibold text-fg-2">
               {text("캐릭터(또는 화풍) 이름")}
               <input
                 value={characterLabel}
@@ -443,7 +443,7 @@ export function StudioAiLoraTrainingPanel({
                 className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-[12px] text-fg outline-none focus:border-accent"
               />
             </label>
-            <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid gap-1 text-xs font-semibold text-fg-2">
               {text("트리거 워드 (생성할 때 이 단어로 불러요)")}
               <input
                 value={triggerWord}
@@ -477,7 +477,7 @@ export function StudioAiLoraTrainingPanel({
               ))}
             </div>
             {kind === "style" ? (
-              <div className="grid gap-2 rounded-xl border border-line bg-panel px-2.5 py-2 text-[11px]">
+              <div className="grid gap-2 rounded-xl border border-line bg-panel px-2.5 py-2 text-xs">
                 <span className="font-bold text-fg">
                   {text("작가 그림체 특성 프로필 (스토리보드·작화 생성에 반영)")}
                 </span>
@@ -488,7 +488,7 @@ export function StudioAiLoraTrainingPanel({
                       aria-label={text("선화 굵기·터치")}
                       value={lineWeight}
                       onChange={(e) => setLineWeight(e.target.value as StudioArtistLineWeight)}
-                      className="min-h-9 rounded-lg border border-line bg-panel px-2 text-[11px] text-fg"
+                      className="min-h-9 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
                     >
                       {(Object.keys(STUDIO_ARTIST_LINE_WEIGHT_LABELS) as StudioArtistLineWeight[]).map(
                         (key) => (
@@ -505,7 +505,7 @@ export function StudioAiLoraTrainingPanel({
                       aria-label={text("채색·명암 방식")}
                       value={shadingMode}
                       onChange={(e) => setShadingMode(e.target.value as StudioArtistShadingMode)}
-                      className="min-h-9 rounded-lg border border-line bg-panel px-2 text-[11px] text-fg"
+                      className="min-h-9 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
                     >
                       {(Object.keys(STUDIO_ARTIST_SHADING_MODE_LABELS) as StudioArtistShadingMode[]).map(
                         (key) => (
@@ -522,7 +522,7 @@ export function StudioAiLoraTrainingPanel({
                       aria-label={text("색감 무드")}
                       value={paletteMood}
                       onChange={(e) => setPaletteMood(e.target.value as StudioArtistPaletteMood)}
-                      className="min-h-9 rounded-lg border border-line bg-panel px-2 text-[11px] text-fg"
+                      className="min-h-9 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
                     >
                       {(Object.keys(STUDIO_ARTIST_PALETTE_MOOD_LABELS) as StudioArtistPaletteMood[]).map(
                         (key) => (
@@ -534,7 +534,7 @@ export function StudioAiLoraTrainingPanel({
                     </select>
                   </label>
                 </div>
-                <label className="flex items-center gap-1.5 text-[11px] text-fg-2">
+                <label className="flex items-center gap-1.5 text-xs text-fg-2">
                   <input
                     type="checkbox"
                     checked={artistOwnershipConfirmed}
@@ -547,19 +547,19 @@ export function StudioAiLoraTrainingPanel({
             ) : null}
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-fg-2">
+                <span className="text-xs font-semibold text-fg-2">
                   {text(`학습 이미지 ${trainingImages.length}장 (최소 ${STUDIO_LORA_MIN_TRAINING_IMAGES}장)`)}
                 </span>
                 <button
                   type="button"
                   onClick={addSelectedImage}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[11px] font-bold text-fg transition hover:border-accent"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-bold text-fg transition hover:border-accent"
                 >
                   <ImagePlus className="h-3.5 w-3.5" aria-hidden />
                   {text("선택한 이미지 담기")}
                 </button>
               </div>
-              <p className="mt-1 text-[10px] leading-4 text-fg-3" data-testid="lora-dataset-coaching">
+              <p className="mt-1 text-xs leading-4 text-fg-3" data-testid="lora-dataset-coaching">
                 {text(datasetValidation.coachingTip)}
               </p>
               {trainingImages.length > 0 ? (
@@ -577,7 +577,7 @@ export function StudioAiLoraTrainingPanel({
                         onClick={() =>
                           setTrainingImages((prev) => prev.filter((_, i) => i !== index))
                         }
-                        className="absolute -right-1.5 -top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/60 text-white"
+                        className="absolute -right-1.5 -top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-scrim/60 text-on-scrim"
                       >
                         <X className="h-3 w-3" aria-hidden />
                       </button>
@@ -586,7 +586,7 @@ export function StudioAiLoraTrainingPanel({
                 </ul>
               ) : null}
             </div>
-            <p className="flex items-start gap-1.5 rounded-lg bg-warning-soft px-2.5 py-2 text-[11px] leading-5 text-fg-2">
+            <p className="flex items-start gap-1.5 rounded-lg bg-warning-soft px-2.5 py-2 text-xs leading-5 text-fg-2">
               <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
               {text(
                 "학습을 시작하면 본인의 fal 계정에 학습 요금이 청구돼요. 요금은 fal 모델 페이지에서 확인해 주세요.",
@@ -596,7 +596,7 @@ export function StudioAiLoraTrainingPanel({
               type="button"
               onClick={() => void startTraining()}
               disabled={busy !== null}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-white transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-on-scrim transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy === "training" ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -614,7 +614,7 @@ export function StudioAiLoraTrainingPanel({
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-[12px] font-bold text-fg">{job.characterLabel}</span>
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${
                         job.status === "completed"
                           ? "bg-success-soft text-success"
                           : job.status === "failed"
@@ -626,7 +626,7 @@ export function StudioAiLoraTrainingPanel({
                       {text(JOB_STATUS_LABEL[job.status])}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] leading-5 text-fg-3">
+                  <p className="mt-1 text-xs leading-5 text-fg-3">
                     {job.kind === "style" ? text("화풍 학습") : text("캐릭터 학습")}
                     {" · "}
                     {text(`트리거 워드 ${job.triggerWord}`)}
@@ -634,21 +634,21 @@ export function StudioAiLoraTrainingPanel({
                     {text(`학습 이미지 ${job.trainingImageCount}장`)}
                   </p>
                   {job.kind === "style" && job.styleTraits ? (
-                    <p className="mt-0.5 text-[10px] font-semibold text-accent">
+                    <p className="mt-0.5 text-xs font-semibold text-accent">
                       {STUDIO_ARTIST_LINE_WEIGHT_LABELS[job.styleTraits.lineWeight]} ·{" "}
                       {STUDIO_ARTIST_SHADING_MODE_LABELS[job.styleTraits.shadingMode]} ·{" "}
                       {STUDIO_ARTIST_PALETTE_MOOD_LABELS[job.styleTraits.paletteMood]}
                     </p>
                   ) : null}
                   {job.lastError ? (
-                    <p className="mt-1 text-[11px] leading-5 text-danger">{studioLoraJobErrorText(job)}</p>
+                    <p className="mt-1 text-xs leading-5 text-danger">{studioLoraJobErrorText(job)}</p>
                   ) : null}
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {job.status === "queued" || job.status === "training" ? (
                       <button
                         type="button"
                         onClick={() => void refreshOne(job)}
-                        className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-2.5 text-[11px] font-bold text-fg transition hover:border-accent"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-2.5 text-xs font-bold text-fg transition hover:border-accent"
                       >
                         <RefreshCw className="h-3.5 w-3.5" aria-hidden />
                         {text("상태 새로고침")}
@@ -660,14 +660,14 @@ export function StudioAiLoraTrainingPanel({
                           href={job.loraFileUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex min-h-11 items-center rounded-lg border border-line px-2.5 text-[11px] font-bold text-fg transition hover:border-accent"
+                          className="inline-flex min-h-11 items-center rounded-lg border border-line px-2.5 text-xs font-bold text-fg transition hover:border-accent"
                         >
                           {text("LoRA 파일 열기")}
                         </a>
                         <button
                           type="button"
                           onClick={() => setGenerationJobId(job.id)}
-                          className="inline-flex min-h-11 items-center rounded-lg bg-accent px-2.5 text-[11px] font-bold text-white transition hover:bg-accent-2"
+                          className="inline-flex min-h-11 items-center rounded-lg bg-accent px-2.5 text-xs font-bold text-on-scrim transition hover:bg-accent-2"
                         >
                           {text("이 모델로 생성")}
                         </button>
@@ -677,7 +677,7 @@ export function StudioAiLoraTrainingPanel({
                       type="button"
                       onClick={() => persistJobs(removeStudioLoraJob(jobsRef.current, job.id))}
                       aria-label={text(`${job.characterLabel} 학습 기록 지우기`)}
-                      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-fg-3 transition hover:text-danger"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-fg-3 transition hover:text-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden />
                       {text("기록 지우기")}
@@ -690,18 +690,18 @@ export function StudioAiLoraTrainingPanel({
 
           <div className="mt-3 border-t border-line pt-3">
             <h5 className="flex items-center gap-1.5 text-[12px] font-bold text-fg">
-              <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden />
+              <Compass className="h-3.5 w-3.5 text-accent" aria-hidden />
               {text("학습 모델로 생성")}
             </h5>
             {completedJobs.length === 0 ? (
-              <p className="mt-1 text-[11px] leading-5 text-fg-3" role="status">
+              <p className="mt-1 text-xs leading-5 text-fg-3" role="status">
                 {text(
                   "아직 학습이 완료된 모델이 없어요. 그전까지는 위쪽 캐릭터 일관성(참조 이미지 방식)으로 생성할 수 있어요.",
                 )}
               </p>
             ) : (
               <div className="mt-2 grid gap-2">
-                <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+                <label className="grid gap-1 text-xs font-semibold text-fg-2">
                   {text("사용할 학습 모델")}
                   <select
                     value={generationJob?.id ?? ""}
@@ -715,7 +715,7 @@ export function StudioAiLoraTrainingPanel({
                     ))}
                   </select>
                 </label>
-                <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
+                <label className="grid gap-1 text-xs font-semibold text-fg-2">
                   {text("만들 장면")}
                   <input
                     value={generationPrompt}
@@ -728,12 +728,12 @@ export function StudioAiLoraTrainingPanel({
                   type="button"
                   onClick={() => void runGeneration()}
                   disabled={busy !== null}
-                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-white transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[12px] font-bold text-on-scrim transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy === "generation" ? (
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                   ) : (
-                    <Sparkles className="h-4 w-4" aria-hidden />
+                    <Compass className="h-4 w-4" aria-hidden />
                   )}
                   {text("학습 모델로 생성 (fal 과금)")}
                 </button>
@@ -760,12 +760,12 @@ export function StudioAiLoraTrainingPanel({
       )}
 
       {error ? (
-        <p className="mt-2 text-[11px] font-semibold leading-5 text-danger" role="alert">
+        <p className="mt-2 text-xs font-semibold leading-5 text-danger" role="alert">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p className="mt-2 text-[11px] leading-5 text-fg-2" role="status" aria-live="polite">
+        <p className="mt-2 text-xs leading-5 text-fg-2" role="status" aria-live="polite">
           {notice}
         </p>
       ) : null}

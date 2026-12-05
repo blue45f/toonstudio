@@ -37,9 +37,9 @@ type LangFilter = "ALL" | LetteringTargetLang;
 const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BTN_SOLID = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-2 ${FOCUS_RING}`;
 const BTN_OUTLINE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised ${FOCUS_RING}`;
-const BADGE_GOOD = "inline-flex items-center gap-1 rounded-full border border-good/40 bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good";
-const BADGE_BAD = "inline-flex items-center gap-1 rounded-full border border-bad/40 bg-bad-soft px-2.5 py-0.5 text-[11px] font-semibold text-bad";
-const BADGE_WARN = "inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warning-soft px-2.5 py-0.5 text-[11px] font-semibold text-warn";
+const BADGE_GOOD = "inline-flex items-center gap-1 rounded-full border border-good/40 bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good";
+const BADGE_BAD = "inline-flex items-center gap-1 rounded-full border border-bad/40 bg-bad-soft px-2.5 py-0.5 text-xs font-semibold text-bad";
+const BADGE_WARN = "inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warn";
 
 const MOBILE_CODE_LABELS: Readonly<Record<MobileQaIssueCode, { readonly ko: string; readonly en: string }>> = {
   "micro-font": { ko: "소형 폰트(<11px)", en: "Micro Font (<11px)" },
@@ -205,7 +205,7 @@ export function AutoQaLayoutSpecPanel({
                 <Scissors className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("플랫폼 규격 프리셋 전환", "Platform Spec Presets")}
               </span>
-              <span className="text-[11px] text-fg-3 tabular-nums">
+              <span className="text-xs text-fg-3 tabular-nums">
                 {pick(`원고 세로 높이 ${sliceResult.canvasHeight.toLocaleString("ko-KR")}px`, `Canvas Height ${sliceResult.canvasHeight.toLocaleString("en-US")}px`)}
               </span>
             </div>
@@ -215,7 +215,7 @@ export function AutoQaLayoutSpecPanel({
                 return (
                   <button key={spec.id} type="button" aria-pressed={active} data-testid={`platform-btn-${spec.id}`} onClick={() => handlePlatformSelect(spec.id)} className={`flex min-h-11 cursor-pointer flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left text-xs transition-colors motion-reduce:transition-none ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2 hover:bg-raised"}`}>
                     <span className="font-bold text-fg">{pick(spec.nameKo, spec.nameEn)}</span>
-                    <span className="text-[11px] text-fg-3 tabular-nums">{spec.widthPx}×{spec.maxSliceHeightPx.toLocaleString(locale)}px · ≤{spec.maxFileSizeMb}MB</span>
+                    <span className="text-xs text-fg-3 tabular-nums">{spec.widthPx}×{spec.maxSliceHeightPx.toLocaleString(locale)}px · ≤{spec.maxFileSizeMb}MB</span>
                   </button>
                 );
               })}
@@ -229,7 +229,7 @@ export function AutoQaLayoutSpecPanel({
                     {pick(`절단 사고 ${sliceResult.naiveAccidentCount}건`, `${sliceResult.naiveAccidentCount} Accidents`)}
                   </span>
                 </div>
-                <ul className="flex flex-col gap-1 text-[11px] text-fg-2">
+                <ul className="flex flex-col gap-1 text-xs text-fg-2">
                   {sliceResult.naiveAccidents.length > 0 ? (
                     sliceResult.naiveAccidents.slice(0, 4).map((acc) => (
                       <li key={`${acc.sliceY}-${acc.boxId}`} className="tabular-nums">Y={acc.sliceY.toLocaleString(locale)}px · {pick(acc.labelKo, acc.labelEn)}</li>
@@ -247,13 +247,13 @@ export function AutoQaLayoutSpecPanel({
                     {pick(`절단 사고 ${sliceResult.safeAccidentCount}건`, `${sliceResult.safeAccidentCount} Accidents`)}
                   </span>
                 </div>
-                <p className="text-[11px] text-fg-2 tabular-nums">
+                <p className="text-xs text-fg-2 tabular-nums">
                   {pick(
                     `총 ${sliceResult.segments.length}개 분할 슬라이스 · 최대 높이 ${sliceResult.maxSegmentHeightPx.toLocaleString("ko-KR")}px · 사고 ${sliceResult.preventedAccidentCount}건 예방`,
                     `${sliceResult.segments.length} slices · max height ${sliceResult.maxSegmentHeightPx.toLocaleString("en-US")}px · ${sliceResult.preventedAccidentCount} accident(s) prevented`,
                   )}
                 </p>
-                <p className="truncate text-[11px] text-fg-3 tabular-nums">
+                <p className="truncate text-xs text-fg-3 tabular-nums">
                   {pick("안전 절단 Y: ", "Safe Cut Y: ")}
                   {sliceResult.safeSliceYs.slice(0, 5).map((y) => `${y.toLocaleString(locale)}px`).join(", ")}
                   {sliceResult.safeSliceYs.length > 5 ? ` … (+${sliceResult.safeSliceYs.length - 5})` : ""}
@@ -295,10 +295,10 @@ export function AutoQaLayoutSpecPanel({
                   <li key={issue.id} className="flex flex-col gap-1 rounded-lg border border-line bg-panel p-2.5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className={issue.severity === "critical" ? BADGE_BAD : BADGE_WARN}>{pick(MOBILE_CODE_LABELS[issue.code].ko, MOBILE_CODE_LABELS[issue.code].en)}</span>
-                      <span className="text-[11px] text-fg-3 tabular-nums">{pick(`컷 #${issue.cutNumber}`, `Cut #${issue.cutNumber}`)}</span>
+                      <span className="text-xs text-fg-3 tabular-nums">{pick(`컷 #${issue.cutNumber}`, `Cut #${issue.cutNumber}`)}</span>
                     </div>
                     <p className="font-semibold text-fg">{pick(issue.messageKo, issue.messageEn)}</p>
-                    <p className="text-[11px] text-fg-2">{pick(issue.suggestionKo, issue.suggestionEn)}</p>
+                    <p className="text-xs text-fg-2">{pick(issue.suggestionKo, issue.suggestionEn)}</p>
                   </li>
                 ))}
               </ul>
@@ -350,14 +350,14 @@ export function AutoQaLayoutSpecPanel({
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className={issue.severity === "critical" ? BADGE_BAD : BADGE_WARN}>{pick(LETTERING_CODE_LABELS[issue.code].ko, LETTERING_CODE_LABELS[issue.code].en)}</span>
-                      <span className="rounded bg-raised px-2 py-0.5 font-mono text-[11px] font-semibold text-fg-2 tabular-nums">{issue.targetLang} · #{issue.cutNumber}</span>
+                      <span className="rounded bg-raised px-2 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums">{issue.targetLang} · #{issue.cutNumber}</span>
                     </div>
                     <button type="button" data-testid={`fix-lettering-${issue.entryId}`} onClick={() => handleFixLetteringEntry(issue.entryId)} className={BTN_OUTLINE}>
                       {pick("즉시 보정", "Fix Entry")}
                     </button>
                   </div>
                   <p className="font-semibold text-fg">{pick(issue.messageKo, issue.messageEn)}</p>
-                  <p className="text-[11px] text-fg-2">{pick(issue.suggestionKo, issue.suggestionEn)}</p>
+                  <p className="text-xs text-fg-2">{pick(issue.suggestionKo, issue.suggestionEn)}</p>
                 </li>
               ))}
             </ul>
@@ -417,7 +417,7 @@ export function AutoQaLayoutSpecPanel({
                 <div className="flex flex-col gap-0.5">
                   <span className="font-bold text-fg">
                     {pick(check.labelKo, check.labelEn)}
-                    <span className="ml-2 text-[11px] font-normal text-fg-3 tabular-nums">({check.weight}pt)</span>
+                    <span className="ml-2 text-xs font-normal text-fg-3 tabular-nums">({check.weight}pt)</span>
                   </span>
                   <span className="text-fg-2">{pick(check.reasonKo, check.reasonEn)}</span>
                 </div>

@@ -65,7 +65,7 @@ export function StudioAiBackgroundPanel({
       {freeImageNotice ? (
         <p
           data-testid="ai-bg-free-image-notice"
-          className="rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-1.5 text-[0.62rem] leading-relaxed text-fg-2"
+          className="rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-1.5 text-xs leading-relaxed text-fg-2"
         >
           {freeImageNotice}
         </p>
@@ -78,7 +78,7 @@ export function StudioAiBackgroundPanel({
       ) : null}
 
       <div className="grid gap-1">
-        <div className="flex items-center justify-between gap-2 text-[0.62rem] font-semibold text-fg-2">
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">
           <span>{translateCurrentStaticSourceText("domains.creator.ai.StudioAiBackgroundPanel", "ko", "무엇을 그릴까요?")}</span>
           <span className="font-mono font-normal tabular-nums text-fg-3">
             {prompt.length}/{BACKGROUND_PROMPT_MAX}
@@ -94,12 +94,12 @@ export function StudioAiBackgroundPanel({
           placeholder={translateCurrentStaticSourceText("domains.creator.ai.StudioAiBackgroundPanel", "ko", "예: 교실, 낮, 창문으로 햇빛이 들어오는 풍경")}
           rows={3}
           disabled={busy}
-          className="min-h-[4.5rem] w-full resize-none rounded-lg border border-line bg-panel px-2.5 py-2 text-[0.68rem] leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus:ring-1 focus:ring-accent/30 disabled:opacity-60"
+          className="min-h-[4.5rem] w-full resize-none rounded-lg border border-line bg-panel px-2.5 py-2 text-xs leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus:ring-1 focus:ring-accent/30 disabled:opacity-60"
         />
       </div>
 
       <div>
-        <p className="mb-1 text-[0.62rem] font-semibold text-fg-2">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiBackgroundPanel", "ko", "크기")}</p>
+        <p className="mb-1 text-xs font-semibold text-fg-2">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiBackgroundPanel", "ko", "크기")}</p>
         <div className="flex flex-wrap gap-1" role="group" aria-label={translateCurrentStaticSourceText("domains.creator.ai.StudioAiBackgroundPanel", "ko", "생성 이미지 크기")}>
           {STUDIO_AI_IMAGE_SIZES.map((opt) => {
             const active = size === opt.value;
@@ -113,7 +113,7 @@ export function StudioAiBackgroundPanel({
                 title={opt.label}
                 onClick={() => onSizeChange(opt.value)}
                 className={cn(
-                  "min-h-11 rounded-full border px-2.5 text-[0.62rem] font-bold",
+                  "min-h-11 rounded-full border px-2.5 text-xs font-bold",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   active
@@ -163,7 +163,7 @@ export function StudioAiBackgroundPanel({
           compact
         />
       ) : (
-        <p className="text-[0.62rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {translateCurrentStaticSourceText("domains.creator.ai.StudioAiBackgroundPanel", "ko", "선택한 칸이 있으면 그 칸에, 여러 칸이면 전부에, 없으면 캔버스 배경으로 들어가요.")}<span className="mt-0.5 block text-fg-3/90">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiBackgroundPanel", "ko", "단축키: ⌘/Ctrl + Enter")}</span>
         </p>
       )}

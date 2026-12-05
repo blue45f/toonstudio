@@ -3,7 +3,7 @@ import type { ReferenceErrorCode, ReferenceField, ReferenceItem } from "@/shared
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 const ko = {
-  eyebrow: "COMIC REFERENCE LIBRARY", title: "다음 이야기의 시작,", titleAccent: "좋은 레퍼런스에서.",
+  eyebrow: "만화·웹툰 레퍼런스 서가", title: "다음 이야기의 시작,", titleAccent: "좋은 레퍼런스에서.",
   intro: "만화규장각의 도서·웹툰 정보를 찾아보고, 나만의 관찰을 연구노트에 남겨보세요.",
   source: "KMAS 공식 데이터", sourceName: "한국만화영상진흥원 · 만화규장각", studio: "스튜디오 열기",
   journeyTitle: "발견에서 창작으로", step1: "작품을 찾고", step1Body: "제목, 작가, 출판사로 탐색",

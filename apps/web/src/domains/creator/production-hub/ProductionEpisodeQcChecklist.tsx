@@ -43,7 +43,7 @@ function QcItemRow({
       />
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold leading-5 text-fg">{bt(item.label.ko, item.label.en)}</p>
-        <p className="mt-0.5 text-[0.6875rem] leading-4 text-fg-3">{bt(item.detail.ko, item.detail.en)}</p>
+        <p className="mt-0.5 text-xs leading-4 text-fg-3">{bt(item.detail.ko, item.detail.en)}</p>
       </div>
       {item.status === "blocked" && item.target ? (
         <Link
@@ -106,7 +106,7 @@ export function ProductionEpisodeQcChecklist({
           <QcItemRow key={item.id} aggregate={aggregate} episodeId={episodeId} item={item} />
         ))}
       </ul>
-      <p className="mt-3 text-[0.6875rem] text-fg-3">
+      <p className="mt-3 text-xs text-fg-3">
         {bt(
           `적용 항목 ${checklist.applicableCount}개 중 ${checklist.passedCount}개 통과`,
           `${checklist.passedCount} of ${checklist.applicableCount} applicable checks passed`,
@@ -117,7 +117,7 @@ export function ProductionEpisodeQcChecklist({
           <p className="text-xs font-semibold leading-5 text-fg">
             {bt("제작·검수 기준은 모두 통과했어요.", "All production and review checks passed.")}
           </p>
-          <p className="mt-1 text-[0.6875rem] leading-4 text-fg-2">
+          <p className="mt-1 text-xs leading-4 text-fg-2">
             {bt(
               "실제 게시는 스튜디오에서 작품을 게시하면 돼요. 외부 납품본은 원고 납품 화면에서, 외부 플랫폼용 게시 패키지는 발행 센터에서 만들 수 있어요.",
               "Publishing itself happens in the Studio. Build external delivery files from the manuscript delivery view, and platform packages in the Publish Center.",

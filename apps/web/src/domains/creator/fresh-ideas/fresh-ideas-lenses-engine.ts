@@ -33,6 +33,18 @@ export interface BlindSpotAxisFinding {
   readonly summaryKo: string;
 }
 
+export interface FreshIdeasReviewFeedbackSignal {
+  readonly feedbackId: string;
+  readonly openFindingCount: number;
+  readonly criticalCount: number;
+  readonly dominantPerspectiveLabelKo: string;
+  readonly recommendedBlindSpotAxis: BlindSpotAxisId;
+  readonly recommendedCoreLensId: CoreLensId;
+  readonly recommendedExtendedLensId: ExtendedLensId;
+  readonly summaryBadgeKo: string;
+  readonly findingDigestLinesKo: readonly string[];
+}
+
 export interface FreshIdeaLensCardV2 {
   readonly id: AnyLensId;
   readonly indexTag: string;
@@ -210,10 +222,13 @@ export function generateFiveOrthogonalLenses(
     ? "원문이 짧은 단문·인용구이므로 표면 재진술을 피하고 현장에서 실패하는 경계 조건과 반대 사례를 보강했어요."
     : undefined;
 
+  const tabularBadge = bundle.structuralAnchors?.tabular
+    ? `표(${bundle.structuralAnchors.tabular.headers.slice(0, 3).join("·")} · ${bundle.structuralAnchors.tabular.dataRowCount}행)`
+    : "";
   const metricsText =
     bundle.extractedMetrics.length > 0
-      ? bundle.extractedMetrics.slice(0, 3).join(", ")
-      : "[최근 4주간 팀 1인당 주간 수정 소요시간 중앙값(분)]";
+      ? [tabularBadge, ...bundle.extractedMetrics.slice(0, 3)].filter(Boolean).join(", ")
+      : tabularBadge || "[최근 4주간 팀 1인당 주간 수정 소요시간 중앙값(분)]";
 
   const contrarianHeadlineByMode: Record<ContrarianIntensityMode, string> = {
     "conditional-nuance": `${topic} 원칙이 5인 소팀에서는 통하지만 다중 분업 단계에서 역효과를 내는 경계선`,

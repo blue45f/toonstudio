@@ -23,7 +23,7 @@ function Figure({ label, value, unit, note }: { readonly label: string; readonly
   return (
     <div className="min-w-0">
       <dt className="text-xs font-bold text-fg-3">{label}</dt>
-      <dd className="mt-0.5 text-2xl font-black tabular-nums text-fg">
+      <dd className="mt-0.5 text-2xl font-bold tabular-nums text-fg">
         {value}{unit ? <span className="ml-0.5 text-sm font-bold text-fg-3">{unit}</span> : null}
       </dd>
       {note ? <dd className="text-xs text-fg-3">{note}</dd> : null}
@@ -38,7 +38,7 @@ function Section({ title, children, headingRef }: { readonly title: string; read
     <section aria-labelledby={id} className="border-t border-line pt-4">
       <h5
         id={id} ref={headingRef} tabIndex={headingRef ? -1 : undefined}
-        className="text-sm font-black text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="text-sm font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         {title}
       </h5>
@@ -153,7 +153,7 @@ export function ReaderFeedbackGroupView({ group, onToggleHidden }: {
   return (
     <article aria-labelledby={headingId} className="space-y-4">
       <header>
-        <h4 id={headingId} className="text-base font-black text-fg [overflow-wrap:anywhere]"><GroupName group={group} /></h4>
+        <h4 id={headingId} className="text-base font-bold text-fg [overflow-wrap:anywhere]"><GroupName group={group} /></h4>
         <p className="mt-1 text-sm leading-6 text-fg-2">{sampleNote}</p>
       </header>
 

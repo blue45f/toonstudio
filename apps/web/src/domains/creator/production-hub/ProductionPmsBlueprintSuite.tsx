@@ -240,10 +240,10 @@ export function ProductionPmsBlueprintSuite() {
     >
       <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
         <div>
-          <p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
             Multi-Assistant Blueprint &amp; PMS Engine
           </p>
-          <h3 className="mt-0.5 text-base font-black text-fg">
+          <h3 className="mt-0.5 text-base font-bold text-fg">
             어시스턴트 협업 파일 인계 · 맞춤 역산 캘린더 · 소재 캐스팅 · 쿼터 · 노션형 다중 뷰 DB
           </h3>
           <p className="mt-0.5 text-xs text-fg-2">
@@ -252,7 +252,7 @@ export function ProductionPmsBlueprintSuite() {
         </div>
         <span
           data-testid="pms-automation-cycle-guard-badge"
-          className="rounded-full border border-good/35 bg-good/10 px-2.5 py-1 text-[0.6875rem] font-bold text-good"
+          className="rounded-full border border-good/35 bg-good/10 px-2.5 py-1 text-xs font-bold text-good"
         >
           자동화 순환 참조 {cycleWarnings.length}건
         </span>
@@ -277,7 +277,7 @@ export function ProductionPmsBlueprintSuite() {
             </strong>
             <span
               data-testid="handover-validation-badge"
-              className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-bold ${
+              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                 handoverValidation.valid
                   ? "bg-good/15 text-good"
                   : "bg-bad/15 text-bad"
@@ -315,7 +315,7 @@ export function ProductionPmsBlueprintSuite() {
           {handoverValidation.errors.length > 0 ? (
             <ul
               data-testid="handover-error-list"
-              className="list-disc pl-4 text-[0.6875rem] text-bad"
+              className="list-disc pl-4 text-xs text-bad"
             >
               {handoverValidation.errors.map((err) => (
                 <li key={err}>{err}</li>
@@ -325,7 +325,7 @@ export function ProductionPmsBlueprintSuite() {
           {handoverValidation.warnings.length > 0 ? (
             <ul
               data-testid="handover-warning-list"
-              className="list-disc pl-4 text-[0.6875rem] text-warn"
+              className="list-disc pl-4 text-xs text-warn"
             >
               {handoverValidation.warnings.map((warn) => (
                 <li key={warn}>{warn}</li>
@@ -348,7 +348,7 @@ export function ProductionPmsBlueprintSuite() {
               선화 완료(done) → 밑색 자동 Ready + 파일 인계
             </button>
           </div>
-          <p className="text-[0.6875rem] text-fg-2">
+          <p className="text-xs text-fg-2">
             선화 완료 시 후속 밑색 공정이 자동으로 <code>ready</code>로 바뀌며 선화 최신 <code>.clip</code> 파일과 프리뷰가 밑색 입력 슬롯에 자동 복사돼요.
           </p>
         </div>
@@ -363,7 +363,7 @@ export function ProductionPmsBlueprintSuite() {
             </strong>
             <span
               data-testid="reverse-schedule-kickoff-badge"
-              className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.6875rem] font-bold text-fg"
+              className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg"
             >
               최소 착수일: {reverseSchedule.earliestKickoffDateIso} (총 {reverseSchedule.totalWorkDaysOnCriticalPath}영업일)
             </span>
@@ -407,7 +407,7 @@ export function ProductionPmsBlueprintSuite() {
               <div
                 key={slot.role}
                 data-testid={`reverse-slot-${slot.role}`}
-                className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-[0.6875rem]"
+                className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>{slot.labelKo}</span>
@@ -431,7 +431,7 @@ export function ProductionPmsBlueprintSuite() {
             </strong>
             <span
               data-testid="buffer-simulation-summary-badge"
-              className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.6875rem] font-bold text-fg"
+              className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg"
             >
               {bufferSimulation.firstDepletedWeek
                 ? `${bufferSimulation.firstDepletedWeek}주차 세이브 고갈 위험`
@@ -467,7 +467,7 @@ export function ProductionPmsBlueprintSuite() {
               />
             </label>
           </div>
-          <div className="grid grid-cols-6 gap-1 text-center text-[0.6875rem]">
+          <div className="grid grid-cols-6 gap-1 text-center text-xs">
             {bufferSimulation.points.map((pt) => (
               <div
                 key={pt.weekNumber}

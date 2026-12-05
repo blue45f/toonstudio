@@ -141,7 +141,7 @@ export function AdminPaidOperationsToggle({ uid }: { uid: string }) {
                 ? t("admin.paidOperations.toggleOff")
                 : t("admin.paidOperations.toggleOn")}
           </button>
-          <p className="text-[11px] leading-4 text-fg-3">
+          <p className="text-xs leading-4 text-fg-3">
             {t("admin.paidOperations.freeNote")}
           </p>
         </div>
@@ -377,7 +377,7 @@ export function AdminMembershipPolicy({
     <section className="mt-8 border-t border-line pt-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-black tracking-[0.13em] text-accent">
+          <p className="text-xs font-bold tracking-[0.13em] text-accent">
             MEMBERSHIP POLICY ENGINE
           </p>
           <h2 className="mt-1 text-xl font-bold text-fg">
@@ -485,7 +485,7 @@ export function AdminMembershipPolicy({
                   ["Trust", user.levels.trustLevel],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-xl border border-line bg-card/45 p-3">
-                    <p className="text-[0.68rem] text-fg-3">{label}</p>
+                    <p className="text-xs text-fg-3">{label}</p>
                     <p className="mt-1 font-bold text-fg">{value}</p>
                   </div>
                 ))}
@@ -503,7 +503,7 @@ export function AdminMembershipPolicy({
                     disabled={busy || Number(delta) === 0}
                     onClick={applyPointAdjustment}>{t("admin.membership.apply")}</button>
                 </div>
-                <p className="mt-1 text-[0.68rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   {t("admin.membership.pointsAdjustNote")}
                 </p>
               </div>
@@ -706,10 +706,10 @@ export function AdminMembershipOperations({ uid }: { uid: string }) {
                   <code className="font-semibold text-fg">{item.key}</code>
                   <span className="text-fg-3">rev {String(item.revision)}</span>
                 </div>
-                <p className="mt-2 break-all font-mono text-[0.68rem] leading-5 text-fg-3">
+                <p className="mt-2 break-all font-mono text-xs leading-5 text-fg-3">
                   {JSON.stringify(item.beforeValue)} → {JSON.stringify(item.afterValue)}
                 </p>
-                <p className="mt-1 text-[0.68rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   {new Date(item.changedAt).toLocaleString(getCurrentUiLocale())}
                   {item.changedBy ? ` · ${item.changedBy}` : ""}
                 </p>
@@ -739,14 +739,14 @@ export function AdminMembershipOperations({ uid }: { uid: string }) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-fg">{item.userId}</span>
-                  <span className="font-black text-warn">
+                  <span className="font-bold text-warn">
                     {Number(item.pendingAmount).toLocaleString(getCurrentUiLocale())} P
                   </span>
                 </div>
                 <p className="mt-1 text-fg-3">
                   {item.activity} · {item.reason}
                 </p>
-                <p className="mt-1 text-[0.68rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   {t("admin.membershipOps.recoveryAmounts", { requested: Number(item.requestedAmount).toLocaleString(getCurrentUiLocale()), reversed: Number(item.reversedAmount).toLocaleString(getCurrentUiLocale()) })} ·
                   {new Date(item.createdAt).toLocaleString(getCurrentUiLocale())}
                 </p>

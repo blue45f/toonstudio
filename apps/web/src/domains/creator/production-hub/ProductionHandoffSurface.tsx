@@ -176,8 +176,8 @@ export function ProductionHandoffSurface({
       >
         <div className="flex items-end justify-between gap-4 rounded-xl border border-line bg-panel p-4">
           <div>
-            <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-fg-3">{bt("준비도", "Readiness")}</p>
-            <p className="mt-1 text-4xl font-black text-fg">{readiness.score}<span className="text-base text-fg-3">/100</span></p>
+            <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bt("준비도", "Readiness")}</p>
+            <p className="mt-1 text-4xl font-bold text-fg">{readiness.score}<span className="text-base text-fg-3">/100</span></p>
           </div>
           <ProductionPill tone={readiness.ready ? "success" : "danger"}>
             {readiness.ready ? bt("작화 시작 가능", "Ready for art") : bt(`막힌 항목 ${readiness.hardBlocks.length}개`, `${readiness.hardBlocks.length} blockers`)}
@@ -195,7 +195,7 @@ export function ProductionHandoffSurface({
                   {bt(`다음 공정 열기 · ${nextProcessLabel}`, `Open the next process · ${nextProcessLabel}`)}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
-                <p className="mt-2 text-[0.6875rem] leading-4 text-fg-3">
+                <p className="mt-2 text-xs leading-4 text-fg-3">
                   {nextProcess.taskCount > 0
                     ? bt(
                         `${episodeName} ${nextProcessLabel} 작업 ${nextProcess.taskCount}개 중 열린 작업 ${nextProcess.openTaskCount}개가 공정 보드에 있어요.`,
@@ -222,7 +222,7 @@ export function ProductionHandoffSurface({
             const label = READINESS_METRIC_LABELS[key];
             return (
               <div key={key} className="rounded-xl border border-line bg-panel p-2.5">
-                <dt className="truncate text-[0.6875rem] text-fg-3">{label ? bt(label.ko, label.en) : key}</dt>
+                <dt className="truncate text-xs text-fg-3">{label ? bt(label.ko, label.en) : key}</dt>
                 <dd className="mt-1 font-bold text-fg">{value}</dd>
               </div>
             );
@@ -254,12 +254,12 @@ export function ProductionHandoffSurface({
               return (
                 <div key={group.priority} className="rounded-xl border border-line bg-panel p-3">
                   <p className="text-xs font-bold text-fg">{bt(group.label.ko, group.label.en)}</p>
-                  <p className="text-[0.6875rem] text-fg-3">{bt(group.hint.ko, group.hint.en)}</p>
+                  <p className="text-xs text-fg-3">{bt(group.hint.ko, group.hint.en)}</p>
                   <div className="mt-2 space-y-2">
                     {entries.map((entry) => (
                       <div key={entry.id} className="rounded-lg bg-raised p-2.5">
                         <p className="text-xs leading-5 text-fg">{entry.text}</p>
-                        <p className="mt-1 text-[0.6875rem] text-fg-3">{bt("자율도", "Latitude")}: {latitudeLabel(entry.latitude, bt)}</p>
+                        <p className="mt-1 text-xs text-fg-3">{bt("자율도", "Latitude")}: {latitudeLabel(entry.latitude, bt)}</p>
                       </div>
                     ))}
                     {entries.length === 0 ? <p className="text-xs text-fg-3">{bt("항목 없음", "None")}</p> : null}
@@ -271,7 +271,7 @@ export function ProductionHandoffSurface({
           {directions.length > 0 ? (
             <div className="mt-4 border-t border-line pt-3">
               <p className="text-xs font-bold text-fg">{bt("이 회차의 인계 방향", "Handoff directions for this episode")}</p>
-              <p className="mt-0.5 text-[0.6875rem] leading-4 text-fg-3">
+              <p className="mt-0.5 text-xs leading-4 text-fg-3">
                 {bt(
                   "방향을 누르면 그 공정의 보드 열로 이동해요. 첫 방향이 지금 열 다음 공정이고, 나머지는 후단 인계예요.",
                   "Select a direction to open that process column on the board. The first direction is the next process; the rest are downstream handoffs.",
@@ -316,7 +316,7 @@ export function ProductionHandoffSurface({
                   </div>
                   <p className="mt-2 text-sm font-semibold text-fg">{thread.question}</p>
                   {thread.answer ? <p className="mt-2 rounded-lg bg-raised p-2.5 text-xs leading-5 text-fg-2">{bt("결정", "Decision")}: {thread.answer}</p> : null}
-                  <p className="mt-2 text-[0.6875rem] text-fg-3">
+                  <p className="mt-2 text-xs text-fg-3">
                     {bt("질문", "Asked by")} {productionAssignmentName(aggregate, thread.askedByAssignmentId)} → {bt("답변", "Answer")} {owner}
                   </p>
                   {blockingOpen ? (

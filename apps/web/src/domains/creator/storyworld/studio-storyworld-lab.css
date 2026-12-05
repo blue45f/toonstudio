@@ -116,7 +116,7 @@
 
 .storyworld-topbar__brand span {
   color: var(--storyworld-text-muted);
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   font-weight: 750;
   letter-spacing: 0.12em;
 }
@@ -271,7 +271,7 @@
 .storyworld-project-card span,
 .storyworld-project-card small {
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-project-card strong {
@@ -319,7 +319,7 @@
   background: color-mix(in oklch, var(--storyworld-bad) 15%, transparent);
   padding: 1px 6px;
   color: var(--storyworld-bad);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-style: normal;
   text-align: center;
 }
@@ -352,7 +352,7 @@
   gap: 6px;
   margin: 0;
   color: var(--storyworld-text-muted);
-  font-size: 0.69rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -383,7 +383,7 @@
 
 .storyworld-eyebrow {
   color: var(--storyworld-accent);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -396,7 +396,7 @@
   background: color-mix(in oklch, var(--storyworld-text) 3%, transparent);
   padding: 7px 11px;
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-run-badge svg {
@@ -489,7 +489,7 @@
 .storyworld-score-orb span {
   margin-top: 11px;
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -543,7 +543,7 @@
 .storyworld-axis-card__topline span {
   overflow: hidden;
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -571,7 +571,7 @@
 .storyworld-axis-card p {
   margin: 0;
   color: var(--storyworld-text-muted);
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -729,7 +729,7 @@
   background: color-mix(in oklch, var(--storyworld-text) 5%, transparent);
   padding: 1px 6px;
   color: var(--storyworld-text-muted);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-issue p {
@@ -741,7 +741,7 @@
 .storyworld-issue small {
   color: var(--storyworld-text-muted);
   font-family: "SFMono-Regular", Consolas, monospace;
-  font-size: 0.63rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-filter-row,
@@ -758,7 +758,7 @@
   display: grid;
   gap: 5px;
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
@@ -777,7 +777,7 @@
   margin-left: auto;
   padding-bottom: 8px;
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-branch-controls label {
@@ -825,7 +825,7 @@
   border-radius: 999px;
   padding: 1px 6px;
   color: var(--storyworld-text-muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -843,7 +843,7 @@
   min-height: 3.5em;
   margin: 9px 0;
   color: var(--storyworld-text-muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-proposal > code {
@@ -870,7 +870,7 @@
 .storyworld-branch-comparison > article span,
 .storyworld-branch-comparison > article small {
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-branch-comparison > article strong {
@@ -942,7 +942,7 @@
 .storyworld-frontier-grid span,
 .storyworld-frontier-grid em {
   color: var(--storyworld-text-muted);
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   font-style: normal;
 }
 
@@ -999,7 +999,7 @@
 .storyworld-knowledge-grid dd {
   margin: 0;
   color: var(--storyworld-text-muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-knowledge-grid dd {
@@ -1023,7 +1023,7 @@
   background: color-mix(in oklch, var(--storyworld-good) 6%, transparent);
   padding: 3px 7px;
   color: var(--storyworld-good);
-  font-size: 0.69rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-timeline {
@@ -1057,14 +1057,14 @@
   border-radius: 50%;
   background: color-mix(in oklch, var(--storyworld-accent) 12%, transparent);
   color: var(--storyworld-accent-strong);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
 .storyworld-timeline p {
   margin: 0;
   color: var(--storyworld-text-muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-timeline details {
@@ -1075,7 +1075,7 @@
 .storyworld-capability-grid summary {
   cursor: pointer;
   color: var(--storyworld-accent);
-  font-size: 0.71rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-timeline pre {
@@ -1092,7 +1092,7 @@
   padding: 12px;
   box-shadow: var(--storyworld-shadow);
   color: var(--storyworld-text);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-contract-grid {
@@ -1139,7 +1139,7 @@
   background: color-mix(in oklch, var(--storyworld-text) 5%, transparent);
   padding: 1px 6px;
   color: var(--storyworld-text-muted);
-  font-size: 0.63rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-contract-grid dl,
@@ -1159,7 +1159,7 @@
 .storyworld-contract-grid dt,
 .storyworld-motif-grid dt {
   color: var(--storyworld-text-muted);
-  font-size: 0.64rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-contract-grid dd,
@@ -1245,7 +1245,7 @@
 
 .storyworld-capability-intro dt {
   color: var(--storyworld-text-muted);
-  font-size: 0.64rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-capability-intro dd {
@@ -1269,7 +1269,7 @@
   background: transparent;
   padding: 6px 10px;
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-segmented button:hover {
@@ -1296,7 +1296,7 @@
   background: color-mix(in oklch, var(--storyworld-text) 5%, transparent);
   padding: 2px 6px;
   color: var(--storyworld-text-muted);
-  font-size: 0.61rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-capability-grid__topline span[data-maturity="engine"] {
@@ -1322,7 +1322,7 @@
 .storyworld-capability-grid > article > p,
 .storyworld-capability-grid details p {
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-capability-grid > article > p {
@@ -1339,7 +1339,7 @@
   display: block;
   margin-top: 9px;
   color: var(--storyworld-text);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-capability-grid details p {
@@ -1350,7 +1350,7 @@
   display: block;
   margin-top: 9px;
   color: var(--storyworld-text-muted);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-json-editor {
@@ -1397,7 +1397,7 @@
   background: color-mix(in oklch, var(--storyworld-bg) 94%, transparent);
   padding: 5px 13px;
   color: var(--storyworld-text-muted);
-  font-size: 0.69rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-statusbar svg {
@@ -1661,7 +1661,7 @@
   border-radius: 999px;
   padding: 4px 11px;
   color: var(--storyworld-text-muted);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
@@ -1684,7 +1684,7 @@
 .storyworld-board-graph figcaption {
   margin-top: 6px;
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   text-align: center;
 }
 
@@ -1794,7 +1794,7 @@
   background: var(--storyworld-panel-strong);
   padding: 1px 7px;
   color: var(--storyworld-accent-strong);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -1804,7 +1804,7 @@
   border-radius: 999px;
   padding: 1px 8px;
   color: var(--storyworld-text-muted);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
@@ -1893,7 +1893,7 @@
   background: transparent;
   padding: 2px 9px;
   color: var(--storyworld-text-muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 650;
   cursor: pointer;
 }
@@ -1925,7 +1925,7 @@
   background: var(--storyworld-panel-strong);
   padding: 1px 8px;
   color: var(--storyworld-accent-strong);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -1993,7 +1993,7 @@
 
 .storyworld-settings-list > button code {
   color: var(--storyworld-text-muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-settings-form {
@@ -2013,7 +2013,7 @@
 
 .storyworld-settings-form h3 code {
   color: var(--storyworld-text-muted);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -2082,7 +2082,7 @@
 .storyworld-settings-checks code {
   margin-left: auto;
   color: var(--storyworld-text-muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-settings-inline-check {
@@ -2174,7 +2174,7 @@
 .storyworld-universe-members code,
 .storyworld-universe-usage code {
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-universe-elements {
@@ -2203,7 +2203,7 @@
 .storyworld-universe-element__topline code {
   margin-left: auto;
   color: var(--storyworld-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .storyworld-universe-designate {
@@ -2262,7 +2262,7 @@
   background: var(--storyworld-panel-strong);
   padding: 2px 10px;
   color: var(--storyworld-accent-strong);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 

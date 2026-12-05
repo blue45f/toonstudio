@@ -107,7 +107,7 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
   return (
     <div className={cn("space-y-5", className)} data-team-access-guide="true">
       <section aria-labelledby="team-role-guide-title">
-        <h2 id="team-role-guide-title" className="text-base font-black text-fg">{bt("역할별로 할 수 있는 일", "What each role can do")}</h2>
+        <h2 id="team-role-guide-title" className="text-base font-bold text-fg">{bt("역할별로 할 수 있는 일", "What each role can do")}</h2>
         <p className="mt-1 text-xs leading-5 text-fg-2">
           {bt("팀 역할은 네 가지예요. 원고를 보고 고치는 권한은 작품마다 따로 정해요.", "There are four team roles. Viewing and editing pages is set per project.")}
         </p>
@@ -143,7 +143,7 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section aria-labelledby="team-invite-steps-title" className="rounded-2xl border border-line bg-card p-4">
-          <h2 id="team-invite-steps-title" className="flex items-center gap-2 text-sm font-black text-fg">
+          <h2 id="team-invite-steps-title" className="flex items-center gap-2 text-sm font-bold text-fg">
             <UserPlus className="size-4 text-fg-3" aria-hidden="true" />
             {bt("초대는 이렇게 진행돼요", "How inviting works")}
           </h2>
@@ -157,23 +157,23 @@ export function TeamAccessGuide({ className }: { readonly className?: string }) 
                     <Icon className="size-3.5" aria-hidden="true" />
                   </span>
                   <p className="mt-2 text-xs font-bold text-fg">{bt(step.title.ko, step.title.en)}</p>
-                  <p className="mt-1 text-[0.6875rem] leading-5 text-fg-2">{bt(step.detail.ko, step.detail.en)}</p>
+                  <p className="mt-1 text-xs leading-5 text-fg-2">{bt(step.detail.ko, step.detail.en)}</p>
                 </li>
               );
             })}
           </ol>
         </section>
         <section aria-labelledby="team-limits-title" className="rounded-2xl border border-line bg-card p-4">
-          <h2 id="team-limits-title" className="text-sm font-black text-fg">{bt("무료 이용 기준", "Free plan limits")}</h2>
+          <h2 id="team-limits-title" className="text-sm font-bold text-fg">{bt("무료 이용 기준", "Free plan limits")}</h2>
           <dl className="mt-3 grid grid-cols-2 gap-2">
             {limits.map((limit) => (
               <div key={limit.label} className="rounded-xl border border-line bg-panel p-3">
-                <dt className="text-[0.6875rem] leading-4 text-fg-3">{limit.label}</dt>
-                <dd className="mt-1 text-lg font-black text-fg">{limit.value}</dd>
+                <dt className="text-xs leading-4 text-fg-3">{limit.label}</dt>
+                <dd className="mt-1 text-lg font-bold text-fg">{limit.value}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-2 text-[0.6875rem] leading-5 text-fg-3">
+          <p className="mt-2 text-xs leading-5 text-fg-3">
             {bt("한도를 넘어도 기존 자료를 자동으로 지우지 않아요. 원고 저장 용량은 아직 측정하지 않아요.", "Going over never deletes existing data. Manuscript storage isn't metered yet.")}
           </p>
         </section>

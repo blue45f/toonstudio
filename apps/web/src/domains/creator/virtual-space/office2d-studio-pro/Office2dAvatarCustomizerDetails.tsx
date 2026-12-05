@@ -63,7 +63,7 @@ export function Office2dAvatarCustomizerDetails({
           <Palette className="h-4 w-4 text-accent" aria-hidden="true" />
           아바타 꾸미기 ({AVATAR_COMBINATION_COUNT.toLocaleString("ko-KR")}가지 조합)
         </span>
-        <span className="text-[11px] text-fg-2">
+        <span className="text-xs text-fg-2">
           포즈: {activePoseSpec.labelKo} · 표정: {activeExprSpec.labelKo}
         </span>
       </summary>
@@ -189,7 +189,7 @@ export function Office2dAvatarCustomizerDetails({
                   }`}
                 >
                   <span className="font-semibold text-fg">{preset.nameKo}</span>
-                  <span className="text-[11px] opacity-85">{preset.roleKo}</span>
+                  <span className="text-xs opacity-85">{preset.roleKo}</span>
                 </button>
               );
             })}

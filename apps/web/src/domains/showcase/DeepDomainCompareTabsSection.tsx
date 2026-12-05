@@ -5,7 +5,7 @@
  * - 상단 요약 바(현재 구현 · 타사 강점 · 확장/목표 · 표시 도구 열 `tabular-nums`)
  * - 검색 · 4종 필터(`전체 보기` / `ToonStudio 강점` / `타사 강점 정직 비교` / `확장 중`)
  * - 경쟁사 열 토글(2~8종 자유 비교 + 3종 빠른 프리셋)
- * - 탈-바이올렛 OKLCH 시맨틱 토큰 전용 (원시 hex/rgb/hsl 0건, `<Sparkles>` 0건, `transition-all` 0건)
+ * - 탈-바이올렛 OKLCH 시맨틱 토큰 전용 (원시 hex/rgb/hsl 0건, `<Sparkles>` 0건, `transition-[background-color,border-color,color,transform,opacity]` 0건)
  */
 
 import {
@@ -271,7 +271,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
               <span>{pick(domain.shortLabel, locale)}</span>
               <span
                 className={cn(
-                  "rounded-full px-1.5 py-0.5 font-display text-[11px] leading-none tabular-nums",
+                  "rounded-full px-1.5 py-0.5 font-display text-xs leading-none tabular-nums",
                   isSelected ? "bg-on-accent/20 text-on-accent" : "bg-raised text-fg-3",
                 )}
               >
@@ -300,14 +300,14 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
           {/* 상단 요약 바 */}
           <dl data-testid="deep-compare-summary-bar" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div data-testid="deep-compare-summary-current" className="rounded-2xl border border-line bg-card px-4 py-3">
-              <dt className="text-[11px] font-semibold text-fg-3">{copy.summaryCurrent}</dt>
+              <dt className="text-xs font-semibold text-fg-3">{copy.summaryCurrent}</dt>
               <dd className="mt-1 font-display text-xl font-bold tabular-nums text-good">
                 {summary.currentCount}
                 <span className="ml-1 text-xs font-semibold text-fg-3">/ {summary.totalRows} {copy.summaryRowsSuffix}</span>
               </dd>
             </div>
             <div data-testid="deep-compare-summary-rival" className="rounded-2xl border border-line bg-card px-4 py-3">
-              <dt className="text-[11px] font-semibold text-fg-3">{copy.summaryRival}</dt>
+              <dt className="text-xs font-semibold text-fg-3">{copy.summaryRival}</dt>
               <dd className="mt-1 font-display text-xl font-bold tabular-nums text-cool">
                 {summary.competitorStrengthRowCount}
                 <span className="ml-1 text-xs font-semibold text-fg-3">
@@ -316,7 +316,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
               </dd>
             </div>
             <div data-testid="deep-compare-summary-expanding" className="rounded-2xl border border-line bg-card px-4 py-3">
-              <dt className="text-[11px] font-semibold text-fg-3">{copy.summaryExpanding}</dt>
+              <dt className="text-xs font-semibold text-fg-3">{copy.summaryExpanding}</dt>
               <dd className="mt-1 font-display text-xl font-bold tabular-nums text-warn">
                 {summary.expandingCount}
                 <span className="ml-1 text-xs font-semibold text-fg-3">
@@ -326,7 +326,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
               </dd>
             </div>
             <div data-testid="deep-compare-summary-tools" className="rounded-2xl border border-line bg-card px-4 py-3">
-              <dt className="text-[11px] font-semibold text-fg-3">{copy.summaryVisibleCols}</dt>
+              <dt className="text-xs font-semibold text-fg-3">{copy.summaryVisibleCols}</dt>
               <dd className="mt-1 font-display text-xl font-bold tabular-nums text-fg">
                 {visibleTools.length}
                 <span className="ml-1 text-xs font-semibold text-fg-3">/ {DEEP_COMPARE_TOOLS.length}</span>
@@ -422,7 +422,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
                     aria-pressed={isActive}
                     onClick={() => setVisibleToolIds(preset.tools)}
                     className={cn(
-                      "min-h-11 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition-colors",
+                      "min-h-11 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors",
                       FOCUS_RING,
                       isActive
                         ? "border-accent bg-accent-soft text-accent"
@@ -439,7 +439,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={copy.columnsToggleAria}>
             <span className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-good/50 bg-raised px-3 text-xs font-bold text-good">
               <span>ToonStudio</span>
-              <span className="text-[10px] font-semibold text-fg-3">({copy.pinnedBadge})</span>
+              <span className="text-xs font-semibold text-fg-3">({copy.pinnedBadge})</span>
             </span>
             {DEEP_COMPARE_COMPETITOR_IDS.map((compId) => {
               const tool = getDeepCompareTool(compId);
@@ -477,7 +477,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
             return (
               <li
                 key={status}
-                className={cn("ts-hm-cell inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold", meta.cellClass)}
+                className={cn("ts-hm-cell inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold", meta.cellClass)}
               >
                 <span aria-hidden="true">{meta.symbol}</span>
                 <span>{pick(meta.label, locale)}</span>
@@ -533,7 +533,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
                       )}
                     >
                       <div className="text-xs font-bold">{tool.shortName}</div>
-                      <div className="mt-0.5 text-[10px] font-medium text-fg-3">{pick(tool.billingHint, locale)}</div>
+                      <div className="mt-0.5 text-xs font-medium text-fg-3">{pick(tool.billingHint, locale)}</div>
                     </th>
                   ))}
                 </tr>
@@ -543,7 +543,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
                   <tr key={item.id} data-testid={`deep-compare-row-${item.id}`} className="border-b border-line/60 last:border-b-0">
                     <th scope="row" className="sticky left-0 z-10 bg-card px-3.5 py-2.5 align-top font-semibold text-fg">
                       <div className="flex items-baseline gap-1.5">
-                        <span className="font-display text-[11px] font-bold text-fg-3 tabular-nums">
+                        <span className="font-display text-xs font-bold text-fg-3 tabular-nums">
                           {String(rowIndex + 1).padStart(2, "0")}
                         </span>
                         <span className="leading-5">{pick(item.title, locale)}</span>
@@ -568,11 +568,11 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
                               isSelectedCell && "ts-hm-col-active",
                             )}
                           >
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold leading-none whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold leading-none whitespace-nowrap">
                               <span aria-hidden="true">{statusMeta.symbol}</span>
                               <span>{pick(statusMeta.shortLabel, locale)}</span>
                             </span>
-                            <span className="text-[11px] font-medium leading-4 text-fg-2">{pick(cellData.summary, locale)}</span>
+                            <span className="text-xs font-medium leading-4 text-fg-2">{pick(cellData.summary, locale)}</span>
                           </button>
                         </td>
                       );
@@ -589,7 +589,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
           <div data-testid="deep-compare-inspector" className="grid gap-3 rounded-2xl border border-line bg-card p-4 lg:grid-cols-2">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold text-fg-3">{copy.inspectorPrefix}</span>
+                <span className="text-xs font-bold text-fg-3">{copy.inspectorPrefix}</span>
                 <strong className="text-sm text-fg">{resolvedTool.name} · {pick(resolvedRow.title, locale)}</strong>
                 <span className={cn("ts-status-pill shrink-0 whitespace-nowrap", resolvedStatusMeta.pillClass)}>
                   <span aria-hidden="true">{resolvedStatusMeta.symbol}</span>
@@ -603,7 +603,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
                 <strong className="font-semibold text-fg">{copy.inspectorSpecLabel}: </strong>
                 {pick(resolvedRow.toonstudioSpec, locale)}
               </p>
-              <p className="flex items-center gap-1.5 font-mono text-[11px] text-cool">
+              <p className="flex items-center gap-1.5 font-mono text-xs text-cool">
                 <FileCode2 size={13} className="shrink-0" aria-hidden="true" />
                 <span className="truncate">{copy.inspectorEvidenceLabel}: {resolvedRow.evidencePath}</span>
               </p>

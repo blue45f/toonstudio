@@ -138,7 +138,7 @@ export function Studio3dProPoseHandTab({ active }: Studio3dProPoseHandTabProps) 
             팔·몸통 겹침 풀기 ({poseEvaluation.collision.resolvedCollisionCount}곳)
           </button>
         </div>
-        <p className="text-[11px] opacity-80 tabular-nums [word-break:keep-all]">
+        <p className="text-xs opacity-80 tabular-nums [word-break:keep-all]">
           균형 안정도 {Math.round(poseEvaluation.balanced.stabilityScore * 100)}% · 상체 기울기{" "}
           {poseEvaluation.balanced.leanAngleDeg}° · 가까운 팔 원근 강조{" "}
           {Math.round(poseEvaluation.perspective.nearLimbBoostRatio * 100)}%
@@ -349,7 +349,7 @@ export function Studio3dProVroidBlenderTab({
             </button>
           ))}
         </div>
-        <p className="text-[11px] opacity-80 tabular-nums [word-break:keep-all]">
+        <p className="text-xs opacity-80 tabular-nums [word-break:keep-all]">
           엔젤링 높이 {Math.round(shaderUniforms.uHairRingCenterV * 100)}% · 눈동자 깊이{" "}
           {shaderUniforms.uIrisGradientContrast} · 표정 근육 {ARKIT_52_BLENDSHAPES.length}종 지원
         </p>
@@ -410,7 +410,7 @@ export function Studio3dProVroidBlenderTab({
             </button>
           ))}
         </div>
-        <p className="text-[11px] opacity-80 tabular-nums [word-break:keep-all]">
+        <p className="text-xs opacity-80 tabular-nums [word-break:keep-all]">
           공간 선 길이 {strokePreview.totalLengthMeters}m · 점 {strokePreview.points.length}개
         </p>
 
@@ -458,11 +458,11 @@ export function Studio3dProVroidBlenderTab({
             </button>
           ))}
         </div>
-        <p className="text-[11px] opacity-80 tabular-nums [word-break:keep-all]">
+        <p className="text-xs opacity-80 tabular-nums [word-break:keep-all]">
           {modifierEval.summaryKo}
         </p>
 
-        <ul className="flex flex-col gap-1 text-[11px]">
+        <ul className="flex flex-col gap-1 text-xs">
           {QUADRUPED_AND_WEAPON_RIG_PRESETS.map((rig) => (
             <li
               key={rig.id}
@@ -484,7 +484,7 @@ export function Studio3dProVroidBlenderTab({
             onChange={(e) => setVrmTitle(e.target.value)}
           />
         </label>
-        <p className="text-[11px] opacity-80 tabular-nums [word-break:keep-all]">
+        <p className="text-xs opacity-80 tabular-nums [word-break:keep-all]">
           {vrmCheck.ready
             ? `내보내기 준비 완료 · 예상 용량 ${vrmCheck.estimatedSizeKb}KB`
             : vrmCheck.issuesKo.join(" ")}

@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Shirt,
   Smile,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useCallback, useId, useMemo, useState, type ReactElement } from "react";
 
@@ -295,7 +295,7 @@ export function StudioVrmLookdevGoldenPanel({
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-bold text-fg">
               {pick("RGBA SSIM 검사 · 표정-헤어·주름 · 예제 3면 시트", "RGBA SSIM Check · Hair/Wrinkle · Example Turnaround")}
             </h2>
@@ -354,7 +354,7 @@ export function StudioVrmLookdevGoldenPanel({
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("① 입력 RGBA 골든 SSIM 검사", "1. Supplied RGBA Golden SSIM Check")}</span>
           </div>
-          <span className="text-[11px] text-fg-2 tabular-nums">
+          <span className="text-xs text-fg-2 tabular-nums">
             {`${referenceFrame.width}×${referenceFrame.height} RGBA · ${gateReport.windowCount} windows`}
           </span>
         </div>
@@ -381,44 +381,44 @@ export function StudioVrmLookdevGoldenPanel({
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-md border border-line bg-raised p-2.5">
-            <div className="text-[11px] text-fg-2">{pick("지각 SSIM", "Perceptual SSIM")}</div>
+            <div className="text-xs text-fg-2">{pick("지각 SSIM", "Perceptual SSIM")}</div>
             <div data-testid="vrm-golden-ssim-value" className="mt-0.5 text-base font-bold text-fg tabular-nums">
               {gateReport.ssim.toFixed(4)}
             </div>
-            <div className="text-[11px] text-fg-3 tabular-nums">
+            <div className="text-xs text-fg-3 tabular-nums">
               {`Y ${gateReport.lumaSsim.toFixed(3)} · C ${gateReport.chromaSsim.toFixed(3)}`}
             </div>
           </div>
 
           <div className="rounded-md border border-line bg-raised p-2.5">
-            <div className="text-[11px] text-fg-2">{pick("밀키 백화 비율", "Milky Washout")}</div>
+            <div className="text-xs text-fg-2">{pick("밀키 백화 비율", "Milky Washout")}</div>
             <div data-testid="vrm-golden-washout-value" className="mt-0.5 text-base font-bold text-fg tabular-nums">
               {`${(gateReport.washoutRatio * 100).toFixed(1)}%`}
             </div>
-            <div className="text-[11px] text-fg-3 tabular-nums">
+            <div className="text-xs text-fg-3 tabular-nums">
               {`Δ +${(gateReport.washoutDelta * 100).toFixed(1)}%p`}
             </div>
           </div>
 
           <div className="rounded-md border border-line bg-raised p-2.5">
-            <div className="text-[11px] text-fg-2">{pick("암부 뭉개짐", "Dark Collapse")}</div>
+            <div className="text-xs text-fg-2">{pick("암부 뭉개짐", "Dark Collapse")}</div>
             <div data-testid="vrm-golden-dark-value" className="mt-0.5 text-base font-bold text-fg tabular-nums">
               {`${(gateReport.darkCollapseRatio * 100).toFixed(1)}%`}
             </div>
-            <div className="text-[11px] text-fg-3 tabular-nums">
+            <div className="text-xs text-fg-3 tabular-nums">
               {pick(`실루엣 결손 ${(gateReport.silhouetteLossRatio * 100).toFixed(1)}%`, `Silhouette -${(gateReport.silhouetteLossRatio * 100).toFixed(1)}%`)}
             </div>
           </div>
 
           <div className="rounded-md border border-line bg-raised p-2.5">
-            <div className="text-[11px] text-fg-2">{pick("입력 셰이더 로그 오류", "Supplied Shader Log Errors")}</div>
+            <div className="text-xs text-fg-2">{pick("입력 셰이더 로그 오류", "Supplied Shader Log Errors")}</div>
             <div
               data-testid="vrm-golden-shader-error-value"
               className={`mt-0.5 text-base font-bold tabular-nums ${gateReport.shaderErrorCount > 0 ? "text-bad" : "text-good"}`}
             >
               {pick(`${gateReport.shaderErrorCount}건`, `${gateReport.shaderErrorCount}`)}
             </div>
-            <div className="text-[11px] text-fg-3 tabular-nums">
+            <div className="text-xs text-fg-3 tabular-nums">
               {`IoU ${gateReport.silhouetteIoU.toFixed(3)}`}
             </div>
           </div>
@@ -426,7 +426,7 @@ export function StudioVrmLookdevGoldenPanel({
 
         {/* 휘도 히스토그램 16구간 바 */}
         <div className="space-y-1.5 rounded-md border border-line bg-canvas p-2.5">
-          <div className="flex items-center justify-between text-[11px] text-fg-2">
+          <div className="flex items-center justify-between text-xs text-fg-2">
             <span>{pick("휘도 16구간 분포(암부 ← → 백화)", "16-Bin Luminance Histogram (Dark → Washout)")}</span>
             <span className="tabular-nums">
               {pick(
@@ -528,7 +528,7 @@ export function StudioVrmLookdevGoldenPanel({
               const barPct = Math.min(100, Math.round((zone.zOffsetMm / 10) * 100));
               return (
                 <div key={zone.zoneId} className="space-y-0.5 rounded-md border border-line bg-raised px-2.5 py-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-fg">{pick(zone.labelKo, zone.labelEn)}</span>
                     <span className="font-semibold text-fg-2 tabular-nums">
                       {`Z +${zone.zOffsetMm.toFixed(2)}mm · 여유 ${zone.residualClearanceMm.toFixed(1)}mm`}
@@ -541,7 +541,7 @@ export function StudioVrmLookdevGoldenPanel({
               );
             })}
           </div>
-          <p className="text-[11px] text-fg-2">{pick(hairAvoidance.summaryKo, hairAvoidance.summaryEn)}</p>
+          <p className="text-xs text-fg-2">{pick(hairAvoidance.summaryKo, hairAvoidance.summaryEn)}</p>
         </div>
 
         <div className="space-y-3 rounded-lg border border-line bg-card p-3">
@@ -578,7 +578,7 @@ export function StudioVrmLookdevGoldenPanel({
 
           <div className="grid gap-2 sm:grid-cols-3">
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <label htmlFor={`${uid}-elbow`} className="text-fg-2">{pick("팔꿈치 굴곡", "Elbow")}</label>
                 <span className="font-semibold text-fg tabular-nums">{elbowDeg}°</span>
               </div>
@@ -596,7 +596,7 @@ export function StudioVrmLookdevGoldenPanel({
             </div>
 
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <label htmlFor={`${uid}-knee`} className="text-fg-2">{pick("무릎 굴곡", "Knee")}</label>
                 <span className="font-semibold text-fg tabular-nums">{kneeDeg}°</span>
               </div>
@@ -614,7 +614,7 @@ export function StudioVrmLookdevGoldenPanel({
             </div>
 
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
+              <div className="flex justify-between text-xs">
                 <label htmlFor={`${uid}-shoulder`} className="text-fg-2">{pick("어깨 거상", "Shoulder")}</label>
                 <span className="font-semibold text-fg tabular-nums">{shoulderDeg}°</span>
               </div>
@@ -634,7 +634,7 @@ export function StudioVrmLookdevGoldenPanel({
 
           <div className="grid grid-cols-2 gap-1.5" data-testid="vrm-golden-wrinkle-joints">
             {wrinkleMap.joints.map((joint) => (
-              <div key={joint.jointId} className="rounded-md border border-line bg-raised px-2.5 py-1.5 text-[11px]">
+              <div key={joint.jointId} className="rounded-md border border-line bg-raised px-2.5 py-1.5 text-xs">
                 <div className="flex items-center justify-between font-medium text-fg">
                   <span>{pick(joint.labelKo, joint.labelEn)}</span>
                   <span className="tabular-nums">{joint.angleDeg}°</span>
@@ -648,7 +648,7 @@ export function StudioVrmLookdevGoldenPanel({
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-fg-2">{pick(wrinkleMap.summaryKo, wrinkleMap.summaryEn)}</p>
+          <p className="text-xs text-fg-2">{pick(wrinkleMap.summaryKo, wrinkleMap.summaryEn)}</p>
         </div>
       </div>
 
@@ -659,7 +659,7 @@ export function StudioVrmLookdevGoldenPanel({
             <Ruler className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("④ 1클릭 웹툰 공식 3면 캐릭터 설정집 미리보기", "4. 1-Click Official 3-View Character Sheet Preview")}</span>
           </div>
-          <span data-testid="vrm-golden-sheet-meta" className="text-[11px] text-fg-2 tabular-nums">
+          <span data-testid="vrm-golden-sheet-meta" className="text-xs text-fg-2 tabular-nums">
             {pick(
               `${sheetBundle.spec.ruler.heightCm}cm · ${sheetBundle.spec.ruler.headRatio}등신 · SVG ${sheetBundle.svg.length}B · JSON ${sheetBundle.json.length}B · #${sheetBuildCount}`,
               `${sheetBundle.spec.ruler.heightCm}cm · ${sheetBundle.spec.ruler.headRatio}H · SVG ${sheetBundle.svg.length}B · JSON ${sheetBundle.json.length}B · #${sheetBuildCount}`,
@@ -713,7 +713,7 @@ export function StudioVrmLookdevGoldenPanel({
         <div className="grid gap-2 md:grid-cols-4">
           <div
             data-testid="vrm-golden-metric-ruler"
-            className="flex flex-col justify-between rounded-md border border-line bg-canvas p-2.5 text-[11px]"
+            className="flex flex-col justify-between rounded-md border border-line bg-canvas p-2.5 text-xs"
           >
             <div className="font-semibold text-fg">{pick("미터법 눈금자", "Metric Ruler")}</div>
             <div className="mt-1.5 space-y-1">
@@ -732,11 +732,11 @@ export function StudioVrmLookdevGoldenPanel({
               data-testid={`vrm-golden-view-${view.id}`}
               className="flex flex-col items-center justify-between rounded-md border border-line bg-canvas p-2.5"
             >
-              <span className="text-[11px] font-semibold text-fg">
+              <span className="text-xs font-semibold text-fg">
                 {`${pick(view.labelKo, view.labelEn)} (${view.cameraYawDeg}°)`}
               </span>
               <TurnaroundSilhouette viewId={view.id} />
-              <span className="text-[11px] text-fg-3 tabular-nums">
+              <span className="text-xs text-fg-3 tabular-nums">
                 {`${view.rect.width}×${view.rect.height}px`}
               </span>
             </div>
@@ -745,12 +745,12 @@ export function StudioVrmLookdevGoldenPanel({
 
         {/* 12종 공식 표정 슬롯 */}
         <div className="space-y-1.5">
-          <div className="text-[11px] font-semibold text-fg-2">
+          <div className="text-xs font-semibold text-fg-2">
             {pick("공식 12종 표정 슬롯 (앞머리 Z 회피 연동)", "12 Official Expression Slots (Auto Hair Z-Avoidance)")}
           </div>
           <div data-testid="vrm-golden-expression-slots" className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
             {sheetBundle.spec.expressions.map((slot) => (
-              <div key={slot.id} className="rounded-md border border-line bg-raised px-2 py-1.5 text-[11px]">
+              <div key={slot.id} className="rounded-md border border-line bg-raised px-2 py-1.5 text-xs">
                 <div className="font-semibold text-fg">
                   {`${String(slot.index).padStart(2, "0")} ${pick(slot.labelKo, slot.labelEn)}`}
                 </div>
@@ -762,7 +762,7 @@ export function StudioVrmLookdevGoldenPanel({
 
         {/* OKLCH 공식 컬러 칩 */}
         <div className="space-y-1.5">
-          <div className="text-[11px] font-semibold text-fg-2">
+          <div className="text-xs font-semibold text-fg-2">
             {pick("OKLCH 공식 컬러 팔레트 (8칩)", "Official OKLCH Color Chips (8)")}
           </div>
           <div data-testid="vrm-golden-oklch-palette" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
@@ -774,8 +774,8 @@ export function StudioVrmLookdevGoldenPanel({
                   style={{ backgroundColor: chip.oklchCss }}
                 />
                 <div className="min-w-0">
-                  <div className="truncate text-[11px] font-semibold text-fg">{pick(chip.roleKo, chip.roleEn)}</div>
-                  <div className="truncate text-[10px] text-fg-3 tabular-nums">{chip.oklchCss}</div>
+                  <div className="truncate text-xs font-semibold text-fg">{pick(chip.roleKo, chip.roleEn)}</div>
+                  <div className="truncate text-xs text-fg-3 tabular-nums">{chip.oklchCss}</div>
                 </div>
               </div>
             ))}

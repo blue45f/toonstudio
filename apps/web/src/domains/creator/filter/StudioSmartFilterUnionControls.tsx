@@ -226,7 +226,7 @@ function UnionNumericControl({
   const value = numericParam(params, spec.key, spec.fallback);
   return (
     <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2">
-      <label htmlFor={id} className="text-[0.62rem] font-semibold text-fg-2">
+      <label htmlFor={id} className="text-xs font-semibold text-fg-2">
         {spec.label}
       </label>
       <input
@@ -243,7 +243,7 @@ function UnionNumericControl({
         aria-valuetext={spec.suffix ? `${formatNumericValue(value, spec.step)}${spec.suffix}` : undefined}
         className="h-10 min-w-0 cursor-pointer accent-accent pointer-coarse:h-11"
       />
-      <output htmlFor={id} className="text-right text-[0.6rem] tabular-nums text-fg-3">
+      <output htmlFor={id} className="text-right text-xs tabular-nums text-fg-3">
         {formatNumericValue(value, spec.step)}{spec.suffix ?? ""}
       </output>
     </div>
@@ -267,13 +267,13 @@ function UnionSelectControl({
 }): ReactElement {
   const id = useId();
   return (
-    <label htmlFor={id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-[0.62rem] font-semibold text-fg-2">
+    <label htmlFor={id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-xs font-semibold text-fg-2">
       <span>{label}</span>
       <select
         id={id}
         value={value}
         onChange={(event) => onChange({ ...params, [paramKey]: event.target.value })}
-        className="min-h-10 min-w-0 rounded-lg border border-line bg-canvas px-2 text-[0.65rem] text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
+        className="min-h-10 min-w-0 rounded-lg border border-line bg-canvas px-2 text-xs text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>

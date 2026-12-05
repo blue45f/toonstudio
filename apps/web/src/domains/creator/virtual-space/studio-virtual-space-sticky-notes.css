@@ -103,8 +103,8 @@
 }
 
 .studio-sticky-notes-add {
-  border: 1px solid color-mix(in srgb, var(--color-accent, #7c3aed) 75%, transparent);
-  background: var(--color-accent, #7c3aed);
+  border: 1px solid color-mix(in srgb, var(--color-accent, oklch(0.62 0.19 245)) 75%, transparent);
+  background: var(--color-accent, oklch(0.62 0.19 245));
   color: var(--color-on-accent, #fff);
   box-shadow: var(--sn-shadow);
 }
@@ -339,7 +339,7 @@
 }
 
 .sn-art-dot {
-  fill: #7c3aed;
+  fill: oklch(0.62 0.19 245);
 }
 
 .studio-sticky-notes-empty strong {
@@ -360,9 +360,9 @@
   gap: 0.4rem;
   margin-top: 0.25rem;
   padding: 0.55rem 1.1rem;
-  border: 1px solid color-mix(in srgb, var(--color-accent, #7c3aed) 75%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-accent, oklch(0.62 0.19 245)) 75%, transparent);
   border-radius: 0.75rem;
-  background: var(--color-accent, #7c3aed);
+  background: var(--color-accent, oklch(0.62 0.19 245));
   color: var(--color-on-accent, #fff);
   font-size: 0.86rem;
   font-weight: 700;
@@ -459,7 +459,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: rgb(0 0 0 / 0.55);
 }

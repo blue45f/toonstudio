@@ -7,7 +7,7 @@
 
 import type { HTMLAttributes } from "react";
 import { useMemo, useState } from "react";
-import { ArrowRightLeft, Clock, Lock, ShieldAlert, Sparkles, UserCheck, Users } from "lucide-react";
+import { ArrowRightLeft, Clock, Lock, ShieldAlert, Compass, UserCheck, Users } from "lucide-react";
 
 import {
   claimStudioLayerSeat,
@@ -44,7 +44,7 @@ function Badge({
 }: HTMLAttributes<HTMLSpanElement> & { readonly variant?: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border border-line px-2 py-0.5 text-[0.6875rem] font-semibold ${className}`.trim()}
+      className={`inline-flex items-center rounded-full border border-line px-2 py-0.5 text-xs font-semibold ${className}`.trim()}
       {...props}
     />
   );
@@ -327,7 +327,7 @@ export function StudioLiveLayerSeatDivisionBench() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className="border-accent/40 bg-accent/10 text-accent">
-              <Sparkles className="mr-1 size-3" aria-hidden="true" />
+              <Compass className="mr-1 size-3" aria-hidden="true" />
               {bt("Figma Dev Mode · Miro Layer Lock 내재화", "Figma Dev Mode · Miro Layer Lock Internalized")}
             </Badge>
             <Badge variant="outline">
@@ -376,8 +376,8 @@ export function StudioLiveLayerSeatDivisionBench() {
             >
               <div>
                 <div className="flex items-center justify-between gap-1">
-                  <span className="font-mono text-[0.6875rem] text-fg-3">{preset.resource}</span>
-                  <span className="rounded bg-panel px-1.5 py-0.5 text-[0.6875rem] font-semibold text-accent">
+                  <span className="font-mono text-xs text-fg-3">{preset.resource}</span>
+                  <span className="rounded bg-panel px-1.5 py-0.5 text-xs font-semibold text-accent">
                     {state.assignment.mode}
                   </span>
                 </div>
@@ -385,7 +385,7 @@ export function StudioLiveLayerSeatDivisionBench() {
                   {bt(preset.labelKo, preset.labelEn)}
                 </p>
               </div>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[0.6875rem] text-fg-3">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-fg-3">
                 <span>
                   {bt("상태", "Status")}: <strong className="text-fg-2">{state.assignment.status}</strong>
                 </span>
@@ -413,7 +413,7 @@ export function StudioLiveLayerSeatDivisionBench() {
             }`}
           >
             <span>{banner.message}</span>
-            <span className="font-mono text-[0.6875rem] text-fg-3">{banner.code}</span>
+            <span className="font-mono text-xs text-fg-3">{banner.code}</span>
           </div>
         ) : null}
       </div>
@@ -426,11 +426,11 @@ export function StudioLiveLayerSeatDivisionBench() {
               <p className="text-xs font-bold text-fg">
                 {bt(activePreset.labelKo, activePreset.labelEn)} ({activePreset.resource})
               </p>
-              <p className="text-[0.6875rem] text-fg-3">
+              <p className="text-xs text-fg-3">
                 {bt(activePreset.stageDescKo, activePreset.stageDescEn)}
               </p>
             </div>
-            <div className="flex flex-wrap gap-1.5 text-[0.6875rem]">
+            <div className="flex flex-wrap gap-1.5 text-xs">
               <span className="rounded-lg border border-line bg-panel px-2 py-1 text-fg-2">
                 {bt("담당자", "Assignees")}:{" "}
                 <strong className="text-fg">{activeSeatState.assignment.assignedUserIds.join(", ")}</strong>
@@ -566,7 +566,7 @@ export function StudioLiveLayerSeatDivisionBench() {
           {/* 활성 임대 및 대기열 목록 */}
           <div className="grid gap-2.5 pt-2 sm:grid-cols-2">
             <div className="rounded-lg border border-line bg-panel p-2.5">
-              <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-fg-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-fg-3">
                 {bt("현재 활성 좌석 임대", "Active Seat Leases")} ({activeSeatState.leases.length})
               </p>
               {activeSeatState.leases.length === 0 ? (
@@ -587,7 +587,7 @@ export function StudioLiveLayerSeatDivisionBench() {
                         type="button"
                         data-testid={`layer-seat-leave-${lease.leaseId}`}
                         onClick={() => handleLeaveSeat(lease.leaseId, lease.sessionId)}
-                        className="rounded border border-line bg-panel px-2 py-0.5 text-[0.6875rem] font-semibold text-fg-2 hover:text-fg"
+                        className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 hover:text-fg"
                       >
                         {bt("반납", "Leave")}
                       </button>
@@ -599,7 +599,7 @@ export function StudioLiveLayerSeatDivisionBench() {
 
             <div className="rounded-lg border border-line bg-panel p-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-fg-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-fg-3">
                   {bt("좌석 대기 요청 큐", "Pending Seat Petitions")} ({activeSeatState.pendingRequests.length})
                 </p>
                 {activeSeatState.pendingRequests.length > 0 ? (
@@ -607,7 +607,7 @@ export function StudioLiveLayerSeatDivisionBench() {
                     type="button"
                     data-testid="layer-seat-handoff-queued-btn"
                     onClick={handleHandoffNextQueued}
-                    className="rounded border border-accent/40 bg-accent/10 px-2 py-0.5 text-[0.6875rem] font-semibold text-accent hover:bg-accent/20"
+                    className="rounded border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent hover:bg-accent/20"
                   >
                     {bt("1순위 즉시 인계", "Handoff #1")}
                   </button>
@@ -627,7 +627,7 @@ export function StudioLiveLayerSeatDivisionBench() {
                       <span>
                         <strong>{req.userId}</strong> ({req.intent})
                       </span>
-                      <span className="text-[0.6875rem] text-accent">
+                      <span className="text-xs text-accent">
                         {bt("인계 대기", "Awaiting handoff")}
                       </span>
                     </li>
@@ -649,14 +649,14 @@ export function StudioLiveLayerSeatDivisionBench() {
               )}
             </h4>
           </div>
-          <p className="mt-1 text-[0.6875rem] leading-4 text-fg-3">
+          <p className="mt-1 text-xs leading-4 text-fg-3">
             {bt(
               "레이어 전체에 영향을 주는 필터(filter)·병합(merge)은 단독 점유(exclusive)에서만 허용돼요.",
               "Layer-wide structural intents (filter, merge) are strictly limited to exclusive mode."
             )}
           </p>
           <div className="mt-2.5 overflow-x-auto">
-            <table className="w-full border-collapse text-left text-[0.6875rem]">
+            <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-line text-fg-3">
                   <th className="py-1.5 pr-2 font-semibold">{bt("의도", "Intent")}</th>

@@ -5,6 +5,11 @@
 import type { StudioCharacterBibleEntry } from "../studio-character-bible";
 import { SFX_LIBRARY } from "../studio-sfx-presets";
 import {
+  auditKoreanAiAndTranslationese,
+  inspectKoreanOrthography,
+  verifyLockTokensPreserved,
+} from "../writing-polish/korean-editorial-humanizer-style-engine";
+import {
   normalizeStudioWriterRoomDocument,
   type StudioWriterRoomBeat, type StudioWriterRoomDialogue, type StudioWriterRoomDocument,
   type StudioWriterRoomPanel, type StudioWriterRoomScene, type StudioWriterRoomSfx,
@@ -58,6 +63,7 @@ export interface AutopilotEpisodePacket {
   readonly id: string;
   readonly sourceMode: "offline-deterministic" | "free-ai-enhanced";
   readonly providerLabel?: string;
+  readonly koreanEditorialFixesApplied?: number;
   readonly genreId: AutopilotGenreId;
   readonly genreLabel: string;
   readonly episodeTitle: string;
@@ -209,11 +215,18 @@ export function mergeAutopilotAiEnhancement(
       cuts?: Array<{ sceneBeat?: unknown; lines?: unknown }>;
     };
     if (!Array.isArray(parsed.cuts) || parsed.cuts.length !== basePacket.cuts.length) return basePacket;
+    let editorialFixes = 0;
     const cuts = basePacket.cuts.map((cut, index) => {
       const candidate = parsed.cuts?.[index];
-      const nextBeat = typeof candidate?.sceneBeat === "string" && candidate.sceneBeat.trim().length >= 6
+      const rawBeat = typeof candidate?.sceneBeat === "string" && candidate.sceneBeat.trim().length >= 6
         ? candidate.sceneBeat.trim().slice(0, 260)
         : cut.sceneBeat;
+      const beatDoc = { id: `ap-cut-${index + 1}`, label: cut.beatLabel, kind: "synopsis" as const, text: rawBeat };
+      const r1 = auditKoreanAiAndTranslationese(beatDoc);
+      const step1 = r1.lockTokensVerified && !r1.overEditBlocked ? r1.humanizedText : rawBeat;
+      const r2 = inspectKoreanOrthography({ ...beatDoc, text: step1 });
+      const nextBeat = verifyLockTokensPreserved(rawBeat, r2.correctedText).preserved ? r2.correctedText : step1;
+      if (nextBeat !== rawBeat) editorialFixes += (r1.overEditBlocked ? 0 : r1.edits.length) + r2.issues.length;
       const candidateLines = Array.isArray(candidate?.lines)
         ? candidate.lines.filter((line): line is string => typeof line === "string" && line.trim().length > 0)
         : [];
@@ -230,6 +243,7 @@ export function mergeAutopilotAiEnhancement(
       ...basePacket,
       sourceMode: "free-ai-enhanced",
       ...(providerLabel ? { providerLabel } : {}),
+      koreanEditorialFixesApplied: editorialFixes,
       episodeTitle,
       cuts,
     };

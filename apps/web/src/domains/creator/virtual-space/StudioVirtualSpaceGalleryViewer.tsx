@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Eye, Heart, MapPinned, Play, Sparkles, X } from "lucide-react";
+import { Eye, Heart, MapPinned, Play, Compass, X } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioVirtualSpacePoint } from "./studio-virtual-space-model";
@@ -81,7 +81,7 @@ export function StudioVirtualSpaceGalleryViewer({
             <h3>
               {bt(frame.titleKo, frame.titleEn)}
               {currentIsPopular ? (
-                <span> · <Sparkles size={13} aria-hidden />{bt("인기 작품", "Popular")}</span>
+                <span> · <Compass size={13} aria-hidden />{bt("인기 작품", "Popular")}</span>
               ) : null}
             </h3>
             <p>{bt(frame.artistNoteKo, frame.artistNoteEn)}</p>

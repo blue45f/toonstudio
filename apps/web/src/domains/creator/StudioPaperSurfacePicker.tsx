@@ -66,7 +66,7 @@ function StudioPaperTexturePreview({
   }, [kind]);
 
   return (
-    <div className="relative mt-2 overflow-hidden rounded-md border border-line bg-white">
+    <div className="relative mt-2 overflow-hidden rounded-md border border-line bg-card">
       <canvas
         ref={canvasRef}
         width={240}
@@ -76,7 +76,7 @@ function StudioPaperTexturePreview({
         className="block h-14 w-full"
         style={studioPaperSurfaceSwatchStyle(paper)}
       />
-      <span className="absolute bottom-1 right-1 rounded border border-line/80 bg-panel/90 px-1.5 py-0.5 text-[0.58rem] font-semibold text-fg-2 shadow-sm">
+      <span className="absolute bottom-1 right-1 rounded border border-line/80 bg-panel/90 px-1.5 py-0.5 text-xs font-semibold text-fg-2 shadow-sm">
         결 확대
       </span>
     </div>
@@ -105,10 +105,10 @@ export function StudioPaperSurfacePicker({
     >
       <div className="mb-2 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-[0.72rem] font-semibold text-fg-2">
+          <h3 className="text-xs font-semibold text-fg-2">
             {localizeText(t, "종이 표면", "studio.canvas.paperSurface")}
           </h3>
-          <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             {localizeText(
               t,
               "종이의 결·흡수성에 따라 브러시의 자국과 번짐이 달라져요. 배경색은 별도예요.",
@@ -116,14 +116,14 @@ export function StudioPaperSurfacePicker({
             )}
           </p>
         </div>
-        <span className="shrink-0 rounded-md border border-line bg-raised/60 px-1.5 py-0.5 text-[0.58rem] font-bold text-fg-2">
+        <span className="shrink-0 rounded-md border border-line bg-raised/60 px-1.5 py-0.5 text-xs font-bold text-fg-2">
           {activePaper.shortLabel}
         </span>
       </div>
 
       {paperSections.map((section) => (
         <div key={section.group} className="mb-2.5 last:mb-0">
-          <p className="mb-1 text-[0.58rem] font-semibold text-fg-3">
+          <p className="mb-1 text-xs font-semibold text-fg-3">
             {section.label}
           </p>
           <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -151,10 +151,10 @@ export function StudioPaperSurfacePicker({
                     aria-hidden
                   />
                   <span className="min-w-0">
-                    <span className="block truncate text-[0.62rem] font-semibold leading-tight">
+                    <span className="block truncate text-xs font-semibold leading-tight">
                       {entry.shortLabel}
                     </span>
-                    <span className="block truncate text-[0.52rem] leading-tight text-fg-3">
+                    <span className="block truncate text-xs leading-tight text-fg-3">
                       {entry.cue}
                     </span>
                   </span>
@@ -167,12 +167,12 @@ export function StudioPaperSurfacePicker({
 
       <div className="mt-3 border-t border-line/60 pt-2.5">
         <div className="flex items-center justify-between gap-2" aria-live="polite" aria-atomic="true">
-          <p className="text-[0.68rem] font-bold text-fg-2">{activePaper.label}</p>
-          <span className="text-[0.55rem] font-semibold text-fg-3">
+          <p className="text-xs font-bold text-fg-2">{activePaper.label}</p>
+          <span className="text-xs font-semibold text-fg-3">
             미리보기 {paperGrainVisible ? "켜짐" : "꺼짐"}
           </span>
         </div>
-        <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-2">
+        <p className="mt-1 text-xs leading-relaxed text-fg-2">
           {activePaper.description}
         </p>
 
@@ -186,7 +186,7 @@ export function StudioPaperSurfacePicker({
             const percentage = Math.round(axis.value * 100);
             return (
               <div key={axis.id} className="min-w-0">
-                <div className="flex items-baseline justify-between gap-1 text-[0.55rem]">
+                <div className="flex items-baseline justify-between gap-1 text-xs">
                   <dt className="font-medium text-fg-3">{axis.label}</dt>
                   <dd className="truncate font-semibold text-fg-2">{axis.valueLabel}</dd>
                 </div>
@@ -209,15 +209,15 @@ export function StudioPaperSurfacePicker({
         </dl>
 
         <div className="mt-2.5 border-t border-line/50 pt-2">
-          <p className="text-[0.58rem] font-bold text-fg-2">브러시 성질별 반응</p>
+          <p className="text-xs font-bold text-fg-2">브러시 성질별 반응</p>
           <ul className="mt-1 divide-y divide-line/45">
             {brushResponses.map((response) => (
               <li key={response.id} className="py-1.5 first:pt-0 last:pb-0">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[0.58rem] font-semibold text-fg-2">{response.label}</span>
-                  <span className="shrink-0 text-[0.55rem] font-bold text-accent">{response.level}</span>
+                  <span className="text-xs font-semibold text-fg-2">{response.label}</span>
+                  <span className="shrink-0 text-xs font-bold text-accent">{response.level}</span>
                 </div>
-                <p className="mt-0.5 text-[0.56rem] leading-relaxed text-fg-3">
+                <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                   {response.description}
                 </p>
               </li>
@@ -225,7 +225,7 @@ export function StudioPaperSurfacePicker({
           </ul>
         </div>
 
-        <p className="mt-2 text-[0.58rem] leading-relaxed text-fg-3">
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">
           <span className="font-semibold text-fg-2">잘 맞는 도구</span> · {activePaper.bestFor}
         </p>
       </div>
@@ -240,14 +240,14 @@ export function StudioPaperSurfacePicker({
           )}
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[0.62rem] font-semibold">
+            <span className="block text-xs font-semibold">
               {localizeText(
                 t,
                 "편집 화면에서 종이 결 미리보기",
                 "studio.canvas.paperGrainVisible",
               )}
             </span>
-            <span className="mt-0.5 block text-[0.55rem] leading-relaxed text-fg-3">
+            <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
               화면에 보이는 것만 바꾸고, 브러시가 종이에 반응하는 방식은 그대로예요.
             </span>
           </span>
@@ -269,7 +269,7 @@ export function StudioPaperSurfacePicker({
           disabled={controlsDisabled}
           onClick={onApplyPaperTintBackground}
           title={activePaper.tintBg}
-          className="mt-1 w-full rounded-md border border-line bg-raised/50 px-2 py-1.5 text-left text-[0.6rem] font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-1 w-full rounded-md border border-line bg-raised/50 px-2 py-1.5 text-left text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50"
         >
           배경도 {activePaper.shortLabel} 색으로 맞추기
         </button>

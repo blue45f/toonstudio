@@ -211,7 +211,7 @@ export function StudioShellFloatingLayoutManager() {
                 <MonitorCog size={18} aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-black">{drawing ? bt("화면과 작업 환경", "Display and workspace") : desktop ? "플로팅 UI 작업공간" : "보기 · 플로팅 UI"}</h2>
+                <h2 className="text-sm font-bold">{drawing ? bt("화면과 작업 환경", "Display and workspace") : desktop ? "플로팅 UI 작업공간" : "보기 · 플로팅 UI"}</h2>
                 <p className="mt-1 text-xs leading-5 text-fg-3">
                   표시 여부를 고르고, 배치 편집에서 화면을 보며 직접 이동·도킹·크기 조절할 수 있어요.
                 </p>
@@ -242,8 +242,8 @@ export function StudioShellFloatingLayoutManager() {
                       <Focus size={16} aria-hidden />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-black text-fg">임시 캔버스 집중 보기</p>
-                      <p className="mt-1 text-[0.68rem] leading-5 text-fg-3">
+                      <p className="text-xs font-bold text-fg">임시 캔버스 집중 보기</p>
+                      <p className="mt-1 text-xs leading-5 text-fg-3">
                         기존 표시 설정은 그대로 보관했어요. 복원하면 집중 보기 전 구성으로 즉시 돌아가요.
                       </p>
                     </div>
@@ -264,10 +264,10 @@ export function StudioShellFloatingLayoutManager() {
               <section aria-labelledby="studio-shell-floating-visibility-heading">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h3 id="studio-shell-floating-visibility-heading" className="text-xs font-black">
+                    <h3 id="studio-shell-floating-visibility-heading" className="text-xs font-bold">
                       화면에 보이는 요소
                     </h3>
-                    <p className="mt-1 text-[0.68rem] text-fg-3">
+                    <p className="mt-1 text-xs text-fg-3">
                       설정 {configuredVisibleCount}/{STUDIO_SHELL_FLOATING_VISIBILITY_IDS.length} · 현재 보기 {visibleCount} · 이 화면에서 사용 가능 {mountedVisibilityCount}
                     </p>
                   </div>
@@ -312,12 +312,12 @@ export function StudioShellFloatingLayoutManager() {
                       >
                         <div className="flex min-w-0 items-start gap-3">
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-black text-fg">{definition.label}</p>
-                            <p className="mt-1 text-[0.68rem] leading-5 text-fg-3">
+                            <p className="text-xs font-bold text-fg">{definition.label}</p>
+                            <p className="mt-1 text-xs leading-5 text-fg-3">
                               {definition.description}
                             </p>
                             {definition.safetyBehavior ? (
-                              <p className="mt-1 text-[0.65rem] leading-5 text-accent">
+                              <p className="mt-1 text-xs leading-5 text-accent">
                                 {definition.safetyBehavior}
                               </p>
                             ) : null}
@@ -339,7 +339,7 @@ export function StudioShellFloatingLayoutManager() {
                           <span
                             data-studio-shell-mounted-state={mountedCount > 0 ? "available" : "unavailable"}
                             className={cn(
-                              "inline-flex min-h-6 items-center rounded-full border px-2 text-[0.62rem] font-bold",
+                              "inline-flex min-h-6 items-center rounded-full border px-2 text-xs font-bold",
                               mountedCount > 0
                                 ? "border-success/30 bg-success-soft/20 text-success"
                                 : "border-line bg-raised text-fg-3",
@@ -368,7 +368,7 @@ export function StudioShellFloatingLayoutManager() {
               </section>
 
               <section aria-labelledby="studio-shell-floating-presets-heading">
-                <h3 id="studio-shell-floating-presets-heading" className="text-xs font-black">
+                <h3 id="studio-shell-floating-presets-heading" className="text-xs font-bold">
                   빠른 보기 프리셋
                 </h3>
                 <div className="mt-2 grid grid-cols-2 gap-2">
@@ -407,7 +407,7 @@ export function StudioShellFloatingLayoutManager() {
                           ? "집중 보기 해제"
                           : preset.label}
                       </span>
-                      <span className="text-[0.62rem] font-medium text-fg-3">
+                      <span className="text-xs font-medium text-fg-3">
                         {preset.id === "canvas-focus" && shell.focusModeActive
                           ? "집중 보기 전 설정으로 복원"
                           : preset.description}
@@ -418,7 +418,7 @@ export function StudioShellFloatingLayoutManager() {
               </section>
 
               <section aria-labelledby="studio-shell-floating-auto-hide-heading">
-                <h3 id="studio-shell-floating-auto-hide-heading" className="text-xs font-black">
+                <h3 id="studio-shell-floating-auto-hide-heading" className="text-xs font-bold">
                   드로잉 방해 최소화
                 </h3>
                 <button
@@ -443,27 +443,27 @@ export function StudioShellFloatingLayoutManager() {
                     <PenTool size={16} aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-black text-fg">
+                    <span className="block text-xs font-bold text-fg">
                       펜으로 그리는 동안 자동 숨김
                     </span>
-                    <span className="mt-1 block text-[0.68rem] leading-5 text-fg-3">
+                    <span className="mt-1 block text-xs leading-5 text-fg-3">
                       캔버스에서 펜 스트로크가 시작되면 상시 플로팅 UI와 보기 버튼을 잠시 숨기고, 마지막 스트로크가 끝난 뒤 자동으로 복원해요.
                     </span>
-                    <span className="mt-1 block text-[0.65rem] leading-5 text-accent">
+                    <span className="mt-1 block text-xs leading-5 text-accent">
                       저장 오류·오프라인 경고·참여 중인 통화처럼 안전상 필요한 제어는 계속 표시돼요.
                     </span>
                   </span>
-                  <span className="shrink-0 rounded-full bg-raised px-2 py-1 text-[0.65rem] font-black text-fg-2">
+                  <span className="shrink-0 rounded-full bg-raised px-2 py-1 text-xs font-bold text-fg-2">
                     {shell.autoHideWhileDrawing ? "켜짐" : "꺼짐"}
                   </span>
                 </button>
               </section>
 
               <section aria-labelledby="studio-shell-floating-arrangement-heading">
-                <h3 id="studio-shell-floating-arrangement-heading" className="text-xs font-black">
+                <h3 id="studio-shell-floating-arrangement-heading" className="text-xs font-bold">
                   위지윅 배치 편집
                 </h3>
-                <p className="mt-1 text-[0.68rem] leading-5 text-fg-3">
+                <p className="mt-1 text-xs leading-5 text-fg-3">
                   웹툰 원고 도구 패널은 열어 둔 상태에서 이동·크기 조절할 수 있어요. 플랫폼 규격은 기존 작업 패널과 함께 분리·도킹할 수 있어요.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -513,7 +513,7 @@ export function StudioShellFloatingLayoutManager() {
                 </div>
               </section>
 
-              <section className="rounded-xl border border-line bg-raised/50 p-3 text-[0.68rem] leading-5 text-fg-3">
+              <section className="rounded-xl border border-line bg-raised/50 p-3 text-xs leading-5 text-fg-3">
                 <p className="font-bold text-fg-2">전수 조사 적용 범위</p>
                 <p className="mt-1">
                   새 통합 대상: 작업공간 바, 문서 도구/웹툰 원고 도구, 저장 상태, 그리기 옵션, 펜 입력 센터, 오프라인 상태, 채팅·통화, 배치 편집 도구.
@@ -527,7 +527,7 @@ export function StudioShellFloatingLayoutManager() {
               </section>
             </div>
 
-            <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-[0.65rem] text-fg-3">
+            <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-3 text-xs text-fg-3">
               <span>
                 {shell.authority === "sqlite-opfs"
                   ? "이 기기에 배치·표시 설정 저장됨"
@@ -542,7 +542,7 @@ export function StudioShellFloatingLayoutManager() {
             <p
               role="status"
               aria-live="polite"
-              className={cn("border-t border-line px-4 py-2 text-[0.68rem] text-accent", !notice && "sr-only")}
+              className={cn("border-t border-line px-4 py-2 text-xs text-accent", !notice && "sr-only")}
             >
               {notice}
             </p>
@@ -607,7 +607,7 @@ export function StudioShellFloatingLayoutManager() {
           aria-keyshortcuts="Control+Shift+L Meta+Shift+L"
           className={cn(
             "flex min-h-11 items-center gap-2 rounded-full border border-line-strong bg-panel/95 px-4",
-            "text-xs font-black text-fg shadow-xl backdrop-blur hover:bg-raised",
+            "text-xs font-bold text-fg shadow-xl backdrop-blur hover:bg-raised",
             (arranging || shell.focusModeActive) && "border-accent bg-accent-soft text-accent",
             STUDIO_FOCUS_RING,
           )}
@@ -620,7 +620,7 @@ export function StudioShellFloatingLayoutManager() {
               : <SlidersHorizontal size={16} aria-hidden />}
           {arranging ? "배치 편집 중" : shell.focusModeActive ? "집중 보기" : "보기 설정"}
           <span
-            className="rounded-full bg-raised px-1.5 py-0.5 text-[0.62rem] text-fg-3"
+            className="rounded-full bg-raised px-1.5 py-0.5 text-xs text-fg-3"
             aria-label={`현재 플로팅 UI ${visibleCount}개 표시`}
           >
             {visibleCount}개

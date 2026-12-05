@@ -13,7 +13,7 @@ import {
   Layers,
   Palette,
   RotateCcw,
-  Sparkles,
+  Compass,
   Wand2,
 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
@@ -208,7 +208,7 @@ export function StudioAiLatentStoryboardPanel({
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-fg">
               {pick("로컬 대본 콘티 · 합성 화풍 · 브러시 추천", "Local Script Conti · Synthetic Style · Brush Suggestions")}
             </h2>
@@ -423,7 +423,7 @@ export function StudioAiLatentStoryboardPanel({
                       <span className="rounded bg-accent-soft px-1.5 py-0.5 font-bold text-accent tabular-nums">TOP {item.rank}</span>
                       <span className="font-semibold text-fg">{isEn ? item.brush.nameEn : item.brush.nameKo}</span>
                     </div>
-                    <div className="mt-0.5 text-[11px] text-fg-3">{item.brush.strengthSummaryKo}</div>
+                    <div className="mt-0.5 text-xs text-fg-3">{item.brush.strengthSummaryKo}</div>
                   </div>
                   <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-good/40 bg-good/15 px-2 py-0.5 font-semibold text-good tabular-nums">
                     <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
@@ -433,15 +433,15 @@ export function StudioAiLatentStoryboardPanel({
 
                 <div className="grid grid-cols-3 gap-1.5 rounded-md border border-line bg-raised p-2 text-center tabular-nums">
                   <div>
-                    <div className="text-[10px] text-fg-3">{pick("크기", "Size")}</div>
+                    <div className="text-xs text-fg-3">{pick("크기", "Size")}</div>
                     <div className="font-semibold text-fg">{item.dynamicSettings.sizePx}px</div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-fg-3">{pick("보정", "Stab")}</div>
+                    <div className="text-xs text-fg-3">{pick("보정", "Stab")}</div>
                     <div className="font-semibold text-fg">{item.dynamicSettings.stabilizationPct}%</div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-fg-3">{pick("농도", "Flow")}</div>
+                    <div className="text-xs text-fg-3">{pick("농도", "Flow")}</div>
                     <div className="font-semibold text-fg">{item.dynamicSettings.opacityPct}%</div>
                   </div>
                 </div>
@@ -451,10 +451,10 @@ export function StudioAiLatentStoryboardPanel({
                     <AudioLines className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{pick("Wave 37A 마찰음 · 종이결 페어링", "Wave 37A Friction & Paper")}</span>
                   </div>
-                  <div className="text-[11px] text-fg">
+                  <div className="text-xs text-fg">
                     {item.wave37aPairing.frictionMediumLabelKo} × {item.wave37aPairing.paperTextureLabelKo}
                   </div>
-                  <div className="text-[11px] text-fg-2">
+                  <div className="text-xs text-fg-2">
                     Foley: {item.wave37aPairing.foleyPresetLabelKo} · {item.wave37aPairing.pairingRationaleKo}
                   </div>
                 </div>

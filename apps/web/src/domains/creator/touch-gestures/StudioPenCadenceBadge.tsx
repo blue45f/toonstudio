@@ -186,7 +186,7 @@ export function StudioPenCadenceBadge({
           <span
             data-studio-pen-cadence-pill="true"
             className={cn(
-              "inline-flex items-center rounded-lg border px-2 py-0.5 text-[0.68rem] font-semibold tabular-nums",
+              "inline-flex items-center rounded-lg border px-2 py-0.5 text-xs font-semibold tabular-nums",
               toneBadgeClass(snapshot.recommendation.healthTone),
             )}
           >
@@ -194,7 +194,7 @@ export function StudioPenCadenceBadge({
           </span>
         </span>
 
-        <span className="flex shrink-0 items-center gap-2 text-[0.68rem] text-fg-2 tabular-nums">
+        <span className="flex shrink-0 items-center gap-2 text-xs text-fg-2 tabular-nums">
           {snapshot.medianDeltaMs !== null && snapshot.p95JitterMs !== null ? (
             <span data-studio-pen-cadence-inline-metrics="true" className="hidden sm:inline">
               Δt {snapshot.medianDeltaMs.toFixed(1)}ms · P95 {snapshot.p95JitterMs.toFixed(1)}ms
@@ -227,7 +227,7 @@ export function StudioPenCadenceBadge({
         >
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="rounded-lg border border-line bg-panel px-2.5 py-2">
-              <div className="text-[0.65rem] text-fg-3">감지 주사율</div>
+              <div className="text-xs text-fg-3">감지 주사율</div>
               <div
                 data-studio-pen-cadence-hz="true"
                 className="mt-0.5 text-xs font-semibold text-fg tabular-nums"
@@ -238,7 +238,7 @@ export function StudioPenCadenceBadge({
               </div>
             </div>
             <div className="rounded-lg border border-line bg-panel px-2.5 py-2">
-              <div className="text-[0.65rem] text-fg-3">중앙값 Δt · P95 지터</div>
+              <div className="text-xs text-fg-3">중앙값 Δt · P95 지터</div>
               <div
                 data-studio-pen-cadence-jitter="true"
                 className="mt-0.5 text-xs font-semibold text-fg tabular-nums"
@@ -249,7 +249,7 @@ export function StudioPenCadenceBadge({
               </div>
             </div>
             <div className="rounded-lg border border-line bg-panel px-2.5 py-2">
-              <div className="text-[0.65rem] text-fg-3">Catmull-Rom 예측</div>
+              <div className="text-xs text-fg-3">Catmull-Rom 예측</div>
               <div
                 data-studio-pen-cadence-prediction="true"
                 className="mt-0.5 text-xs font-semibold text-accent tabular-nums"
@@ -258,7 +258,7 @@ export function StudioPenCadenceBadge({
               </div>
             </div>
             <div className="rounded-lg border border-line bg-panel px-2.5 py-2">
-              <div className="text-[0.65rem] text-fg-3">스파이크 · 팜 차단</div>
+              <div className="text-xs text-fg-3">스파이크 · 팜 차단</div>
               <div
                 data-studio-pen-cadence-guards="true"
                 className="mt-0.5 text-xs font-semibold text-fg tabular-nums"
@@ -319,7 +319,7 @@ export function StudioPenCadenceBadge({
             onPointerMove={handleProbePointerMove}
             onPointerUp={handleProbePointerUp}
             onPointerCancel={handleProbePointerUp}
-            className="flex min-h-11 touch-none select-none items-center justify-between gap-2 rounded-xl border border-dashed border-line-strong bg-panel/80 px-3 py-2 text-[0.68rem] text-fg-2"
+            className="flex min-h-11 touch-none select-none items-center justify-between gap-2 rounded-xl border border-dashed border-line-strong bg-panel/80 px-3 py-2 text-xs text-fg-2"
           >
             <span>이 영역에 스타일러스로 선을 그어 120Hz/240Hz 지연과 지터를 즉시 실측해요.</span>
             <span className="shrink-0 font-semibold text-fg-3 tabular-nums">
@@ -329,7 +329,7 @@ export function StudioPenCadenceBadge({
 
           <p
             data-studio-pen-cadence-rationale="true"
-            className="flex items-start gap-1.5 rounded-lg border border-line bg-panel/70 px-2.5 py-2 text-[0.68rem] leading-relaxed text-fg-2"
+            className="flex items-start gap-1.5 rounded-lg border border-line bg-panel/70 px-2.5 py-2 text-xs leading-relaxed text-fg-2"
           >
             <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
             <span>

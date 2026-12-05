@@ -1,4 +1,4 @@
-import { BookOpenText, Download, FilePlus2, PanelTopOpen, Trash2, WandSparkles } from "lucide-react";
+import { BookOpenText, Download, FilePlus2, PanelTopOpen, Trash2, Compass } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -240,10 +240,10 @@ export function StudioStoryDevelopmentPanel({
     <section className="rounded-3xl border border-accent/25 bg-card p-4 shadow-sm sm:p-6" aria-labelledby="story-development-title">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-3xl">
-          {!focused ? <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          {!focused ? <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <BookOpenText size={15} aria-hidden="true" /> STORY / WEB NOVEL LAB
           </p> : null}
-          <h2 id="story-development-title" className="mt-2 text-xl font-black text-fg">
+          <h2 id="story-development-title" className="mt-2 text-xl font-bold text-fg">
             {focused ? bt("내 대본", "My script") : bt("웹소설·시놉시스에서 웹툰 컷 계획까지", "From web novel and synopsis to webtoon panel plan")}
           </h2>
           <p className="mt-2 text-sm leading-6 text-fg-2">
@@ -307,7 +307,7 @@ export function StudioStoryDevelopmentPanel({
                 item.id === chapter.id ? "border-accent bg-accent-soft text-accent" : "border-transparent text-fg-2 hover:bg-raised",
               )}>
                 <span className="block truncate">{item.title || bt("제목 없음", "Untitled")}</span>
-                <span className="mt-0.5 block text-[0.65rem] font-medium">{item.status === "draft" ? bt("초안", "Draft") : item.status === "review" ? bt("검토", "Review") : bt("확정", "Locked")} · {bt(`${formatNumber(item.body.length)}자`, `${formatNumber(item.body.length)} characters`)}</span>
+                <span className="mt-0.5 block text-xs font-medium">{item.status === "draft" ? bt("초안", "Draft") : item.status === "review" ? bt("검토", "Review") : bt("확정", "Locked")} · {bt(`${formatNumber(item.body.length)}자`, `${formatNumber(item.body.length)} characters`)}</span>
               </button>
             ))}
           </div>
@@ -360,7 +360,7 @@ export function StudioStoryDevelopmentPanel({
               [focused ? bt("새 분석의 예상 컷", "New estimated panels") : bt("예상 컷", "Est. panels"), plan.estimatedPanels],
             ].map(([label, value]) => (
               <div key={String(label)} className="rounded-xl border border-line bg-panel p-3">
-                <p className="text-[0.65rem] font-bold text-fg-3">{label}</p>
+                <p className="text-xs font-bold text-fg-3">{label}</p>
                 <b className="mt-1 block text-lg text-fg">{value}</b>
               </div>
             ))}
@@ -375,7 +375,7 @@ export function StudioStoryDevelopmentPanel({
 
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" disabled={plan.beats.length === 0} onClick={() => apply("replace")} className={buttonClass({ className: "gap-2" })}>
-              <WandSparkles size={16} aria-hidden="true" /> {focused ? bt("새 컷 계획으로 교체", "Replace with the new plan") : bt("컷 계획으로 적용", "Apply as panel plan")}
+              <Compass size={16} aria-hidden="true" /> {focused ? bt("새 컷 계획으로 교체", "Replace with the new plan") : bt("컷 계획으로 적용", "Apply as panel plan")}
             </button>
             <button type="button" disabled={plan.beats.length === 0} onClick={() => apply("append")} className={buttonClass({ variant: "outline", className: "gap-2" })}>
               <PanelTopOpen size={16} aria-hidden="true" /> {bt("기존 계획 뒤에 추가", "Append to current plan")}

@@ -10,7 +10,7 @@
  *   OKLCH 말풍선으로 즉시 체험한 뒤 내 AI 키 연결로 이어갈 수 있다.
  */
 
-import { ArrowRight, KeyRound, Play, ShieldCheck, Sparkles, Volume2 } from "lucide-react";
+import { ArrowRight, KeyRound, Play, ShieldCheck, Compass, Volume2 } from "lucide-react";
 import { useMemo } from "react";
 
 import { USER_AI_SETTINGS_HREF } from "@/shared/ai/user-ai-types";
@@ -77,12 +77,12 @@ export function CharacterChatSceneStarterBar({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <Sparkles size={14} className="shrink-0 text-accent" aria-hidden="true" />
+          <Compass size={14} className="shrink-0 text-[var(--spectrum-pigment-character)]" aria-hidden="true" />
           <h2 className="text-xs font-bold text-fg [word-break:keep-all]">
             {t("장면 1탭 체험 · 스포일러 안전선 & 말투 온도", "One-Tap Scene Starters · Spoiler Fence & Tone")}
           </h2>
         </div>
-        <span className="text-[0.7rem] font-medium text-fg-3 [word-break:keep-all]">
+        <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
           {ready
             ? t("고른 설정이 다음 답변 프롬프트에 바로 반영돼요", "Applied directly to the next AI reply")
             : t("AI 키 없이도 정사 미리보기 대화를 먼저 체험해 보세요", "Preview canon banter before adding an AI key")}
@@ -96,8 +96,8 @@ export function CharacterChatSceneStarterBar({
           aria-label={t("스포일러 안전선 선택", "Spoiler safety line")}
           className="flex flex-wrap items-center gap-1.5"
         >
-          <span className="inline-flex items-center gap-1 text-[0.7rem] font-bold text-fg-2 [word-break:keep-all]">
-            <ShieldCheck size={13} className="shrink-0 text-accent" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-fg-2 [word-break:keep-all]">
+            <ShieldCheck size={13} className="shrink-0 text-[var(--spectrum-pigment-character)]" aria-hidden="true" />
             {t("스포일러 안전선", "Spoiler line")}
           </span>
           {SPOILER_FENCE_OPTIONS.map((option) => {
@@ -124,7 +124,7 @@ export function CharacterChatSceneStarterBar({
           aria-label={t("캐릭터 말투 온도 선택", "Character voice tone")}
           className="flex flex-wrap items-center gap-1.5"
         >
-          <span className="inline-flex items-center gap-1 text-[0.7rem] font-bold text-fg-2 [word-break:keep-all]">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-fg-2 [word-break:keep-all]">
             <Volume2 size={13} className="shrink-0 text-cool" aria-hidden="true" />
             {t("말투 온도", "Voice warmth")}
           </span>
@@ -165,15 +165,15 @@ export function CharacterChatSceneStarterBar({
               data-tone={starter.tone}
               aria-pressed={pressed}
               onClick={() => onSelectScene(starter, promptText)}
-              className="char-scene-card flex min-h-11 flex-col items-start gap-1 rounded-xl p-3 text-left [word-break:keep-all]"
+              className="char-scene-card flex min-h-11 flex-col items-start gap-1 rounded-xl bg-raised/65 p-3 text-left [word-break:keep-all]"
             >
-              <span className="char-scene-badge inline-flex items-center rounded-full px-2 py-0.5 text-[0.65rem] font-bold tabular-nums">
+              <span className="char-scene-badge inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold tabular-nums">
                 {t(starter.badgeKo, starter.badgeEn)}
               </span>
               <span className="text-xs font-bold text-fg">
                 {t(starter.titleKo, starter.titleEn)}
               </span>
-              <span className="line-clamp-2 text-[0.72rem] leading-snug text-fg-2">
+              <span className="line-clamp-2 text-xs leading-snug text-fg-2">
                 {promptText}
               </span>
             </button>
@@ -193,7 +193,7 @@ export function CharacterChatSceneStarterBar({
             <p className="text-xs font-semibold text-fg [word-break:keep-all]">
               {t("장면 프롬프트를 입력창에 채웠어요", "Scene prompt loaded into the message box")}
             </p>
-            <p className="mt-0.5 text-[0.7rem] text-fg-2 [word-break:keep-all]">
+            <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
               {t(selectedStarter.canonBasisKo, selectedStarter.canonBasisEn)}
             </p>
           </div>
@@ -217,10 +217,10 @@ export function CharacterChatSceneStarterBar({
           className="char-scene-preview mt-3 rounded-2xl p-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[0.7rem] font-bold text-accent [word-break:keep-all]">
+            <span className="text-xs font-bold text-accent [word-break:keep-all]">
               {t("정사 샘플 미리보기 · 작가 승인 설정 기반", "Canon Sample Preview · Author-Approved")}
             </span>
-            <span className="text-[0.68rem] font-medium text-fg-3 [word-break:keep-all]">
+            <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
               {t(selectedStarter.canonBasisKo, selectedStarter.canonBasisEn)}
             </span>
           </div>
@@ -233,7 +233,7 @@ export function CharacterChatSceneStarterBar({
             </div>
             <div className="flex justify-start">
               <div className="char-scene-bubble-char max-w-[92%] rounded-2xl rounded-bl-md px-3.5 py-2.5">
-                <p className="text-[0.68rem] font-bold text-fg-2">{profile.characterName}</p>
+                <p className="text-xs font-bold text-fg-2">{profile.characterName}</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-fg [word-break:keep-all]">
                   {activePreviewReply}
                 </p>
@@ -242,7 +242,7 @@ export function CharacterChatSceneStarterBar({
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5">
-            <p className="min-w-0 flex-1 text-[0.72rem] leading-snug text-fg-2 [word-break:keep-all]">
+            <p className="min-w-0 flex-1 text-xs leading-snug text-fg-2 [word-break:keep-all]">
               {t(
                 "이 장면에서 자유롭게 대화를 이어 가려면 내 AI 키를 한 번만 연결해 주세요.",
                 "Connect your AI key once to continue this scene freely in your own words.",

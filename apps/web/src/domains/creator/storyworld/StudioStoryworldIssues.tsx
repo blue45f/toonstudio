@@ -4,7 +4,7 @@
  * 이슈 처리 상태(해결 표시·무시 사유)는 페이지가 소유한 문서(dispositions)를
  * 콜백으로만 다룬다. 연속성 이슈의 "설정에서 고치기"는 onFix로 위임한다.
  */
-import { AlertTriangle, Info, WandSparkles, Wrench, XCircle } from "lucide-react";
+import { AlertTriangle, Info, Compass, Wrench, XCircle } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 import "./storyworld-status-i18n";
@@ -245,7 +245,7 @@ export function IssuesTab({ result, continuityIssues, dispositions, onSetDisposi
           {result.repairProposals.map((proposal) => (
             <article className="storyworld-proposal" key={proposal.id}>
               <div className="storyworld-proposal__topline">
-                <WandSparkles aria-hidden size={17} />
+                <Compass aria-hidden size={17} />
                 <strong>{resolveStoryworldRepairProposal(proposal).title}</strong>
                 <span data-risk={proposal.risk}>위험 {proposal.risk}</span>
               </div>

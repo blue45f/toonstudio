@@ -128,14 +128,14 @@ export function StudioBg3dMultiAngleCapturePanel({
             <LayoutGrid size={13} aria-hidden />
             {copy("임의 각도 일괄 캡처", "Multi-angle batch capture")}
           </h3>
-          <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             {copy(
               "지금 포즈·씬을 각도 세트 전체로 한 번에 뽑아 컷 후보로 제시해요. 후보를 고르면 그 각도가 컷으로 삽입돼요.",
               "Capture the current pose and scene across a whole angle set at once, then pick a candidate to insert it as a cut.",
             )}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-[0.5625rem] font-semibold text-fg-3">
+        <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-3">
           {copy("한 번에 캡처", "One-shot batch")}
         </span>
       </div>
@@ -161,7 +161,7 @@ export function StudioBg3dMultiAngleCapturePanel({
         ))}
       </div>
       {activeSet ? (
-        <p className="mt-1.5 text-[0.625rem] leading-relaxed text-fg-3">
+        <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
           {copy(activeSet.descriptionKo, activeSet.descriptionEn)}
         </p>
       ) : null}
@@ -183,7 +183,7 @@ export function StudioBg3dMultiAngleCapturePanel({
         )}
       </button>
       {failed ? (
-        <p role="status" className="mt-1.5 text-[0.625rem] leading-relaxed text-fg-3">
+        <p role="status" className="mt-1.5 text-xs leading-relaxed text-fg-3">
           {copy(
             "캡처하지 못했어요. 컷 수가 상한(64)에 닿았거나 같은 배치가 이미 있으면 일부를 정리한 뒤 다시 시도하세요.",
             "Capture failed. The 64-cut limit may be reached or this batch may already exist — remove some cuts and try again.",
@@ -216,12 +216,12 @@ export function StudioBg3dMultiAngleCapturePanel({
               >
                 <CandidateAngleThumbnail candidate={candidate} selected={selected} />
                 <span className="mt-1.5 flex items-center justify-between gap-2">
-                  <span className="text-[0.6875rem] font-semibold">
+                  <span className="text-xs font-semibold">
                     {copy(candidate.labelKo, candidate.labelEn)}
                   </span>
                   {selected ? <Check size={13} aria-hidden /> : null}
                 </span>
-                <span className="mt-0.5 block text-[0.5625rem] tabular-nums text-fg-3">
+                <span className="mt-0.5 block text-xs tabular-nums text-fg-3">
                   {copy(
                     `방위 ${Math.round(candidate.azimuthDeg)}° · 고도 ${Math.round(candidate.elevationDeg)}°`,
                     `Azimuth ${Math.round(candidate.azimuthDeg)}° · Elevation ${Math.round(candidate.elevationDeg)}°`,
@@ -232,7 +232,7 @@ export function StudioBg3dMultiAngleCapturePanel({
           })}
         </div>
       ) : batchId ? (
-        <p role="status" className="mt-2 text-[0.625rem] leading-relaxed text-fg-3">
+        <p role="status" className="mt-2 text-xs leading-relaxed text-fg-3">
           {copy(
             "캡처된 후보가 여기에 그리드로 표시돼요.",
             "Captured candidates appear here as a grid.",

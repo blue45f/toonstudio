@@ -164,7 +164,7 @@
   border: 1px solid var(--sf-line);
   background: var(--sf-card);
   color: var(--sf-fg);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   word-break: keep-all;

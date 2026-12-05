@@ -1,4 +1,4 @@
-import { ArrowRight, Camera, CalendarDays, MapPin, Shield, Sparkles, UsersRound } from "lucide-react";
+import { ArrowRight, Camera, CalendarDays, MapPin, Shield, Compass, UsersRound } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
@@ -56,8 +56,8 @@ export function FandomCosplayPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <Sparkles size={20} className="text-accent" aria-hidden="true" />
-              <h2 id="fandom-feed-title" className="text-xl font-black">
+              <Compass size={20} className="text-accent" aria-hidden="true" />
+              <h2 id="fandom-feed-title" className="text-xl font-bold">
                 {bt("코스프레 피드", "Cosplay feed")}
               </h2>
             </div>
@@ -104,7 +104,7 @@ export function FandomCosplayPage() {
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow text-accent">FANDOM GUIDE</p>
-            <h2 id="fandom-guide-title" className="mt-2 text-xl font-black">
+            <h2 id="fandom-guide-title" className="mt-2 text-xl font-bold">
               {bt("팬덤 문화를 지키는 세 가지 약속", "Three promises that keep fandom culture healthy")}
             </h2>
           </div>
@@ -123,10 +123,10 @@ export function FandomCosplayPage() {
                 aria-hidden="true"
               >
                 <Icon size={44} strokeWidth={1.4} className="fandom-guide-art-icon" />
-                <Sparkles size={18} className="fandom-guide-art-spark absolute right-4 top-4" aria-hidden="true" />
+                <Compass size={18} className="fandom-guide-art-spark absolute right-4 top-4" aria-hidden="true" />
               </div>
               <div className="p-5">
-                <h3 className="font-black">{title}</h3>
+                <h3 className="font-bold">{title}</h3>
                 <p className="mt-2 text-sm leading-6 text-fg-2">{text}</p>
               </div>
             </article>
@@ -145,7 +145,7 @@ export function FandomCosplayPage() {
               <CalendarDays size={20} aria-hidden="true" />
               <p className="eyebrow">EVENT · MEETUP</p>
             </div>
-            <h2 id="fandom-event-title" className="mt-3 text-2xl font-black tracking-tight">
+            <h2 id="fandom-event-title" className="mt-3 text-2xl font-bold tracking-tight">
               {bt("코스프레 행사, 같이 갈 동료를 찾아보세요", "Going to a cosplay event? Find company")}
             </h2>
             <p className="mt-3 text-sm leading-7 text-fg-2">

@@ -1,7 +1,7 @@
 /**
  * Plotr 대본 도우미 드로어(작품 제목·분위기·분량·로그라인·세계관·트렌드 태그·초안 작성).
  */
-import { Sparkles } from "lucide-react";
+import { Compass } from "lucide-react";
 import { PLOTR_TREND_TAGS } from "./plotr-genre-templates";
 import type { PlotrDocumentState } from "./plotr-types";
 
@@ -146,7 +146,7 @@ export function PlotrScriptHelperDrawer({
           onClick={onGenerateDraft}
           className={`${BTN} border-accent bg-accent text-on-accent`}
         >
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <Compass className="size-3.5" aria-hidden="true" />
           <span>태그로 대본 초안 쓰기</span>
         </button>
         <button

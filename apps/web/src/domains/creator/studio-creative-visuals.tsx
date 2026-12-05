@@ -272,7 +272,7 @@ export function StudioShapePickerGrid({
                 <StudioShapeKindGlyph kind={glyph} active={active} filled={filled && canFill} />
               </span>
               {showLabels ? (
-                <span className="text-[0.58rem] font-bold leading-none tracking-tight">{item.label}</span>
+                <span className="text-xs font-bold leading-none tracking-tight">{item.label}</span>
               ) : null}
             </button>
           </StudioToolHintTarget>
@@ -337,7 +337,7 @@ export function StudioShapePickerStrip({
               className={cn(
                 "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border transition-[background,border-color,box-shadow,transform] duration-150",
                 "hover:-translate-y-px aria-disabled:cursor-not-allowed aria-disabled:opacity-45 aria-disabled:hover:translate-y-0",
-                showLabels ? "px-1.5 text-[0.62rem] font-bold" : "w-8 justify-center px-0",
+                showLabels ? "px-1.5 text-xs font-bold" : "w-8 justify-center px-0",
                 active
                   ? "border-accent/55 bg-accent-soft/55 text-fg shadow-sm ring-1 ring-accent/20"
                   : "border-line/70 bg-card/90 text-fg-2 hover:border-line hover:bg-raised"
@@ -702,7 +702,7 @@ export function StudioSmartShapeKindRow({
             <StudioShapeKindGlyph kind={kind} active={active} className="size-4" />
             <span
               className={cn(
-                "text-[0.55rem] font-semibold leading-none tracking-tight",
+                "text-xs font-semibold leading-none tracking-tight",
                 active ? "text-accent" : "text-fg-3"
               )}
             >

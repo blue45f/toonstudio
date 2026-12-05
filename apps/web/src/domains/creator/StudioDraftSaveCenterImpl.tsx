@@ -576,7 +576,7 @@ export function StudioDraftSaveCenter({
           data-studio-last-server-save
           dateTime={new Date(lastServerSaveAt).toISOString()}
           className={cn(
-            "shrink-0 whitespace-nowrap rounded-full border border-current/20 px-1.5 py-0.5 text-[0.62rem] opacity-80",
+            "shrink-0 whitespace-nowrap rounded-full border border-current/20 px-1.5 py-0.5 text-xs opacity-80",
             inline && "max-2xl:hidden",
           )}
         >
@@ -584,7 +584,7 @@ export function StudioDraftSaveCenter({
         </time>
       ) : null}
       {showConnectionBadge && !inline ? (
-        <span className="shrink-0 whitespace-nowrap rounded-full border border-current/20 px-1.5 py-0.5 text-[0.62rem] opacity-80">
+        <span className="shrink-0 whitespace-nowrap rounded-full border border-current/20 px-1.5 py-0.5 text-xs opacity-80">
           {isOnline ? "온라인" : "오프라인"}
         </span>
       ) : null}
@@ -605,7 +605,7 @@ export function StudioDraftSaveCenter({
           ? bt("서버에 저장 중", "Saving to server")
           : null;
   const recordMetrics = <StudioDraftSaveRecordMetrics checkpointCount={checkpointCount} serverRevision={serverRevision} serverRevisionLoading={serverRevisionLoading} serverRevisionCount={serverRevisions.length} lastServerSaveAt={lastServerSaveAt} loadingLabel={frozenStatus4Text("studio.frozenStatus4.draft.revisionsLoading", "버전 기록 불러오는 중")} />;
-  const recordExplanation = <p className="mt-3 text-[0.68rem] leading-relaxed text-fg-3">             같은 탭의 저장 예약과 다시 연 뒤 확인할 기기 기록은 서로 달라요. 저장 대기 기록이 있다고 원고 저장이 끝난 것은 아니에요. 원고 복구 상태와 기기 저장 상태를 확인하고 프로젝트 백업을 보관해 주세요. 충돌하면 자동으로 덮어쓰지 않고 ‘버전 비교·복원’으로 넘어가요.           </p>;
+  const recordExplanation = <p className="mt-3 text-xs leading-relaxed text-fg-3">             같은 탭의 저장 예약과 다시 연 뒤 확인할 기기 기록은 서로 달라요. 저장 대기 기록이 있다고 원고 저장이 끝난 것은 아니에요. 원고 복구 상태와 기기 저장 상태를 확인하고 프로젝트 백업을 보관해 주세요. 충돌하면 자동으로 덮어쓰지 않고 ‘버전 비교·복원’으로 넘어가요.           </p>;
   const protectionInfo = (
           <div className="mt-3 rounded-xl border border-line bg-card/70 px-3 py-2.5 text-xs text-fg-2">
             <p className="font-bold text-fg">2단계 자동 보호</p>
@@ -618,7 +618,7 @@ export function StudioDraftSaveCenter({
               type="button"
               onClick={() => { if (model.primaryAction === "versions" || (model.primaryAction === "metadata" && onContinuePendingSave)) closeEmbeddedDetails(); handlePrimaryAction(); }}
               disabled={scopedDraftSaveState.pendingConfirmation ? saving || !workHydrated || workHydrationFailed : model.saveActionDisabled}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-black text-on-accent shadow-sm hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-bold text-on-accent shadow-sm hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
             >
               {model.primaryAction === "versions" ? (
                 <History className="h-4 w-4" aria-hidden />
@@ -696,7 +696,7 @@ export function StudioDraftSaveCenter({
               <StatusIcon tone={model.tone} className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 id={`${dialogId}-title`} className="text-base font-black">{embedded ? bt("다른 기기에서 이어서", "Continue on another device") : "초안 저장 센터"}</h2>
+              <h2 id={`${dialogId}-title`} className="text-base font-bold">{embedded ? bt("다른 기기에서 이어서", "Continue on another device") : "초안 저장 센터"}</h2>
               <p className="mt-0.5 text-sm font-bold leading-snug">{model.headline}</p>
               <p id={`${dialogId}-description`} className="mt-1 text-xs leading-relaxed text-fg-3">
                 {embedded && serverSaveError ? bt("서버 저장 결과를 확인하지 못했어요. 원고를 유지하고 다시 시도하거나 프로젝트 백업을 받아 주세요.", "The server save could not be confirmed. Keep this draft, retry or download a project backup.") : model.detail}

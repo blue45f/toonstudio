@@ -104,7 +104,7 @@ export function ProductionPlanningSurface({
             <div className="space-y-3">
               <div className="rounded-xl border border-accent/30 bg-accent-soft p-4">
                 <div className="flex flex-wrap items-center gap-2"><ProductionPill tone="accent">{planningStatusLabel(brief.status, bt)}</ProductionPill><ProductionPill>{bt(`${brief.revision}번째 버전`, `Version ${brief.revision}`)}</ProductionPill></div>
-                <h3 className="mt-3 text-lg font-black text-fg">{brief.title}</h3>
+                <h3 className="mt-3 text-lg font-bold text-fg">{brief.title}</h3>
                 <p className="mt-2 text-sm font-semibold leading-6 text-fg">{brief.logline}</p>
                 <p className="mt-2 text-xs leading-6 text-fg-2">{brief.synopsis}</p>
               </div>
@@ -137,10 +137,10 @@ export function ProductionPlanningSurface({
             const cuts = currentCutPlans.filter((entry) => entry.episodeId === plan.episodeId);
             return (
               <article key={plan.id} className="rounded-xl border border-line bg-panel p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-accent">{hubEnText("EP ")}{plan.episodeNumber}</p><h3 className="mt-1 font-bold text-fg">{plan.title}</h3></div><ProductionPill tone={plan.status === "locked" || plan.status === "approved" ? "success" : "warning"}>{planningStatusLabel(plan.status, bt)} · v{plan.revision}</ProductionPill></div>
+                <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">{hubEnText("EP ")}{plan.episodeNumber}</p><h3 className="mt-1 font-bold text-fg">{plan.title}</h3></div><ProductionPill tone={plan.status === "locked" || plan.status === "approved" ? "success" : "warning"}>{planningStatusLabel(plan.status, bt)} · v{plan.revision}</ProductionPill></div>
                 <p className="mt-3 text-xs leading-5 text-fg-2">{plan.logline}</p>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs"><div className="rounded-lg bg-raised p-2"><p className="text-fg-3">{hubText("목표 컷")}</p><p className="mt-1 font-bold text-fg">{plan.targetCutCount}</p></div><div className="rounded-lg bg-raised p-2"><p className="text-fg-3">{hubText("설계 장면")}</p><p className="mt-1 font-bold text-fg">{scenes.length}</p></div><div className="rounded-lg bg-raised p-2"><p className="text-fg-3">{hubText("설계 컷")}</p><p className="mt-1 font-bold text-fg">{cuts.length}</p></div></div>
-                <p className="mt-3 text-[0.6875rem] leading-5 text-fg-3">{hubEnText("Hook: ")}{plan.openingHook || hubText("작성 중")} {hubEnText("· Cliffhanger: ")}{plan.cliffhanger || hubText("작성 중")}</p>
+                <p className="mt-3 text-xs leading-5 text-fg-3">{hubEnText("Hook: ")}{plan.openingHook || hubText("작성 중")} {hubEnText("· Cliffhanger: ")}{plan.cliffhanger || hubText("작성 중")}</p>
               </article>
             );
           })}
@@ -151,7 +151,7 @@ export function ProductionPlanningSurface({
         <ProductionSectionCard title={hubText("창작 합의")} description={hubText("함께 지킬 작품 기준과 각 창작자가 자유롭게 결정할 부분을 합의해요.")}>
           {charter ? (
             <div className="space-y-3">
-              <div className="rounded-xl border border-accent/30 bg-accent-soft p-4"><p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-accent">{hubEnText("Core Experience")}</p><p className="mt-2 text-sm font-semibold leading-6 text-fg">{charter.coreExperience}</p></div>
+              <div className="rounded-xl border border-accent/30 bg-accent-soft p-4"><p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">{hubEnText("Core Experience")}</p><p className="mt-2 text-sm font-semibold leading-6 text-fg">{charter.coreExperience}</p></div>
               <div className="grid gap-2 md:grid-cols-2">{[["스토리 자율", charter.storyAutonomy], ["작화 자율", charter.artAutonomy], ["공동 결정", charter.jointDecisionAreas], ["피드백 원칙", charter.feedbackPrinciples]].map(([label, items]) => <div key={label as string} className="rounded-xl border border-line bg-panel p-3"><p className="text-xs font-bold text-fg">{label as string}</p><ul className="mt-2 space-y-1 text-xs leading-5 text-fg-2">{(items as readonly string[]).map((item) => <li key={item}>• {item}</li>)}</ul></div>)}</div>
             </div>
           ) : <ProductionEmptyState title={t("productionHub.status.planningEmptyCharter", "창작 합의가 없어요")} description={hubText("자율 영역, 함께 결정할 내용과 피드백 원칙을 합의해 주세요.")} />}

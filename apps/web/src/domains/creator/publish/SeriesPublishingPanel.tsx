@@ -139,14 +139,14 @@ export function SeriesPublishingPanel({ seriesId }: { seriesId: string }) {
       <div className="flex flex-wrap items-center gap-2">
         <div>
           <h2 className="text-sm font-semibold text-fg">연재 운영</h2>
-          <p className="mt-0.5 text-[0.7rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             {series ? `${series.title} · 예약 공개, 휴재, 통계를 한곳에서 관리해요.` : "예약 공개, 휴재, 통계를 한곳에서 관리해요."}
           </p>
         </div>
         {series && (
           <span
             className={cn(
-              "ml-auto rounded-full px-2.5 py-1 text-[0.7rem] font-medium",
+              "ml-auto rounded-full px-2.5 py-1 text-xs font-medium",
               isHiatus ? "bg-warn/15 text-warn" : "bg-raised text-fg-2",
             )}
           >
@@ -209,7 +209,7 @@ export function SeriesPublishingPanel({ seriesId }: { seriesId: string }) {
                       {item.episodeNo != null ? `${item.episodeNo}화` : "회차 미지정"}
                     </span>
                     <span className="text-fg-2">{item.title}</span>
-                    <span className="rounded-full bg-raised px-2 py-0.5 text-[0.7rem] text-fg-2">
+                    <span className="rounded-full bg-raised px-2 py-0.5 text-xs text-fg-2">
                       {item.source === "release" ? "릴리스 예약" : "기존 예약"}
                     </span>
                     <span className="text-fg-2" title={item.scheduledAt}>
@@ -251,7 +251,7 @@ export function SeriesPublishingPanel({ seriesId }: { seriesId: string }) {
                     ["팔로워", stats.totals.followers],
                   ].map(([label, value]) => (
                     <div key={label} className="rounded-lg border border-line bg-canvas px-3 py-2">
-                      <dt className="text-[0.7rem] text-fg-3">{label}</dt>
+                      <dt className="text-xs text-fg-3">{label}</dt>
                       <dd className="mt-0.5 text-base font-semibold text-fg">
                         {value.toLocaleString("ko-KR")}
                       </dd>

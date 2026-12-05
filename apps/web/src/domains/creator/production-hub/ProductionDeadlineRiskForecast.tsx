@@ -48,7 +48,7 @@ export function ProductionDeadlineRiskForecast({
         </p>
         <span
           className={cn(
-            "rounded-lg border px-2 py-1 text-[0.6875rem] font-black",
+            "rounded-lg border px-2 py-1 text-xs font-bold",
             BAND_STYLES[forecast.band],
           )}
         >
@@ -69,7 +69,7 @@ export function ProductionDeadlineRiskForecast({
           </li>
         ))}
       </ul>
-      <p className="mt-2 border-t border-line/60 pt-2 text-[0.6875rem] leading-5 text-fg-3">
+      <p className="mt-2 border-t border-line/60 pt-2 text-xs leading-5 text-fg-3">
         {forecast.note}
       </p>
     </section>

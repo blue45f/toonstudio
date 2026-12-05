@@ -10,12 +10,12 @@ export function cx(...classes: Array<string | false | null | undefined>): string
 export const FOCUS_RING =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-export const CHIP_BASE = `inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-[0.68rem] font-bold transition-colors ${FOCUS_RING}`;
+export const CHIP_BASE = `inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-bold transition-colors ${FOCUS_RING}`;
 export const CHIP_ON = "border-accent/55 bg-accent-soft text-accent";
 export const CHIP_OFF = "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg";
 
 export const CARD_ACTION_BUTTON =
-  `inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-[0.64rem] font-bold text-fg-2 transition-colors hover:bg-raised hover:text-accent ${FOCUS_RING} disabled:cursor-not-allowed disabled:opacity-45`;
+  `inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-accent ${FOCUS_RING} disabled:cursor-not-allowed disabled:opacity-45`;
 
 /** 고지·안내 문단의 크기: 12px 이상. 색은 따로 붙인다(같은 색 계열 유틸리티를 두 개 겹쳐 쓰지 않는다). */
 export const NOTICE_SIZE = "text-xs leading-relaxed";

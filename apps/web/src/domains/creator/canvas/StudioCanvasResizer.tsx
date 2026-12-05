@@ -166,9 +166,9 @@ export function StudioCanvasResizer({
           <AspectSilhouette width={canvasW} height={canvasH} active />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[0.7rem] font-bold text-fg">지금 캔버스</p>
-          <p className="truncate text-[0.72rem] tabular-nums font-semibold text-fg-2">{summary}</p>
-          <p className="text-[0.58rem] text-fg-3">폭은 웹툰 기준 {canvasW}px 고정 · 높이로 비율을 바꿔요</p>
+          <p className="text-xs font-bold text-fg">지금 캔버스</p>
+          <p className="truncate text-xs tabular-nums font-semibold text-fg-2">{summary}</p>
+          <p className="text-xs text-fg-3">폭은 웹툰 기준 {canvasW}px 고정 · 높이로 비율을 바꿔요</p>
         </div>
         <Maximize2 size={14} className="shrink-0 text-fg-3" aria-hidden />
       </div>
@@ -197,8 +197,8 @@ export function StudioCanvasResizer({
             >
               <Icon size={14} aria-hidden />
               <span className="min-w-0">
-                <span className="block text-[0.68rem] font-bold">{label}</span>
-                <span className={cn("block text-[0.55rem] leading-snug", active ? "text-accent/80" : "text-fg-3")}>
+                <span className="block text-xs font-bold">{label}</span>
+                <span className={cn("block text-xs leading-snug", active ? "text-accent/80" : "text-fg-3")}>
                   {hint}
                 </span>
               </span>
@@ -218,7 +218,7 @@ export function StudioCanvasResizer({
               aria-pressed={strategy === s.id}
               onClick={() => onStrategyChange(s.id)}
               className={cn(
-                "min-h-8 rounded-full border px-2.5 text-[0.64rem] font-semibold",
+                "min-h-8 rounded-full border px-2.5 text-xs font-semibold",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 strategy === s.id
@@ -246,7 +246,7 @@ export function StudioCanvasResizer({
       />
 
       <div>
-        <p className="mb-1 text-[0.64rem] font-semibold text-fg-2">빠른 규격</p>
+        <p className="mb-1 text-xs font-semibold text-fg-2">빠른 규격</p>
         <div className="grid grid-cols-3 gap-1.5">
           {STUDIO_CANVAS_HEIGHT_PRESETS.map((preset) => {
             const active = nearId === preset.id || Math.abs(preset.height - canvasH) <= 2;
@@ -281,10 +281,10 @@ export function StudioCanvasResizer({
                 )}
               >
                 <AspectSilhouette width={canvasW} height={preset.height} active={active} />
-                <span className="text-[0.62rem] font-bold leading-tight">{preset.label}</span>
+                <span className="text-xs font-bold leading-tight">{preset.label}</span>
                 <span
                   className={cn(
-                    "text-[0.52rem] tabular-nums",
+                    "text-xs tabular-nums",
                     active ? "text-on-accent/80" : "text-fg-3"
                   )}
                 >
@@ -299,8 +299,8 @@ export function StudioCanvasResizer({
       {/* Fine height control */}
       <div className="rounded-xl border border-line bg-card/80 p-2">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <p className="text-[0.64rem] font-semibold text-fg-2">높이 미세 조절</p>
-          <span className="text-[0.62rem] tabular-nums text-fg-3">{aspect}</span>
+          <p className="text-xs font-semibold text-fg-2">높이 미세 조절</p>
+          <span className="text-xs tabular-nums text-fg-3">{aspect}</span>
         </div>
         <div className="flex items-center gap-1.5">
           <button
@@ -358,7 +358,7 @@ export function StudioCanvasResizer({
             className="h-9 w-16 rounded-lg border border-line bg-canvas px-1.5 text-center text-xs font-bold tabular-nums text-fg outline-none focus:border-accent"
           />
         </div>
-        <p className="mt-1.5 flex items-start gap-1 text-[0.58rem] leading-snug text-fg-3">
+        <p className="mt-1.5 flex items-start gap-1 text-xs leading-snug text-fg-3">
           <Info size={11} className="mt-0.5 shrink-0" aria-hidden />
           {mode === "reflow"
             ? "빠른 규격은 내용 맞춤(재배치/축소)으로 적용돼요. 슬라이더는 높이만 바꿔요."

@@ -120,6 +120,8 @@ export interface FreshIdeasEpisodeTelemetrySnapshot {
   readonly cuts: readonly EpisodeCutTelemetryEntry[];
 }
 
+export type ExtractedEpisodeTelemetry = FreshIdeasEpisodeTelemetrySnapshot;
+
 interface BoundsRect {
   readonly x: number;
   readonly y: number;

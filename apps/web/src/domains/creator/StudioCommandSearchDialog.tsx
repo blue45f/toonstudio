@@ -685,12 +685,12 @@ export function StudioCommandSearchDialog({
                     <div className="flex items-baseline justify-between gap-2 px-2 py-1">
                       <h3
                         id={groupHeadingId}
-                        className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3"
+                        className="text-xs font-semibold uppercase tracking-wider text-fg-3"
                       >
                         {section.label}
                       </h3>
                       {section.truncated ? (
-                        <span className="text-[0.62rem] tabular-nums text-fg-3">
+                        <span className="text-xs tabular-nums text-fg-3">
                           외 {section.matched - section.results.length}건
                         </span>
                       ) : null}
@@ -729,12 +729,12 @@ export function StudioCommandSearchDialog({
                                     {result.entry.label}
                                   </span>
                                   {note && result.matchedAlias ? (
-                                    <span className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-px text-[10px] font-semibold break-keep ${VENDOR_PILL_TONE[result.matchedAlias.vendor] ?? "border-line bg-card text-fg-2"}`}>
+                                    <span className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-px text-xs font-semibold break-keep ${VENDOR_PILL_TONE[result.matchedAlias.vendor] ?? "border-line bg-card text-fg-2"}`}>
                                       {note}
                                     </span>
                                   ) : null}
                                 </span>
-                                <span className="block truncate text-[0.66rem] text-fg-3">
+                                <span className="block truncate text-xs text-fg-3">
                                   {result.entry.location}
                                 </span>
                                 {unavailability ? (
@@ -745,11 +745,11 @@ export function StudioCommandSearchDialog({
                               </span>
                               <span className="flex shrink-0 items-center gap-1.5">
                                 {result.entry.shortcut ? (
-                                  <kbd className="rounded border border-line bg-card px-1.5 py-px text-[0.66rem] text-fg-3">
+                                  <kbd className="rounded border border-line bg-card px-1.5 py-px text-xs text-fg-3">
                                     {result.entry.shortcut}
                                   </kbd>
                                 ) : null}
-                                <span className="rounded-full border border-line px-1.5 py-px text-[0.6rem] text-fg-3">
+                                <span className="rounded-full border border-line px-1.5 py-px text-xs text-fg-3">
                                   {action.badge}
                                 </span>
                                 <ActionIcon
@@ -776,7 +776,7 @@ export function StudioCommandSearchDialog({
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-1.5 text-[0.62rem] text-fg-3">
+        <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-1.5 text-xs text-fg-3">
           <span>{footerHint}</span>
           {outcome.truncated ? (
             <span className="tabular-nums">

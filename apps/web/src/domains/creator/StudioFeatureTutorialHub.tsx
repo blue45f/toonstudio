@@ -2,7 +2,7 @@
  * 기능별 튜토리얼 허브 — 목록 + 단계 카드 + 따라 해보기.
  * StudioShortcutsHelp 와 같은 모달 계약(포커스·Esc·포털).
  */
-import { BookOpen, Check, ChevronLeft, ChevronRight, Search, Sparkles, X } from "lucide-react";
+import { BookOpen, Check, ChevronLeft, ChevronRight, Search, Compass, X } from "lucide-react";
 import {
   useEffect,
   useEffectEvent,
@@ -403,7 +403,7 @@ export function StudioFeatureTutorialHub({
                 <h2 id="studio-tutorial-title" className="text-[0.95rem] font-semibold tracking-tight text-fg">
                   {t("studio.hub.title")}
                 </h2>
-                <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+                <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                   {localizeText(
                     "부담 없이 한 기능씩. {done}/{total}개 살펴봤어요.",
                     "studio.hub.subtitle",
@@ -441,7 +441,7 @@ export function StudioFeatureTutorialHub({
           <p
             aria-live="polite"
             data-studio-tutorial-persistence-status="memory-only"
-            className="shrink-0 border-b border-warning/35 bg-warning/10 px-4 py-1.5 text-[0.65rem] text-fg-2"
+            className="shrink-0 border-b border-warning/35 bg-warning/10 px-4 py-1.5 text-xs text-fg-2"
           >
             {preferSourceCopy
               ? "튜토리얼 진행도는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요."
@@ -485,7 +485,7 @@ export function StudioFeatureTutorialHub({
                   </button>
                 ) : null}
               </div>
-              <p className="mt-1.5 px-1 text-[0.66rem] text-fg-3" role="status" aria-live="polite">
+              <p className="mt-1.5 px-1 text-xs text-fg-3" role="status" aria-live="polite">
                 {searchQuery.trim()
                   ? searchCopy.result(visibleTutorials.length)
                   : searchCopy.all(STUDIO_FEATURE_TUTORIALS.length)}
@@ -495,7 +495,7 @@ export function StudioFeatureTutorialHub({
             <div id="studio-tutorial-search-results" className="space-y-2.5 p-2.5">
               {hasSearchResults ? groups.map((group) => (
                 <div key={group.category}>
-                  <p className="mb-1 px-1.5 text-[0.6rem] font-semibold uppercase tracking-wider text-fg-3">
+                  <p className="mb-1 px-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">
                     {t(STUDIO_CATEGORY_LABEL_KEYS[group.category] ?? group.category)}
                   </p>
                   <ul className="space-y-0.5">
@@ -530,14 +530,14 @@ export function StudioFeatureTutorialHub({
                           >
                             <span
                               className={cn(
-                                "grid size-7 shrink-0 place-items-center rounded-lg text-[0.6rem] font-bold",
+                                "grid size-7 shrink-0 place-items-center rounded-lg text-xs font-bold",
                                 isActive ? "bg-accent/20 text-accent" : "bg-canvas/60 text-fg-3 ring-1 ring-line/40"
                               )}
                             >
                               {localizedBadge}
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-[0.72rem] font-semibold tracking-tight">
+                              <span className="block truncate text-xs font-semibold tracking-tight">
                                 {localizedTitle}
                               </span>
                             </span>
@@ -554,7 +554,7 @@ export function StudioFeatureTutorialHub({
                 <div className="px-2 py-5 text-center">
                   <Search className="mx-auto size-5 text-fg-3" aria-hidden />
                   <p className="mt-2 text-xs font-semibold text-fg-2">{searchCopy.emptyTitle}</p>
-                  <p className="mx-auto mt-1 max-w-[18rem] text-[0.7rem] leading-relaxed text-fg-3 text-pretty">
+                  <p className="mx-auto mt-1 max-w-[18rem] text-xs leading-relaxed text-fg-3 text-pretty">
                     {searchCopy.emptyDescription}
                   </p>
                   <button
@@ -574,11 +574,11 @@ export function StudioFeatureTutorialHub({
             <>
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-accent-soft/60 px-2 py-0.5 text-[0.6rem] font-semibold text-accent ring-1 ring-accent/20">
+                <span className="rounded-full bg-accent-soft/60 px-2 py-0.5 text-xs font-semibold text-accent ring-1 ring-accent/20">
                 {t(STUDIO_CATEGORY_LABEL_KEYS[active.category] ?? active.category)}
                 </span>
                 {completed ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-good/15 px-2 py-0.5 text-[0.6rem] font-semibold text-good ring-1 ring-good/25">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-good/15 px-2 py-0.5 text-xs font-semibold text-good ring-1 ring-good/25">
                     <Check className="size-3" aria-hidden />
                     {t("studio.hub.checked")}
                   </span>
@@ -630,7 +630,7 @@ export function StudioFeatureTutorialHub({
                 key={`${active.id}-${stepIndex}`}
                 className="mt-3 rounded-2xl border border-line/50 bg-gradient-to-b from-card/90 to-canvas/25 p-3.5 shadow-[inset_0_1px_0_oklch(0.95_0.02_85_/_0.05)]"
               >
-                <p className="text-[0.62rem] font-semibold uppercase tracking-wider text-fg-3">
+                <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
                   {stepIndex + 1} / {steps.length}
                 </p>
                 <h4 className="mt-1 text-[0.92rem] font-semibold tracking-tight text-fg">
@@ -650,8 +650,8 @@ export function StudioFeatureTutorialHub({
                   )}
                 </p>
                 {step.tip ? (
-                  <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-accent-soft/35 px-2.5 py-2 text-[0.7rem] leading-snug text-fg-2 ring-1 ring-accent/15">
-                    <Sparkles className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
+                  <p className="mt-3 flex items-start gap-1.5 rounded-xl bg-accent-soft/35 px-2.5 py-2 text-xs leading-snug text-fg-2 ring-1 ring-accent/15">
+                    <Compass className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden />
                     <span>
                       {localizeText(
                         step.tip,
@@ -688,7 +688,7 @@ export function StudioFeatureTutorialHub({
                     onClick={handleTry}
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/50 px-3 text-[0.75rem] font-semibold text-accent transition-colors hover:bg-accent-soft sm:min-h-9 pointer-coarse:min-h-11"
                   >
-                    <Sparkles className="size-3.5" aria-hidden />
+                    <Compass className="size-3.5" aria-hidden />
                     {localizeText(
                       activeSource.tryLabel ?? "",
                       `studio.tutorial.${active.id}.tryLabel`,

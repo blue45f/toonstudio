@@ -63,7 +63,7 @@
 .studio-poll-status {
   padding: 0.18rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -629,7 +629,7 @@
 
   .studio-poll-steps li {
     padding: 0.25rem 0.5rem;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 
   .studio-poll-wizard-foot {

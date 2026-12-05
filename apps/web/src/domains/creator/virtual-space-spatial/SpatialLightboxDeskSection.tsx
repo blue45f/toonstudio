@@ -67,7 +67,7 @@ export function SpatialLightboxDeskSection({
             <h4 className="text-xs font-bold text-fg">
               공중 플로팅 멀티컷 라이트박스 스토리보드
             </h4>
-            <p className="text-[11px] tabular-nums text-fg-3">
+            <p className="text-xs tabular-nums text-fg-3">
               CRDT Clock #{deskSnapshot.lamportClock} · 수렴 해시 {deskSnapshot.convergenceDigest} ·
               고정 {deskSnapshot.pinnedCutCount}컷
             </p>
@@ -117,7 +117,7 @@ export function SpatialLightboxDeskSection({
                     <div className="text-xs font-bold text-fg">
                       #{cut.cutNumber} {cut.titleKo}
                     </div>
-                    <div className="text-[11px] text-fg-3">{cut.sceneTagKo}</div>
+                    <div className="text-xs text-fg-3">{cut.sceneTagKo}</div>
                   </button>
 
                   <button
@@ -136,7 +136,7 @@ export function SpatialLightboxDeskSection({
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] tabular-nums text-fg-2">
+                <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs tabular-nums text-fg-2">
                   <span>
                     3D ({cut.pose.position.x.toFixed(2)}, {cut.pose.position.y.toFixed(2)},{" "}
                     {cut.pose.position.z.toFixed(2)}m) · Yaw {cut.pose.rotationYDeg}°
@@ -144,7 +144,7 @@ export function SpatialLightboxDeskSection({
                   <button
                     type="button"
                     onClick={() => onAdvanceCutStage(cut.cutId)}
-                    className={`cursor-pointer rounded-md border border-line bg-raised px-2 py-1 text-[11px] font-semibold text-fg hover:border-line-strong ${FOCUS_RING}`}
+                    className={`cursor-pointer rounded-md border border-line bg-raised px-2 py-1 text-xs font-semibold text-fg hover:border-line-strong ${FOCUS_RING}`}
                   >
                     {CUT_STAGE_LABEL_KO[cut.stage]}
                   </button>
@@ -164,7 +164,7 @@ export function SpatialLightboxDeskSection({
               3D 공간 고정 피드백 스티커{selectedCut ? ` · #${selectedCut.cutNumber}` : ""}
             </h4>
           </div>
-          <span className="text-[11px] tabular-nums text-fg-3">
+          <span className="text-xs tabular-nums text-fg-3">
             미해결 {deskSnapshot.unresolvedStickerCount}건
           </span>
         </div>
@@ -212,7 +212,7 @@ export function SpatialLightboxDeskSection({
                 className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2"
               >
                 <div className="flex flex-col gap-0.5">
-                  <div className="flex items-center gap-1.5 text-[11px]">
+                  <div className="flex items-center gap-1.5 text-xs">
                     <span className="rounded bg-raised px-1.5 py-0.5 font-semibold text-accent">
                       {STICKER_CATEGORY_LABEL_KO[sticker.category]}
                     </span>
@@ -254,7 +254,7 @@ export function SpatialLightboxDeskSection({
               동료 실시간 3D 포인터 · 드로잉 테이블 동기화
             </h4>
           </div>
-          <span className="text-[11px] tabular-nums text-good">
+          <span className="text-xs tabular-nums text-good">
             작업 중 {deskSnapshot.activeDrawingPeerCount}명
           </span>
         </div>
@@ -262,7 +262,7 @@ export function SpatialLightboxDeskSection({
           {deskSnapshot.pointers.map((ptr) => (
             <div
               key={ptr.peerId}
-              className="rounded-lg border border-line bg-card px-3 py-2 text-[11px]"
+              className="rounded-lg border border-line bg-card px-3 py-2 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-fg">{ptr.displayNameKo}</span>

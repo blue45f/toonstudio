@@ -341,7 +341,7 @@ export function StudioCharacterInlineQuickBar({
                   <span className="text-xs font-semibold">{item.labelKo}</span>
                   <span
                     className={cn(
-                      "text-[11px]",
+                      "text-xs",
                       active ? "text-on-accent/85" : "text-fg-2",
                     )}
                   >
@@ -392,7 +392,7 @@ export function StudioCharacterInlineQuickBar({
                   <span className="text-xs font-semibold">{item.labelKo}</span>
                   <span
                     className={cn(
-                      "text-[11px]",
+                      "text-xs",
                       active ? "text-on-accent/85" : "text-fg-2",
                     )}
                   >
@@ -445,7 +445,7 @@ export function StudioCharacterInlineQuickBar({
                   <span className="text-xs font-semibold">{outfit.labelKo}</span>
                   <span
                     className={cn(
-                      "text-[11px]",
+                      "text-xs",
                       active ? "text-on-accent/85" : "text-fg-2",
                     )}
                   >

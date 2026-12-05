@@ -262,10 +262,10 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-md border border-accent bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-bold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-md border border-accent bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold text-accent">
               <Zap className="h-3.5 w-3.5" aria-hidden="true" /><span>WAVE 58D</span>
             </span>
-            <span data-testid="panel-model-kind" className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-fg-3">{plan.modelKind}</span>
+            <span data-testid="panel-model-kind" className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs text-fg-3">{plan.modelKind}</span>
           </div>
           <h2 id={headingId} className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">
             {pick("CPU 예제 · 셰이더 3-Wave 일정과 WebCodecs 4K 예산", "CPU Example · 3-Wave Shader Schedule & WebCodecs 4K Budget")}
@@ -305,7 +305,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
           <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
             <Film className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("플랫폼 출고 프리셋 (4종)", "Platform Export Presets (4)")}</span>
           </div>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${webCodecsExport.preset.width}×${webCodecsExport.preset.height} · ${webCodecsExport.preset.fps}fps · ${webCodecsExport.preset.aspectLabel}`}</span>
+          <span className="font-mono text-xs text-fg-3 tabular-nums">{`${webCodecsExport.preset.width}×${webCodecsExport.preset.height} · ${webCodecsExport.preset.fps}fps · ${webCodecsExport.preset.aspectLabel}`}</span>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4" role="group" aria-label={pick("출고 프리셋 선택", "Select export preset")}>
           {EXPORT_PRESETS.map((preset) => (
@@ -315,7 +315,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
               className={`${preset.id === presetId ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start justify-start px-3 py-2.5 text-left`}
             >
               <span className="text-xs font-bold">{isEn ? preset.labelEn : preset.labelKo}</span>
-              <span className="text-[11px] font-normal text-fg-2 [word-break:keep-all]">{isEn ? preset.platformNoteEn : preset.platformNoteKo}</span>
+              <span className="text-xs font-normal text-fg-2 [word-break:keep-all]">{isEn ? preset.platformNoteEn : preset.platformNoteKo}</span>
             </button>
           ))}
         </div>
@@ -342,7 +342,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
               <span>{hevcHwSupported ? pick("HEVC HW: 지원 가정", "HEVC HW: assumed") : pick("HEVC HW: 미지원 가정", "HEVC HW: Off (Fallback)")}</span>
             </button>
           </div>
-          <p data-testid="codec-fallback-reason" className="rounded-lg border border-line bg-canvas px-3 py-2 text-[11px] text-fg-2 [word-break:keep-all]">
+          <p data-testid="codec-fallback-reason" className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
             {isEn ? webCodecsExport.codecResolution.reasonEn : webCodecsExport.codecResolution.reasonKo}
           </p>
         </div>
@@ -358,31 +358,31 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pick("병렬 웨이브 슬롯 수", "Parallel compile lanes")}>
-            <span className="mr-1 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("병렬 웨이브 수:", "Parallel Lanes:")}</span>
+            <span className="mr-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("병렬 웨이브 수:", "Parallel Lanes:")}</span>
             {PARALLEL_SLOT_OPTIONS.map((slot) => (
               <button key={slot} type="button" data-testid={`parallel-slot-${slot}`} aria-pressed={parallelWaveSlots === slot} onClick={() => handleParallelSlots(slot)} className={`${parallelWaveSlots === slot ? BTN_ACTIVE : BTN_OUTLINE} tabular-nums`}>{`${slot}×`}</button>
             ))}
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-xs">
                 <label htmlFor={opfsSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("OPFS 여유 용량", "OPFS Free Space")}</label>
                 <span data-testid="opfs-free-readout" className="font-mono font-bold text-fg tabular-nums">{`${opfsFreeMb} MB`}</span>
               </div>
               <input id={opfsSliderId} data-testid="opfs-free-slider" type="range" min={64} max={8192} step={64} value={opfsFreeMb} onChange={(e) => handleOpfsChange(Number(e.target.value))} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
               <div className="flex flex-wrap gap-1.5">
                 {OPFS_QUICK_PRESETS_MB.map((mb) => (
-                  <button key={mb} type="button" data-testid={`opfs-preset-${mb}`} aria-pressed={opfsFreeMb === mb} onClick={() => handleOpfsChange(mb)} className={`${opfsFreeMb === mb ? BTN_ACTIVE : BTN_OUTLINE} px-2.5 text-[11px] tabular-nums`}>{mb >= 1024 ? `${mb / 1024}GB` : `${mb}MB`}</button>
+                  <button key={mb} type="button" data-testid={`opfs-preset-${mb}`} aria-pressed={opfsFreeMb === mb} onClick={() => handleOpfsChange(mb)} className={`${opfsFreeMb === mb ? BTN_ACTIVE : BTN_OUTLINE} px-2.5 text-xs tabular-nums`}>{mb >= 1024 ? `${mb / 1024}GB` : `${mb}MB`}</button>
                 ))}
               </div>
             </div>
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-xs">
                 <label htmlFor={durationSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("무빙툰 영상 길이", "Moving-Toon Duration")}</label>
                 <span data-testid="duration-readout" className="font-mono font-bold text-fg tabular-nums">{`${durationSec}s`}</span>
               </div>
               <input id={durationSliderId} data-testid="duration-slider" type="range" min={15} max={300} step={15} value={durationSec} onChange={(e) => handleDurationChange(Number(e.target.value))} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
-              <p className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">{pick(`총 ${webCodecsExport.totalFrames.toLocaleString("en-US")}프레임 · 키프레임 ${webCodecsExport.keyframeCount}개`, `${webCodecsExport.totalFrames.toLocaleString("en-US")} frames · ${webCodecsExport.keyframeCount} keyframes`)}</p>
+              <p className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">{pick(`총 ${webCodecsExport.totalFrames.toLocaleString("en-US")}프레임 · 키프레임 ${webCodecsExport.keyframeCount}개`, `${webCodecsExport.totalFrames.toLocaleString("en-US")} frames · ${webCodecsExport.keyframeCount} keyframes`)}</p>
             </div>
           </div>
         </div>
@@ -391,27 +391,27 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
       {/* 4종 KPI 요약 카드 */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("첫 획 스터터 비교 모델", "First-Stroke Stutter Model")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("첫 획 스터터 비교 모델", "First-Stroke Stutter Model")}</div>
           <div data-testid="kpi-stutter-summary" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{pick(`0ms vs 콜드 ${prewarm.stutterComparison.coldStartFirstStrokeBlockingMs}ms`, `0ms vs Cold ${prewarm.stutterComparison.coldStartFirstStrokeBlockingMs}ms`)}</div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{pick(`60fps 드랍 0 vs ${prewarm.stutterComparison.coldStartDroppedFrames60fps}프레임 · Wave 1 ${prewarm.stutterComparison.wave1ReadyWallTimeMs}ms`, `0 vs ${prewarm.stutterComparison.coldStartDroppedFrames60fps} dropped frames · Wave 1 ${prewarm.stutterComparison.wave1ReadyWallTimeMs}ms`)}</div>
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{pick(`60fps 드랍 0 vs ${prewarm.stutterComparison.coldStartDroppedFrames60fps}프레임 · Wave 1 ${prewarm.stutterComparison.wave1ReadyWallTimeMs}ms`, `0 vs ${prewarm.stutterComparison.coldStartDroppedFrames60fps} dropped frames · Wave 1 ${prewarm.stutterComparison.wave1ReadyWallTimeMs}ms`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("12종 3-Wave 캐시 적중", "12-Pipeline 3-Wave Cache")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("12종 3-Wave 캐시 적중", "12-Pipeline 3-Wave Cache")}</div>
           <div data-testid="kpi-prewarm-summary" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{`${prewarm.stutterComparison.cacheHitCount}/${prewarm.stutterComparison.totalPipelineCount} · ${prewarm.stutterComparison.totalPrewarmWallTimeMs}ms`}</div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{pick(`병렬 ${prewarm.config.parallelWaveSlots}슬롯 · 유휴 슬라이스 ${totalIdleSlices}회`, `${prewarm.config.parallelWaveSlots} parallel lanes · ${totalIdleSlices} idle slices`)}</div>
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{pick(`병렬 ${prewarm.config.parallelWaveSlots}슬롯 · 유휴 슬라이스 ${totalIdleSlices}회`, `${prewarm.config.parallelWaveSlots} parallel lanes · ${totalIdleSlices} idle slices`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("코덱 · 비트레이트 · 출력 용량", "Codec, Bitrate & Output Size")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("코덱 · 비트레이트 · 출력 용량", "Codec, Bitrate & Output Size")}</div>
           <div data-testid="kpi-export-summary" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{`${webCodecsExport.codecResolution.activeCodec.codecFamily} · ${webCodecsExport.targetVideoBitrateMbps}Mbps · ${webCodecsExport.estimatedOutputMb}MB`}</div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{`${webCodecsExport.audioCodec.toUpperCase()} ${webCodecsExport.audioBitrateKbps}kbps (${webCodecsExport.audioLoudnessLufs} LUFS) · 서버비 $0.00`}</div>
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{`${webCodecsExport.audioCodec.toUpperCase()} ${webCodecsExport.audioBitrateKbps}kbps (${webCodecsExport.audioLoudnessLufs} LUFS) · 서버비 $0.00`}</div>
         </div>
         <div data-testid="kpi-opfs-gate" className={`rounded-xl border p-3 ${gateToneClass}`}>
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
             {gate.canStartExport ? <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>{pick("OPFS Fail-Closed 안전 게이트", "OPFS Fail-Closed Safety Gate")}</span>
           </div>
           <div className="mt-1 font-mono text-sm font-bold tabular-nums">{`${gate.status.toUpperCase()} · ${gate.requiredWorkspaceMb}/${gate.opfsFreeMb} MB`}</div>
-          <div className="mt-0.5 text-[11px] [word-break:keep-all]">{isEn ? gate.messageEn : gate.messageKo}</div>
+          <div className="mt-0.5 text-xs [word-break:keep-all]">{isEn ? gate.messageEn : gate.messageKo}</div>
         </div>
       </div>
 
@@ -421,12 +421,12 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
           <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
             <HardDrive className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("12종 WGSL 파이프라인 3-Wave 스케줄 · 내용 해시 캐시 키", "12 WGSL Pipeline 3-Wave Schedule & Content-Hash Cache Keys")}</span>
           </div>
-          <span data-testid="cache-namespace-key" className="font-mono text-[10px] text-fg-3">{prewarm.cacheNamespaceKey}</span>
+          <span data-testid="cache-namespace-key" className="font-mono text-xs text-fg-3">{prewarm.cacheNamespaceKey}</span>
         </div>
         <div className="overflow-x-auto">
           <table data-testid="wgsl-prewarm-table" className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[11px] text-fg-3">
+              <tr className="border-b border-line text-xs text-fg-3">
                 <th scope="col" className="px-2 py-1.5 font-semibold">Wave</th>
                 <th scope="col" className="px-2 py-1.5 font-semibold">{pick("파이프라인", "Pipeline")}</th>
                 <th scope="col" className="px-2 py-1.5 font-semibold">{pick("디스패치 API", "Dispatch API")}</th>
@@ -437,20 +437,20 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
             <tbody className="divide-y divide-line">
               {prewarm.tasks.map((task) => (
                 <tr key={task.pipeline.id} data-testid={`pipeline-row-${task.pipeline.id}`}>
-                  <td className="px-2 py-1.5 font-mono text-[11px] font-bold text-accent tabular-nums">{`W${task.wave}·L${task.laneIndex + 1}`}</td>
+                  <td className="px-2 py-1.5 font-mono text-xs font-bold text-accent tabular-nums">{`W${task.wave}·L${task.laneIndex + 1}`}</td>
                   <td className="px-2 py-1.5 font-semibold text-fg [word-break:keep-all]">
                     <div>{isEn ? task.pipeline.labelEn : task.pipeline.labelKo}</div>
-                    <div className="text-[10px] font-normal text-fg-3">{isEn ? task.pipeline.summaryEn : task.pipeline.summaryKo}</div>
+                    <div className="text-xs font-normal text-fg-3">{isEn ? task.pipeline.summaryEn : task.pipeline.summaryKo}</div>
                   </td>
-                  <td className="px-2 py-1.5 font-mono text-[10px] text-fg-2">{task.dispatchApi}</td>
-                  <td className="px-2 py-1.5 font-mono text-[10px] text-fg-2">{task.cacheKey}</td>
-                  <td className="px-2 py-1.5 font-mono text-[11px] text-fg tabular-nums">{`${task.compileCostMs}ms (${task.coldCompileCostMs}→${task.warmCacheCostMs})`}</td>
+                  <td className="px-2 py-1.5 font-mono text-xs text-fg-2">{task.dispatchApi}</td>
+                  <td className="px-2 py-1.5 font-mono text-xs text-fg-2">{task.cacheKey}</td>
+                  <td className="px-2 py-1.5 font-mono text-xs text-fg tabular-nums">{`${task.compileCostMs}ms (${task.coldCompileCostMs}→${task.warmCacheCostMs})`}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className="grid grid-cols-1 gap-2 text-[11px] text-fg-2 md:grid-cols-2 [word-break:keep-all]">
+        <div className="grid grid-cols-1 gap-2 text-xs text-fg-2 md:grid-cols-2 [word-break:keep-all]">
           <p className="rounded-lg border border-line bg-canvas px-3 py-2">{isEn ? prewarm.honestScopeDisclosure.currentImplementationEn : prewarm.honestScopeDisclosure.currentImplementationKo}</p>
           <p className="rounded-lg border border-line bg-canvas px-3 py-2">{isEn ? prewarm.honestScopeDisclosure.targetRuntimeEn : prewarm.honestScopeDisclosure.targetRuntimeKo}</p>
         </div>
@@ -468,7 +468,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
             </button>
           </div>
         </div>
-        {showJsonPreview && <pre data-testid="manifest-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">{manifestJson}</pre>}
+        {showJsonPreview && <pre data-testid="manifest-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">{manifestJson}</pre>}
       </div>
 
       {statusMessage && (

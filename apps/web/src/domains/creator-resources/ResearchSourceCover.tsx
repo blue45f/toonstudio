@@ -27,15 +27,15 @@ export function ResearchSourceCover({ identity }: { identity: ResearchSourceIden
   }
   return (
     <div aria-hidden="true" className="resource-masthead-image resource-source-cover relative overflow-hidden">
-      <span className="absolute -right-7 -top-9 h-28 w-28 rounded-full border-[10px] border-white/15" />
-      <span className="absolute -bottom-10 -left-5 h-24 w-24 rounded-full bg-white/15" />
-      <span className="absolute right-3 top-1/2 -translate-y-1/2 select-none text-[5.2rem] font-black leading-none text-white/30">
+      <span className="absolute -right-7 -top-9 h-28 w-28 rounded-full border-[10px] border-on-scrim/15" />
+      <span className="absolute -bottom-10 -left-5 h-24 w-24 rounded-full bg-on-scrim/15" />
+      <span className="absolute right-3 top-1/2 -translate-y-1/2 select-none text-[5.2rem] font-bold leading-none text-on-scrim/30">
         {identity.glyph}
       </span>
-      <span className="absolute left-3 top-3 max-w-[70%] truncate text-[11px] font-bold uppercase tracking-[.14em] text-white/85">
+      <span className="absolute left-3 top-3 max-w-[70%] truncate text-xs font-bold uppercase tracking-[.14em] text-on-scrim/85">
         {identity.name}
       </span>
-      <span className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/35 to-transparent" />
+      <span className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-scrim/35 to-transparent" />
     </div>
   );
 }
@@ -70,7 +70,7 @@ export function ResearchSourceMark({ identity }: { identity: ResearchSourceIdent
       aria-hidden="true"
       className="resource-source-cover relative flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl"
     >
-      <span className="select-none text-xl font-black leading-none text-white/90">{identity.glyph}</span>
+      <span className="select-none text-xl font-bold leading-none text-on-scrim/90">{identity.glyph}</span>
     </span>
   );
 }
@@ -96,21 +96,21 @@ export function ResearchSourceCardCover({ identity }: { identity: ResearchSource
           decoding="async"
           className="h-32 w-full object-cover"
         />
-        <span className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+        <span className="absolute inset-0 bg-gradient-to-t from-scrim/35 via-transparent to-transparent" />
       </div>
     );
   }
   return (
     <div aria-hidden="true" className="resource-source-cover relative -mx-5 -mt-5 h-32 overflow-hidden rounded-t-2xl">
-      <span className="absolute -right-7 -top-9 h-28 w-28 rounded-full border-[10px] border-white/15" />
-      <span className="absolute -bottom-10 -left-5 h-24 w-24 rounded-full bg-white/15" />
-      <span className="absolute right-3 top-1/2 -translate-y-1/2 select-none text-[5.2rem] font-black leading-none text-white/30">
+      <span className="absolute -right-7 -top-9 h-28 w-28 rounded-full border-[10px] border-on-scrim/15" />
+      <span className="absolute -bottom-10 -left-5 h-24 w-24 rounded-full bg-on-scrim/15" />
+      <span className="absolute right-3 top-1/2 -translate-y-1/2 select-none text-[5.2rem] font-bold leading-none text-on-scrim/30">
         {identity.glyph}
       </span>
-      <span className="absolute left-4 top-3 max-w-[70%] truncate text-[11px] font-bold uppercase tracking-[.14em] text-white/85">
+      <span className="absolute left-4 top-3 max-w-[70%] truncate text-xs font-bold uppercase tracking-[.14em] text-on-scrim/85">
         {identity.name}
       </span>
-      <span className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/35 to-transparent" />
+      <span className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-scrim/35 to-transparent" />
     </div>
   );
 }

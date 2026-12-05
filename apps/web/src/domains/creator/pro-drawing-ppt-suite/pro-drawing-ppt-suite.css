@@ -13,7 +13,7 @@
   --ppt-accent-layout: oklch(0.75 0.145 250);
   --ppt-accent-present: oklch(0.76 0.155 32);
   --ppt-accent-shape: oklch(0.78 0.145 162);
-  --ppt-accent-ruler: oklch(0.78 0.142 308);
+  --ppt-accent-ruler: oklch(0.78 0.142 352);
   --ppt-guide-snap: oklch(0.72 0.21 24);
   --ppt-highlight-amber: oklch(0.84 0.165 88);
   --ppt-laser: oklch(0.68 0.24 26);
@@ -45,7 +45,7 @@
   --ppt-accent-layout: oklch(0.48 0.16 250);
   --ppt-accent-present: oklch(0.52 0.17 32);
   --ppt-accent-shape: oklch(0.46 0.145 162);
-  --ppt-accent-ruler: oklch(0.48 0.15 308);
+  --ppt-accent-ruler: oklch(0.48 0.15 352);
   --ppt-guide-snap: oklch(0.54 0.22 24);
   --ppt-good: oklch(0.44 0.145 152);
   --ppt-warn: oklch(0.50 0.145 76);

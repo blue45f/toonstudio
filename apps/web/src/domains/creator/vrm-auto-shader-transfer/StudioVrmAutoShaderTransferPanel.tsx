@@ -306,7 +306,7 @@ export function StudioVrmAutoShaderTransferPanel({
               />
               <div className="min-w-0 space-y-0.5">
                 <div className="text-xs font-semibold text-fg">{isEn ? item.en : item.ko}</div>
-                <div className="text-[11px] text-fg-2 tabular-nums">{formatOklchCompact(item.sample.oklch)}</div>
+                <div className="text-xs text-fg-2 tabular-nums">{formatOklchCompact(item.sample.oklch)}</div>
               </div>
             </div>
           ))}
@@ -325,7 +325,7 @@ export function StudioVrmAutoShaderTransferPanel({
             <div className="font-semibold text-accent tabular-nums">
               {`${dna.shadowTint.temperatureKelvin} K · ${tempLabel(dna.shadowTint.temperatureClass, isEn)}`}
             </div>
-            <div className="text-[11px] text-fg-2 tabular-nums">
+            <div className="text-xs text-fg-2 tabular-nums">
               {`ΔH ${dna.shadowTint.hueShiftDeg > 0 ? "+" : ""}${dna.shadowTint.hueShiftDeg.toFixed(1)}° · ΔL -${dna.shadowTint.lightnessDrop.toFixed(2)}`}
             </div>
           </div>
@@ -342,7 +342,7 @@ export function StudioVrmAutoShaderTransferPanel({
             <div className="font-semibold text-fg tabular-nums">
               {`Toony ${dna.celShading.shadingToonyFactor.toFixed(2)} · Shift ${dna.celShading.shadingShiftFactor.toFixed(2)}`}
             </div>
-            <div className="text-[11px] text-fg-2 tabular-nums">
+            <div className="text-xs text-fg-2 tabular-nums">
               {pick(
                 `두께 ${(dna.outline.widthFactor * 1000).toFixed(2)} mm · 조명혼합 ${Math.round(dna.outline.lightingMixFactor * 100)}%`,
                 `Width ${(dna.outline.widthFactor * 1000).toFixed(2)} mm · Mix ${Math.round(dna.outline.lightingMixFactor * 100)}%`,
@@ -362,7 +362,7 @@ export function StudioVrmAutoShaderTransferPanel({
             <div className="font-semibold text-fg tabular-nums">
               {`Fresnel ${dna.rimLight.fresnelPower.toFixed(1)} · Ring ${Math.round(dna.angelRing.intensity * 100)}%`}
             </div>
-            <div className="text-[11px] text-fg-2 tabular-nums">
+            <div className="text-xs text-fg-2 tabular-nums">
               {pick(
                 `주광 방위 ${dna.lightAzimuthDeg.toFixed(0)}° · 고도 ${dna.lightElevationDeg.toFixed(0)}°`,
                 `Key Az ${dna.lightAzimuthDeg.toFixed(0)}° · El ${dna.lightElevationDeg.toFixed(0)}°`,
@@ -454,7 +454,7 @@ export function StudioVrmAutoShaderTransferPanel({
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-fg">{isEn ? part.labelEn : part.labelKo}</span>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${gradeBadgeClass(part.harmonyGrade)}`}
+                    className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${gradeBadgeClass(part.harmonyGrade)}`}
                   >
                     {gradeLabel(part.harmonyGrade, isEn)}
                   </span>
@@ -473,7 +473,7 @@ export function StudioVrmAutoShaderTransferPanel({
                       className="h-4 w-4 rounded-sm border border-line-strong"
                       style={{ backgroundColor: formatOklchCss(part.transferred.baseColorOklch) }}
                     />
-                    <span className="text-[11px] text-fg-2">{`${shaderTag(part.sourceShaderType, isEn)} → MToon DNA`}</span>
+                    <span className="text-xs text-fg-2">{`${shaderTag(part.sourceShaderType, isEn)} → MToon DNA`}</span>
                   </div>
 
                   <span className="font-semibold text-good" data-testid={`vrm-dna-part-deltae-${part.partId}`}>
@@ -553,7 +553,7 @@ export function StudioVrmAutoShaderTransferPanel({
                   <span>{isEn ? meta.en : meta.ko}</span>
                   <ToggleIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 </div>
-                <div className="flex w-full items-center justify-between text-[11px] text-fg-2 tabular-nums">
+                <div className="flex w-full items-center justify-between text-xs text-fg-2 tabular-nums">
                   <span>{`Z ${slice.zRange[0].toFixed(2)}–${slice.zRange[1].toFixed(2)}`}</span>
                   <span>{`${(slice.coverageRatio * 100).toFixed(1)}%`}</span>
                 </div>

@@ -118,12 +118,13 @@ export function AuthorsPage() {
     setCopiedLink(true);
   };
 
+  const rawAuthors = data?.authors;
   const authors = useMemo(
     () =>
-      Array.isArray(data?.authors)
-        ? data.authors.filter((a) => Boolean(a) && !isPlaceholderAuthorName(a.name))
+      Array.isArray(rawAuthors)
+        ? rawAuthors.filter((a) => Boolean(a) && !isPlaceholderAuthorName(a.name))
         : [],
-    [data?.authors],
+    [rawAuthors],
   );
 
   const query = q.trim().normalize("NFC").toLowerCase();
@@ -192,15 +193,17 @@ export function AuthorsPage() {
       <SiteContextualSubNav pathnameOverride="/authors" className="mb-4" />
       <header className="mb-6 grid items-center gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div>
-          <p className="eyebrow flex items-center gap-1.5 text-accent">
-            <PenLine size={14} /> {t("authors.eyebrow")}
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="eyebrow inline-flex items-center gap-1.5 text-accent">
+              <PenLine size={14} aria-hidden="true" /> {pickLang("작가 디렉터리", "Author directory")}
+            </p>
             <Link
               href="/community/author"
-              className="ml-1.5 normal-case tracking-normal text-fg-3 transition-colors hover:text-accent"
+              className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-3 text-xs font-medium normal-case tracking-normal text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
             >
-              · {t("authors.pencafe")}
+              {t("authors.pencafe")}
             </Link>
-          </p>
+          </div>
           <h1 id="authors-title" className="mt-2 text-2xl font-bold tracking-tight sm:text-4xl [word-break:keep-all]">
             {t("authors.title")}
           </h1>
@@ -295,7 +298,7 @@ export function AuthorsPage() {
             data-testid="catalog-section-art-fallback"
             className="hidden aspect-[16/10] w-full place-items-center rounded-3xl border border-line bg-panel/70 px-4 text-center text-xs font-bold tracking-wider text-fg-3 lg:grid"
           >
-            AUTHOR DIRECTORY
+            {pickLang("작가 디렉터리", "Author directory")}
           </div>
         ) : (
           <div

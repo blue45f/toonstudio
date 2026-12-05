@@ -243,8 +243,8 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         if (!supported) {
           return (
             <div key={id} className="rounded-xl border border-dashed border-line bg-card/50 px-2.5 py-2">
-              <p className="text-[0.72rem] font-bold text-fg-3">{CHARACTER_SEMANTIC_MORPH_LABELS[id]}</p>
-              <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">{frozenStatus3Text("studio.frozenStatus3.shaper.unsupportedModel", "이 모델은 지원하지 않아요")}</p>
+              <p className="text-xs font-bold text-fg-3">{CHARACTER_SEMANTIC_MORPH_LABELS[id]}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{frozenStatus3Text("studio.frozenStatus3.shaper.unsupportedModel", "이 모델은 지원하지 않아요")}</p>
             </div>
           );
         }
@@ -397,7 +397,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
             return (
               <div key={item.uid} className="space-y-2 rounded-xl border border-line/80 bg-card/70 p-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="min-w-0 truncate text-[0.74rem] font-bold text-fg">{label}</p>
+                  <p className="min-w-0 truncate text-xs font-bold text-fg">{label}</p>
                   <button
                     type="button"
                     disabled={locked}
@@ -700,7 +700,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
               <p className="truncate text-[0.8rem] font-bold text-fg [word-break:keep-all]">{focus.label}</p>
               <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{focus.hint}</p>
               {badge ? (
-                <p className={cn("mt-1.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold [word-break:keep-all]", badge.tone === "good" && "border-good/40 bg-good/10 text-good", badge.tone === "warn" && "border-warn/45 bg-warn/15 text-warn", badge.tone === "bad" && "border-bad/45 bg-bad/15 text-bad")}>
+                <p className={cn("mt-1.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold [word-break:keep-all]", badge.tone === "good" && "border-good/40 bg-good/10 text-good", badge.tone === "warn" && "border-warn/45 bg-warn/15 text-warn", badge.tone === "bad" && "border-bad/55 bg-panel text-bad")}>
                   {badge.label}
                 </p>
               ) : null}
@@ -738,7 +738,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
           <h3 className="text-[0.78rem] font-bold text-fg [word-break:keep-all]">이 모델에서 되는 것</h3>
           <dl className="mt-2 space-y-1">
             {capabilityLines.map((line) => (
-              <div key={line.label} className="flex items-start justify-between gap-2 text-[0.66rem] leading-relaxed">
+              <div key={line.label} className="flex items-start justify-between gap-2 text-xs leading-relaxed">
                 <dt className="shrink-0 font-semibold text-fg-2 [word-break:keep-all]">{line.label}</dt>
                 <dd className={cn("min-w-0 text-right tabular-nums [word-break:keep-all]", line.ok ? "text-fg-3" : "text-warn")}>
                   {line.ok ? "" : "제한: "}

@@ -39,7 +39,7 @@ export function StudioBg3dSharedCharacterStatusOverlay({
     <div
       aria-live="polite"
       data-testid="studio-bg3d-shared-characters-status"
-      className="pointer-events-none absolute left-2 top-2 z-30 max-w-[min(88%,24rem)] rounded-lg border border-line/80 bg-panel/92 px-2.5 py-2 text-[0.68rem] leading-relaxed text-fg-2 shadow-lg backdrop-blur max-sm:max-w-[calc(100%-1rem)] max-sm:py-1.5 sm:left-3 sm:top-3"
+      className="pointer-events-none absolute left-2 top-2 z-30 max-w-[min(88%,24rem)] rounded-lg border border-line/80 bg-panel/92 px-2.5 py-2 text-xs leading-relaxed text-fg-2 shadow-lg backdrop-blur max-sm:max-w-[calc(100%-1rem)] max-sm:py-1.5 sm:left-3 sm:top-3"
     >
       {stageResolution ? (
         <p

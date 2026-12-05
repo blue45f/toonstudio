@@ -96,11 +96,11 @@ export function StudioBrushGoalStart({
           >
             어떤 결과를 만들고 싶나요?
           </h3>
-          <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             결과를 고르면 검증된 시작 프리셋과 가장 관련 있는 세부 설정을 함께 열어요.
           </p>
         </div>
-        <span className="hidden shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-accent sm:inline">
+        <span className="hidden shrink-0 text-xs font-semibold uppercase tracking-[0.16em] text-accent sm:inline">
           Goal start
         </span>
       </div>
@@ -136,9 +136,9 @@ export function StudioBrushGoalStart({
                 >
                   <Icon size={14} aria-hidden />
                 </span>
-                <span className="text-[0.7rem] font-bold leading-tight">{label}</span>
+                <span className="text-xs font-bold leading-tight">{label}</span>
               </span>
-              <span className="mt-1.5 block text-[0.61rem] leading-relaxed text-fg-3">
+              <span className="mt-1.5 block text-xs leading-relaxed text-fg-3">
                 {description}
               </span>
             </button>

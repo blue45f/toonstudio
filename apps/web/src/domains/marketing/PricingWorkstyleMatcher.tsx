@@ -92,13 +92,13 @@ export function PricingWorkstyleMatcher({
               data-tone={preset.tone}
               aria-pressed={pressed}
               onClick={() => onChangeInput(getDefaultInputForWorkstyle(preset.id))}
-              className="pricing-matcher-preset flex min-h-11 flex-col items-start justify-center gap-0.5 rounded-lg px-3 py-2 text-left [word-break:keep-all]"
+              className="pricing-matcher-preset flex min-h-11 flex-col items-start justify-center gap-0.5 rounded-lg bg-raised/65 px-3 py-2 text-left [word-break:keep-all]"
             >
               <span className="flex items-center gap-1.5 text-xs font-bold">
                 <span aria-hidden="true" className="pricing-matcher-dot" />
                 <span>{t(preset.labelKo, preset.labelEn)}</span>
               </span>
-              <span className="text-[0.7rem] leading-snug text-fg-3">
+              <span className="text-xs leading-snug text-fg-3">
                 {t(preset.summaryKo, preset.summaryEn)}
               </span>
             </button>
@@ -164,7 +164,7 @@ export function PricingWorkstyleMatcher({
         data-testid="pricing-matcher-result"
         data-matched-plan-id={match.planId}
         aria-live="polite"
-        className="pricing-matcher-result mt-3 rounded-lg p-3.5"
+        className="pricing-matcher-result mt-3 rounded-xl bg-raised/65 p-3.5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -172,7 +172,7 @@ export function PricingWorkstyleMatcher({
               <span className="pricing-matcher-plan-pill inline-flex items-center text-sm font-extrabold">
                 {t(`맞춤 등급: ${match.planLabel}`, `Best fit: ${match.planLabel}`)}
               </span>
-              <span className="text-[0.72rem] font-medium text-fg-3 [word-break:keep-all]">
+              <span className="text-xs font-medium text-fg-3 [word-break:keep-all]">
                 {match.planId === "free"
                   ? t("상시 무료", "Always free")
                   : t("베타 기간 무료 · 정식 요금 추후 안내", "Free during beta · Official pricing later")}
@@ -195,7 +195,7 @@ export function PricingWorkstyleMatcher({
 
         <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="pricing-matcher-metric rounded-lg px-2.5 py-2">
-            <dt className="text-[0.68rem] font-medium text-fg-3 [word-break:keep-all]">
+            <dt className="text-xs font-medium text-fg-3 [word-break:keep-all]">
               {t("저장공간", "Storage")}
             </dt>
             <dd className="mt-0.5 text-xs font-bold text-fg tabular-nums">
@@ -203,7 +203,7 @@ export function PricingWorkstyleMatcher({
             </dd>
           </div>
           <div className="pricing-matcher-metric rounded-lg px-2.5 py-2">
-            <dt className="text-[0.68rem] font-medium text-fg-3 [word-break:keep-all]">
+            <dt className="text-xs font-medium text-fg-3 [word-break:keep-all]">
               {t("AI 월 토큰", "Monthly AI tokens")}
             </dt>
             <dd className="mt-0.5 text-xs font-bold text-fg tabular-nums">
@@ -211,7 +211,7 @@ export function PricingWorkstyleMatcher({
             </dd>
           </div>
           <div className="pricing-matcher-metric rounded-lg px-2.5 py-2">
-            <dt className="text-[0.68rem] font-medium text-fg-3 [word-break:keep-all]">
+            <dt className="text-xs font-medium text-fg-3 [word-break:keep-all]">
               {t("월 크레딧", "Monthly credits")}
             </dt>
             <dd className="mt-0.5 text-xs font-bold text-fg tabular-nums">
@@ -219,7 +219,7 @@ export function PricingWorkstyleMatcher({
             </dd>
           </div>
           <div className="pricing-matcher-metric rounded-lg px-2.5 py-2">
-            <dt className="text-[0.68rem] font-medium text-fg-3 [word-break:keep-all]">
+            <dt className="text-xs font-medium text-fg-3 [word-break:keep-all]">
               {t("협업 한도 · 마켓", "Team limit · Market")}
             </dt>
             <dd className="mt-0.5 text-xs font-bold text-fg tabular-nums [word-break:keep-all]">

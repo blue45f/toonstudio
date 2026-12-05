@@ -133,12 +133,12 @@ export function StudioTransformGeometryFields({
       </div>
 
       {precisionControls ? (
-        <p className="mt-2 text-[0.625rem] font-medium leading-relaxed text-fg-3">
+        <p className="mt-2 text-xs font-medium leading-relaxed text-fg-3">
           수식 입력: {STUDIO_TRANSFORM_FIELD_SYNTAX_HINT}. 크기 기준점은 W/H에만 적용되고, 회전은 항상 선택 중심을 축으로 해요.
         </p>
       ) : null}
       {multi ? (
-        <div className="mt-2 space-y-1.5 rounded-lg bg-canvas/45 px-2 py-2 text-[0.6875rem] leading-relaxed text-fg-3">
+        <div className="mt-2 space-y-1.5 rounded-lg bg-canvas/45 px-2 py-2 text-xs leading-relaxed text-fg-3">
           <p>
             {precisionControls
               ? "X/Y는 묶음을 옮겨요. 전체 너비나 높이 중 하나를 입력하면 간격과 지금 비율을 지키면서 모두 함께 크기를 조절해요. 회전 값은 지금 상태에서 더할 각도예요."
@@ -155,12 +155,12 @@ export function StudioTransformGeometryFields({
         </div>
       ) : null}
       {!multi && (!metrics.supportsWidth || !metrics.supportsHeight) ? (
-        <p className="mt-2 rounded-md bg-canvas/45 px-2 py-1.5 text-[0.6875rem] leading-relaxed text-fg-3">
+        <p className="mt-2 rounded-md bg-canvas/45 px-2 py-1.5 text-xs leading-relaxed text-fg-3">
           {metrics.widthDisabledReason ?? metrics.heightDisabledReason}
         </p>
       ) : null}
       {metrics.rotationIsRelative && metrics.supportsRotation ? (
-        <p className="mt-2 text-[0.6875rem] leading-relaxed text-fg-3">
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">
           {multi ? (
             <>
               여러 요소의 회전 칸은 현재 각도가 아니라 &ldquo;여기서 몇 도 더&rdquo;예요.
@@ -174,7 +174,7 @@ export function StudioTransformGeometryFields({
         </p>
       ) : null}
       {metrics.rotationIsRelative && metrics.rotationDisabledReason ? (
-        <p className="mt-2 text-[0.6875rem] leading-relaxed text-fg-3">
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">
           {metrics.rotationDisabledReason}
         </p>
       ) : null}

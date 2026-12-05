@@ -225,7 +225,7 @@ export function DeadlineBatchExpertDrawer({
           <span
             role="status"
             data-testid="expert-cache-summary-badge"
-            className="rounded-md border border-line bg-raised px-2 py-0.5 text-[0.68rem] font-semibold tabular-nums text-fg-2"
+            className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2"
           >
             적중률 {cacheStats.hitRatePct}% · {cacheStats.entryCount}/{cacheStats.maxEntries}
           </span>
@@ -243,7 +243,7 @@ export function DeadlineBatchExpertDrawer({
               <Layers className="size-3.5 text-accent" aria-hidden="true" />
               <span>WGSL 마이크로 셰이더 특화 · OPFS LRU 캐시</span>
             </span>
-            <span className="text-[0.7rem] tabular-nums text-fg-3">
+            <span className="text-xs tabular-nums text-fg-3">
               정적 제거 분기 {shaderPreviewResult.shader?.eliminatedBranchCount ?? 0}개 ·{" "}
               {(cacheStats.totalBytes / 1024).toFixed(1)} KB
             </span>
@@ -256,7 +256,7 @@ export function DeadlineBatchExpertDrawer({
           ) : null}
 
           <div className="flex flex-wrap items-end gap-2">
-            <label htmlFor={brushSelectId} className="flex flex-1 flex-col gap-1 text-[0.72rem] text-fg-2">
+            <label htmlFor={brushSelectId} className="flex flex-1 flex-col gap-1 text-xs text-fg-2">
               <span>특화 대상 브러시 커널</span>
               <select
                 id={brushSelectId}
@@ -288,7 +288,7 @@ export function DeadlineBatchExpertDrawer({
 
           <p
             data-testid="wgsl-pipeline-key"
-            className="truncate font-mono text-[0.68rem] text-fg-3"
+            className="truncate font-mono text-xs text-fg-3"
             title={shaderPreviewResult.shader?.pipelineCacheKey ?? ""}
           >
             Key: {shaderPreviewResult.shader?.pipelineCacheKey ?? "사용 불가"}
@@ -297,7 +297,7 @@ export function DeadlineBatchExpertDrawer({
 
         <div className="flex flex-col gap-2 rounded-lg border border-line bg-raised p-2.5">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label htmlFor={workloadSelectId} className="flex flex-col gap-1 text-[0.72rem] text-fg-2">
+            <label htmlFor={workloadSelectId} className="flex flex-col gap-1 text-xs text-fg-2">
               <span>시뮬레이션 작업 종류</span>
               <select
                 id={workloadSelectId}
@@ -315,7 +315,7 @@ export function DeadlineBatchExpertDrawer({
                 ))}
               </select>
             </label>
-            <label htmlFor={thermalSelectId} className="flex flex-col gap-1 text-[0.72rem] text-fg-2">
+            <label htmlFor={thermalSelectId} className="flex flex-col gap-1 text-xs text-fg-2">
               <span>기기 발열 상태</span>
               <select
                 id={thermalSelectId}
@@ -374,7 +374,7 @@ export function DeadlineBatchExpertDrawer({
                   예상 서버 비용 {formatKrw(simulatedResult.decision.estimatedServerCostKrw)}
                 </span>
               </div>
-              <p className="text-[0.72rem] text-fg-2">{simulatedResult.decision.explanationKo}</p>
+              <p className="text-xs text-fg-2">{simulatedResult.decision.explanationKo}</p>
             </div>
           ) : (
             <p role="alert" data-testid="sim-route-verdict" className="text-xs text-bad [word-break:keep-all]">

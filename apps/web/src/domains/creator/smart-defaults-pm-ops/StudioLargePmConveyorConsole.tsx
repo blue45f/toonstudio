@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Layers,
-  Sparkles,
+  Compass,
   Wand2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -308,7 +308,7 @@ export function StudioLargePmConveyorConsole({
           className="ts-pm-tab"
           onClick={() => setActiveTab("smart-defaults")}
         >
-          <Sparkles size={15} aria-hidden="true" />
+          <Compass size={15} aria-hidden="true" />
           빈칸 제로 스마트 기본값
         </button>
         <button

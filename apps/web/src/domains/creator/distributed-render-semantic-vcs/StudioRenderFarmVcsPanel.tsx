@@ -6,7 +6,7 @@
 import {
   Activity, AlertTriangle, CheckCircle2, Cpu, GitBranch, GitCommitHorizontal,
   GitMerge, HardDrive, Layers, MessageSquare, Play, RefreshCw, RotateCcw,
-  Server, ShieldCheck, Sparkles, Zap,
+  Server, ShieldCheck, Compass, Zap,
 } from "lucide-react";
 import { useId, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -267,7 +267,7 @@ export function StudioRenderFarmVcsPanel(props: StudioRenderFarmVcsPanelProps): 
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-fg">
               {pick("6패스 스케줄링 · 가정 노드 진단 · 시맨틱 VCS 예제", "6-Pass Scheduling · Assumed Nodes · Semantic VCS Example")}
             </h2>
@@ -419,7 +419,7 @@ export function StudioRenderFarmVcsPanel(props: StudioRenderFarmVcsPanelProps): 
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-panel">
                     <div
-                      className={`h-full transition-all motion-reduce:transition-none ${stage.status === "completed" ? "bg-good" : "bg-accent"}`}
+                      className={`h-full transition-[background-color,border-color,color,transform,opacity] motion-reduce:transition-none ${stage.status === "completed" ? "bg-good" : "bg-accent"}`}
                       style={{ width: `${stage.progressPct}%` }}
                     />
                   </div>

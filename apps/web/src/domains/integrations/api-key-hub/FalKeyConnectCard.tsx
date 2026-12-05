@@ -171,7 +171,7 @@ export function FalKeyConnectCard() {
                 aria-describedby="fal-key-hint"
               />
             </label>
-            <p id="fal-key-hint" className="text-[0.7rem] leading-5 text-fg-3">
+            <p id="fal-key-hint" className="text-xs leading-5 text-fg-3">
               등록만으로는 아무것도 호출하지 않아요. 키는 학습·생성을 직접 실행할 때만 쓰여요.
             </p>
           </div>

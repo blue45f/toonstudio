@@ -37,7 +37,7 @@ export function StudioMannequinViewportNotices({
             <AlertTriangle size={16} className="mt-0.5 shrink-0 text-warn" aria-hidden />
             <div className="min-w-0 flex-1 space-y-0.5">
               <p className="font-semibold text-fg">3D 화면 그래픽 연결이 잠시 끊어졌어요</p>
-              <p className="text-[0.72rem] leading-relaxed text-fg-2">
+              <p className="text-xs leading-relaxed text-fg-2">
                 작업 중이던 관절 포즈와 체형 비율은 그대로 보관하고 있어요.
               </p>
             </div>
@@ -64,7 +64,7 @@ export function StudioMannequinViewportNotices({
       {error ? (
         <p
           role="alert"
-          className="pointer-events-auto absolute top-2 left-1/2 z-20 max-w-[min(92vw,32rem)] -translate-x-1/2 rounded-lg border border-warn/40 bg-panel/95 px-3 py-2 text-[0.72rem] leading-relaxed text-warn shadow-lg [word-break:keep-all]"
+          className="pointer-events-auto absolute top-2 left-1/2 z-20 max-w-[min(92vw,32rem)] -translate-x-1/2 rounded-lg border border-warn/40 bg-panel/95 px-3 py-2 text-xs leading-relaxed text-warn shadow-lg [word-break:keep-all]"
         >
           {error}
         </p>

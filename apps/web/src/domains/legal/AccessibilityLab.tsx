@@ -120,7 +120,7 @@ export function AccessibilityLab() {
             data-strong-contrast={strongContrast || undefined}
             data-reduced-motion={reducedMotion || undefined}
             className={cn(
-              "group relative overflow-hidden rounded-2xl border border-line bg-card p-6 transition-all duration-500 data-[strong-contrast]:border-fg data-[strong-contrast]:bg-canvas data-[reduced-motion]:transition-none",
+              "group relative overflow-hidden rounded-2xl border border-line bg-card p-6 transition-[background-color,border-color,color,transform,opacity] duration-500 data-[strong-contrast]:border-fg data-[strong-contrast]:bg-canvas data-[reduced-motion]:transition-none",
               !reducedMotion && "hover:-translate-y-1 hover:shadow-lg",
             )}
             style={{ fontSize: `${textScale}%` }}

@@ -1,4 +1,4 @@
-import { Layers, RotateCw, Grid, Sparkles } from "lucide-react";
+import { Layers, RotateCw, Grid, Compass } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -84,7 +84,7 @@ export function StudioBg3dClonerPanel({
           type="button"
           disabled={disabled}
           onClick={() => setClonerType("linear")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             clonerType === "linear"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -98,7 +98,7 @@ export function StudioBg3dClonerPanel({
           type="button"
           disabled={disabled}
           onClick={() => setClonerType("radial")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             clonerType === "radial"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -112,7 +112,7 @@ export function StudioBg3dClonerPanel({
           type="button"
           disabled={disabled}
           onClick={() => setClonerType("grid")}
-          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-[0.7rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+          className={`flex items-center justify-center gap-1 rounded-md py-1.5 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             clonerType === "grid"
               ? "border border-line bg-raised text-fg shadow-sm"
               : "text-fg-3 hover:text-fg"
@@ -127,7 +127,7 @@ export function StudioBg3dClonerPanel({
       {clonerType === "linear" && (
         <div className="flex flex-col gap-2.5 rounded-lg border border-line/70 bg-card p-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">복제 개수:</span>
+            <span className="text-xs text-fg-2">복제 개수:</span>
             <div className="flex items-center gap-2">
               <input
                 type="range"
@@ -142,7 +142,7 @@ export function StudioBg3dClonerPanel({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">X / Z 간격:</span>
+            <span className="text-xs text-fg-2">X / Z 간격:</span>
             <div className="flex items-center gap-1">
               <input
                 type="number"
@@ -162,7 +162,7 @@ export function StudioBg3dClonerPanel({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">Y 계단 간격:</span>
+            <span className="text-xs text-fg-2">Y 계단 간격:</span>
             <input
               type="number"
               step="0.1"
@@ -173,7 +173,7 @@ export function StudioBg3dClonerPanel({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">회전 스텝(°):</span>
+            <span className="text-xs text-fg-2">회전 스텝(°):</span>
             <input
               type="number"
               step="5"
@@ -189,7 +189,7 @@ export function StudioBg3dClonerPanel({
       {clonerType === "radial" && (
         <div className="flex flex-col gap-2.5 rounded-lg border border-line/70 bg-card p-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">원주 개수:</span>
+            <span className="text-xs text-fg-2">원주 개수:</span>
             <div className="flex items-center gap-2">
               <input
                 type="range"
@@ -204,7 +204,7 @@ export function StudioBg3dClonerPanel({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">반지름 / 각도(°):</span>
+            <span className="text-xs text-fg-2">반지름 / 각도(°):</span>
             <div className="flex items-center gap-1">
               <input
                 type="number"
@@ -224,7 +224,7 @@ export function StudioBg3dClonerPanel({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">나선 상승 높이:</span>
+            <span className="text-xs text-fg-2">나선 상승 높이:</span>
             <input
               type="number"
               step="0.5"
@@ -234,7 +234,7 @@ export function StudioBg3dClonerPanel({
             />
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-[0.68rem] text-fg-2">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-fg-2">
             <input
               type="checkbox"
               checked={alignTangent}
@@ -250,7 +250,7 @@ export function StudioBg3dClonerPanel({
       {clonerType === "grid" && (
         <div className="flex flex-col gap-2.5 rounded-lg border border-line/70 bg-card p-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">X × Y × Z 격자수:</span>
+            <span className="text-xs text-fg-2">X × Y × Z 격자수:</span>
             <div className="flex items-center gap-1">
               <input
                 type="number"
@@ -282,7 +282,7 @@ export function StudioBg3dClonerPanel({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">격자 간격 (X / Z):</span>
+            <span className="text-xs text-fg-2">격자 간격 (X / Z):</span>
             <div className="flex items-center gap-1.5">
               <input
                 type="number"
@@ -308,9 +308,9 @@ export function StudioBg3dClonerPanel({
         type="button"
         disabled={disabled}
         onClick={handleGenerate}
-        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90 disabled:opacity-50"
+        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90 disabled:opacity-50"
       >
-        <Sparkles className="size-3.5" />
+        <Compass className="size-3.5" />
         <span>3D 클로너 인스턴스 배열 생성</span>
       </button>
     </div>

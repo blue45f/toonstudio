@@ -80,7 +80,7 @@ export function StudioLayerNavigatorBatchBar({
     >
       <span
         className={cn(
-          "min-w-0 truncate px-1 text-[0.68rem] font-bold",
+          "min-w-0 truncate px-1 text-xs font-bold",
           outsideSelectionCount > 0 ? "text-warning" : "text-accent"
         )}
         title={

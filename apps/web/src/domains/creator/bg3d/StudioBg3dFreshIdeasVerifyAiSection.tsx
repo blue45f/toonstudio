@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ArrowLeftRight, CheckCircle2, Cpu, FileCheck2, Gem, Layers, Link2, Lock,
   MessageSquare, ShieldCheck, SlidersHorizontal, Swords, Timer, Unlock, Wand2, Wrench,
@@ -5,35 +6,16 @@ import {
 
 import { evaluateCrossLabsUnifiedProductionBridge } from "./studio-cross-labs-production-bridge";
 import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { buildCrossLabsEnvelopeFromBg3dInputs } from "../fresh-ideas/fresh-ideas-cross-labs-adapter";
-import type {
-  BlenderSceneVerifyAiReport,
-  FreshIdeaLensId,
-  FreshIdeaLensRemix,
-} from "./studio-bg3d-fresh-ideas-verify-ai";
-import type {
-  MultiPassToonPsdExportPlan,
-  RightsBomCommercialAuditResult,
-  ToonRenderQualityTier,
-  VerifyAiAutoRemediationPlan,
-} from "./studio-bg3d-multipass-rights-remediation";
-import type {
-  BlenderLiveSceneSyncBridge,
-  BlenderSceneIsolationGuardReport,
-  VerticalScrollCutPacingPlan,
-} from "./studio-bg3d-scroll-pacing-live-sync";
+import { buildBg3dEpisodeTelemetrySource } from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
+import { StudioBg3dStoryboardArchetypeBridgeBar } from "./StudioBg3dStoryboardArchetypeBridgeBar";
+import type { BlenderSceneVerifyAiReport, FreshIdeaLensId, FreshIdeaLensRemix } from "./studio-bg3d-fresh-ideas-verify-ai";
+import type { MultiPassToonPsdExportPlan, RightsBomCommercialAuditResult, ToonRenderQualityTier, VerifyAiAutoRemediationPlan } from "./studio-bg3d-multipass-rights-remediation";
+import type { BlenderLiveSceneSyncBridge, BlenderSceneIsolationGuardReport, VerticalScrollCutPacingPlan } from "./studio-bg3d-scroll-pacing-live-sync";
 import { StudioBg3dSharedDatumProofingCard } from "./StudioBg3dSharedDatumProofingCard";
-import type {
-  CrossGenreDatumGenreId,
-  DarkroomProofingState,
-  GenreCutDensityRejectionRoiResult,
-} from "./studio-bg3d-shared-datum-proofing";
-import type {
-  GenreLockGuardrailEvaluation,
-  GenreLockModeId,
-  VerifyAiPreflightGateReport,
-  WebtoonCutArchetypeId,
-} from "./studio-bg3d-shot-continuity-linked-ink";
+import type { CrossGenreDatumGenreId, DarkroomProofingState, GenreCutDensityRejectionRoiResult } from "./studio-bg3d-shared-datum-proofing";
+import type { GenreLockGuardrailEvaluation, GenreLockModeId, VerifyAiPreflightGateReport, WebtoonCutArchetypeId } from "./studio-bg3d-shot-continuity-linked-ink";
 
 export type BlenderGenrePlaybookBundleId = "rofan-salon" | "action-fantasy";
 
@@ -159,6 +141,8 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
   onVerifyAiGate,
   onStatusChange,
 }: StudioBg3dFreshIdeasVerifyAiSectionProps) {
+  const [latestStoryboardPacket, setLatestStoryboardPacket] =
+    useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
   const v06Score = preflightReport.metrics.find((m) => m.id === "V06_FACIAL_SHADOW")?.score ?? 99.5;
   const crossLabsReport = evaluateCrossLabsUnifiedProductionBridge({
     bg3dOverallScore100: verifyAiReport.evaluation.overallScore,
@@ -463,19 +447,16 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
         ))}
       </div>
 
-      <StudioBg3dSharedDatumProofingCard
-        disabled={disabled}
-        selectedDatumGenreId={selectedDatumGenreId}
-        rejectionRoiReport={rejectionRoiReport}
-        darkroomProofingState={darkroomProofingState}
-        onSelectDatumGenreId={onSelectDatumGenreId}
-        onToggleDarkroomProofing={onToggleDarkroomProofing}
-      />
-
+      <StudioBg3dSharedDatumProofingCard disabled={disabled} selectedDatumGenreId={selectedDatumGenreId} rejectionRoiReport={rejectionRoiReport} darkroomProofingState={darkroomProofingState} onSelectDatumGenreId={onSelectDatumGenreId} onToggleDarkroomProofing={onToggleDarkroomProofing} />
       <StudioFreshIdeasV2WorkbenchCard
         sourceTitle={verifyAiReport.remixHeaderKo.replace(/^[^:]+:\s*/, "").split(" · ")[0] ?? "웹툰 3D 연출"}
         sourceSummaryKo={activeLensRemix.angleKo}
         sourceMetricsSummaryKo={`${verifyAiReport.cycleTimeBenchmark.summaryKo} · ${verifyAiReport.weeklyEpisodeRoi.summaryKo}`}
+        episodeTelemetrySource={buildBg3dEpisodeTelemetrySource({
+          episodeTitleKo: verifyAiReport.remixHeaderKo.replace(/^[^:]+:\s*/, "").split(" · ")[0] ?? "웹툰 3D 연출",
+          activeRemixAngleKo: activeLensRemix.angleKo, actionableStepsKo: activeLensRemix.actionableStepsKo,
+          bg3dAdoptionRatioPct, safeZoneScore100: scrollPacingPlan.speechBubbleSafeZoneScore,
+        })}
         crossLabsEnvelope={buildCrossLabsEnvelopeFromBg3dInputs({
           episodeTitleKo: verifyAiReport.remixHeaderKo.replace(/^[^:]+:\s*/, "").split(" · ")[0] ?? "웹툰 3D 연출",
           bg3dOverallScore100: verifyAiReport.evaluation.overallScore, weeklyHoursSaved: verifyAiReport.weeklyEpisodeRoi.totalWeeklyHoursSaved,
@@ -488,16 +469,10 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
           turnaroundScore100: crossLabsLiveTelemetry?.characterTurnaroundScore100 ?? verifyAiReport.evaluation.dimensionScores.characterIdentity,
           faceSdfScore100: crossLabsLiveTelemetry?.characterFaceSdfScore100 ?? v06Score, outlineWidthMm: crossLabsLiveTelemetry?.characterOutlineWidthMm ?? 4.0,
         })}
-        disabled={disabled}
-        onStatusChange={onStatusChange}
+        disabled={disabled} onCreateStoryboardSeedPacket={setLatestStoryboardPacket} onStatusChange={onStatusChange}
       />
-
-      <p
-        data-testid="bg3d-blender-remix-header"
-        className="font-mono text-xs text-fg-3"
-      >
-        {verifyAiReport.remixHeaderKo}
-      </p>
+      <StudioBg3dStoryboardArchetypeBridgeBar disabled={disabled} packet={latestStoryboardPacket} lockMode={genreLockReport.lockMode} onSelectArchetypeId={onSelectArchetypeId} onApplyArchetypePreset={onApplyArchetypePreset} onStatusChange={onStatusChange} />
+      <p data-testid="bg3d-blender-remix-header" className="font-mono text-xs text-fg-3">{verifyAiReport.remixHeaderKo}</p>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
         {verifyAiReport.remixes.map((remix) => {

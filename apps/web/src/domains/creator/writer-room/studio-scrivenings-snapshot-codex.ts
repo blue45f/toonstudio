@@ -686,3 +686,14 @@ export function buildVoiceProfilesFromCodexEntities(
   }
   return Object.freeze(profiles);
 }
+
+export {
+  applyScriveningsKoreanEditorialWithSnapshots,
+  auditScriveningsKoreanEditorial,
+  enqueueWriterRoomKoreanEditorialSuggestions,
+  isScriptDialogueLine,
+  type ScriveningsEditorialApplyResult,
+  type ScriveningsKoreanEditorialReport,
+  type ScriveningsSceneEditorialSummary,
+  type WriterRoomEditorialQueueResult,
+} from "./scrivenings-korean-editorial-bridge";

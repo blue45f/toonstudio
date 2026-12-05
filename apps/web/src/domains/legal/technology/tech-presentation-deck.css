@@ -16,8 +16,8 @@
   --ppt-forest-mid: rgba(31, 68, 53, 0.22);
   --ppt-sage: #2e6f52;
   --ppt-sage-soft: rgba(46, 111, 82, 0.12);
-  --ppt-ochre: #9a6700;
-  --ppt-ochre-soft: rgba(154, 103, 0, 0.12);
+  --ppt-ochre: oklch(0.40 0.12 72);
+  --ppt-ochre-soft: oklch(0.40 0.12 72 / 0.12);
   --ppt-slate: #2d5a7b;
   --ppt-slate-soft: rgba(45, 90, 123, 0.12);
   --ppt-ink: #1b2621;
@@ -65,7 +65,7 @@
 
 .tech-ppt-badge-target {
   background: var(--ppt-ochre-soft);
-  border: 1px solid rgba(154, 103, 0, 0.28);
+  border: 1px solid oklch(0.40 0.12 72 / 0.30);
   color: var(--ppt-ochre);
 }
 

@@ -1,5 +1,6 @@
-import { ArrowLeft, BriefcaseBusiness, CloudOff, Plus, RefreshCw, SlidersHorizontal } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeft, BriefcaseBusiness, Check, CloudOff, FileSpreadsheet, Link2, Plus, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { CREATOR_HIRING_MODELS, CREATOR_HIRING_ROLES, HIRING_FORMATS, HIRING_TOOLS } from "../../../../../../packages/contracts/src/creator-hiring";
 import { CollabField, CollabNotice, collabButton, collabInput, collabPrimary } from "../collaboration-ui";
@@ -19,6 +20,64 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { api, getApiErrorMessage } from "@/platform/api";
 
 const SCOPE = "domains.collaboration.hiring.HiringPositionsPage";
+
+export type HiringRateRoleKey = "lineart-assist" | "flat-colorist" | "bg3d-lt-artist" | "jp-en-typesetter";
+export type HiringCutBudget = 60 | 70 | 85;
+
+export function escapeHiringCsvCell(raw: string): string {
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildHiringEscrowBudgetCsv(input: {
+  exportedAt: string;
+  roleKey: HiringRateRoleKey;
+  roleLabel: string;
+  unitKrw: number;
+  cutCount: HiringCutBudget;
+}): string {
+  const total = input.unitKrw * input.cutCount;
+  const rows: string[][] = [
+    ["stage", "key", "amountKrw", "note"],
+    ["meta", "exportedAt", "0", input.exportedAt],
+    ["preset", input.roleKey, String(input.unitKrw), `${input.roleLabel} (${input.cutCount} cuts)`],
+    ["escrow-1-kickoff", "30%", String(Math.round(total * 0.3)), "Kickoff deposit"],
+    ["escrow-2-review", "30%", String(Math.round(total * 0.3)), "Mid-review milestone"],
+    ["escrow-3-delivery", "40%", String(Math.round(total * 0.4)), "Final delivery settlement"],
+    ["total", "100%", String(total), "Episode total KRW"],
+  ];
+  return `\uFEFF${rows.map((cols) => cols.map(escapeHiringCsvCell).join(",")).join("\r\n")}`;
+}
+
+export function buildHiringPositionsCsv(items: HiringPositionPage["items"]): string {
+  const rows: string[][] = [
+    ["positionId", "postId", "postTitle", "revision", "role", "model", "compensation"],
+  ];
+  for (const pos of items) {
+    rows.push([
+      pos.id,
+      pos.postId,
+      pos.postTitle,
+      String(pos.revision),
+      String(pos.terms.role ?? ""),
+      String(pos.terms.model ?? ""),
+      String(pos.terms.compensation ?? ""),
+    ]);
+  }
+  return `\uFEFF${rows.map((cols) => cols.map(escapeHiringCsvCell).join(",")).join("\r\n")}`;
+}
+
+function parseRateRole(raw: string | null): HiringRateRoleKey {
+  return raw === "flat-colorist" || raw === "bg3d-lt-artist" || raw === "jp-en-typesetter"
+    ? raw
+    : "lineart-assist";
+}
+
+function parseCutBudget(raw: string | null): HiringCutBudget {
+  if (raw === "60") return 60;
+  if (raw === "85") return 85;
+  return 70;
+}
 
 const EN_CHOICE_LABELS: Record<string, string> = {
   "역할": "Role",
@@ -53,15 +112,12 @@ const EN_OPTION_LABELS: Record<string, string> = {
 };
 
 export function HiringPublicPositions({ postId }: { postId?: string }) {
-  // A parent change must not reuse the previous post's cursors or results.
   return <PublicPositionsContent key={postId ?? "all-posts"} postId={postId} />;
 }
 
 function PublicPositionsContent({ postId }: { postId?: string }) {
   const bt = useBilingual(SCOPE);
   const [filters, setFilters] = useState<Record<string, string>>({});
-  // 필터 다섯을 한 번에 다 펼치면 찾기 전에 고를 것부터 다섯이 된다. 자주 쓰는 둘만 먼저
-  // 보이고 나머지는 펼칠 때 드러낸다 — 이미 골라 둔 추가 조건이 있으면 펼친 채로 시작한다.
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [retry, setRetry] = useState(0);
@@ -103,6 +159,22 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
   }}><option value="">{bt("전체", "All")}</option>{Object.entries(options).map(([value, name]) => <option key={value} value={value}>{optionLabel(String(name))}</option>)}</select></CollabField>;
   const next = page?.next;
   const hasNext = Boolean(next && !cursors.includes(next));
+
+  const exportPositionsCsv = () => {
+    if (!page || page.items.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const csv = buildHiringPositionsCsv(page.items);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-hiring-positions-${nowIso.slice(0, 10)}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return <section data-own-control-size="" className="space-y-5" aria-label={bt("공개 모집 조건", "Open positions")} aria-busy={loading}>
     {!postId && <div className="rounded-2xl border border-line bg-panel/70 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -119,7 +191,22 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
       ? <CollabNotice error>{error}<button type="button" className={`${collabButton} ml-3 min-w-11`} onClick={() => setRetry((value) => value + 1)}>{bt("다시 불러오기", "Reload")}</button></CollabNotice>
       : <PositionsUnavailable message={error} onRetry={() => setRetry((value) => value + 1)} />)}
     {loading && <div role="status" aria-label={bt("모집 조건을 불러오는 중", "Loading positions")} className="grid gap-4 md:grid-cols-2" aria-hidden="true"><div className="skeleton h-44 rounded-xl" /><div className="skeleton h-44 rounded-xl" /></div>}
-    {page && <p role="status" className="text-sm text-fg-3">{bt(`${cursors.length}페이지 · 이 페이지 ${page.items.length}개 · 한 번에 최대 30개`, `Page ${cursors.length} · ${page.items.length} items on this page · up to 30 per page`)}</p>}
+    {page && (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p role="status" className="text-sm text-fg-3">{bt(`${cursors.length}페이지 · 이 페이지 ${page.items.length}개 · 한 번에 최대 30개`, `Page ${cursors.length} · ${page.items.length} items on this page · up to 30 per page`)}</p>
+        {page.items.length > 0 ? (
+          <button
+            type="button"
+            data-testid="hiring-export-positions-csv"
+            onClick={exportPositionsCsv}
+            className={`${collabButton} min-h-11 min-w-11 gap-1.5 text-xs`}
+          >
+            <FileSpreadsheet size={14} aria-hidden="true" />
+            {bt("모집 자리 CSV", "Export positions CSV")}
+          </button>
+        ) : null}
+      </div>
+    )}
     {page?.items.length === 0 && (
       <ActionableEmptyState
         icon={BriefcaseBusiness}
@@ -131,7 +218,6 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
         primary={{ href: "/collaborate/new", label: bt("공고 등록하기", "Post a gig") }}
         secondary={{ href: "/collaborate", label: bt("게시판 전체 공고 보기", "Browse all posts") }}
       >
-        {/* 필터는 화면 상태라 같은 주소 링크로는 풀리지 않는다. 실제로 조건을 푸는 버튼을 둔다. */}
         {hasFilters ? <button type="button" className={`${collabButton} min-w-11`} onClick={resetFilters}>{bt("조건 모두 풀고 다시 보기", "Clear all conditions")}</button> : null}
       </ActionableEmptyState>
     )}
@@ -149,7 +235,6 @@ function PublicPositionsContent({ postId }: { postId?: string }) {
   </section>;
 }
 
-/** 조건 검색 목록을 불러오지 못했을 때: 이유·재시도와 함께 게시판·공고 작성으로 이어 준다. */
 function PositionsUnavailable({ message, onRetry }: { message: string; onRetry: () => void }) {
   const bt = useBilingual(SCOPE);
   return <section role="alert" aria-labelledby="positions-unavailable-title" className="rounded-3xl border border-warn/35 bg-gradient-to-br from-warn/10 via-panel to-panel p-6 sm:p-8">
@@ -166,9 +251,16 @@ function PositionsUnavailable({ message, onRetry }: { message: string; onRetry: 
 
 export function HiringPositionsPage() {
   const bt = useBilingual(SCOPE);
-  const [rolePreset, setRolePreset] = useState<"lineart-assist" | "flat-colorist" | "bg3d-lt-artist" | "jp-en-typesetter">("lineart-assist");
-  const [cutCountBudget, setCutCountBudget] = useState<60 | 70 | 85>(70);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const [rolePreset, setRolePreset] = useState<HiringRateRoleKey>(() => parseRateRole(searchParams.get("rateRole")));
+  const [cutCountBudget, setCutCountBudget] = useState<HiringCutBudget>(() => parseCutBudget(searchParams.get("cuts")));
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
   useDocumentTitle(bt("모집 조건으로 찾기 · 구인·의뢰", "Find by hiring terms · Gigs"));
+
   const roleRates = {
     "lineart-assist": { ko: "선화·펜터치 어시 (평균 12,000원/컷)", en: "Line-art assist (avg 12,000 KRW/cut)", unitKrw: 12000 },
     "flat-colorist": { ko: "밑색·채색 어시 (평균 9,000원/컷)", en: "Flat/color assist (avg 9,000 KRW/cut)", unitKrw: 9000 },
@@ -177,6 +269,44 @@ export function HiringPositionsPage() {
   } as const;
   const activeRate = roleRates[rolePreset];
   const episodeTotalKrw = activeRate.unitKrw * cutCountBudget;
+
+  const syncRateParams = (nextRole: HiringRateRoleKey, nextCuts: HiringCutBudget) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextRole === "lineart-assist") next.delete("rateRole");
+    else next.set("rateRole", nextRole);
+    if (nextCuts === 70) next.delete("cuts");
+    else next.set("cuts", String(nextCuts));
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleCopyRateLink = () => {
+    const shareUrl = `${window.location.origin}${location.pathname}${location.search}`;
+    void navigator.clipboard?.writeText?.(shareUrl);
+    setCopiedLink(true);
+    window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+  };
+
+  const handleExportEscrowCsv = () => {
+    const nowIso = new Date().toISOString();
+    const csv = buildHiringEscrowBudgetCsv({
+      exportedAt: nowIso,
+      roleKey: rolePreset,
+      roleLabel: bt(activeRate.ko, activeRate.en),
+      unitKrw: activeRate.unitKrw,
+      cutCount: cutCountBudget,
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-hiring-escrow-${nowIso.slice(0, 10)}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return <Container className="space-y-6 py-8 sm:py-12 [&_button]:min-h-11 [&_button]:min-w-11 [&_input:not([type=checkbox]):not([type=radio]):not([type=range])]:min-h-11 [&_select]:min-h-11">
     <header data-own-control-size="" className="rounded-3xl border border-accent/25 bg-gradient-to-br from-accent/10 via-panel to-canvas p-6 sm:p-8">
       <Link href="/collaborate" className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><ArrowLeft size={16} aria-hidden="true" />{bt("구인·의뢰 게시판", "Gigs board")}</Link>
@@ -194,9 +324,29 @@ export function HiringPositionsPage() {
         <span className="text-xs font-extrabold text-fg">
           {bt("ArtStation · Wantedly · Contra · 크레페 · KOCCA 표준 직무 단가 & 3단계 에스크로 계산기", "ArtStation / Wantedly / Contra / Crepe / KOCCA Standard Rate & 3-Stage Escrow Calculator")}
         </span>
-        <span data-testid="hiring-rea-rate-escrow-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
-          {bt(`${cutCountBudget}컷 총액 ${episodeTotalKrw.toLocaleString("ko-KR")}원 · 착수30%(${(episodeTotalKrw * 0.3).toLocaleString("ko-KR")}원)/검수30%/납품40%`, `${cutCountBudget} cuts total ${episodeTotalKrw.toLocaleString("en-US")} KRW · 30%/30%/40% Escrow`)}
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span data-testid="hiring-rea-rate-escrow-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
+            {bt(`${cutCountBudget}컷 총액 ${episodeTotalKrw.toLocaleString("ko-KR")}원 · 착수30%(${(episodeTotalKrw * 0.3).toLocaleString("ko-KR")}원)/검수30%/납품40%`, `${cutCountBudget} cuts total ${episodeTotalKrw.toLocaleString("en-US")} KRW · 30%/30%/40% Escrow`)}
+          </span>
+          <button
+            type="button"
+            data-testid="hiring-copy-rate-link"
+            onClick={handleCopyRateLink}
+            className={`${collabButton} min-h-11 min-w-11 gap-1.5 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
+          >
+            {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+            {copiedLink ? bt("주소 복사됨", "Copied") : bt("단가 주소 복사", "Copy rate link")}
+          </button>
+          <button
+            type="button"
+            data-testid="hiring-export-escrow-csv"
+            onClick={handleExportEscrowCsv}
+            className={`${collabButton} min-h-11 min-w-11 gap-1.5 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
+          >
+            <FileSpreadsheet size={14} aria-hidden="true" />
+            {bt("에스크로 견적 CSV", "Escrow CSV")}
+          </button>
+        </div>
       </div>
       <div className="mt-2.5 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap" role="group" aria-label={bt("직무 단가 프리셋", "Role rate presets")}>
@@ -206,7 +356,10 @@ export function HiringPositionsPage() {
               type="button"
               data-testid={`hiring-rea-role-${key}`}
               aria-pressed={rolePreset === key}
-              onClick={() => setRolePreset(key)}
+              onClick={() => {
+                setRolePreset(key);
+                syncRateParams(key, cutCountBudget);
+              }}
               className={`inline-flex min-h-11 min-w-11 items-center justify-start rounded-xl border px-3.5 py-2 text-left text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:justify-center sm:text-center ${rolePreset === key ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50"}`}
             >
               {bt(roleRates[key].ko, roleRates[key].en)}
@@ -220,7 +373,10 @@ export function HiringPositionsPage() {
               type="button"
               data-testid={`hiring-rea-cuts-${cnt}`}
               aria-pressed={cutCountBudget === cnt}
-              onClick={() => setCutCountBudget(cnt)}
+              onClick={() => {
+                setCutCountBudget(cnt);
+                syncRateParams(rolePreset, cnt);
+              }}
               className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${cutCountBudget === cnt ? "border-accent bg-accent/15 text-accent" : "border-line bg-panel text-fg-3 hover:border-accent/50"}`}
             >
               {bt(`${cnt}컷`, `${cnt} cuts`)}

@@ -179,7 +179,7 @@
 }
 .sitemap-v4-direct-link > span { width: 100%; min-width: 0; }
 .sitemap-v4-direct-link strong { font-size: .8125rem; line-height: 1.35; word-break: keep-all; }
-.sitemap-v4-direct-link small { margin-top: .125rem; font-size: .72rem; line-height: 1.35; word-break: keep-all; }
+.sitemap-v4-direct-link small { margin-top: .125rem; font-size: 0.75rem; line-height: 1.35; word-break: keep-all; }
 .sitemap-v4-empty {
   display: flex;
   flex-wrap: wrap;

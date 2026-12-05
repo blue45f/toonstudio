@@ -156,7 +156,7 @@ export default function StudioCharacterCutRefreshRunner({ request, session, onCl
     </StudioSurfaceErrorBoundary>}
     {createPortal(<dialog ref={dialog} aria-label={bt("캐릭터 컷 갱신", "Refresh character cuts")}
       onCancel={event => { event.preventDefault(); close(); }}
-      className="m-auto max-h-[80dvh] max-w-[min(32rem,94vw)] overflow-auto rounded-xl border border-line bg-panel p-5 text-fg shadow-lg backdrop:bg-black/45">
+      className="m-auto max-h-[80dvh] max-w-[min(32rem,94vw)] overflow-auto rounded-xl border border-line bg-panel p-5 text-fg shadow-lg backdrop:bg-scrim/45">
       <h2 className="mb-3 text-base font-semibold">{bt("캐릭터 컷 갱신", "Refresh character cuts")}</h2>
       <div role="status" aria-live="polite" className="text-sm">
         {summary ? <>

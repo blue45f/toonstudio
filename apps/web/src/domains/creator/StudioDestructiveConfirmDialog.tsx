@@ -39,7 +39,7 @@ const TONE = Object.freeze({
     icon: OctagonAlert,
     badge: "되돌릴 수 없음",
     shell: "border-bad/40 bg-bad/10 text-bad",
-    confirm: "bg-bad text-white hover:bg-bad/90",
+    confirm: "bg-bad text-on-scrim hover:bg-bad/90",
     defaultConfirmLabel: "영구 삭제",
   },
   undoable: {
@@ -143,14 +143,14 @@ export function StudioDestructiveConfirmDialog({
             <p className="flex flex-wrap items-center gap-1.5">
               <span
                 className={cn(
-                  "rounded-full border px-2 py-0.5 text-[0.62rem] font-bold",
+                  "rounded-full border px-2 py-0.5 text-xs font-bold",
                   tone.shell,
                 )}
               >
                 {tone.badge}
               </span>
               {queuedCount > 0 ? (
-                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.62rem] font-semibold text-fg-3">
+                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
                   뒤에 {queuedCount}건 대기
                 </span>
               ) : null}
@@ -176,7 +176,7 @@ export function StudioDestructiveConfirmDialog({
 
           {showLosses ? (
             <section className="rounded-xl border border-line bg-card/45 p-3">
-              <h3 className="text-[0.68rem] font-bold uppercase tracking-wider text-fg-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-fg-3">
                 사라지는 것
               </h3>
               <ul className="mt-1.5 space-y-1.5" data-studio-destructive-losses>
@@ -192,7 +192,7 @@ export function StudioDestructiveConfirmDialog({
                         {formatLossText(loss.label, loss.count)}
                       </span>
                       {loss.note ? (
-                        <span className="mt-0.5 block text-[0.68rem] font-medium text-fg-3">
+                        <span className="mt-0.5 block text-xs font-medium text-fg-3">
                           {loss.note}
                         </span>
                       ) : null}
@@ -205,7 +205,7 @@ export function StudioDestructiveConfirmDialog({
 
           {request.gains && request.gains.length > 0 ? (
             <section className="rounded-xl border border-line bg-card/45 p-3">
-              <h3 className="text-[0.68rem] font-bold uppercase tracking-wider text-fg-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-fg-3">
                 대신 들어오는 것
               </h3>
               <ul className="mt-1.5 space-y-1" data-studio-destructive-gains>
@@ -230,7 +230,7 @@ export function StudioDestructiveConfirmDialog({
           >
             {studioDestructiveReversibilityHint(request.reversibility)}
             {request.undoNote ? (
-              <span className="mt-1 block text-[0.68rem] font-medium opacity-90">
+              <span className="mt-1 block text-xs font-medium opacity-90">
                 {request.undoNote}
               </span>
             ) : null}

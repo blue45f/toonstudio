@@ -9,10 +9,10 @@ interface GenreHue {
 
 const GENRE_HUE: Record<string, GenreHue> = {
   로맨스: { h: 5, c: 0.16 }, // rose
-  로판: { h: 340, c: 0.16 }, // magenta-pink
-  BL: { h: 315, c: 0.15 }, // orchid
-  판타지: { h: 290, c: 0.16 }, // violet
-  현판: { h: 268, c: 0.15 }, // indigo
+  로판: { h: 356, c: 0.16 }, // crimson-rose
+  BL: { h: 348, c: 0.15 }, // coral-rose
+  판타지: { h: 238, c: 0.16 }, // sapphire-cobalt
+  현판: { h: 252, c: 0.15 }, // deep-cobalt
   SF: { h: 245, c: 0.15 }, // blue
   게임판타지: { h: 222, c: 0.14 }, // azure
   미스터리: { h: 205, c: 0.13 }, // steel-cyan

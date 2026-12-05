@@ -114,8 +114,11 @@ export function RankingTopThreeSpotlight({
                     {entry.title.genres.slice(0, 2).join(" · ")}
                   </span>
                 </div>
-                <Link href={`/title/${entry.title.slug}`} className="group block">
-                  <h3 className="mt-1.5 line-clamp-2 text-pretty text-base font-semibold leading-snug text-fg transition-colors duration-150 group-hover:text-accent break-keep">
+                <Link
+                  href={`/title/${entry.title.slug}`}
+                  className="group mt-1 inline-flex min-h-11 max-w-full items-center rounded-md py-1"
+                >
+                  <h3 className="line-clamp-2 text-pretty text-base font-semibold leading-snug text-fg transition-colors duration-150 group-hover:text-accent [word-break:keep-all]">
                     {entry.title.title}
                   </h3>
                 </Link>

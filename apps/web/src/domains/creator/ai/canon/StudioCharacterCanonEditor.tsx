@@ -5,7 +5,7 @@
 //  3) 3D 셰이퍼 — 스튜디오 내 3D 캐릭터 셰이퍼 화면으로 연결하고,
 //     스냅샷 URL을 붙여넣을 수 있다(앱 경계가 달라 직접 import하지 않는다).
 import { useRef, useState } from "react";
-import { ImagePlus, Link2, Shapes, Sparkles, Trash2, UserRound } from "lucide-react";
+import { ImagePlus, Link2, Shapes, Compass, Trash2, UserRound } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -177,7 +177,7 @@ export function StudioCharacterCanonEditor({
           onClick={() => void handleRunClaudeCanonArchitect()}
           className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:opacity-60"
         >
-          <Sparkles size={13} aria-hidden />
+          <Compass size={13} aria-hidden />
           {aiDrafting
             ? bt("AI 캐논 설계 중...", "Drafting with AI...")
             : bt("AI로 외모, 의상, 태그 자동 완성", "Auto-fill canon with AI")}
@@ -194,7 +194,7 @@ export function StudioCharacterCanonEditor({
       {aiCanonInsight ? (
         <div
           data-testid="canon-claude-insight-box"
-          className="space-y-1 rounded-lg border border-line bg-raised/50 px-3 py-2 text-[0.7rem] text-fg-2"
+          className="space-y-1 rounded-lg border border-line bg-raised/50 px-3 py-2 text-xs text-fg-2"
         >
           <p>
             <strong className="text-accent">영문 시드 락 토큰:</strong>{" "}
@@ -320,7 +320,7 @@ export function StudioCharacterCanonEditor({
                     <span className="block aspect-square bg-raised">
                       <img src={avatar.thumbnail} alt={avatar.name} loading="lazy" className="size-full object-cover" />
                     </span>
-                    <span className="block truncate px-1 py-1 text-center text-[0.62rem] text-fg-3 group-hover:text-fg">{avatar.name}</span>
+                    <span className="block truncate px-1 py-1 text-center text-xs text-fg-3 group-hover:text-fg">{avatar.name}</span>
                   </button>
                 </li>
               );
@@ -347,7 +347,7 @@ export function StudioCharacterCanonEditor({
                 {bt("3D 캐릭터 작업실 열기", "Open 3D Character Studio")}
               </a>
             </div>
-            <label className="mt-2 block text-[0.68rem] font-semibold text-fg-3">
+            <label className="mt-2 block text-xs font-semibold text-fg-3">
               {bt("스냅샷 URL 붙여넣기", "Paste snapshot URL")}
               <span className="mt-1 flex gap-1">
                 <input

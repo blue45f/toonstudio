@@ -6,7 +6,7 @@
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Circle, Copy, Eraser, Eye,
   FlipHorizontal2, FlipVertical2, Lasso, Maximize2, Minimize2, Move, Paintbrush, Pentagon,
-  Pipette, RotateCcw, RotateCw, Scissors, Redo2, Square, Undo2, WandSparkles, X,
+  Pipette, RotateCcw, RotateCw, Scissors, Redo2, Square, Undo2, Compass, X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { evaluateShrinkAndReferenceSelectionSummary, type ShrinkTargetBackgroundMode } from "./selection/studio-shrink-selection";
@@ -457,7 +457,7 @@ export function StudioSelectionToolsPanel({
       data-studio-pixel-selection="true"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">픽셀 선택</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">픽셀 선택</p>
         <div className="flex items-center gap-1">
           <StudioToolHintTarget
             hint={SELECTION_ACTION_HINTS.selectAll}
@@ -602,7 +602,7 @@ export function StudioSelectionToolsPanel({
                   readout={`${brushRadius}px`}
                 />
               ) : null}
-              <p className="text-[0.68rem] leading-relaxed text-fg-3" role="status">
+              <p className="text-xs leading-relaxed text-fg-3" role="status">
                 이미지 위를 문지르면 경계를 따라 선택이 자라요. 손을 떼면 확정돼요.
               </p>
             </>
@@ -630,7 +630,7 @@ export function StudioSelectionToolsPanel({
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium text-fg-2">다음 선택</span>
-          <span className="text-[0.66rem] text-fg-3">
+          <span className="text-xs text-fg-3">
             Shift 추가 · Alt 빼기
           </span>
         </div>
@@ -666,7 +666,7 @@ export function StudioSelectionToolsPanel({
                   <span className="inline-flex min-w-0 items-center gap-1">
                     <span className="truncate">{mode.label}</span>
                     {mode.shortcut ? (
-                      <span className="rounded bg-bg/70 px-1 font-mono text-[0.58rem] text-fg-3">
+                      <span className="rounded bg-bg/70 px-1 font-mono text-xs text-fg-3">
                         {mode.shortcut}
                       </span>
                     ) : null}
@@ -731,7 +731,7 @@ export function StudioSelectionToolsPanel({
         role="group"
         aria-label="픽셀 선택 기록"
       >
-        <span className="mr-auto text-[0.66rem] font-medium text-fg-3">선택 기록</span>
+        <span className="mr-auto text-xs font-medium text-fg-3">선택 기록</span>
         <StudioToolHintTarget
           hint={SELECTION_ACTION_HINTS.undo}
           disabled={Boolean(undoUnavailableReason)}
@@ -773,7 +773,7 @@ export function StudioSelectionToolsPanel({
       {colorRangeSectionVisible ? (
         <div className="space-y-1.5 border-t border-line/40 pt-2" data-studio-color-range="true">
           <div className="flex items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">
               <Pipette className="size-3" aria-hidden />
               색상 범위
             </p>
@@ -824,7 +824,7 @@ export function StudioSelectionToolsPanel({
                         style={{ backgroundColor: `rgb(${sample.r}, ${sample.g}, ${sample.b})` }}
                         aria-hidden
                       />
-                      <span className="font-mono text-[0.64rem]">{hex}</span>
+                      <span className="font-mono text-xs">{hex}</span>
                       <X className="size-3" aria-hidden />
                     </button>
                   </StudioToolHintTarget>
@@ -832,7 +832,7 @@ export function StudioSelectionToolsPanel({
               })}
             </div>
           ) : (
-            <p className="text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="text-xs leading-relaxed text-fg-3">
               {frozenStatus3Text("studio.frozenStatus3.sel.emptyNoSamples", "아직 추출한 색이 없어요. 아래 버튼을 켜고 이미지에서 색을 클릭하세요.")}
             </p>
           )}
@@ -923,12 +923,12 @@ export function StudioSelectionToolsPanel({
               className={cn(buttonClass({ size: "sm", variant: "outline" }), "w-full gap-1")}
               aria-label="색상 범위로 선택"
             >
-              <WandSparkles className="size-3.5" aria-hidden />
+              <Compass className="size-3.5" aria-hidden />
               {busy ? "적용 중..." : `색상 범위로 선택 (${combineLabel})`}
             </button>
           </StudioToolHintTarget>
 
-          <p className="text-[0.68rem] leading-relaxed text-fg-3" role="status">
+          <p className="text-xs leading-relaxed text-fg-3" role="status">
             {busy
               ? colorRangePickArmed
                 ? "색상 범위를 계산하고 있어요. 색 추출 도구는 지금 끝낼 수 있어요."
@@ -1109,7 +1109,7 @@ export function StudioSelectionToolsPanel({
           </StudioToolHintTarget>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 text-[0.66rem] text-fg-3">
+          <span className="inline-flex items-center gap-1 text-xs text-fg-3">
             <Move className="size-3" aria-hidden />
             마퀴 이동
           </span>
@@ -1182,7 +1182,7 @@ export function StudioSelectionToolsPanel({
 
       {/* 내용 변형(Transform) — 선택 안 픽셀 내용 변형(굽기). 마퀴 회전/이동과 구분. */}
       <div className="space-y-1.5 border-t border-line/40 pt-2">
-        <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">
+        <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
           내용 변형 (Transform)
         </p>
         <StudioSliderRow
@@ -1279,13 +1279,13 @@ export function StudioSelectionToolsPanel({
             </button>
           </StudioToolHintTarget>
         </div>
-        <p className="text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           마퀴만 바꾸려면 위 회전·이동을, 그림 자체를 옮기려면 내용 변형을 쓰세요. ⌘⇧I 반전 ·
           픽셀 선택 중에는 ⌘D로 해제할 수도 있어요.
         </p>
       </div>
 
-      <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+      <p className="text-xs leading-relaxed text-fg-3" role="status">
         {busy
           ? activeTool
             ? "픽셀 작업을 적용하는 중이에요. 새 작업은 잠겼지만 지금 선택 도구는 끝낼 수 있어요."
@@ -1404,7 +1404,7 @@ export function StudioSelectionToolsPanel({
             className={cn(buttonClass({ size: "sm", variant: "outline" }), "w-full gap-1")}
             aria-label="콘텐츠 인식으로 채우기"
           >
-            <WandSparkles className="size-3.5" aria-hidden />
+            <Compass className="size-3.5" aria-hidden />
             {busy ? "채우는 중..." : "콘텐츠 인식으로 채우기"}
           </button>
         </StudioToolHintTarget>

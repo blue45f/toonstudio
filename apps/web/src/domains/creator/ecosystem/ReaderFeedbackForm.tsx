@@ -188,7 +188,7 @@ export function ReaderFeedbackForm({ target = null, headingLevel = 3 }: ReaderFe
 
   return (
     <section aria-labelledby={`${uid}-heading`} className="rounded-2xl border border-line bg-card p-4 sm:p-6">
-      <Heading id={`${uid}-heading`} className="text-lg font-black text-fg">{bt("회차 피드백 남기기", "Leave feedback on an episode")}</Heading>
+      <Heading id={`${uid}-heading`} className="text-lg font-bold text-fg">{bt("회차 피드백 남기기", "Leave feedback on an episode")}</Heading>
       <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
         {bt(
           "재미·이해·멈춘 곳·감정을 가볍게 남기면 작가가 여러 독자의 응답을 모아 봅니다. 서버로 보내지 않고, 만들어진 파일을 작가에게 직접 전달해요.",

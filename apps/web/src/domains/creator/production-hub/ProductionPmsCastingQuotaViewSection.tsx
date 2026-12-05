@@ -156,7 +156,7 @@ export function ProductionPmsCastingQuotaViewSection({
             <strong className="text-xs font-bold text-fg">
               3. Kitsu형 소재 브레이크다운 캐스팅 (+1/+10/-1 · 범위 일괄 · 컷 복사) &amp; 툰메이트 라이선스 가드
             </strong>
-            <p className="text-[0.6875rem] text-fg-2">
+            <p className="text-xs text-fg-2">
               투고용 50% 할인권 소재가 정식 연재 원고에 캐스팅되거나 미승인 소재가 포함되면 해당 컷을 즉시 차단 경고해요.
             </p>
           </div>
@@ -214,7 +214,7 @@ export function ProductionPmsCastingQuotaViewSection({
         {assetDiagnostic.warnings.length > 0 ? (
           <div
             data-testid="asset-license-warning-box"
-            className="rounded-lg border border-warn/40 bg-warn/10 p-2 text-[0.6875rem] text-warn"
+            className="rounded-lg border border-warn/40 bg-warn/10 p-2 text-xs text-warn"
           >
             <div className="font-bold">
               차단 주의 컷({assetDiagnostic.blockedCutIds.join(", ")}):
@@ -229,7 +229,7 @@ export function ProductionPmsCastingQuotaViewSection({
                 type="button"
                 data-testid="upgrade-citadel-license-btn"
                 onClick={() => handleUpgradeAssetLicense("asset-bg-citadel")}
-                className="mt-1.5 rounded bg-accent px-2 py-0.5 text-[0.6875rem] font-bold text-on-accent"
+                className="mt-1.5 rounded bg-accent px-2 py-0.5 text-xs font-bold text-on-accent"
               >
                 북부 잿빛 성채 3D 세트 → 정식 연재 추가 이용권 전환 완료 처리
               </button>
@@ -244,12 +244,12 @@ export function ProductionPmsCastingQuotaViewSection({
             return (
               <div
                 key={asset.id}
-                className="rounded-lg border border-line bg-card p-2 text-[0.6875rem]"
+                className="rounded-lg border border-line bg-card p-2 text-xs"
               >
                 <div className="flex items-center justify-between gap-1 font-bold text-fg">
                   <span>{asset.name}</span>
                   {asset.isGlobalLibraryAsset ? (
-                    <span className="rounded border border-warn/50 bg-warn/15 px-1 text-[0.625rem] text-warn">
+                    <span className="rounded border border-warn/50 bg-warn/15 px-1 text-xs text-warn">
                       Global Library
                     </span>
                   ) : null}
@@ -309,7 +309,7 @@ export function ProductionPmsCastingQuotaViewSection({
         {csvExportPreview ? (
           <pre
             data-testid="asset-breakdown-csv-preview"
-            className="overflow-x-auto rounded-lg border border-line bg-card p-2 text-[0.6875rem] text-fg-2"
+            className="overflow-x-auto rounded-lg border border-line bg-card p-2 text-xs text-fg-2"
           >
             {csvExportPreview}
           </pre>
@@ -363,11 +363,11 @@ export function ProductionPmsCastingQuotaViewSection({
                 </span>
                 <span>달성률 {summary.quotaAchievementPercent}%</span>
               </div>
-              <p className="mt-1 text-[0.6875rem] text-fg-2">
+              <p className="mt-1 text-xs text-fg-2">
                 일평균 {summary.averageDailyCuts}컷 (목표 {summary.targetDailyCuts}컷) · 총{" "}
                 {summary.totalCompletedCuts}컷 / {summary.activeDaysCount}일
               </p>
-              <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+              <p className="mt-0.5 text-xs text-fg-3">
                 예상 공수(Bid): {summary.bidPersonDays}인일 · 실투입(Actual):{" "}
                 {summary.actualPersonDays}인일 · 편차:{" "}
                 {summary.variancePersonDays > 0
@@ -387,7 +387,7 @@ export function ProductionPmsCastingQuotaViewSection({
             <strong className="text-xs font-bold text-fg">
               5. 노션(Notion)형 연결 데이터베이스 다중 뷰 &amp; 종속 작업 마감 자동 밀기
             </strong>
-            <p data-testid="notion-rollup-summary" className="text-[0.6875rem] text-fg-2">
+            <p data-testid="notion-rollup-summary" className="text-xs text-fg-2">
               롤업 완료율: {notionDb.rollup.cutCompletionPercent}% ({notionDb.rollup.completedCuts}/
               {notionDb.rollup.totalCuts}컷) · 진행/대기 {notionDb.rollup.readyOrWipCount}건
             </p>
@@ -467,20 +467,20 @@ export function ProductionPmsCastingQuotaViewSection({
                 <span className="text-fg-2">{row.assigneeName}</span>
                 <span
                   data-testid={`notion-row-status-${row.id}`}
-                  className="rounded bg-panel px-1.5 py-0.5 text-[0.6875rem] font-bold text-fg"
+                  className="rounded bg-panel px-1.5 py-0.5 text-xs font-bold text-fg"
                 >
                   {row.status}
                 </span>
                 {row.inputFileName ? (
                   <span
                     data-testid={`notion-row-input-file-${row.id}`}
-                    className="text-[0.6875rem] text-accent"
+                    className="text-xs text-accent"
                   >
                     인계 입력: {row.inputFileName}
                   </span>
                 ) : null}
               </div>
-              <div className="flex items-center gap-2 text-[0.6875rem] text-fg-3">
+              <div className="flex items-center gap-2 text-xs text-fg-3">
                 <span data-testid={`notion-row-due-${row.id}`}>마감: {row.dueDateIso}</span>
                 <span data-testid={`notion-row-perm-${row.id}`}>
                   {row.canEditRow ? "편집 가능" : "읽기 전용(타 담당)"}

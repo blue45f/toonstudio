@@ -23,7 +23,7 @@ import {
   MousePointer2,
   Paintbrush,
   Search,
-  Sparkles,
+  Compass,
   Stethoscope,
   Wrench,
   X,
@@ -81,7 +81,7 @@ const FOCUSABLE =
 const CATEGORY_ICON: Readonly<
   Record<StudioGuidedHelpCategory, typeof HelpCircle>
 > = Object.freeze({
-  start: Sparkles,
+  start: Compass,
   drawing: Paintbrush,
   selection: MousePointer2,
   adjustment: Wrench,
@@ -149,7 +149,7 @@ function SurfaceButton({
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-semibold">{title}</span>
         {description ? (
-          <span className="mt-0.5 block text-[0.6875rem] leading-snug text-fg-3">
+          <span className="mt-0.5 block text-xs leading-snug text-fg-3">
             {description}
           </span>
         ) : null}
@@ -161,7 +161,7 @@ function SurfaceButton({
 
 function ArticleBadge({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex min-h-6 items-center rounded-full border border-line bg-card px-2 text-[0.6875rem] font-medium text-fg-3">
+    <span className="inline-flex min-h-6 items-center rounded-full border border-line bg-card px-2 text-xs font-medium text-fg-3">
       {children}
     </span>
   );
@@ -216,8 +216,8 @@ function GuidedHelpHome({
         <div className="relative px-4 py-5 sm:px-6 sm:py-6">
           <div className="pointer-events-none absolute -right-10 -top-14 size-40 rounded-full bg-accent/10 blur-3xl" />
           <div className="relative">
-            <span className="inline-flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-accent">
-              <Sparkles size={14} aria-hidden />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+              <Compass size={14} aria-hidden />
               Contextual guided help
             </span>
             <h2 className="mt-2 text-xl font-bold tracking-tight text-fg sm:text-2xl">
@@ -251,7 +251,7 @@ function GuidedHelpHome({
                   <span className="sr-only">검색어 지우기</span>
                 </button>
               ) : (
-                <kbd className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-[0.6875rem] text-fg-3">
+                <kbd className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg-3">
                   F1
                 </kbd>
               )}
@@ -269,7 +269,7 @@ function GuidedHelpHome({
           <section aria-label="도움말 검색 결과" className="space-y-2">
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-sm font-semibold text-fg">작성형 도움말</h3>
-              <span className="text-[0.6875rem] tabular-nums text-fg-3">{results.length}개</span>
+              <span className="text-xs tabular-nums text-fg-3">{results.length}개</span>
             </div>
             <div className="grid gap-2 lg:grid-cols-2">
               {results.map(({ article, matchedOn }) => {
@@ -287,7 +287,7 @@ function GuidedHelpHome({
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span className="text-sm font-semibold text-fg">{article.title}</span>
-                        <span className="rounded-full border border-line px-1.5 py-0.5 text-[0.625rem] text-fg-3">
+                        <span className="rounded-full border border-line px-1.5 py-0.5 text-xs text-fg-3">
                           {studioGuidedHelpCategoryLabel(article.category)}
                         </span>
                       </span>
@@ -295,7 +295,7 @@ function GuidedHelpHome({
                         {article.summary}
                       </span>
                       {matchedOn === "alias" ? (
-                        <span className="mt-1 block text-[0.625rem] text-accent">익숙한 타사·이전 용어로 찾음</span>
+                        <span className="mt-1 block text-xs text-accent">익숙한 타사·이전 용어로 찾음</span>
                       ) : null}
                     </span>
                     <ChevronRight size={16} aria-hidden className="mt-1 shrink-0 text-fg-3" />
@@ -315,7 +315,7 @@ function GuidedHelpHome({
                 <h3 id="guided-current-tool-heading" className="text-sm font-semibold text-fg">
                   지금 쓰는 도구
                 </h3>
-                <span className="text-[0.6875rem] text-fg-3">작업 맥락에서 바로 시작</span>
+                <span className="text-xs text-fg-3">작업 맥락에서 바로 시작</span>
               </div>
               <button
                 type="button"
@@ -326,7 +326,7 @@ function GuidedHelpHome({
                   <Paintbrush size={21} aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-accent">현재 도구 가이드</span>
+                  <span className="block text-xs font-semibold uppercase tracking-wider text-accent">현재 도구 가이드</span>
                   <span className="mt-1 block text-base font-bold text-fg">{initialArticle.title}</span>
                   <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-fg-3">{initialArticle.summary}</span>
                 </span>
@@ -340,7 +340,7 @@ function GuidedHelpHome({
               <h3 id="guided-intents-heading" className="text-sm font-semibold text-fg">
                 무엇을 하려는 중인가요?
               </h3>
-              <span className="text-[0.6875rem] text-fg-3">결과 중심으로 찾기</span>
+              <span className="text-xs text-fg-3">결과 중심으로 찾기</span>
             </div>
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {STUDIO_GUIDED_HELP_INTENTS.map((intent) => (
@@ -353,7 +353,7 @@ function GuidedHelpHome({
                   <span className="block text-xs font-semibold leading-snug text-fg group-hover:text-accent">
                     {intent.label}
                   </span>
-                  <span className="mt-2 block text-[0.6875rem] leading-relaxed text-fg-3">
+                  <span className="mt-2 block text-xs leading-relaxed text-fg-3">
                     {intent.description}
                   </span>
                 </button>
@@ -366,7 +366,7 @@ function GuidedHelpHome({
               <h3 id="guided-support-heading" className="text-sm font-semibold text-fg">
                 빠른 해결과 참고
               </h3>
-              <span className="text-[0.6875rem] text-fg-3">실측 진단, 복구, 전체 문서</span>
+              <span className="text-xs text-fg-3">실측 진단, 복구, 전체 문서</span>
             </div>
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {SUPPORT_ACTIONS.map((item) => (
@@ -437,7 +437,7 @@ function GuidedHelpArticle({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-accent">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
                 {article.eyebrow}
               </span>
               {currentTool ? <ArticleBadge>현재 도구</ArticleBadge> : null}
@@ -457,7 +457,7 @@ function GuidedHelpArticle({
 
       <section aria-labelledby="guided-steps-heading" className="mt-5">
         <div className="flex items-center gap-2">
-          <Sparkles size={17} aria-hidden className="text-accent" />
+          <Compass size={17} aria-hidden className="text-accent" />
           <h3 id="guided-steps-heading" className="text-sm font-semibold text-fg">30초 시작</h3>
         </div>
         <ol className="mt-2 grid gap-2 lg:grid-cols-3">
@@ -472,7 +472,7 @@ function GuidedHelpArticle({
           ))}
         </ol>
         <div className="mt-2 rounded-xl border border-accent/30 bg-accent-soft/20 px-3.5 py-3">
-          <p className="text-[0.6875rem] font-semibold uppercase tracking-wider text-accent">완료 모습</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-accent">완료 모습</p>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">{article.outcome}</p>
         </div>
       </section>
@@ -703,7 +703,7 @@ export function StudioGuidedHelpDialog({
   return createPortal(
     <div
       ref={overlayRef}
-      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-black/50 px-2 py-2 backdrop-blur-sm sm:px-4 sm:py-[4vh]`}
+      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-scrim/50 px-2 py-2 backdrop-blur-sm sm:px-4 sm:py-[4vh]`}
       onPointerDown={(event: ReactPointerEvent<HTMLDivElement>) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -724,7 +724,7 @@ export function StudioGuidedHelpDialog({
             <h1 id={titleId} className="truncate text-sm font-bold text-fg">
               도움말 홈{activeArticle ? ` · ${activeArticle.title}` : ""}
             </h1>
-            <p id={descriptionId} className="truncate text-[0.6875rem] text-fg-3">
+            <p id={descriptionId} className="truncate text-xs text-fg-3">
               현재 도구, 작업별 30초 가이드, 문제 해결, 전체 검색
             </p>
           </div>
@@ -788,7 +788,7 @@ export function StudioGuidedHelpDialog({
                 onClick={onOpenManual}
                 trailing={<ExternalLink size={15} aria-hidden className="shrink-0 text-fg-3" />}
               />
-              <div className="flex items-center gap-2 px-3 pt-2 text-[0.625rem] leading-relaxed text-fg-3">
+              <div className="flex items-center gap-2 px-3 pt-2 text-xs leading-relaxed text-fg-3">
                 <MessageSquare size={14} aria-hidden className="shrink-0" />
                 실행할 수 있는지는 지금 스튜디오 상태에서 다시 확인해요.
               </div>

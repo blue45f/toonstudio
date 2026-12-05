@@ -11,6 +11,13 @@ export {
   type TargetChannelId,
 } from "../fresh-ideas/fresh-ideas-contracts";
 export {
+  ingestFreshIdeasSources,
+  deconstructFreshIdeasThesis,
+  type FreshIdeasSourceItem,
+  type MultiSourceIngestionBundle,
+  type ThesisDeconstructionResult,
+} from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
+export {
   expandLensToChannelDraft,
   evaluateChannelDraftReadiness,
   serializeChannelDraftClipboardText,
@@ -19,25 +26,149 @@ export {
   type ExpandedChannelDraftV2,
 } from "../fresh-ideas/fresh-ideas-channels-localization";
 export {
+  buildShortsSrtSubtitles,
+  extractStandaloneChannelCards,
+  formatQualityAuditReportMarkdown,
+  scanConfidentialEntitiesSummary,
+  serializeChannelDraftWithHeadline,
+  type ConfidentialEntityScanSummary,
+  type HeadlineVariantKey,
+  type StandaloneChannelSliceCard,
+} from "../fresh-ideas/fresh-ideas-channel-export-pack";
+export {
   buildHybridFusedLensCard,
   synthesizeHybridLensCard,
   deidentifyInternalDraftText,
   detectKoreanRegisterDrift,
-  serializeEcosystemHandoffPrompt,
-  type EcosystemSkillHandoffTarget,
-  type SerializedSeriesCountOption,
+  buildFreshIdeasSkillHandoffPackets,
+  runFreshIdeasModeCWorkflow,
+  type ChainedSkillHandoffPacket,
+  type ChainedSkillId,
+  type SeriesPartCountOption,
 } from "../fresh-ideas/fresh-ideas-quality-ecosystem";
 export {
-  extractIdeaBankSourceParts,
-} from "../fresh-ideas/fresh-ideas-workspace-export-bridge";
+  extractMultimodalStructuralAnchors,
+  MULTIMODAL_QUICK_PRESETS,
+  type MultimodalQuickPreset,
+  type MultimodalStructuralAnchors,
+  type ReleaseChangeBreakdown,
+} from "../fresh-ideas/fresh-ideas-structural-anchors";
 export {
+  applyStoryboardCutDialogueOverride,
   buildThreeCutStoryboardSeedPacket,
   type FreshIdeasThreeCutStoryboardPacket,
   type StoryboardCutCountOption,
 } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+export {
+  evaluateStoryboardScrollPreflight,
+  recommendBg3dArchetypeFromPacket,
+  wrapKoreanBalloonLinesOptical,
+  type CutScrollPreflightItem,
+  type StoryboardScrollPreflightReport,
+} from "../fresh-ideas/fresh-ideas-storyboard-scroll-preflight";
+export {
+  StudioStoryboardCanvasBalloonPreview,
+  type StudioStoryboardCanvasBalloonPreviewProps,
+} from "../fresh-ideas/StudioStoryboardCanvasBalloonPreview";
+export {
+  buildBg3dEpisodeTelemetrySource,
+  buildGrowthIpEpisodeTelemetrySource,
+  buildStoryPlanningEpisodeTelemetrySource,
+} from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
 export {
   buildFreshIdeasSourceFromChallengeSpark,
   SPARK_LENS_TWISTS,
   type SparkCutCountOption,
   type SparkLensTwistId,
 } from "../fresh-ideas/challenge-spark-remix";
+export {
+  StudioFreshIdeasSeriesCard,
+  type StudioFreshIdeasSeriesCardProps,
+} from "../fresh-ideas/StudioFreshIdeasSeriesCard";
+export {
+  calibratePersonalVoiceDraft,
+  evaluateAdvisoryPanelReview,
+  triageSeedsByEnergyBandwidth,
+  type AdvisorVerdictItem,
+  type AdvisoryPanelReviewResult,
+  type AdvisorySpecialistSwapId,
+  type AdvisoryStanceId,
+  type CognitiveDemandTier,
+  type CreatorChronotypeId,
+  type EnergyBandwidthState,
+  type EnergyTriageResult,
+  type EnergyTriagedTask,
+  type ExtractedVoiceCard,
+  type VoiceCalibratedDraftResult,
+  type VoicePresetId,
+} from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
+export { FreshIdeasSkillChainingWorkbench } from "../fresh-ideas/FreshIdeasSkillChainingWorkbench";
+export {
+  buildMeetingPrepBrief,
+  type MeetingGlanceCard,
+  type MeetingPrepBriefResult,
+  type MeetingSyncTypeId,
+  type MeetingTimeHorizonId,
+} from "../fresh-ideas/fresh-ideas-meeting-prep-engine";
+export {
+  buildLivingSpecThirtySecBrief,
+  buildReviewSessionThirtySecBrief,
+  type LivingSpecThirtySecBrief,
+  type ReviewSessionThirtySecBrief,
+  type SurfaceGlanceCard,
+} from "../fresh-ideas/studio-surface-meeting-brief-bridge";
+export {
+  buildCompareReviewEnergyAndBrief,
+  buildVirtualSpaceHandoffEnergyAndBrief,
+  type CompareReviewEnergyAndBriefReport,
+  type CompareReviewTriagedAction,
+  type VirtualSpaceEnergyAndBriefReport,
+  type VirtualSpaceTriagedAction,
+} from "../fresh-ideas/studio-handoff-compare-energy-brief";
+export {
+  evaluatePaceBoardAdvisoryAndVoice,
+  evaluateReviewHandoffAdvisoryAndVoice,
+  type PaceAdvisoryAndVoiceReport,
+  type PaceRecommendedAdjustment,
+  type ReviewHandoffAdvisoryAndVoiceReport,
+  type SurfaceAdvisorVerdict,
+  type SurfaceVoiceCardSummary,
+} from "../fresh-ideas/studio-pace-review-perspectives-voice";
+export {
+  buildMyReviewTriageEnergyAndBrief,
+  evaluateTaskBriefEnergyAndVoice,
+  type MyReviewEnergyAndBriefReport,
+  type MyReviewTriagedEntry,
+  type TaskBriefEnergyAndVoiceReport,
+} from "../fresh-ideas/studio-triage-taskbrief-energy-voice";
+export {
+  buildEpisodeStageHandoffBriefAndVoice,
+  buildVersionShareBriefAndVoice,
+  type EpisodeStageHandoffBriefReport,
+  type VersionShareBriefAndVoiceReport,
+} from "../fresh-ideas/studio-version-share-stage-handoff-brief";
+export {
+  buildCreativeConsensusPerspectivesAndEnergy,
+  buildDivisionQueueEnergyAndPerspectives,
+  type ConsensusMediationAndEnergyReport,
+  type ConsensusTriagedAction,
+  type DivisionEnergyAndPerspectivesReport,
+  type DivisionTriagedTaskAction,
+} from "../fresh-ideas/studio-division-consensus-perspectives-energy";
+export type { FreshIdeasReviewFeedbackSignal } from "../fresh-ideas/fresh-ideas-lenses-engine";
+export {
+  buildLayerMergeGateBriefAndPerspectives,
+  buildOutsourcingSettlementPerspectivesAndVoice,
+  type LayerMergeBriefAndPerspectivesReport,
+  type LayerMergeTriagedAction,
+  type OutsourcingSettlementPerspectivesReport,
+  type SettlementTriagedAction,
+} from "../fresh-ideas/studio-layer-settlement-brief-perspectives";
+export {
+  buildCrewWorkloadEnergyAndPerspectives,
+  buildCutDependencyPerspectivesAndBrief,
+  type CrewTriagedAction,
+  type CrewWorkloadEnergyPerspectivesReport,
+  type CutDepScheduleAdjustment,
+  type CutDependencyPerspectivesReport,
+} from "../fresh-ideas/studio-crew-cutdep-energy-perspectives";

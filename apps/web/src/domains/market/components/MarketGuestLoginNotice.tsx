@@ -58,7 +58,7 @@ export function MarketGuestLoginNotice({
         id={id}
         role="note"
         data-market-guest-login-notice="guest"
-        className="inline-flex shrink-0 items-center gap-1 text-[0.68rem] font-semibold text-accent"
+        className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent"
       >
         <LogIn className="size-3.5" aria-hidden="true" />
         {bt("로그인 필요", "Sign-in required")}
@@ -80,7 +80,7 @@ export function MarketGuestLoginNotice({
           "You need to sign in to get this asset",
         )}
       </p>
-      <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">
         {bt(
           "내 소재에 추가한 소재는 로그인한 계정에 보관돼요. 먼저 로그인하면 지금 보고 있는 이 소재를 그대로 추가할 수 있어요.",
           "Assets you add are kept in your signed-in account. Sign in first, and you can add the asset you are viewing right away.",

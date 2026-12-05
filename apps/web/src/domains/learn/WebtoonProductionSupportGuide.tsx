@@ -2,7 +2,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ShieldAlert,
-  Sparkles,
+  Compass,
   Workflow,
 } from "lucide-react";
 import { WEBTOON_PRODUCTION_STAGE_SUPPORT } from "@/shared/lib/webtoon-production-support";
@@ -39,7 +39,7 @@ export function WebtoonProductionSupportGuide({ onStartProject }: { readonly onS
           <details key={stage.stageId} id={`episode-stage-${stage.stageId}`} className="group scroll-mt-24 rounded-3xl border border-line bg-panel p-5 open:border-accent/35 open:shadow-sm">
             <summary className="cursor-pointer list-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
               <div className="flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-sm font-black text-on-accent">{stage.order}</span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-sm font-bold text-on-accent">{stage.order}</span>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-lg font-bold">{stage.titleKo}</h3>
                   <p className="mt-1 text-xs leading-5 text-fg-3">{stage.inputKo}</p>
@@ -50,11 +50,11 @@ export function WebtoonProductionSupportGuide({ onStartProject }: { readonly onS
 
             <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
               <div className="rounded-xl bg-canvas p-3">
-                <p className="text-xs font-black text-fg">입력</p>
+                <p className="text-xs font-bold text-fg">입력</p>
                 <p className="mt-1 text-xs leading-5 text-fg-2">{stage.inputKo}</p>
               </div>
               <div className="rounded-xl bg-canvas p-3">
-                <p className="text-xs font-black text-fg">다음 인계</p>
+                <p className="text-xs font-bold text-fg">다음 인계</p>
                 <p className="mt-1 text-xs leading-5 text-fg-2">{stage.handoffKo}</p>
               </div>
             </div>
@@ -66,11 +66,11 @@ export function WebtoonProductionSupportGuide({ onStartProject }: { readonly onS
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-line bg-canvas p-3">
-                <div className="flex items-center gap-2"><Sparkles size={14} className="text-accent" aria-hidden="true" /><p className="text-xs font-black">사이트가 줄여주는 반복 작업</p></div>
+                <div className="flex items-center gap-2"><Compass size={14} className="text-accent" aria-hidden="true" /><p className="text-xs font-bold">사이트가 줄여주는 반복 작업</p></div>
                 <div className="mt-2"><DotItems items={stage.conveniencesKo} /></div>
               </div>
               <div className="rounded-xl border border-line bg-canvas p-3">
-                <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-success" aria-hidden="true" /><p className="text-xs font-black">다음 단계 전 확인</p></div>
+                <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-success" aria-hidden="true" /><p className="text-xs font-bold">다음 단계 전 확인</p></div>
                 <div className="mt-2"><DotItems items={stage.readinessChecksKo} /></div>
               </div>
             </div>

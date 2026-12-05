@@ -4,8 +4,11 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { coverHueFromSeed } from "@/shared/lib/cover-hue";
+import { PLATFORMS } from "@/shared/lib/platforms";
 
 import { TypographicCover } from "./typographic-cover";
+import { PlatformMark } from "./visual-marks";
+import { platformTagTextColor } from "./visual-marks-utils";
 
 describe("coverHueFromSeed", () => {
   it("같은 seed는 항상 같은 색상환을 돌려준다", () => {
@@ -37,5 +40,15 @@ describe("TypographicCover", () => {
   it("제목 전문을 커버에 다시 쓰지 않는다(본문 제목과 중복 방지)", () => {
     const { container } = render(<TypographicCover title="밤의 실험실 전경" seed="item-2" />);
     expect(container.textContent).not.toContain("밤의 실험실 전경");
+  });
+
+  it("플랫폼 배지 전경색은 라이트·다크 대비를 위해 light-dark()를 사용하고 장식 마크 워터마크는 aria-hidden으로 표시한다", () => {
+    expect(platformTagTextColor("naver-webtoon")).toMatch(/^light-dark\(/u);
+    expect(platformTagTextColor("naver-series")).toMatch(/^light-dark\(/u);
+    expect(platformTagTextColor("kakao-page")).toMatch(/^light-dark\(/u);
+
+    const { container } = render(<PlatformMark platform={PLATFORMS["naver-webtoon"]} size="sm" />);
+    const watermark = Array.from(container.querySelectorAll("span")).find((el) => el.textContent === "WEBTOON");
+    expect(watermark?.getAttribute("aria-hidden")).toBe("true");
   });
 });

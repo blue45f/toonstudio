@@ -29,7 +29,7 @@ function DesignWhy({ areaId, choices }: { readonly areaId: string; readonly choi
     // 영역마다 같은 제목이 반복되므로 영역 제목까지 이름에 넣어 랜드마크 이름이 겹치지 않게 한다(axe landmark-unique).
     <section id={`${areaId}-why`} aria-labelledby={`${areaId}-title ${headingId}`} className="grid scroll-mt-40 gap-3">
       <div>
-        <h4 id={headingId} className="flex items-center gap-2 text-lg font-black text-fg sm:text-xl">
+        <h4 id={headingId} className="flex items-center gap-2 text-lg font-bold text-fg sm:text-xl">
           <Compass size={18} className="text-accent" aria-hidden="true" />
           {bi("왜 이런 설계인가", "Why this design")}
         </h4>
@@ -42,12 +42,12 @@ function DesignWhy({ areaId, choices }: { readonly areaId: string; readonly choi
           <li key={choice.title.ko} className="flex gap-3 rounded-3xl border border-accent/30 bg-accent-soft/20 p-4 sm:p-5">
             <span
               aria-hidden="true"
-              className="grid size-8 shrink-0 place-items-center rounded-full bg-accent font-display text-sm font-black text-on-accent"
+              className="grid size-8 shrink-0 place-items-center rounded-full bg-accent font-display text-sm font-bold text-on-accent"
             >
               {index + 1}
             </span>
             <div className="min-w-0">
-              <p className="text-balance break-keep text-base font-black leading-7 text-fg sm:text-lg">{text(choice.title)}</p>
+              <p className="text-balance break-keep text-base font-bold leading-7 text-fg sm:text-lg">{text(choice.title)}</p>
               <p className="mt-1.5 text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">{text(choice.body)}</p>
             </div>
           </li>
@@ -69,7 +69,7 @@ function StatusSummary({ statuses }: { readonly statuses: readonly EngineeringSt
       {present.map((status) => (
         <li key={status} className="inline-flex items-center gap-1.5">
           <EngineeringStatusBadge status={status} />
-          <span className="font-display text-sm font-black tabular-nums text-fg-2">{counts.get(status)}</span>
+          <span className="font-display text-sm font-bold tabular-nums text-fg-2">{counts.get(status)}</span>
         </li>
       ))}
     </ul>
@@ -116,7 +116,7 @@ export function EngineeringLibraryArea({
 
         <section id={`${area.id}-cards`} aria-labelledby={`${titleId} ${cardsTitleId}`} className="grid scroll-mt-40 gap-3">
           <div className="grid gap-2">
-            <h4 id={cardsTitleId} className="text-lg font-black text-fg sm:text-xl">
+            <h4 id={cardsTitleId} className="text-lg font-bold text-fg sm:text-xl">
               {formatI18nTemplate(String(bi("라이브러리 {value0}개", "{value0} libraries")), { value0: area.libraries.length })}
             </h4>
             <p className="text-sm leading-7 text-fg-3">
@@ -137,7 +137,7 @@ export function EngineeringLibraryArea({
         {area.pitfall ? <GuidePitfall>{text(area.pitfall)}</GuidePitfall> : null}
 
         <div className="grid gap-3 rounded-3xl border border-line/65 bg-card/50 p-4 sm:p-5">
-          <p className="text-sm font-black text-fg">{bi("더 깊이 보기", "Go deeper")}</p>
+          <p className="text-sm font-bold text-fg">{bi("더 깊이 보기", "Go deeper")}</p>
           <GuideLinkRow atlasIds={area.atlasIds} chapterIds={area.chapterIds} glossaryIds={area.glossaryIds} contextLabel={text(area.title)} />
         </div>
       </div>

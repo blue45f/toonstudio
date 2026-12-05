@@ -131,7 +131,7 @@ export function StudioAsset3dWorkflowMcpExportSection({
           Generate3D 프리플라이트 & MCP 브리지 v
           {STUDIO_ASSET3D_WORKFLOW_PREFLIGHT_METRICS.mcpProtocolVersion}
         </summary>
-        <div className="mt-2 grid grid-cols-1 gap-2.5 text-[0.72rem] text-fg-2 md:grid-cols-3">
+        <div className="mt-2 grid grid-cols-1 gap-2.5 text-xs text-fg-2 md:grid-cols-3">
           <div className="flex flex-col gap-1">
             <span className="font-medium text-fg">포트 meshKind 호환성 검증 (Rig ↔ Animate/Remesh)</span>
             <div className="flex flex-wrap gap-1">
@@ -142,7 +142,7 @@ export function StudioAsset3dWorkflowMcpExportSection({
                   data-testid={`varco3d-wf-src-${src}`}
                   aria-pressed={sourceNodeType === src}
                   onClick={() => setSourceNodeType(src)}
-                  className={`rounded border px-2 py-0.5 text-[0.68rem] ${
+                  className={`rounded border px-2 py-0.5 text-xs ${
                     sourceNodeType === src
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -158,7 +158,7 @@ export function StudioAsset3dWorkflowMcpExportSection({
                   data-testid={`varco3d-wf-dst-${dst}`}
                   aria-pressed={targetNodeType === dst}
                   onClick={() => setTargetNodeType(dst)}
-                  className={`rounded border px-2 py-0.5 text-[0.68rem] ${
+                  className={`rounded border px-2 py-0.5 text-xs ${
                     targetNodeType === dst
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -170,7 +170,7 @@ export function StudioAsset3dWorkflowMcpExportSection({
             </div>
             <span
               data-testid="varco3d-wf-connection-readout"
-              className="text-[0.68rem] text-fg-3"
+              className="text-xs text-fg-3"
             >
               {connectionValidation.ok
                 ? "연결 가능 (OK)"
@@ -202,7 +202,7 @@ export function StudioAsset3dWorkflowMcpExportSection({
                 <span>투명 픽셀 존재</span>
               </label>
             </div>
-            <span data-testid="varco3d-preflight-readout" className="text-[0.68rem] text-fg-3">
+            <span data-testid="varco3d-preflight-readout" className="text-xs text-fg-3">
               {preflightResult.ok
                 ? `통과 · skipUpscale=${String(preflightResult.skipInputUpscale)} · 라이선스=${preflightResult.assignedDefaultLicense}`
                 : `차단됨: ${preflightResult.errorKey}`}
@@ -211,10 +211,10 @@ export function StudioAsset3dWorkflowMcpExportSection({
 
           <div className="flex flex-col gap-1">
             <span className="font-medium text-fg">WebSocket MCP 에디터 브리지 v2</span>
-            <span className="text-[0.68rem] text-fg-3">
+            <span className="text-xs text-fg-3">
               지수 백오프: <code data-testid="varco3d-mcp-backoff-readout">{backoffScheduleText}</code>
             </span>
-            <span className="text-[0.66rem] text-fg-3">
+            <span className="text-xs text-fg-3">
               엔드포인트: <code>/api/mcp/editor-ws</code> (4족 리깅 에이전트 차단 가드 활성)
             </span>
           </div>
@@ -230,7 +230,7 @@ export function StudioAsset3dWorkflowMcpExportSection({
           UV 아틀라스 ORM 채널 언패커 (B/N/R/M) & iOS USDZ / Android AR Scene Viewer &{" "}
           {STUDIO_ASSET3D_ANIMATION_CATEGORIES.length}-카테고리 모션 분류기
         </summary>
-        <div className="mt-2 grid grid-cols-1 gap-2.5 text-[0.72rem] text-fg-2 md:grid-cols-3">
+        <div className="mt-2 grid grid-cols-1 gap-2.5 text-xs text-fg-2 md:grid-cols-3">
           <div className="flex flex-col gap-1">
             <span className="font-medium text-fg">UV 맵 채널 프리뷰 (B / N / R / M)</span>
             <div className="flex items-center gap-1">
@@ -243,13 +243,13 @@ export function StudioAsset3dWorkflowMcpExportSection({
                       stepAsset3dUvViewerChannelByArrowKey(UV_MODES, prev, "ArrowLeft").nextMode,
                   )
                 }
-                className="rounded border border-line bg-panel px-2 py-0.5 text-[0.68rem] text-fg"
+                className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
               >
                 ←
               </button>
               <span
                 data-testid="varco3d-uv-active-mode"
-                className="rounded bg-accent-soft px-2 py-0.5 text-[0.68rem] font-semibold text-fg"
+                className="rounded bg-accent-soft px-2 py-0.5 text-xs font-semibold text-fg"
               >
                 {uvMode}
               </span>
@@ -262,12 +262,12 @@ export function StudioAsset3dWorkflowMcpExportSection({
                       stepAsset3dUvViewerChannelByArrowKey(UV_MODES, prev, "ArrowRight").nextMode,
                   )
                 }
-                className="rounded border border-line bg-panel px-2 py-0.5 text-[0.68rem] text-fg"
+                className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
               >
                 →
               </button>
             </div>
-            <span className="text-[0.66rem] text-fg-3">
+            <span className="text-xs text-fg-3">
               ORM 추출 그레이스케일 바이트: <strong>{ormUnpackedPreview.grayscaleRgba[0]}</strong> ·
               채널 마스크: <code>[{ormUnpackedPreview.channelMask.join(",")}]</code>
             </span>
@@ -277,13 +277,13 @@ export function StudioAsset3dWorkflowMcpExportSection({
             <span className="font-medium text-fg">AR Quick Look (USDZ) & Scene Viewer</span>
             <code
               data-testid="varco3d-ar-usdz-url"
-              className="truncate text-[0.65rem] text-fg-3"
+              className="truncate text-xs text-fg-3"
             >
               {arLinks.iosUsdzApiUrl}
             </code>
             <code
               data-testid="varco3d-ar-android-url"
-              className="truncate text-[0.65rem] text-fg-3"
+              className="truncate text-xs text-fg-3"
             >
               {arLinks.androidSceneViewerIntentUrl}
             </code>
@@ -299,7 +299,7 @@ export function StudioAsset3dWorkflowMcpExportSection({
                   data-testid={`varco3d-motion-sample-${item.key}`}
                   aria-pressed={selectedAnimKey === item.key}
                   onClick={() => setSelectedAnimKey(item.key)}
-                  className={`rounded border px-1.5 py-0.5 text-[0.66rem] ${
+                  className={`rounded border px-1.5 py-0.5 text-xs ${
                     selectedAnimKey === item.key
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -309,7 +309,7 @@ export function StudioAsset3dWorkflowMcpExportSection({
                 </button>
               ))}
             </div>
-            <span data-testid="varco3d-motion-family-readout" className="text-[0.68rem] text-fg-3">
+            <span data-testid="varco3d-motion-family-readout" className="text-xs text-fg-3">
               패밀리: <strong>{classifiedAnim.clipFamily}</strong> · 루프:{" "}
               <strong>{classifiedAnim.isLooping ? "YES" : "NO"}</strong>
             </span>

@@ -87,11 +87,11 @@ export function StudioP2pActivitiesPanel({ controller }: { controller: StudioP2p
             <button type="button" key={option} className={`${control} tabular-nums`} aria-pressed={activity.poll?.myChoice === index}
               onClick={() => controller.vote(activity.owner, index)}>
               {option} · {activity.poll?.counts[index] ?? 0}{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pActivitiesPanel", "ko", "표")}</button>)}</div>
-          <p className="text-[11px] leading-relaxed tabular-nums text-fg-3">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pActivitiesPanel", "ko", "현재 참여 세션 ")}{activity.poll.voters}{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pActivitiesPanel", "ko", "표 · 선택 변경 가능")}</p>
+          <p className="text-xs leading-relaxed tabular-nums text-fg-3">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pActivitiesPanel", "ko", "현재 참여 세션 ")}{activity.poll.voters}{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pActivitiesPanel", "ko", "표 · 선택 변경 가능")}</p>
           {activity.self && <button type="button" className={control} onClick={() => controller.clearPoll()}>{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pActivitiesPanel", "ko", "투표 지우기")}</button>}
         </div>}
       </section>)}
-      <p className="text-[11px] leading-relaxed break-keep text-fg-3">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pActivitiesPanel", "ko", "타이머는 네트워크 지연만큼 차이 날 수 있어요. 활동을 만든 사람만 일시정지·삭제할 수 있어요. 투표는 비밀 투표가 아닌 실시간 피드백이며 세션당 한 표예요. 나간 참여자의 활동·표는 제거되고 서버에 저장되지 않아요.")}</p>
+      <p className="text-xs leading-relaxed break-keep text-fg-3">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pActivitiesPanel", "ko", "타이머는 네트워크 지연만큼 차이 날 수 있어요. 활동을 만든 사람만 일시정지·삭제할 수 있어요. 투표는 비밀 투표가 아닌 실시간 피드백이며 세션당 한 표예요. 나간 참여자의 활동·표는 제거되고 서버에 저장되지 않아요.")}</p>
     </div>
   </details>;
 }

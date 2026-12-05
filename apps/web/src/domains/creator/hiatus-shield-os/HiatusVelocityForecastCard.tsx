@@ -236,7 +236,7 @@ export function HiatusVelocityForecastCard({
               <p className="text-xs font-semibold text-fg-2">
                 {bt("주간 완성 속도 (SMA / EMA)", "Weekly Velocity (SMA / EMA)")}
               </p>
-              <p className="text-sm font-black text-fg hshield-num" data-testid="hshield-sma-ema-cuts">
+              <p className="text-sm font-bold text-fg hshield-num" data-testid="hshield-sma-ema-cuts">
                 {metrics.smaCutsPerWeek} / {metrics.emaCutsPerWeek}{" "}
                 <span className="text-xs font-medium text-fg-2">{bt("컷/주", "cuts/wk")}</span>
               </p>
@@ -252,7 +252,7 @@ export function HiatusVelocityForecastCard({
               <p className="text-xs font-semibold text-fg-2">
                 {bt("실측 컷당 소요 시간 (EMA)", "Avg Minutes / Cut (EMA)")}
               </p>
-              <p className="text-sm font-black text-fg hshield-num">
+              <p className="text-sm font-bold text-fg hshield-num">
                 {metrics.emaMinutesPerCut}{" "}
                 <span className="text-xs font-medium text-fg-2">{bt("분/컷", "min/cut")}</span>
               </p>
@@ -268,7 +268,7 @@ export function HiatusVelocityForecastCard({
               <p className="text-xs font-semibold text-fg-2">
                 {bt("스트로크 누적 작업 (EMA)", "Stroke Hours / Wk (EMA)")}
               </p>
-              <p className="text-sm font-black text-fg hshield-num">
+              <p className="text-sm font-bold text-fg hshield-num">
                 {metrics.emaStrokeHoursPerWeek}{" "}
                 <span className="text-xs font-medium text-fg-2">{bt("시간/주", "h/wk")}</span>
               </p>
@@ -284,7 +284,7 @@ export function HiatusVelocityForecastCard({
               <p className="text-xs font-semibold text-fg-2">
                 {bt("외주 분리 회복 역산", "Outsource Recovery Calc")}
               </p>
-              <p className="text-sm font-black text-fg hshield-num" data-testid="hshield-recovery-days">
+              <p className="text-sm font-bold text-fg hshield-num" data-testid="hshield-recovery-days">
                 {outsourceRecommendation.shouldRecommend
                   ? bt(
                       `배경 ${outsourceRecommendation.recommendedBgOutsourceCuts}컷 → +${outsourceRecommendation.estimatedRecoveryDays}일`,

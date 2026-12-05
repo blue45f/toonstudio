@@ -42,7 +42,7 @@ export function CharacterShaperLandingSteps() {
                 <Icon size={20} aria-hidden />
                 <span
                   aria-hidden
-                  className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-accent text-[0.6875rem] font-bold text-on-accent"
+                  className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent"
                 >
                   {index + 1}
                 </span>

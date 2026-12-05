@@ -62,7 +62,7 @@ export function TechSeminarRecipeSvgDiagram({
         <figcaption className="text-xs font-extrabold tracking-tight text-fg-2">
           흐름 도식 · {diagram.caption}
         </figcaption>
-        <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.68rem] font-bold text-fg-3">
+        <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-bold text-fg-3">
           SVG 4단계
         </span>
       </div>

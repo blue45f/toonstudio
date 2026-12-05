@@ -2,12 +2,12 @@
  * CreatorMembershipPage.tsx
  *
  * 창작자용 멤버십 관리 페이지 (`/creator/membership`).
- * 티어 생성·수정, 멤버 수, 월 recurring 수익 추정치를 보여준다.
+ * 티어 생성·수정, 멤버 수, 월·연간 recurring 수익 추정치, 상태·검색 필터 및 CSV 저장을 제공한다.
  */
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
 import "../../monetization-i18n";
-import { Crown, Eye, Pencil, Plus, Users } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Crown, Eye, FileSpreadsheet, Pencil, Plus, Search, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
@@ -31,6 +31,7 @@ import {
 } from "../models/membership-store";
 import { MembershipTierEditor } from "../components/MembershipTierEditor";
 import { MembershipTierCard } from "../components/MembershipTierCard";
+import { buildCreatorMembershipTiersCsv } from "../models/membership-tiers-csv";
 import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav";
 
 const REVENUE_CTA = defineBilingualText(
@@ -40,6 +41,7 @@ const REVENUE_CTA = defineBilingualText(
   "Revenue dashboard",
 );
 
+export type CreatorTierStatusFilter = "all" | "active" | "paused";
 type TierPerkId = "early-access-3ep" | "psd-layer-vault" | "director-cut-commentary";
 type RetentionGuardId = "annual-16pct-discount" | "pause-grace-30d" | "anniversary-badge-drop";
 
@@ -114,6 +116,39 @@ export function CreatorMembershipPage() {
   const [editingTier, setEditingTier] = useState<MembershipTier | null>(null);
   const [tierPerks, setTierPerks] = useState<TierPerkId>("early-access-3ep");
   const [retentionGuard, setRetentionGuard] = useState<RetentionGuardId>("annual-16pct-discount");
+  const [tierFilter, setTierFilter] = useState<CreatorTierStatusFilter>(() => {
+    if (typeof window === "undefined") return "all";
+    const raw = new URLSearchParams(window.location.search).get("tierStatus");
+    return raw === "active" || raw === "paused" ? raw : "all";
+  });
+  const [tierQuery, setTierQuery] = useState(() =>
+    typeof window === "undefined"
+      ? ""
+      : new URLSearchParams(window.location.search).get("tierQ") ?? "",
+  );
+
+  const syncWindowUrl = (nextStatus: CreatorTierStatusFilter, nextQ: string) => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (nextStatus === "all") params.delete("tierStatus");
+    else params.set("tierStatus", nextStatus);
+    if (!nextQ.trim()) params.delete("tierQ");
+    else params.set("tierQ", nextQ);
+    const search = params.toString() ? `?${params.toString()}` : "";
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${search}${window.location.hash}`);
+  };
+
+  const filteredTiers = useMemo(() => {
+    const needle = tierQuery.trim().toLowerCase();
+    return tiers.filter((tier) => {
+      if (tierFilter === "active" && !tier.isActive) return false;
+      if (tierFilter === "paused" && tier.isActive) return false;
+      if (needle && !`${tier.name} ${tier.description} ${tier.id}`.toLowerCase().includes(needle)) {
+        return false;
+      }
+      return true;
+    });
+  }, [tierFilter, tierQuery, tiers]);
 
   const activePerk = TIER_PERK_OPTIONS.find((item) => item.id === tierPerks) ?? TIER_PERK_OPTIONS[0];
   const activeGuard = RETENTION_GUARD_OPTIONS.find((item) => item.id === retentionGuard) ?? RETENTION_GUARD_OPTIONS[0];
@@ -151,8 +186,8 @@ export function CreatorMembershipPage() {
               onClick={() => setTierPerks(item.id)}
               className={
                 active
-                  ? "rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                  : "rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                  ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                  : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
               }
             >
               {pickLang(item.ko, item.en)}
@@ -179,8 +214,8 @@ export function CreatorMembershipPage() {
               onClick={() => setRetentionGuard(item.id)}
               className={
                 active
-                  ? "rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                  : "rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                  ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                  : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
               }
             >
               {pickLang(item.ko, item.en)}
@@ -221,6 +256,20 @@ export function CreatorMembershipPage() {
     refresh();
   };
 
+  const handleExportCsv = () => {
+    if (filteredTiers.length === 0) return;
+    const csv = buildCreatorMembershipTiersCsv(filteredTiers, isKo);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `creator-membership-tiers-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
+
   if (!ready) {
     return (
       <Container className="py-16">
@@ -254,6 +303,9 @@ export function CreatorMembershipPage() {
     );
   }
 
+  const monthlyRecurring = sumMonthlyRecurring(tiers);
+  const annualRecurring = monthlyRecurring * 12;
+
   return (
     <Container className="py-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -265,13 +317,25 @@ export function CreatorMembershipPage() {
           <p className="mt-1 text-sm text-fg-3">{t("membership.creatorPage.subtitle")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href="/creator/revenue" className={buttonClass({ variant: "ghost" })}>
+          {tiers.length > 0 && (
+            <button
+              type="button"
+              data-testid="creator-membership-export-csv"
+              disabled={filteredTiers.length === 0}
+              onClick={handleExportCsv}
+              className={cn(buttonClass({ variant: "outline" }), "min-h-11 gap-1.5 text-xs")}
+            >
+              <FileSpreadsheet className="h-4 w-4" aria-hidden />
+              {pickLang("티어 원장 CSV 저장", "Export tiers CSV")}
+            </button>
+          )}
+          <a href="/creator/revenue" className={cn(buttonClass({ variant: "ghost" }), "min-h-11")}>
             {t(REVENUE_CTA)}
           </a>
           <button
             type="button"
             onClick={() => { setEditingTier(null); setShowEditor((v) => !v); }}
-            className={cn(buttonClass({ variant: "solid" }), "gap-1.5")}
+            className={cn(buttonClass({ variant: "solid" }), "min-h-11 gap-1.5")}
           >
             <Plus className="h-4 w-4" aria-hidden />
             {t("membership.creatorPage.newTier")}
@@ -285,7 +349,7 @@ export function CreatorMembershipPage() {
             <Eye className="h-4 w-4 text-accent" aria-hidden />
             {t("membership.creatorPage.statusActive", { count: tiers.filter((tier) => tier.isActive).length })}
           </span>
-          <a href="#creator-membership-preview" className="font-semibold text-accent hover:underline">
+          <a href="#creator-membership-preview" className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-accent hover:underline">
             {t("membership.creatorPage.previewTitle")}
           </a>
         </p>
@@ -306,7 +370,13 @@ export function CreatorMembershipPage() {
           <div className="rounded-2xl border border-line p-4">
             <p className="text-xs text-fg-3">{t("membership.creatorPage.statMonthly")}</p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-fg">
-              {formatMembershipKrw(sumMonthlyRecurring(tiers))}
+              {isKo ? formatMembershipKrw(monthlyRecurring) : `${monthlyRecurring.toLocaleString("en-US")} KRW`}
+            </p>
+            <p data-testid="creator-membership-annual-projection" className="mt-1 text-xs tabular-nums text-fg-3">
+              {pickLang(
+                `연간 환산 약 ${formatMembershipKrw(annualRecurring)}`,
+                `Annualized ~${annualRecurring.toLocaleString("en-US")} KRW`,
+              )}
             </p>
           </div>
         </div>
@@ -323,7 +393,54 @@ export function CreatorMembershipPage() {
         </div>
       )}
 
-      <section aria-label={t("membership.creatorPage.tierList")} className="mt-6">
+      <section aria-label={t("membership.creatorPage.tierList")} className="mt-6 space-y-4">
+        {tiers.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div role="group" aria-label={pickLang("티어 상태 필터", "Tier status filter")} className="flex flex-wrap gap-1.5">
+              {([
+                ["all", pickLang("전체", "All")],
+                ["active", pickLang("공개 중", "Active")],
+                ["paused", pickLang("비공개", "Paused")],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  data-testid={`creator-tier-filter-${key}`}
+                  aria-pressed={tierFilter === key}
+                  onClick={() => {
+                    setTierFilter(key);
+                    syncWindowUrl(key, tierQuery);
+                  }}
+                  className={cn(
+                    "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
+                    tierFilter === key
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-line bg-card text-fg-2 hover:border-accent/45",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className="relative min-w-0 flex-1 sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+              <input
+                type="search"
+                data-testid="creator-tier-search"
+                value={tierQuery}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setTierQuery(next);
+                  syncWindowUrl(tierFilter, next);
+                }}
+                placeholder={pickLang("티어명·설명 검색", "Search tier name or description")}
+                aria-label={pickLang("티어명·설명 검색", "Search tier name or description")}
+                className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg"
+              />
+            </label>
+          </div>
+        )}
+
         {tiers.length === 0 && !showEditor ? (
           <div className="rounded-2xl border border-dashed border-line p-10 text-center">
             <Users className="mx-auto h-8 w-8 text-fg-3/50" aria-hidden />
@@ -334,15 +451,19 @@ export function CreatorMembershipPage() {
             <button
               type="button"
               onClick={() => { setEditingTier(null); setShowEditor(true); }}
-              className={cn(buttonClass({ variant: "solid", size: "sm" }), "mt-4 gap-1.5")}
+              className={cn(buttonClass({ variant: "solid", size: "sm" }), "mt-4 min-h-11 gap-1.5")}
             >
               <Plus className="h-4 w-4" aria-hidden />
               {t("membership.creatorPage.newTier")}
             </button>
           </div>
+        ) : filteredTiers.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-fg-3">
+            {pickLang("선택한 조건에 맞는 티어가 없어요.", "No tiers match these filters.")}
+          </p>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {tiers.map((tier, index) => {
+            {filteredTiers.map((tier, index) => {
               const isEditing = showEditor && editingTier?.id === tier.id;
               return (
                 <MembershipTierCard
@@ -364,7 +485,7 @@ export function CreatorMembershipPage() {
                         <button
                           type="button"
                           onClick={() => { setEditingTier(tier); setShowEditor(true); }}
-                          className={cn(buttonClass({ variant: "outline", size: "sm" }), "gap-1.5")}
+                          className={cn(buttonClass({ variant: "outline", size: "sm" }), "min-h-11 gap-1.5")}
                         >
                           <Pencil className="h-3.5 w-3.5" aria-hidden />
                           {t("membership.creatorPage.edit")}
@@ -402,9 +523,9 @@ export function CreatorMembershipPage() {
         </section>
       )}
       <SiteDisclosure title={pickLang("수익화 메뉴 · 멤버십 운영 예시", "Monetization menu and membership examples")} className="mt-5">
-          <CreatorMonetizationNav current="/creator/membership" />
-          {reaChurnBar}
-        </SiteDisclosure>
+        <CreatorMonetizationNav current="/creator/membership" />
+        {reaChurnBar}
+      </SiteDisclosure>
     </Container>
   );
 }

@@ -5,7 +5,7 @@
   --gvos-p1: oklch(0.65 0.17 42);
   --gvos-p2: oklch(0.62 0.15 162);
   --gvos-p3: oklch(0.6 0.17 254);
-  --gvos-p4: oklch(0.6 0.18 306);
+  --gvos-p4: oklch(0.6 0.18 352);
   --gvos-p5: oklch(0.61 0.19 14);
   --gvos-p6: oklch(0.68 0.15 84);
   --gvos-good: var(--color-good, oklch(0.64 0.16 154));
@@ -201,7 +201,7 @@
 }
 
 .gvos-chip-tag {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   padding: 0.125rem 0.375rem;
   border-radius: 999px;
@@ -343,7 +343,7 @@
 }
 
 .gvos-jump-badge {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--gvos-pillar-accent);
   white-space: nowrap;

@@ -173,7 +173,7 @@ export function StudioInspectorSelectedImageTools({
                             </>
                           ) : null}
                           {selected.stockImageCredit && (
-                            <p className="rounded-md border border-line bg-card/50 px-2 py-1 text-[0.6rem] leading-relaxed text-fg-3">
+                            <p className="rounded-md border border-line bg-card/50 px-2 py-1 text-xs leading-relaxed text-fg-3">
                               출처:{" "}
                               <a
                                 href={selected.stockImageCredit.photographerProfileUrl}

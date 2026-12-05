@@ -5,7 +5,7 @@ import {
   Flame,
   PenLine,
   RotateCcw,
-  Sparkles,
+  Compass,
   UsersRound,
 } from "lucide-react";
 
@@ -34,7 +34,7 @@ function ScenarioIcon({ id }: { readonly id: CollaborationQuickMatchId }) {
     case "longterm-serial-partner":
       return <UsersRound size={16} aria-hidden="true" />;
     case "portfolio-availability":
-      return <Sparkles size={16} aria-hidden="true" />;
+      return <Compass size={16} aria-hidden="true" />;
   }
 }
 
@@ -172,7 +172,7 @@ export function CollaborationQuickMatchStrip({
             {activeScenario.checkpoints.map((point) => (
               <li
                 key={point.step}
-                className="rounded-xl border border-line bg-panel/90 p-3"
+                className="rounded-xl bg-card/85 p-3"
               >
                 <div className="flex items-center gap-2">
                   <span className="collab-qm-step-chip tabular-nums">

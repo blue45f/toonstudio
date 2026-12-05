@@ -378,7 +378,7 @@ function NumericParameterControl({
   const value = numericParam(params, spec.key, spec.fallback);
   return (
     <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.5rem] items-center gap-2">
-      <label htmlFor={id} className="text-[0.62rem] font-semibold text-fg-2">
+      <label htmlFor={id} className="text-xs font-semibold text-fg-2">
         {spec.label}
       </label>
       <input
@@ -391,7 +391,7 @@ function NumericParameterControl({
         onChange={(event) => onChange({ ...params, [spec.key]: Number(event.target.value) })}
         className="h-10 min-w-0 cursor-pointer accent-accent pointer-coarse:h-11"
       />
-      <output htmlFor={id} className="text-right text-[0.6rem] tabular-nums text-fg-3">
+      <output htmlFor={id} className="text-right text-xs tabular-nums text-fg-3">
         {formatNumericValue(value, spec.step)}{spec.suffix ?? ""}
       </output>
     </div>
@@ -415,13 +415,13 @@ function SelectParameterControl({
 }) {
   const id = useId();
   return (
-    <label htmlFor={id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-[0.62rem] font-semibold text-fg-2">
+    <label htmlFor={id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-xs font-semibold text-fg-2">
       <span>{label}</span>
       <select
         id={id}
         value={value}
         onChange={(event) => onChange({ ...params, [paramKey]: event.target.value })}
-        className="min-h-10 min-w-0 rounded-lg border border-line bg-canvas px-2 text-[0.65rem] text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
+        className="min-h-10 min-w-0 rounded-lg border border-line bg-canvas px-2 text-xs text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>
@@ -451,14 +451,14 @@ function ConvolutionKernelEditor({
               divisor: preset.divisor,
               bias: preset.bias,
             })}
-            className="min-h-9 rounded-lg border border-line bg-card px-2 text-[0.6rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg pointer-coarse:min-h-11"
+            className="min-h-9 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg pointer-coarse:min-h-11"
           >
             {preset.label}
           </button>
         ))}
       </div>
       <fieldset>
-        <legend className="mb-1 text-[0.6rem] font-semibold text-fg-3">3 × 3 커널</legend>
+        <legend className="mb-1 text-xs font-semibold text-fg-3">3 × 3 커널</legend>
         <div className="grid grid-cols-3 gap-1">
           {Array.from({ length: 9 }, (_, index) => {
             const key = `k${index}`;
@@ -472,7 +472,7 @@ function ConvolutionKernelEditor({
                   step={0.25}
                   value={numericParam(params, key, index === 4 ? 1 : 0)}
                   onChange={(event) => onChange({ ...params, [key]: Number(event.target.value) })}
-                  className="min-h-10 w-full rounded-md border border-line bg-card px-1 text-center text-[0.62rem] tabular-nums text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
+                  className="min-h-10 w-full rounded-md border border-line bg-card px-1 text-center text-xs tabular-nums text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
                 />
               </label>
             );
@@ -548,7 +548,7 @@ function StudioSmartFilterControls({
         />
       ) : null}
       {SEEDED_EFFECT_ENGINES.has(entry.engine) ? (
-        <label className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-[0.62rem] font-semibold text-fg-2">
+        <label className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-xs font-semibold text-fg-2">
           <span>시드</span>
           <input
             type="number"
@@ -557,7 +557,7 @@ function StudioSmartFilterControls({
             step={1}
             value={numericParam(entry.params, "seed", 1_337)}
             onChange={(event) => onChange({ ...entry.params, seed: Number(event.target.value) })}
-            className="min-h-10 rounded-lg border border-line bg-canvas px-2 text-[0.65rem] tabular-nums text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
+            className="min-h-10 rounded-lg border border-line bg-canvas px-2 text-xs tabular-nums text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
           />
         </label>
       ) : null}
@@ -575,7 +575,7 @@ function StudioSmartFilterControls({
             params={entry.params}
             onChange={onChange}
           />
-          <label className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-[0.62rem] font-semibold text-fg-2">
+          <label className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-xs font-semibold text-fg-2">
             <span>시드</span>
             <input
               type="number"
@@ -584,7 +584,7 @@ function StudioSmartFilterControls({
               step={1}
               value={numericParam(entry.params, "seed", 1_337)}
               onChange={(event) => onChange({ ...entry.params, seed: Number(event.target.value) })}
-              className="min-h-10 rounded-lg border border-line bg-canvas px-2 text-[0.65rem] tabular-nums text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
+              className="min-h-10 rounded-lg border border-line bg-canvas px-2 text-xs tabular-nums text-fg outline-none focus:border-accent pointer-coarse:min-h-11"
             />
           </label>
         </>
@@ -593,7 +593,7 @@ function StudioSmartFilterControls({
         <ConvolutionKernelEditor params={entry.params} onChange={onChange} />
       ) : null}
       {entry.engine === "color-to-alpha" ? (
-        <label className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-[0.62rem] font-semibold text-fg-2">
+        <label className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-2 text-xs font-semibold text-fg-2">
           <span>배경색</span>
           <input
             type="color"
@@ -623,7 +623,7 @@ function StudioSmartFilterControls({
         />
       ))}
       {STATIC_EFFECT_DESCRIPTIONS[entry.engine] ? (
-        <p className="text-[0.62rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {STATIC_EFFECT_DESCRIPTIONS[entry.engine]}
         </p>
       ) : null}
@@ -680,13 +680,13 @@ export function StudioSmartFiltersPanel({
       {mutationError ? <p role="alert" className="text-sm text-fg-2">{mutationError}</p> : null}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">필터 관리</p>
-          <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">필터 관리</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             원본은 그대로 남아요. 필터를 검색해 추가하고 각 항목의 값을 언제든 다시 조절하세요.
             적용 순서와 불투명도도 원본을 바꾸지 않고 조절할 수 있어요.
           </p>
         </div>
-        <span className="shrink-0 rounded-lg border border-line bg-card px-2 py-1 text-[0.6rem] tabular-nums text-fg-3">
+        <span className="shrink-0 rounded-lg border border-line bg-card px-2 py-1 text-xs tabular-nums text-fg-3">
           {current.entries.length}{maxEntries === undefined ? "개" : ` / ${maxEntries}개`}
         </span>
       </div>
@@ -717,7 +717,7 @@ export function StudioSmartFiltersPanel({
           ) : null}
         </div>
 
-        <p className="mt-2 text-[0.58rem] text-fg-3" role="status" aria-live="polite">
+        <p className="mt-2 text-xs text-fg-3" role="status" aria-live="polite">
           {query ? `${tx("검색 결과")} ${visibleCatalog.length}개` : `${tx("사용 가능한 필터")} ${visibleCatalog.length}개`}
         </p>
 
@@ -727,7 +727,7 @@ export function StudioSmartFiltersPanel({
             if (items.length === 0) return null;
             return (
               <section key={group} aria-labelledby={`${searchId}-${group}`}>
-                <h3 id={`${searchId}-${group}`} className="mb-1 text-[0.58rem] font-bold uppercase tracking-wider text-fg-3">
+                <h3 id={`${searchId}-${group}`} className="mb-1 text-xs font-bold uppercase tracking-wider text-fg-3">
                   {tx(studioFilterGroupLabel(group))} · {items.length}
                 </h3>
                 <div className="flex flex-wrap gap-1.5">
@@ -747,7 +747,7 @@ export function StudioSmartFiltersPanel({
                         disabled={maxEntries !== undefined && current.entries.length >= maxEntries}
                         onClick={() => addEngine(entry.engine as StudioAdjustmentEngineId)}
                         className={cn(
-                          "inline-flex min-h-10 items-center gap-1 rounded-lg border border-line/70 bg-canvas/50 px-2.5 text-[0.62rem] font-bold text-fg-2 pointer-coarse:min-h-11",
+                          "inline-flex min-h-10 items-center gap-1 rounded-lg border border-line/70 bg-canvas/50 px-2.5 text-xs font-bold text-fg-2 pointer-coarse:min-h-11",
                           "hover:border-accent/45 hover:bg-accent-soft/40 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                           "disabled:cursor-not-allowed disabled:opacity-45",
                         )}
@@ -764,14 +764,14 @@ export function StudioSmartFiltersPanel({
           {visibleCatalog.length === 0 ? (
             <div className="rounded-lg border border-dashed border-line px-3 py-4 text-center">
               <p className="text-xs font-semibold text-fg-2">{tx("일치하는 필터가 없어요")}</p>
-              <p className="mt-1 text-[0.62rem] text-fg-3">{tx("‘선명’, ‘구름’, ‘감마’처럼 효과 이름으로 찾아보세요.")}</p>
+              <p className="mt-1 text-xs text-fg-3">{tx("‘선명’, ‘구름’, ‘감마’처럼 효과 이름으로 찾아보세요.")}</p>
             </div>
           ) : null}
         </div>
       </div>
 
       {current.entries.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line bg-card/40 px-3 py-4 text-center text-[0.68rem] text-fg-3">
+        <p className="rounded-xl border border-dashed border-line bg-card/40 px-3 py-4 text-center text-xs text-fg-3">
           {tx("스택이 비어 있어요. 위 카탈로그에서 필터를 추가하면 여기에 조절값이 나타나요.")}
         </p>
       ) : (
@@ -781,14 +781,14 @@ export function StudioSmartFiltersPanel({
             return (
               <li key={entry.id} className={cn("space-y-2 bg-card/50 px-2 py-2", !entry.enabled && "opacity-55")}>
                 <div className="flex items-center gap-1.5">
-                  <span className="w-5 shrink-0 text-right font-display text-[0.62rem] tabular-nums text-fg-3">
+                  <span className="w-5 shrink-0 text-right font-display text-xs tabular-nums text-fg-3">
                     {index + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[0.72rem] font-semibold text-fg">
+                    <p className="truncate text-xs font-semibold text-fg">
                       {tx(studioAdjustmentEngineLabel(entry.engine))}
                     </p>
-                    <p className="line-clamp-2 text-[0.58rem] leading-relaxed text-fg-3">
+                    <p className="line-clamp-2 text-xs leading-relaxed text-fg-3">
                       {tx(catalog?.description ?? entry.engine)}
                     </p>
                   </div>
@@ -867,7 +867,7 @@ export function StudioSmartFiltersPanel({
                     className={buttonClass({
                       size: "sm",
                       variant: "quiet",
-                      className: "min-h-10 gap-1 px-2 text-[0.62rem] pointer-coarse:min-h-11",
+                      className: "min-h-10 gap-1 px-2 text-xs pointer-coarse:min-h-11",
                     })}
                     onClick={() => patch(resetStudioEffectEntry(current, entry.id))}
                   >

@@ -1,4 +1,4 @@
-import { CheckCircle2, ChevronDown, Languages, Plus, RotateCcw, Save, Sparkles, Trash2 } from "lucide-react";
+import { CheckCircle2, ChevronDown, Languages, Plus, RotateCcw, Save, Compass, Trash2 } from "lucide-react";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 
 import { createStudioLocalizationUnit, evaluateStudioLocalizationQa, summarizeStudioLocalization, transitionStudioLocalizationUnit, type StudioLocalizationStatus, type StudioLocalizationUnit, type StudioLocalizationUnitKind } from "../studio-localization-workflow";
@@ -431,10 +431,10 @@ export function StudioLocalizationPanel({
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <Languages size={14} aria-hidden="true" /> LOCALIZATION
           </p>
-          <h2 id="localization-title" className="mt-2 text-2xl font-black tracking-tight text-fg">
+          <h2 id="localization-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {bt("번역부터 레터링 QA까지 한 흐름으로", "From translation to lettering QA in one flow")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -461,7 +461,7 @@ export function StudioLocalizationPanel({
 
       <div className="mt-5 grid gap-4 xl:grid-cols-[18rem_1fr]">
         <aside className="rounded-2xl border border-line bg-panel/55 p-3">
-          <h3 className="text-sm font-black text-fg">{bt("대사·문구", "Lines")}</h3>
+          <h3 className="text-sm font-bold text-fg">{bt("대사·문구", "Lines")}</h3>
           <div className="mt-3 max-h-[30rem] space-y-2 overflow-y-auto">
             {document.units.length === 0 ? (
               <p className="rounded-xl border border-dashed border-line p-4 text-xs leading-5 text-fg-3">
@@ -483,13 +483,13 @@ export function StudioLocalizationPanel({
                 <span className="flex items-center justify-between gap-2">
                   <b className="truncate text-xs text-fg">{unit.sourceText}</b>
                   <span className={cn(
-                    "shrink-0 rounded-full border px-2 py-0.5 text-[0.6rem] font-bold",
+                    "shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold",
                     statusTone(unit.status),
                   )}>
                     {bt(STATUS_LABELS[unit.status].ko, STATUS_LABELS[unit.status].en)}
                   </span>
                 </span>
-                <span className="mt-1 block truncate text-[0.65rem] text-fg-3">
+                <span className="mt-1 block truncate text-xs text-fg-3">
                   {unit.translatedText || `${unit.sourceLocale} → ${unit.targetLocale}`}
                 </span>
               </button>
@@ -523,7 +523,7 @@ export function StudioLocalizationPanel({
                   <p className="text-xs font-bold text-accent">
                     {bt(KIND_LABELS[selected.kind].ko, KIND_LABELS[selected.kind].en)} · {selected.sourceLocale} → {selected.targetLocale}
                   </p>
-                  <h3 className="mt-1 text-lg font-black text-fg">{selected.sourceText}</h3>
+                  <h3 className="mt-1 text-lg font-bold text-fg">{selected.sourceText}</h3>
                 </div>
                 <span className={cn("rounded-full border px-3 py-1 text-xs font-bold", statusTone(selected.status))}>
                   {bt(STATUS_LABELS[selected.status].ko, STATUS_LABELS[selected.status].en)}
@@ -558,6 +558,7 @@ export function StudioLocalizationPanel({
                       : (patch) => {
                           setLayoutDraft((current) => ({
                             ...current,
+                            ...(patch.availableWidth ? { availableWidth: patch.availableWidth } : {}),
                             availableHeight: patch.availableHeight,
                             actualFontSize: patch.actualFontSize,
                           }));
@@ -574,7 +575,7 @@ export function StudioLocalizationPanel({
 
               {showLayout ? (
                 <fieldset className="mt-5 rounded-2xl border border-line bg-card p-4">
-                  <legend className="px-1 text-sm font-black text-fg">
+                  <legend className="px-1 text-sm font-bold text-fg">
                     {bt("실제 원고 처리 결과", "Verified artwork results")}
                   </legend>
                   <p className="mt-1 text-xs leading-5 text-fg-3">
@@ -611,7 +612,7 @@ export function StudioLocalizationPanel({
                         ["lineCount", bt("줄 수", "Line count")],
                         ["maxLineCount", bt("허용 줄 수", "Maximum lines")],
                       ] as const).map(([key, label]) => (
-                        <label key={key} className="text-[0.65rem] font-bold text-fg-3">
+                        <label key={key} className="text-xs font-bold text-fg-3">
                           {label}
                           <input
                             type="number"
@@ -683,7 +684,7 @@ export function StudioLocalizationPanel({
                   ? "border-danger/35 bg-danger-soft/15"
                   : "border-success/30 bg-success-soft/15",
               )}>
-                <h4 className="text-sm font-black text-fg">{bt("현재 QA", "Current QA")}</h4>
+                <h4 className="text-sm font-bold text-fg">{bt("현재 QA", "Current QA")}</h4>
                 {qa.length === 0 ? (
                   <p className="mt-2 text-xs font-semibold text-success">
                     {bt("차단 문제가 없어요.", "No blocking issues.")}
@@ -709,7 +710,7 @@ export function StudioLocalizationPanel({
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-2.5">
-            <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
+            <Compass className="size-4 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 [word-break:keep-all]">
               {bt("글로벌 현지화·인쇄·로컬 AI 프로", "Global Localization · Print · Local AI Pro")}
             </span>
@@ -742,7 +743,7 @@ export function StudioLocalizationPanel({
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-2.5">
-            <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
+            <Compass className="size-4 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 [word-break:keep-all]">
               {bt("효과음(SFX) 자동 타이포 · 번역 스탬프", "Auto SFX Typography · Localized Stamp")}
             </span>

@@ -155,7 +155,7 @@ export function AuthCallbackPage() {
             </p>
           )}
           {demo && (
-            <p className="rounded-lg border border-line bg-card px-3 py-2 text-[0.72rem] leading-relaxed text-fg-3">
+            <p className="rounded-lg border border-line bg-card px-3 py-2 text-xs leading-relaxed text-fg-3">
               {t("auth.callback.demo.message")}
             </p>
           )}

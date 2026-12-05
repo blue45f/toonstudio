@@ -353,7 +353,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                 id="asset-work-title-error"
                 role="alert"
                 data-testid="asset-work-title-error"
-                style={{ fontSize: "0.7rem", color: "#b91c1c" }}
+                style={{ fontSize: "0.75rem", color: "#b91c1c" }}
               >
                 저작권 보호를 위해 창작물명(작품명)을 반드시 기입해야 해요.
               </span>
@@ -412,7 +412,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               data-testid="target-upgrade-tier-select"
               value={targetUpgradeTier}
               onChange={(e) => setTargetUpgradeTier(e.target.value as AconUsageScopeTier)}
-              style={{ fontSize: "0.74rem", padding: "0.16rem 0.35rem" }}
+              style={{ fontSize: "0.75rem", padding: "0.16rem 0.35rem" }}
             >
               <option value="co-use-1">공동 사용권 1회권 (5인)</option>
               <option value="co-use-5">공동 사용권 5회권 (15인)</option>
@@ -425,7 +425,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               onClick={handleUpgradeTier}
               style={{
                 padding: "0.2rem 0.55rem",
-                fontSize: "0.74rem",
+                fontSize: "0.75rem",
                 borderRadius: "6px",
                 border: "1px solid #2563eb",
                 background: upgradeEval.canUpgrade ? "#2563eb" : "#cbd5e1",
@@ -471,7 +471,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               aria-label="시트 배정 담당 파트"
               value={assigneePartCode}
               onChange={(e) => setAssigneePartCode(e.target.value as WebtoonSpecializationCode)}
-              style={{ fontSize: "0.74rem", padding: "0.18rem 0.35rem" }}
+              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
             >
               {WEBTOON_SPECIALIZATION_PARTS.map((part) => (
                 <option key={part.code} value={part.code}>
@@ -488,7 +488,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               data-testid="batch-delivery-mode-select"
               value={deliveryMode}
               onChange={(e) => setDeliveryMode(e.target.value as AssetDeliveryMode)}
-              style={{ fontSize: "0.74rem", padding: "0.18rem 0.35rem" }}
+              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
             >
               <option value="raw-editable-seat">원본 파일(.skp/.sut) 직접 편집 (시트 1석 소모)</option>
               <option value="flattened-2d-render-only">작가 추출 2D 원고만 전달 (시트 미소모)</option>
@@ -553,7 +553,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                     ? "#3730a3"
                     : "#166534",
                 textDecoration: seat.isRevoked ? "line-through" : "none",
-                fontSize: "0.72rem",
+                fontSize: "0.75rem",
               }}
             >
               {seat.assigneePenName} ({seat.deliveryMode === "raw-editable-seat" ? "원본시트" : "2D원고전달"} · 만료 {seat.contractEndDateIso}

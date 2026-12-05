@@ -7,6 +7,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 
 import type { StudioCommentActor, StudioCommentsDocument } from "../studio-comments";
+import { CompareReviewEnergyAndBriefCard } from "./CompareReviewEnergyAndBriefCard";
 import { CompareReviewViewer } from "./CompareReviewViewer";
 import { CompareSourcePoolStrip, type ComparePoolStatus } from "./CompareSourcePoolStrip";
 import { ProductionShotGridVersionLineageSuite } from "./ProductionShotGridVersionLineageSuite";
@@ -368,6 +369,22 @@ function ScopedCompareReviewRoom({
           </button>
         </div>
       ) : null}
+
+      <CompareReviewEnergyAndBriefCard
+        episodeId={episodeId}
+        session={session}
+        comments={comments}
+        currentActor={currentActor}
+        canEdit={canEdit}
+        onEnablePinMode={() => setPinMode(true)}
+        onAlignFirstTwoPoolItems={() =>
+          setSession((current) => ({
+            ...current,
+            panes: defaultComparePanes(current.pool),
+          }))
+        }
+        onCreateSnapshot={onCreateCompareSnapshot ? handleCreateSnapshot : undefined}
+      />
 
       <CompareSourcePoolStrip
         items={session.pool}

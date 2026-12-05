@@ -12,7 +12,7 @@ export function attachStudioBg3dEditorGenericHost(h: Record<string, any>) {
     Canvas, useThree, Aperture, Boxes, Camera, ChevronDown, CircleDashed, Copy, Crosshair, Eye,
     EyeOff, Globe, Hexagon, Home, Layers, LayoutTemplate, Loader2, LocateFixed, Lock, Magnet,
     Maximize2, Move, MoveDown, PencilLine, Redo2, RotateCcw, RotateCw, Ruler, Save, ScanLine,
-    Scissors, Trash2, SunMoon, Undo2, Unlock, Upload, WandSparkles, X, ZoomIn, ZoomOut,
+    Scissors, Trash2, SunMoon, Undo2, Unlock, Upload, SlidersVertical, X, ZoomIn, ZoomOut,
     Suspense, useEffect, useEffectEvent, useCallback, useLayoutEffect, useRef, useState,
     Fragment, lazy, createPortal, flushSync, createStudioBg3dAiMethodReferenceCapture,
     COMPOSITE_CATEGORIES, COMPOSITE_CATEGORY_LABELS, COMPOSITE_PRESETS,

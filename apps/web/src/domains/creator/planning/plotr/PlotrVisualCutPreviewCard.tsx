@@ -37,7 +37,7 @@ export interface PlotrVisualCutPreviewCardProps {
 }
 
 const PILL_BTN =
-  "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-[11px] font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "plotr-btn-tactile inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 function sanitizeSvgId(raw: string): string {
   return raw.replace(/[^A-Za-z0-9_-]/gu, "-");
@@ -556,7 +556,7 @@ export function PlotrVisualCutPreviewCard({
           aria-label={`${cut.sceneTitle} 카메라 구도 전환`}
           className="flex flex-wrap items-center gap-1"
         >
-          <span className="inline-flex items-center gap-1 pr-1 text-[11px] font-semibold text-fg-3">
+          <span className="inline-flex items-center gap-1 pr-1 text-xs font-semibold text-fg-3">
             <Camera className="size-3.5" aria-hidden="true" />
             <span>구도</span>
           </span>
@@ -586,7 +586,7 @@ export function PlotrVisualCutPreviewCard({
           aria-label={`${cut.sceneTitle} 조명 무드 전환`}
           className="flex flex-wrap items-center gap-1"
         >
-          <span className="inline-flex items-center gap-1 pr-1 text-[11px] font-semibold text-fg-3">
+          <span className="inline-flex items-center gap-1 pr-1 text-xs font-semibold text-fg-3">
             <SunMedium className="size-3.5" aria-hidden="true" />
             <span>조명</span>
           </span>

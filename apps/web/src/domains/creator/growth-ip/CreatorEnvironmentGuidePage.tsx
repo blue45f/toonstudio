@@ -55,8 +55,8 @@ export function CreatorEnvironmentGuidePage() {
         />
         <div className="flex gap-6">
           <div className="min-w-0 flex-1">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-accent">ENVIRONMENT · PWA · PERMISSIONS</p>
-        <h1 className="mt-2 max-w-4xl text-3xl font-black tracking-tight text-fg sm:text-5xl">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">ENVIRONMENT · PWA · PERMISSIONS</p>
+        <h1 className="mt-2 max-w-4xl text-3xl font-bold tracking-tight text-fg sm:text-5xl">
           {bi("내 기기에서 어떤 기능을 쓸 수 있는지 바로 확인하세요", "See what your device can actually run")}
         </h1>
         <StudioPageIntro motif="leaf" className="mt-2" />
@@ -82,8 +82,8 @@ export function CreatorEnvironmentGuidePage() {
       <section className="mt-8 grid gap-4 xl:grid-cols-[1fr_22rem]" aria-labelledby="environment-summary-title">
         <div className={CARD}>
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><p className="text-xs font-black uppercase tracking-[0.14em] text-accent">LIVE CHECK</p><h2 id="environment-summary-title" className="mt-1 text-2xl font-black text-fg">{bi("현재 환경 진단", "Current environment")}</h2></div>
-            <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-black text-fg">{readyCount}/{capabilities.length} {bi("사용 가능", "ready")}</span>
+            <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">LIVE CHECK</p><h2 id="environment-summary-title" className="mt-1 text-2xl font-bold text-fg">{bi("현재 환경 진단", "Current environment")}</h2></div>
+            <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-fg">{readyCount}/{capabilities.length} {bi("사용 가능", "ready")}</span>
           </div>
           <div className="mt-4">
             <CapabilityGrid capabilities={capabilities} />
@@ -100,11 +100,11 @@ export function CreatorEnvironmentGuidePage() {
           { icon: MonitorCheck, title: bi("드로잉·3D", "Drawing & 3D"), items: bi(["최신 Safari/Chrome/Edge", "펜 입력은 Pointer Events 지원", "3D는 WebGL2 및 하드웨어 가속 권장", "긴 작업 전 로컬 저장공간 확인"], ["Current Safari/Chrome/Edge", "Pointer Events for pen input", "WebGL2 + hardware acceleration for 3D", "Check local storage before long sessions"]) },
           { icon: Headphones, title: bi("음성·화상 협업", "Voice & video collaboration"), items: bi(["HTTPS 환경", "카메라·마이크 권한은 필요한 순간에만 허용", "헤드셋 사용 시 에코 감소", "음성 대사 자동재생은 기본 꺼짐"], ["HTTPS context", "Grant camera/microphone only when needed", "Headsets reduce echo", "Voice-dialogue autoplay is off by default"]) },
           { icon: ShieldCheck, title: bi("저장·오프라인", "Storage & offline"), items: bi(["IndexedDB/Service Worker 허용", "시크릿 모드는 장기 작업에 비권장", "업데이트 전 작업 저장", "중요 원본은 별도 백업 유지"], ["Allow IndexedDB/Service Worker", "Avoid private mode for long work", "Save before applying updates", "Keep independent backups of important originals"]) },
-        ].map(({ icon: Icon, title, items }) => <article key={title} className={CARD}><span aria-hidden className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={18} /></span><h2 className="mt-3 font-black text-fg">{title}</h2><ul className="mt-3 grid gap-2 text-xs leading-5 text-fg-2">{items.map((item) => <li key={item}>· {item}</li>)}</ul></article>)}
+        ].map(({ icon: Icon, title, items }) => <article key={title} className={CARD}><span aria-hidden className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={18} /></span><h2 className="mt-3 font-bold text-fg">{title}</h2><ul className="mt-3 grid gap-2 text-xs leading-5 text-fg-2">{items.map((item) => <li key={item}>· {item}</li>)}</ul></article>)}
       </section>
 
       <section className={`${CARD} mb-12 mt-8`}>
-        <h2 className="font-black text-fg">{bi("더 자세한 안내", "More guidance")}</h2>
+        <h2 className="font-bold text-fg">{bi("더 자세한 안내", "More guidance")}</h2>
         <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <Link to="/studio/manual" className={BUTTON}>{bi("Studio 공식 가이드", "Studio guide")}<ArrowRight size={14} aria-hidden /></Link>
           <Link to="/accessibility" className={BUTTON}>{bi("접근성 안내", "Accessibility")}<ArrowRight size={14} aria-hidden /></Link>

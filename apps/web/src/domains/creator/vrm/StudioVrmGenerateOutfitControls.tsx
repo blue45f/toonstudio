@@ -23,7 +23,7 @@ const BOTTOMS_CHOICES: readonly { readonly id: BottomsChoice; readonly label: st
 const SKIRT_PARAM_KEYS: readonly StudioVrmSkirtParamKey[] = ["length", "flare"];
 
 function chipClass(selected: boolean): string {
-  return `min-h-11 rounded-lg border px-2.5 py-1.5 text-left text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${
+  return `min-h-11 rounded-lg border px-2.5 py-1.5 text-left text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${
     selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"
   }`;
 }
@@ -102,7 +102,7 @@ export function StudioVrmGenerateOutfitControls({
               onKeyDown={(event) => moveWithKeys(event, index)}
             >
               <span className="block">{option.label}</span>
-              <span className="block text-[0.55rem] font-semibold text-fg-3">{option.hint}</span>
+              <span className="block text-xs font-semibold text-fg-3">{option.hint}</span>
             </button>
           );
         })}
@@ -134,7 +134,7 @@ export function StudioVrmGenerateOutfitControls({
             <p
               role="note"
               data-studio-vrm-outfit-length-fixed=""
-              className="rounded-xl border border-dashed border-line bg-card/55 p-2.5 text-[0.6rem] text-fg-3"
+              className="rounded-xl border border-dashed border-line bg-card/55 p-2.5 text-xs text-fg-3"
             >
               {vrmGenerateStatusText(
                 "studio.vrmGenerateStatus.skirtLengthFixed",
@@ -142,14 +142,14 @@ export function StudioVrmGenerateOutfitControls({
               )}
             </p>
           )}
-          <p className="text-[0.58rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             치마는 허리 둘레 10갈래 스프링본으로 흔들리고 허벅지에 밀려 다리를 비켜 가요. 허벅지를 45° 넘게 드는 자세(포저의 걷기·달리기
             포즈, 앉기, 발차기, 무릎 들기)에서는 다리가 치마 밖으로 비칠 수 있고, 무릎 들기는 치마가 길수록 더 비쳐요. 생성한 VRM 은 포저
             물리와 VRM 을 지원하는 다른 앱에서 그대로 흔들려요.
           </p>
         </>
       ) : (
-        <p className="text-[0.58rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           기본 하의는 몸에 붙어 따로 흔들리지 않아요. 치마를 고르면 길이와 퍼짐을 정할 수 있어요.
         </p>
       )}

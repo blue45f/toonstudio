@@ -45,7 +45,7 @@ export function StudioBg3dPlaceSetImpactBadge({
   if (summary.unacknowledgedCount === 0) return null;
   const label = `세트 정본 변경 영향 ${summary.unacknowledgedCount}건 미확인`;
   const className =
-    "inline-flex min-h-7 items-center gap-1 rounded-full border border-warn/35 bg-warn/10 px-2 text-[0.62rem] font-semibold text-warn";
+    "inline-flex min-h-7 items-center gap-1 rounded-full border border-warn/35 bg-warn/10 px-2 text-xs font-semibold text-warn";
   if (!onClick) {
     return (
       <span data-studio-bg3d-place-set-impact-badge="true" className={className}>
@@ -101,7 +101,7 @@ export function StudioBg3dPlaceSetPackagePanel({
         {latest ? (
           <span
             data-studio-bg3d-place-set-latest="true"
-            className="inline-flex min-h-7 items-center rounded-full border border-accent/35 bg-accent/10 px-2 text-[0.62rem] font-semibold text-accent"
+            className="inline-flex min-h-7 items-center rounded-full border border-accent/35 bg-accent/10 px-2 text-xs font-semibold text-accent"
           >
             현재 정본 v{latest.version} — 세트를 열면 이 상태로 시작해요
           </span>
@@ -112,7 +112,7 @@ export function StudioBg3dPlaceSetPackagePanel({
           <button
             type="button"
             onClick={onPublishCurrent}
-            className="inline-flex min-h-7 items-center gap-1 rounded-full border border-line px-2 text-[0.62rem] font-semibold transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-7 items-center gap-1 rounded-full border border-line px-2 text-xs font-semibold transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <History size={11} aria-hidden />
             현재 상태를 새 정본으로 발행
@@ -191,7 +191,7 @@ export function StudioBg3dPlaceSetPackagePanel({
                         <button
                           type="button"
                           onClick={() => onAcknowledge(notice.id)}
-                          className="inline-flex min-h-7 items-center gap-1 rounded-full border border-line px-2 text-[0.62rem] font-semibold transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          className="inline-flex min-h-7 items-center gap-1 rounded-full border border-line px-2 text-xs font-semibold transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           <Check size={11} aria-hidden />
                           확인
@@ -220,7 +220,7 @@ export function StudioBg3dPlaceSetPackagePanel({
               <button
                 type="button"
                 onClick={onAcknowledgeAll}
-                className="mt-2 inline-flex min-h-7 items-center gap-1 rounded-full border border-line px-2 text-[0.62rem] font-semibold transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="mt-2 inline-flex min-h-7 items-center gap-1 rounded-full border border-line px-2 text-xs font-semibold transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <CheckCheck size={11} aria-hidden />
                 전부 확인

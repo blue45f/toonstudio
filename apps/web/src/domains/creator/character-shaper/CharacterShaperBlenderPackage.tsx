@@ -72,11 +72,11 @@ export function CharacterShaperBlenderPackage({ h, disabled = false }: Character
   };
   return (
     <section aria-label="Blender 캐릭터 패키지" aria-busy={busy} className="space-y-2">
-      <p className="text-[0.7rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         Blender에서 내보낸 <code>character-package.json</code>과 모델 파일, 폴더 또는 <code>.toonchar.zip</code>을 선택하세요.
         파일은 서버로 보내지 않고 이 기기에서 검증해요. 브라우저에서 Blender를 실행하지는 않아요.
       </p>
-      <details className="text-[0.7rem] leading-relaxed text-fg-3">
+      <details className="text-xs leading-relaxed text-fg-3">
         <summary className={cn("cursor-pointer rounded py-2", STUDIO_FOCUS_RING)}>Blender에서 준비하는 방법과 지원 범위</summary>
         <p>Blender의 ToonStudio 패널에서 Export Edited Character Package를 누르면 현재 수정본이 새 리비전으로 저장돼요.
           원본 .blend는 로컬에 보관되며 ZIP에는 실행용 모델과 검토 자료만 포함돼요.</p>
@@ -84,7 +84,7 @@ export function CharacterShaperBlenderPackage({ h, disabled = false }: Character
           GLB는 VRM 전용 포즈·표정 기능이 제한될 수 있어요. SHA-256은 파일 일치 여부를 확인하며 제작자 신원을 인증하지 않아요.</p>
         <p>설치·제작 문서: <code>{CHARACTER_SHAPER_BLENDER_DOC_PATH}</code></p>
       </details>
-      <label className="block space-y-1 text-[0.7rem] text-fg-3">
+      <label className="block space-y-1 text-xs text-fg-3">
         <span>불러올 모델 우선순위</span>
         <select aria-label="불러올 모델 우선순위" value={prefer} disabled={disabled || busy} onChange={(event) => {
           setPrefer(event.currentTarget.value === "glb" ? "glb" : "vrm");
@@ -110,18 +110,18 @@ export function CharacterShaperBlenderPackage({ h, disabled = false }: Character
       }}>검증 취소</button>}
       {state.kind === "preview" && <div className="space-y-2 rounded-xl border border-line bg-raised p-3" aria-label="검증된 Blender 패키지 정보">
         <p className="text-sm font-semibold text-fg">{state.value.manifest.displayName}</p>
-        <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[0.7rem] text-fg-2">
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-fg-2">
           <dt>파일</dt><dd>{state.value.asset.role.toUpperCase()} · {(state.value.runtimeFile.size / 1_000_000).toFixed(2)} MB</dd>
           <dt>품질 점수</dt><dd>{state.value.manifest.quality.score} / 100 · 기준 {state.value.manifest.quality.minimumScore}</dd>
           <dt>메시 / 스킨</dt><dd>{state.value.meshes} / {state.value.skins}</dd>
           <dt>변형 타깃 / 애니메이션</dt><dd>{state.value.morphTargets} / {state.value.animations}</dd>
           <dt>무결성</dt><dd>SHA-256 일치</dd>
         </dl>
-        {!state.value.hasVrm && <p className="text-[0.7rem] text-fg-3">VRM 확장이 없는 GLB예요. VRM 전용 포즈·표정 기능은 제한돼요.</p>}
-        <p className="text-[0.7rem] text-fg-3">아직 현재 모델은 바뀌지 않았어요. 아래 버튼을 누르면 모델 로더에 전달해요.</p>
+        {!state.value.hasVrm && <p className="text-xs text-fg-3">VRM 확장이 없는 GLB예요. VRM 전용 포즈·표정 기능은 제한돼요.</p>}
+        <p className="text-xs text-fg-3">아직 현재 모델은 바뀌지 않았어요. 아래 버튼을 누르면 모델 로더에 전달해요.</p>
         <button type="button" disabled={disabled} onClick={() => { void install(); }} className={BUTTON}>검증한 모델을 스튜디오로 가져오기</button>
       </div>}
-      <p id={statusId} role="status" aria-live="polite" className={cn("text-[0.68rem] leading-relaxed", state.kind === "error" ? "text-bad" : "text-fg-3")}>
+      <p id={statusId} role="status" aria-live="polite" className={cn("text-xs leading-relaxed", state.kind === "error" ? "text-bad" : "text-fg-3")}>
         {state.kind === "error" ? r3c04StatusText("studio.r3c04Status.shaper.blender.loadFailedWithReason", { reason: state.reason }, "불러오지 못했어요: {reason}")
           : state.kind === "reading" ? r3c04StatusText("studio.r3c04Status.shaper.blender.reading", "패키지 구조·품질·SHA-256을 확인하는 중이에요.")
           : state.kind === "preview" ? r3c04StatusText("studio.r3c04Status.shaper.blender.previewPassed", "검증을 통과했어요. 모델 정보를 확인하고 가져오기를 눌러 주세요.")
@@ -138,19 +138,19 @@ export function CharacterShaperBlenderPackage({ h, disabled = false }: Character
         return (
           <details
             data-testid="shaper-tripo-vrm-preflight"
-            className="rounded-xl border border-line/70 bg-card/70 p-2.5 text-[0.68rem] text-fg-2"
+            className="rounded-xl border border-line/70 bg-card/70 p-2.5 text-xs text-fg-2"
           >
             <summary className={cn("flex cursor-pointer items-center justify-between gap-2 font-semibold text-fg", STUDIO_FOCUS_RING)}>
               <span>{preflight.summaryKo}</span>
-              <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[0.62rem] text-accent">
+              <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-xs text-accent">
                 vrm_validate · {preflight.grade}
               </span>
             </summary>
-            <ul className="mt-2 space-y-1 text-[0.65rem] text-fg-3">
+            <ul className="mt-2 space-y-1 text-xs text-fg-3">
               {preflight.checks.map((check) => (
                 <li key={check.id} className="flex items-center justify-between gap-2">
                   <span>{check.labelKo}</span>
-                  <span className="font-mono text-[0.62rem] text-fg-2">
+                  <span className="font-mono text-xs text-fg-2">
                     {check.passed ? "통과" : "주의"} · {check.detailKo}
                   </span>
                 </li>

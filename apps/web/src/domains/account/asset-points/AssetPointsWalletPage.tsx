@@ -1,23 +1,21 @@
 /**
  * 에셋 포인트 지갑 — account 하위의 잔액·내역·적립 안내 화면.
- *
- * 설계(design 6.1-1): 지갑은 결제 화면 옆이 아니라 계정 영역에 둔다.
- * 포인트는 현금이 아니고 충전할 수 없다는 고지를 화면에 명시한다.
- * 게스트에게는 잔액 대신 로그인 유도를 보여준다(게스트 세션 우선 정책).
  */
 
 import {
   ArrowRight,
   CalendarClock,
   Coins,
+  FileSpreadsheet,
   History,
   Info,
+  Search,
   ShoppingBag,
-  Sparkles,
+  Compass,
   Wallet,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
@@ -29,21 +27,24 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { useApp } from "@/shared/lib/store";
 
-import {
-  ASSET_POINT_EARN_RULES,
-  assetPointEarnRule,
-} from "./asset-points-policy";
+import { ASSET_POINT_EARN_RULES } from "./asset-points-policy";
 import {
   countEarnsToday,
   ownedResourceIds,
   sortEventsNewestFirst,
   summarizeAssetPoints,
-  type AssetPointEvent,
+  type AssetPointEventKind,
 } from "./asset-points-ledger";
+import {
+  buildAssetPointsLedgerCsv,
+  formatAssetPointEventLabel,
+} from "./asset-points-ledger-csv";
 import { useAssetPointsStore, useCurrentOwnerAssetPointEvents } from "./asset-points-store";
 import { awardDailyLoginBonus } from "./asset-points-triggers";
 
 const HISTORY_LIMIT = 20;
+
+export type WalletHistoryFilter = "all" | AssetPointEventKind;
 
 type WalletExchangeTier =
   | "clippy-brush-pack-150p"
@@ -53,45 +54,39 @@ type WalletExchangeTier =
 
 type WalletFifoWindow = "30d-urgent-first" | "90d-quarterly" | "365d-full-ledger";
 
-function eventLabel(event: AssetPointEvent, t: (ko: string, en: string) => string): string {
-  if (event.kind === "earn") {
-    const rule = event.activityKey ? assetPointEarnRule(event.activityKey) : null;
-    return rule ? t(rule.labelKo, rule.labelEn) : t("활동 보상", "Activity reward");
-  }
-  if (event.kind === "spend") {
-    return t(`소재 구매 · ${event.resourceName ?? event.resourceId ?? ""}`, `Asset purchase · ${event.resourceName ?? event.resourceId ?? ""}`);
-  }
-  return t(`구매 취소 환불 · ${event.resourceName ?? ""}`, `Purchase refund · ${event.resourceName ?? ""}`);
+function parseHistoryFilter(raw: string | null): WalletHistoryFilter {
+  return raw === "earn" || raw === "spend" || raw === "spend_refund" ? raw : "all";
 }
 
 export function AssetPointsWalletPage() {
   const t = useBilingual("AssetPointsWalletPage");
   const lang = useI18n((state) => state.lang);
-  const locale = lang === "ko" ? "ko-KR" : "en-US";
+  const isKo = lang === "ko";
+  const locale = isKo ? "ko-KR" : "en-US";
   const number = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const userId = useApp((state) => state.userId);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const historyFilter = parseHistoryFilter(searchParams.get("kind"));
+  const historyQuery = searchParams.get("q") ?? "";
+
   const events = useCurrentOwnerAssetPointEvents();
   const claimUnownedEvents = useAssetPointsStore((state) => state.claimUnownedEvents);
   const [loginBonusPoints, setLoginBonusPoints] = useState<number | null>(null);
   const [exchangeTier, setExchangeTier] = useState<WalletExchangeTier>("clippy-brush-pack-150p");
   const [fifoWindow, setFifoWindow] = useState<WalletFifoWindow>("30d-urgent-first");
+  const [showAllHistory, setShowAllHistory] = useState(false);
   const claimedForUserRef = useRef<string | null>(null);
-  // 원장은 IndexedDB 비동기 persist라 복원이 끝나기 전에는 빈 원장이 진짜처럼
-  // 보인다(잔액 0P·내역 없음). 복원 완료 전에는 잔액을 표시하지 않고, 마운트
-  // 즉시 실행되는 로그인 보너스도 복원 뒤로 미룬다 — 복원 전 적립은 복원된
-  // 원장에 덮여 성공 배너만 남고 사라질 수 있다.
+
   const hydrated = useSyncExternalStore(
     (cb) => useAssetPointsStore.persist.onFinishHydration(cb),
     () => useAssetPointsStore.persist.hasHydrated(),
     () => false,
   );
 
-  // 미귀속 레거시 원장을 현재 계정 소유로 확정한다(다른 계정 소유분은 건드리지 않는다).
   useEffect(() => {
     if (hydrated && userId) claimUnownedEvents(userId);
   }, [hydrated, userId, claimUnownedEvents]);
 
-  // 로그인 사용자에게 하루 첫 방문 보너스를 자동 청구한다 (원장이 중복·상한을 막는다).
   useEffect(() => {
     if (!hydrated || !userId || claimedForUserRef.current === userId) return;
     claimedForUserRef.current = userId;
@@ -100,10 +95,23 @@ export function AssetPointsWalletPage() {
   }, [hydrated, userId]);
 
   const summary = useMemo(() => summarizeAssetPoints(events, new Date()), [events]);
-  const history = useMemo(
-    () => sortEventsNewestFirst(events).slice(0, HISTORY_LIMIT),
-    [events],
+  const sortedEvents = useMemo(() => sortEventsNewestFirst(events), [events]);
+  const filteredHistory = useMemo(() => {
+    const needle = historyQuery.trim().toLowerCase();
+    return sortedEvents.filter((event) => {
+      if (historyFilter !== "all" && event.kind !== historyFilter) return false;
+      if (!needle) return true;
+      const label = formatAssetPointEventLabel(event, t).toLowerCase();
+      return `${label} ${event.resourceName ?? ""} ${event.activityKey ?? ""}`
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [historyFilter, historyQuery, sortedEvents, t]);
+  const visibleHistory = useMemo(
+    () => (showAllHistory ? filteredHistory : filteredHistory.slice(0, HISTORY_LIMIT)),
+    [filteredHistory, showAllHistory],
   );
+
   const ownedSpends = useMemo(() => {
     const owned = ownedResourceIds(events);
     return sortEventsNewestFirst(
@@ -112,6 +120,31 @@ export function AssetPointsWalletPage() {
       ),
     );
   }, [events]);
+
+  const updateHistoryParams = (patch: { kind?: WalletHistoryFilter; q?: string }) => {
+    const next = new URLSearchParams(searchParams);
+    const nextKind = patch.kind ?? historyFilter;
+    const nextQ = patch.q ?? historyQuery;
+    if (nextKind === "all") next.delete("kind");
+    else next.set("kind", nextKind);
+    if (!nextQ.trim()) next.delete("q");
+    else next.set("q", nextQ);
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleExportCsv = () => {
+    if (filteredHistory.length === 0) return;
+    const csv = buildAssetPointsLedgerCsv(filteredHistory, isKo);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-points-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   const fifoExchangeBar = (
     <section
@@ -133,26 +166,10 @@ export function AssetPointsWalletPage() {
             {t("교환 티어:", "Exchange Tier:")}
           </span>
           {([
-            {
-              id: "clippy-brush-pack-150p",
-              ko: "CLIPPY 브러시 팩 (150P)",
-              en: "CLIPPY Brush Pack (150P)",
-            },
-            {
-              id: "acon-3d-prop-300p",
-              ko: "에이콘3D 배경 소품 (300P)",
-              en: "ACON3D Background Prop (300P)",
-            },
-            {
-              id: "tapas-cuts-boost-500p",
-              ko: "컷츠 사운드·이펙트 팩 (500P)",
-              en: "Cuts SFX & Motion Pack (500P)",
-            },
-            {
-              id: "fifo-365d-auto-guard",
-              ko: "365일 만료 임박분 자동 우선 차감",
-              en: "365d Expiry Auto-FIFO Guard",
-            },
+            { id: "clippy-brush-pack-150p", ko: "CLIPPY 브러시 팩 (150P)", en: "CLIPPY Brush Pack (150P)" },
+            { id: "acon-3d-prop-300p", ko: "에이콘3D 배경 소품 (300P)", en: "ACON3D Background Prop (300P)" },
+            { id: "tapas-cuts-boost-500p", ko: "컷츠 사운드·이펙트 팩 (500P)", en: "Cuts SFX & Motion Pack (500P)" },
+            { id: "fifo-365d-auto-guard", ko: "365일 만료 임박분 자동 우선 차감", en: "365d Expiry Auto-FIFO Guard" },
           ] as const).map((item) => (
             <button
               key={item.id}
@@ -160,7 +177,7 @@ export function AssetPointsWalletPage() {
               data-testid={`wallet-rea-tier-${item.id}`}
               aria-pressed={exchangeTier === item.id}
               onClick={() => setExchangeTier(item.id)}
-              className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 exchangeTier === item.id
                   ? "border-accent bg-accent text-on-accent"
                   : "border-line bg-card text-fg-2 hover:border-accent/50"
@@ -189,7 +206,7 @@ export function AssetPointsWalletPage() {
               data-testid={`wallet-rea-window-${item.id}`}
               aria-pressed={fifoWindow === item.id}
               onClick={() => setFifoWindow(item.id)}
-              className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 fifoWindow === item.id
                   ? "border-accent bg-accent text-on-accent"
                   : "border-line bg-card text-fg-2 hover:border-accent/50"
@@ -200,7 +217,7 @@ export function AssetPointsWalletPage() {
           ))}
         </div>
       </div>
-      <p data-testid="wallet-rea-fifo-status" className="mt-2 text-[11px] text-fg-2">
+      <p data-testid="wallet-rea-fifo-status" className="mt-2 text-xs text-fg-2">
         {t(
           `[FIFO 차감 시뮬레이션] 선택 티어: ${exchangeTier} · 차감 구간: ${fifoWindow} · Clip Studio CLIPPY, Tapas Ink, Piccoma Coin, Webtoon Cookie 방식의 비현금성 활동 리워드 선입선출(FIFO) 자동 차감 규격 적용`,
           `[FIFO Deduction Simulation] Tier: ${exchangeTier} · Window: ${fifoWindow} · Non-cash activity reward FIFO auto-deduction benchmarked on Clip Studio CLIPPY, Tapas Ink, Piccoma Coin, Webtoon Cookie`,
@@ -217,8 +234,8 @@ export function AssetPointsWalletPage() {
             image="market"
             className="mb-7 aspect-[16/9] w-full rounded-3xl border border-line object-cover"
           />
-          <p className="text-xs font-black tracking-[0.14em] text-accent">STUDIO POINTS</p>
-          <h1 className="mt-2 text-3xl font-black text-fg">{t("포인트 지갑", "Points wallet")}</h1>
+          <p className="text-xs font-bold tracking-[0.14em] text-accent">STUDIO POINTS</p>
+          <h1 className="mt-2 text-3xl font-bold text-fg">{t("포인트 지갑", "Points wallet")}</h1>
           <p className="mt-4 text-sm leading-6 text-fg-2">
             {t(
               "스튜디오 포인트는 로그인·작품 활동으로 쌓이는 보상 재화예요. 잔액과 적립 내역은 로그인 후 확인할 수 있어요.",
@@ -226,32 +243,20 @@ export function AssetPointsWalletPage() {
             )}
           </p>
           {fifoExchangeBar}
-          <section
-            aria-label={t("포인트 안내", "About points")}
-            className="mt-6 rounded-3xl border border-line bg-panel p-5"
-          >
-            <h2 className="text-sm font-black text-fg">{t("포인트로 할 수 있는 일", "What points do")}</h2>
+          <section aria-label={t("포인트 안내", "About points")} className="mt-6 rounded-3xl border border-line bg-panel p-5">
+            <h2 className="text-sm font-bold text-fg">{t("포인트로 할 수 있는 일", "What points do")}</h2>
             <ul className="mt-3 space-y-2 text-sm leading-6 text-fg-2">
               <li className="flex gap-2">
                 <Coins size={16} className="mt-1 shrink-0 text-accent" aria-hidden />
-                {t(
-                  "쌓은 포인트는 마켓에서 브러시나 배경 같은 소재로 바꿀 수 있어요.",
-                  "Exchange earned points for market assets such as brushes and materials.",
-                )}
+                {t("쌓은 포인트는 마켓에서 브러시나 배경 같은 소재로 바꿀 수 있어요.", "Exchange earned points for market assets such as brushes and materials.")}
               </li>
               <li className="flex gap-2">
-                <Sparkles size={16} className="mt-1 shrink-0 text-accent" aria-hidden />
-                {t(
-                  "로그인하면 오늘의 보너스부터 자동 적립돼요. 작품 활동으로도 쌓여요.",
-                  "Signing in grants today's bonus automatically, and creating earns more.",
-                )}
+                <Compass size={16} className="mt-1 shrink-0 text-accent" aria-hidden />
+                {t("로그인하면 오늘의 보너스부터 자동 적립돼요. 작품 활동으로도 쌓여요.", "Signing in grants today's bonus automatically, and creating earns more.")}
               </li>
               <li className="flex gap-2">
                 <Info size={16} className="mt-1 shrink-0 text-accent" aria-hidden />
-                {t(
-                  "포인트는 현금이 아니며 충전할 수 없어요. 지급일로부터 365일 동안 유효해요.",
-                  "Points are not cash and cannot be purchased. They stay valid for 365 days.",
-                )}
+                {t("포인트는 현금이 아니며 충전할 수 없어요. 지급일로부터 365일 동안 유효해요.", "Points are not cash and cannot be purchased. They stay valid for 365 days.")}
               </li>
             </ul>
             <div className="mt-4 flex flex-wrap gap-1.5">
@@ -260,7 +265,7 @@ export function AssetPointsWalletPage() {
                 .map((rule) => (
                   <span
                     key={rule.key}
-                    className="inline-flex min-h-8 items-center rounded-full border border-line bg-card px-2.5 text-xs font-semibold text-fg-2"
+                    className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-1.5 text-xs font-semibold text-fg-2"
                   >
                     {t(rule.labelKo, rule.labelEn)} +{rule.points}P
                   </span>
@@ -323,7 +328,7 @@ export function AssetPointsWalletPage() {
             role="status"
             className="mt-6 flex items-center gap-2 rounded-2xl border border-good/30 bg-good/5 p-4 text-sm font-semibold text-fg"
           >
-            <Sparkles size={16} className="text-good" aria-hidden />
+            <Compass size={16} className="text-good" aria-hidden />
             {t(
               `오늘의 로그인 보너스 +${loginBonusPoints}P가 적립됐어요.`,
               `Today's login bonus +${loginBonusPoints}P has been added.`,
@@ -335,7 +340,7 @@ export function AssetPointsWalletPage() {
           <article className="rounded-3xl border border-line bg-panel p-6">
             <Wallet size={20} className="text-accent" aria-hidden />
             <p className="mt-4 text-xs font-bold text-fg-3">{t("사용 가능 포인트", "Available points")}</p>
-            <p className="mt-1 text-3xl font-black text-fg">
+            <p className="mt-1 text-3xl font-bold text-fg">
               {number.format(summary.balance)}
               <span className="ml-1 text-base font-bold text-fg-3">P</span>
             </p>
@@ -350,7 +355,7 @@ export function AssetPointsWalletPage() {
           <article className="rounded-3xl border border-line bg-panel p-6">
             <CalendarClock size={20} className="text-accent" aria-hidden />
             <p className="mt-4 text-xs font-bold text-fg-3">{t("만료 예정", "Expiring soon")}</p>
-            <p className="mt-1 text-3xl font-black text-fg">
+            <p className="mt-1 text-3xl font-bold text-fg">
               {number.format(summary.expiringSoonPoints)}
               <span className="ml-1 text-base font-bold text-fg-3">P</span>
             </p>
@@ -370,7 +375,7 @@ export function AssetPointsWalletPage() {
           <article className="rounded-3xl border border-line bg-panel p-6">
             <ShoppingBag size={20} className="text-accent" aria-hidden />
             <p className="mt-4 text-xs font-bold text-fg-3">{t("포인트로 산 소재", "Assets bought with points")}</p>
-            <p className="mt-1 text-3xl font-black text-fg">
+            <p className="mt-1 text-3xl font-bold text-fg">
               {number.format(ownedSpends.length)}
               <span className="ml-1 text-base font-bold text-fg-3">{t("개", "")}</span>
             </p>
@@ -393,7 +398,7 @@ export function AssetPointsWalletPage() {
           }`}
         >
           <div className="min-w-0">
-            <h2 className="text-base font-black text-fg">
+            <h2 className="text-base font-bold text-fg">
               {summary.expiringSoonPoints > 0
                 ? t(
                     `만료 예정 ${number.format(summary.expiringSoonPoints)}P부터 사용하세요`,
@@ -450,7 +455,7 @@ export function AssetPointsWalletPage() {
           <section id="points-earn" aria-labelledby="points-earn-title" className="scroll-mt-24 rounded-3xl border border-line bg-panel p-6">
             <div className="flex items-center gap-2">
               <Coins size={18} className="text-accent" aria-hidden />
-              <h2 id="points-earn-title" className="text-xl font-black text-fg">{t("포인트 쌓는 법", "How to earn")}</h2>
+              <h2 id="points-earn-title" className="text-xl font-bold text-fg">{t("포인트 쌓는 법", "How to earn")}</h2>
             </div>
             <div className="mt-5 space-y-3">
               {Object.values(ASSET_POINT_EARN_RULES).map((rule) => {
@@ -460,7 +465,7 @@ export function AssetPointsWalletPage() {
                   <div key={rule.key} className="rounded-2xl border border-line bg-card/45 p-4">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-sm font-bold text-fg">{t(rule.labelKo, rule.labelEn)}</span>
-                      <span className="text-xs font-black text-accent">+{rule.points}P</span>
+                      <span className="text-xs font-bold text-accent">+{rule.points}P</span>
                     </div>
                     <p className="mt-1 text-xs text-fg-3">
                       {rule.status === "live"
@@ -489,11 +494,70 @@ export function AssetPointsWalletPage() {
           </section>
 
           <section aria-labelledby="points-history-title" className="rounded-3xl border border-line bg-panel p-6">
-            <div className="flex items-center gap-2">
-              <History size={18} className="text-accent" aria-hidden />
-              <h2 id="points-history-title" className="text-xl font-black text-fg">{t("적립·사용 내역", "History")}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <History size={18} className="text-accent" aria-hidden />
+                <h2 id="points-history-title" className="text-xl font-bold text-fg">{t("적립·사용 내역", "History")}</h2>
+              </div>
+              {sortedEvents.length > 0 ? (
+                <button
+                  type="button"
+                  data-testid="wallet-export-csv"
+                  disabled={filteredHistory.length === 0}
+                  onClick={handleExportCsv}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
+                >
+                  <FileSpreadsheet size={14} aria-hidden />
+                  {t("원장 CSV 저장", "Export CSV")}
+                </button>
+              ) : null}
             </div>
-            {history.length === 0 ? (
+
+            {sortedEvents.length > 0 ? (
+              <div className="mt-4 space-y-2.5">
+                <div
+                  role="group"
+                  aria-label={t("원장 유형 필터", "Ledger kind filter")}
+                  className="flex flex-wrap gap-1.5"
+                >
+                  {([
+                    ["all", t("전체", "All")],
+                    ["earn", t("적립", "Earned")],
+                    ["spend", t("사용", "Spent")],
+                    ["spend_refund", t("환불", "Refunded")],
+                  ] as const).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      data-testid={`wallet-history-filter-${key}`}
+                      aria-pressed={historyFilter === key}
+                      onClick={() => updateHistoryParams({ kind: key })}
+                      className={`inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors ${
+                        historyFilter === key
+                          ? "border-accent bg-accent text-on-accent"
+                          : "border-line bg-card text-fg-2 hover:border-accent/45"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <label className="relative block">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+                  <input
+                    type="search"
+                    data-testid="wallet-history-search"
+                    value={historyQuery}
+                    onChange={(event) => updateHistoryParams({ q: event.target.value })}
+                    placeholder={t("내역·소재명 검색", "Search history or asset")}
+                    aria-label={t("내역·소재명 검색", "Search history or asset")}
+                    className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
+                  />
+                </label>
+              </div>
+            ) : null}
+
+            {sortedEvents.length === 0 ? (
               <ActionableEmptyState
                 art="none"
                 icon={Coins}
@@ -505,32 +569,55 @@ export function AssetPointsWalletPage() {
                 )}
                 primary={{ href: "/market", label: t("포인트로 살 소재 보기", "Browse assets to buy with points") }}
               />
+            ) : filteredHistory.length === 0 ? (
+              <div className="mt-5 rounded-2xl border border-dashed border-line bg-card/45 p-6 text-center">
+                <p className="text-sm text-fg-2">{t("선택한 조건에 맞는 원장 내역이 없어요.", "No ledger events match these filters.")}</p>
+                <button
+                  type="button"
+                  onClick={() => updateHistoryParams({ kind: "all", q: "" })}
+                  className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-4 text-xs font-semibold text-fg-2 hover:bg-raised"
+                >
+                  {t("필터 초기화", "Reset filters")}
+                </button>
+              </div>
             ) : (
-              <ul className="mt-5 space-y-2">
-                {history.map((event) => (
-                  <li
-                    key={event.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-card/45 p-3.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-fg">{eventLabel(event, t)}</p>
-                      <p className="mt-0.5 text-xs text-fg-3">
-                        {new Date(event.occurredAt).toLocaleString(locale)}
-                      </p>
-                    </div>
-                    <span
-                      className={
-                        event.kind === "spend"
-                          ? "shrink-0 text-sm font-black text-fg-2"
-                          : "shrink-0 text-sm font-black text-good"
-                      }
+              <>
+                <ul className="mt-4 space-y-2">
+                  {visibleHistory.map((event) => (
+                    <li
+                      key={event.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-card/45 p-3.5"
                     >
-                      {event.kind === "spend" ? "−" : "+"}
-                      {number.format(event.amount)}P
-                    </span>
-                  </li>
-                ))}
-              </ul>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-fg">{formatAssetPointEventLabel(event, t)}</p>
+                        <p className="mt-0.5 text-xs text-fg-3">
+                          {new Date(event.occurredAt).toLocaleString(locale)}
+                        </p>
+                      </div>
+                      <span
+                        className={
+                          event.kind === "spend"
+                            ? "shrink-0 text-sm font-bold text-fg-2"
+                            : "shrink-0 text-sm font-bold text-good"
+                        }
+                      >
+                        {event.kind === "spend" ? "−" : "+"}
+                        {number.format(event.amount)}P
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {filteredHistory.length > HISTORY_LIMIT && !showAllHistory ? (
+                  <button
+                    type="button"
+                    data-testid="wallet-history-show-all"
+                    onClick={() => setShowAllHistory(true)}
+                    className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-line bg-card text-xs font-semibold text-fg-2 hover:bg-raised"
+                  >
+                    {t(`전체 내역 ${filteredHistory.length}건 모두 보기`, `Show all ${filteredHistory.length} entries`)}
+                  </button>
+                ) : null}
+              </>
             )}
           </section>
         </div>

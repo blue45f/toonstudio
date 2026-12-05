@@ -53,7 +53,7 @@ function severityChip(severity: StudioMqmSeverity) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full border px-1.5 py-0.5 text-[0.58rem] font-bold leading-none",
+        "shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-bold leading-none",
         meta.chip
       )}
     >
@@ -95,7 +95,7 @@ function evidenceBlock(
   return (
     <div className="mt-1 space-y-1 rounded-lg border border-line bg-panel px-1.5 py-1">
       {expected !== null && (
-        <p className="text-[0.6rem] leading-relaxed text-fg-2">
+        <p className="text-xs leading-relaxed text-fg-2">
           기대: <span className="font-semibold">{expected}</span>
           {actual !== null && (
             <>
@@ -105,7 +105,7 @@ function evidenceBlock(
         </p>
       )}
       {reference && (
-        <p className="truncate text-[0.6rem] text-fg-3" title={reference.text}>
+        <p className="truncate text-xs text-fg-3" title={reference.text}>
           근거 대사 · {reference.pageIndex + 1}페이지 · {reference.text}
         </p>
       )}
@@ -115,7 +115,7 @@ function evidenceBlock(
           onClick={() => onSelectCue(reference.id)}
           aria-label={`${evidenceJumpLabel}: ${reference.pageIndex + 1}페이지`}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.6rem] font-semibold text-accent transition-colors hover:bg-raised",
+            "inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-accent transition-colors hover:bg-raised",
             STUDIO_FOCUS_RING,
             STUDIO_TOUCH_TARGET
           )}
@@ -160,16 +160,16 @@ export function StudioLocalizationQaReport({
       <div className="rounded-xl border border-line bg-card/45 p-2.5">
         <div className="flex items-baseline justify-between gap-2">
           <p className="flex items-baseline gap-1.5">
-            <span className="text-lg font-black tabular-nums tracking-tight text-fg">
+            <span className="text-lg font-bold tabular-nums tracking-tight text-fg">
               {score.qualityScore === null ? "—" : score.qualityScore}
             </span>
-            <span className="text-[0.62rem] font-medium text-fg-3">
+            <span className="text-xs font-medium text-fg-3">
               / 100 · 합격선 {score.passThreshold}
             </span>
           </p>
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.62rem] font-bold",
+              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold",
               verdict.chip
             )}
           >
@@ -178,11 +178,11 @@ export function StudioLocalizationQaReport({
           </span>
         </div>
         {score.failReason && (
-          <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             {FAIL_REASON_LABEL[score.failReason] ?? score.failReason}
           </p>
         )}
-        <dl className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-[0.62rem] text-fg-3">
+        <dl className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-fg-3">
           <div className="flex justify-between gap-1">
             <dt>검사한 대사</dt>
             <dd className="tabular-nums text-fg-2">{report.checkedCueCount}개</dd>
@@ -231,35 +231,35 @@ export function StudioLocalizationQaReport({
           판정한다. 못 돈 사정을 점수 옆에서 직접 말해 준다.
         */}
         {character.status === "source-locale" && (
-          <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             인물 카드 규칙은 번역문(초안 또는 번역 로케일)에만 적용돼요. 지금은 원문을 검사하고 있어요.
           </p>
         )}
         {character.status === "ran" && character.attributedCueCount === 0 && (
-          <p className="mt-1.5 rounded-lg border border-warn/35 bg-warn/10 px-1.5 py-1 text-[0.58rem] leading-relaxed text-warn">
+          <p className="mt-1.5 rounded-lg border border-warn/35 bg-warn/10 px-1.5 py-1 text-xs leading-relaxed text-warn">
             {panelStatusText("studio.panelStatus.localizationQa.noAttributedCues", "화자가 지정된 대사가 없어 인물 카드 규칙을 한 건도 검사하지 못했어요. 인물 카드에서 대사 화자를 지정하세요. 인물 규칙 오류 0건을 \"통과\"로 읽지 마세요.")}
           </p>
         )}
         {character.status === "ran" && character.attributedCueCount > 0 && character.unattributedCueCount > 0 && (
-          <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             화자가 지정되지 않은 {character.unattributedCueCount}개 대사는 인물 카드 규칙을 건너뛰었어요(화자를
             추정하지 않아요).
           </p>
         )}
         {character.status === "ran" && character.sourceMissingCueCount > 0 && (
-          <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             원문을 알 수 없는 {character.sourceMissingCueCount}개 대사는 고정어·원문 호칭 검사를 건너뛰었어요. 고정어
             위반 0건을 &quot;통과&quot;로 읽지 마세요.
           </p>
         )}
         {character.status === "ran" && character.registerUnsupportedLocale && (
-          <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             이 언어는 존대/반말을 자동 판정하지 않아요(한국어·일본어만 판정). 호칭·고정어·금지어는 그대로
             검사했어요.
           </p>
         )}
         {character.status === "ran" && character.registerUnclassifiedCueCount > 0 && (
-          <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             존대 단계를 기대했지만 문장 어미로 읽어 내지 못한 대사가 {character.registerUnclassifiedCueCount}개
             있어요(판정하지 않았어요).
           </p>
@@ -269,25 +269,25 @@ export function StudioLocalizationQaReport({
           점수와 별개로 여기서 말해 준다 — 점수만 보고 "통과"로 읽지 않도록.
         */}
         {report.legibilityFailCueCount > 0 && (
-          <p className="mt-1.5 rounded-lg border border-warn/35 bg-warn/10 px-1.5 py-1 text-[0.58rem] leading-relaxed text-warn">
+          <p className="mt-1.5 rounded-lg border border-warn/35 bg-warn/10 px-1.5 py-1 text-xs leading-relaxed text-warn">
             대사 {report.legibilityFailCueCount}개가 말풍선 바탕과의 명도 대비(WCAG) 기준에 못 미쳐요.
             글자색이나 말풍선 색을 조정하세요. 이 항목은 위 번역 품질 점수에는 들어가지 않아요.
           </p>
         )}
         {report.legibilityCheckedCueCount === 0 && report.checkedCueCount > 0 && (
-          <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             {panelStatusText("studio.panelStatus.localizationQa.noLegibilityCues", "명도 대비를 판정한 대사가 없어요(반투명·그라데이션 채우기이거나 색을 읽지 못했어요). 대비 미달 0개를 \"통과\"로 읽지 마세요.")}
           </p>
         )}
         {/* 점수의 한계를 화면이 직접 말한다 — 임계값 99는 단어 분모로만 교정돼 있다. */}
         {!score.denominator.thresholdCalibrated && (
-          <p className="mt-1.5 rounded-lg border border-line bg-panel px-1.5 py-1 text-[0.58rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 rounded-lg border border-line bg-panel px-1.5 py-1 text-xs leading-relaxed text-fg-3">
             분모가 글자 수({score.denominator.count}자)예요. 합격선 {score.passThreshold}은
             단어 분모 기준으로만 교정된 값이라, 여기서는 상대 비교용으로만 읽으세요.
           </p>
         )}
         {report.style.skippedUnitCount > 0 && (
-          <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             문체 규칙표는 영문 대사에만 써요. 그래서 대사 {report.style.skippedUnitCount}개는 문체
             검사를 건너뛰었어요(넘침은 그대로 검사했어요).
           </p>
@@ -297,7 +297,7 @@ export function StudioLocalizationQaReport({
       {stale && (
         <p
           role="status"
-          className="flex items-center gap-1.5 rounded-lg border border-warn/35 bg-warn/10 px-2 py-1.5 text-[0.62rem] leading-relaxed text-warn"
+          className="flex items-center gap-1.5 rounded-lg border border-warn/35 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn"
         >
           <AlertTriangle size={11} aria-hidden className="shrink-0" />
           검사 뒤 대사나 인물 카드가 바뀌었어요. 다시 검사해 주세요.
@@ -328,8 +328,8 @@ export function StudioLocalizationQaReport({
           {sections.map((section) => (
             <section key={section.dimension} aria-label={`${section.label} 발견`}>
               <p className="mb-1 flex items-baseline justify-between gap-2">
-                <span className="text-[0.66rem] font-bold text-fg">{section.label}</span>
-                <span className="text-[0.58rem] tabular-nums text-fg-3">
+                <span className="text-xs font-bold text-fg">{section.label}</span>
+                <span className="text-xs tabular-nums text-fg-3">
                   {section.errorCount}건 · 감점 {section.penalty}
                 </span>
               </p>
@@ -340,13 +340,13 @@ export function StudioLocalizationQaReport({
                     <li key={error.id} className="rounded-lg border border-line bg-card/45 p-1.5">
                       <div className="flex items-start gap-1.5">
                         {severityChip(error.severity)}
-                        <p className="min-w-0 flex-1 text-[0.64rem] leading-relaxed text-fg-2">
+                        <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-2">
                           {error.note ?? section.label}
                         </p>
                       </div>
                       {cue && (
                         <p
-                          className="mt-1 truncate text-[0.6rem] text-fg-3"
+                          className="mt-1 truncate text-xs text-fg-3"
                           title={cue.text}
                         >
                           {cue.pageIndex + 1}페이지 · {cue.text}
@@ -358,7 +358,7 @@ export function StudioLocalizationQaReport({
                           type="button"
                           onClick={() => onSelectCue(cue.id)}
                           className={cn(
-                            "mt-1 inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2 text-[0.6rem] font-semibold text-accent transition-colors hover:bg-raised",
+                            "mt-1 inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-accent transition-colors hover:bg-raised",
                             STUDIO_FOCUS_RING,
                             STUDIO_TOUCH_TARGET
                           )}

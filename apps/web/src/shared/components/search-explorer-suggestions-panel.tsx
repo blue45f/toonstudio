@@ -45,7 +45,7 @@ export function SearchEmptyQuerySuggestionsPanel({
       aria-busy={state === "loading" || undefined}
     >
       <section aria-label={t("search.explorer.suggestions.popular")}>
-        <p className="mb-2 inline-flex items-center gap-1 text-[0.72rem] font-medium text-fg-3">
+        <p className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-fg-3">
           <Flame size={13} className="text-accent" />
           {t("search.explorer.suggestions.popular")}
         </p>
@@ -65,13 +65,13 @@ export function SearchEmptyQuerySuggestionsPanel({
           </div>
         ) : state === "error" ? (
           <div className="flex flex-wrap items-center gap-2">
-            <p role="alert" className="text-[0.72rem] text-bad">
+            <p role="alert" className="text-xs text-bad">
               {t("search.explorer.suggestions.error")}
             </p>
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 py-1 text-[0.72rem] font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+              className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
             >
               {t("search.explorer.retry")}
             </button>
@@ -89,7 +89,7 @@ export function SearchEmptyQuerySuggestionsPanel({
                 )}
                 className={cn(
                   "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1",
-                  "text-[0.72rem] font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg",
+                  "text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg",
                 )}
               >
                 <span aria-hidden="true" className="numeral font-bold text-accent">
@@ -107,7 +107,7 @@ export function SearchEmptyQuerySuggestionsPanel({
           aria-label={t("search.explorer.suggestions.genres")}
           className="mt-3"
         >
-          <p className="mb-2 inline-flex items-center gap-1 text-[0.72rem] font-medium text-fg-3">
+          <p className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-fg-3">
             <Shapes size={13} className="text-accent" />
             {t("search.explorer.suggestions.genres")}
           </p>
@@ -131,7 +131,7 @@ export function SearchEmptyQuerySuggestionsPanel({
       )}
 
       {state === "ready" && !hasEmptyQuerySuggestions(suggestions) && (
-        <p className="mt-2 text-[0.72rem] text-fg-3">
+        <p className="mt-2 text-xs text-fg-3">
           {t("search.explorer.suggestions.empty")}
         </p>
       )}

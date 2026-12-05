@@ -7,7 +7,7 @@ import {
   Palette,
   RefreshCw,
   Share2,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -124,7 +124,7 @@ const INITIAL_SYNCED_BLOCKS: readonly NotionSyncedBlockContainer[] = [
     syncedBlockId: "sync-rule-mana-law",
     title: "동기화 블록 #2 · 검은 마탑 심야 조명 톤 규칙",
     canonicalContent:
-      "[배경·명암 공통] 검은 마탑 내부 씬은 역광 보라색(#6366F1) 림라이트를 기본 적용해요.",
+      "[배경·명암 공통] 검은 마탑 내부 씬은 역광 코발트(#2563EB) 림라이트를 기본 적용해요.",
     sourcePageTitle: "세계관 설정 · 검은 마탑 로케이션",
     referenceEpisodeIds: ["2화", "3화"],
     lastSyncedAtIso: "2026-10-26T09:00:00.000Z",
@@ -265,7 +265,7 @@ export function ProductionNotionLorebookWikiSuite() {
             <BookOpenText className="size-4" aria-hidden="true" />
             Notion Lorebook · Character Matrix &amp; Synced Wiki
           </div>
-          <h3 className="mt-1 text-xl font-black text-fg">
+          <h3 className="mt-1 text-xl font-bold text-fg">
             작품 설정집 · 시놉시스 · 양방향 인물 관계도 &amp; 캐릭터 시트 아카이브
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
@@ -307,7 +307,7 @@ export function ProductionNotionLorebookWikiSuite() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="rounded-2xl border border-line bg-panel p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="flex items-center gap-1.5 text-sm font-black text-fg">
+            <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
               <Palette className="size-4 text-accent" aria-hidden="true" />
               캐릭터 시트 이미지 &amp; 지정 컬러칩 아카이브
             </h4>
@@ -338,8 +338,8 @@ export function ProductionNotionLorebookWikiSuite() {
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2">
-                  <h5 className="text-base font-black text-fg">{selectedCharacter.name}</h5>
-                  <span className="rounded-md bg-raised px-2 py-0.5 text-[0.6875rem] font-bold text-accent">
+                  <h5 className="text-base font-bold text-fg">{selectedCharacter.name}</h5>
+                  <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-bold text-accent">
                     {selectedCharacter.faction}
                   </span>
                 </div>
@@ -365,13 +365,13 @@ export function ProductionNotionLorebookWikiSuite() {
 
             {/* 노션 Callout 블록 */}
             <div className="rounded-xl border border-accent/35 bg-accent-soft p-3 text-xs leading-5 text-fg">
-              <strong className="font-black">작화·선화 Callout: </strong>
+              <strong className="font-bold">작화·선화 Callout: </strong>
               {selectedCharacter.personalityCallout}
             </div>
 
             {/* 캐릭터 시트 이미지 뷰 아카이브 */}
             <div>
-              <p className="text-[0.6875rem] font-bold text-fg-3 mb-1.5">
+              <p className="text-xs font-bold text-fg-3 mb-1.5">
                 아카이빙된 캐릭터 시트 이미지 슬롯
               </p>
               <div className="grid gap-2 sm:grid-cols-3">
@@ -380,7 +380,7 @@ export function ProductionNotionLorebookWikiSuite() {
                     key={viewLabel}
                     className="rounded-lg border border-line bg-panel p-2.5 text-center text-xs font-semibold text-fg"
                   >
-                    <div className="mb-1.5 flex h-12 items-center justify-center rounded bg-raised text-[0.6875rem] font-bold text-accent">
+                    <div className="mb-1.5 flex h-12 items-center justify-center rounded bg-raised text-xs font-bold text-accent">
                       SHEET PNG
                     </div>
                     {viewLabel}
@@ -391,7 +391,7 @@ export function ProductionNotionLorebookWikiSuite() {
 
             {/* 밑색 어시스턴트용 지정 컬러 팔레트 */}
             <div>
-              <p className="text-[0.6875rem] font-bold text-fg-3 mb-1.5">
+              <p className="text-xs font-bold text-fg-3 mb-1.5">
                 밑색·채색 어시스턴트용 지정 HEX 컬러칩
               </p>
               <div className="flex flex-wrap gap-2">
@@ -419,7 +419,7 @@ export function ProductionNotionLorebookWikiSuite() {
               <p className="mt-1.5 text-fg-2">{selectedCharacter.hiddenSpoilerToggle}</p>
             </details>
 
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-[0.6875rem] text-fg-2">
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-xs text-fg-2">
               <Link2 className="size-3.5 text-accent" aria-hidden="true" />
               <span className="font-bold">자동 역링크(Mentioned in):</span>
               {selectedBacklink && selectedBacklink.mentionedInPages.length > 0 ? (
@@ -440,7 +440,7 @@ export function ProductionNotionLorebookWikiSuite() {
 
         {/* 양방향 인물 관계도 (AssociationRelationStore) */}
         <div className="rounded-2xl border border-line bg-panel p-4 space-y-3">
-          <h4 className="flex items-center gap-1.5 text-sm font-black text-fg">
+          <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
             <GitCompareArrows className="size-4 text-accent" aria-hidden="true" />
             양방향 인물 관계도 매트릭스 (`AssociationRelationStore`)
           </h4>
@@ -455,12 +455,12 @@ export function ProductionNotionLorebookWikiSuite() {
                 className="rounded-xl border border-line bg-card p-3 text-xs space-y-1"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-black text-fg">
+                  <span className="font-bold text-fg">
                     {selectedCharacter.name} → {rel.counterpartName}
                   </span>
                   <span
                     className={cn(
-                      "rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+                      "rounded-full border px-2 py-0.5 text-xs font-bold",
                       rel.affinityScore >= 0
                         ? "border-good/40 bg-good/10 text-good"
                         : "border-bad/40 bg-bad/10 text-bad",
@@ -469,8 +469,8 @@ export function ProductionNotionLorebookWikiSuite() {
                     {rel.relationLabel} (호감도 {rel.affinityScore})
                   </span>
                 </div>
-                <p className="text-[0.6875rem] text-fg-2">{rel.note}</p>
-                <p className="text-[0.625rem] text-fg-3">
+                <p className="text-xs text-fg-2">{rel.note}</p>
+                <p className="text-xs text-fg-3">
                   방향성: {rel.direction === "forward" ? "정방향 포인터" : "역방향 자동 미러링(inverse)"}
                 </p>
               </div>
@@ -479,7 +479,7 @@ export function ProductionNotionLorebookWikiSuite() {
 
           {/* 인물 관계 추가/갱신 폼 */}
           <div className="rounded-xl border border-line bg-card p-3 space-y-2.5 text-xs">
-            <p className="font-black text-fg">새 인물 관계 연결 · 역방향 미러링 설정</p>
+            <p className="font-bold text-fg">새 인물 관계 연결 · 역방향 미러링 설정</p>
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="flex flex-col gap-1 font-semibold text-fg-2">
                 기준 캐릭터 (Record 1)
@@ -576,7 +576,7 @@ export function ProductionNotionLorebookWikiSuite() {
       <div className="grid gap-4 border-t border-line pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <div className="rounded-2xl border border-accent/35 bg-panel p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="flex items-center gap-1.5 text-sm font-black text-fg">
+            <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg">
               <RefreshCw className="size-4 text-accent" aria-hidden="true" />
               노션 동기화 블록 (`transclusion_container`)
             </h4>
@@ -609,7 +609,7 @@ export function ProductionNotionLorebookWikiSuite() {
             className="w-full rounded-xl border border-line bg-card p-2.5 text-xs leading-5 text-fg"
           />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[0.6875rem] text-fg-3">
+            <span className="text-xs text-fg-3">
               실시간 참조 회차:{" "}
               {syncedBlocks
                 .find((b) => b.syncedBlockId === activeSyncedBlockId)
@@ -620,14 +620,14 @@ export function ProductionNotionLorebookWikiSuite() {
               onClick={handleSaveSyncedBlock}
               className={buttonClass({ size: "sm" })}
             >
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <Compass className="size-3.5" aria-hidden="true" />
               전 회차 동기화 반영
             </button>
           </div>
         </div>
 
         <div className="rounded-2xl border border-line bg-panel p-4 space-y-3">
-          <h4 className="text-sm font-black text-fg">
+          <h4 className="text-sm font-bold text-fg">
             실시간 공유 세계관 설정집 &amp; 회차별 시놉시스 문서
           </h4>
           <div className="space-y-3">
@@ -637,12 +637,12 @@ export function ProductionNotionLorebookWikiSuite() {
                 className="rounded-xl border border-line bg-card p-3.5 space-y-2 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-black text-fg">{page.title}</span>
-                  <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.6875rem] font-semibold text-fg-2">
+                  <span className="font-bold text-fg">{page.title}</span>
+                  <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2">
                     {LOREBOOK_CATEGORY_LABELS[page.category]} · {page.episodeRangeLabel}
                   </span>
                 </div>
-                <div className="rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-1.5 text-[0.6875rem] font-semibold text-fg">
+                <div className="rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-1.5 text-xs font-semibold text-fg">
                   {page.calloutBanner}
                 </div>
                 <p className="leading-5 text-fg-2">{page.bodyMarkdown}</p>
@@ -653,9 +653,9 @@ export function ProductionNotionLorebookWikiSuite() {
                     <div
                       key={syncId}
                       data-testid={`embedded-${page.pageId}-${syncId}`}
-                      className="rounded-lg border-l-4 border-accent bg-accent-soft/60 p-2 text-[0.6875rem] text-fg"
+                      className="rounded-lg border-l-4 border-accent bg-accent-soft/60 p-2 text-xs text-fg"
                     >
-                      <p className="font-black text-accent">
+                      <p className="font-bold text-accent">
                         동기화 참조됨 ({synced.title})
                       </p>
                       <p className="mt-0.5">{synced.canonicalContent}</p>

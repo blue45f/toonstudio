@@ -1,4 +1,4 @@
-import { CheckCircle2, Cpu, Layers, Paintbrush, Sparkles, UserCheck } from "lucide-react";
+import { CheckCircle2, Cpu, Layers, Paintbrush, Compass, UserCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { dispatchCharacterCommand } from "../character-platform/application/character-command-dispatcher";
@@ -273,7 +273,7 @@ export function StudioBg3dVrmHybridDccPanel({
           </span>
           <span
             data-testid="bg3d-character-apply-readout"
-            className="text-[11px] text-fg-2"
+            className="text-xs text-fg-2"
           >
             계획 패스 {characterPlatformDiag.plannedPasses}종 ·{" "}
             {characterPlatformDiag.ready ? "즉시 적용 가능" : "대기"} · 리스{" "}
@@ -291,7 +291,7 @@ export function StudioBg3dVrmHybridDccPanel({
                 setApplyPurpose(item.id);
                 onSelectApplyPurpose?.(item.id, characterPlatformDiag.plannedPasses);
               }}
-              className={`rounded-md border px-2.5 py-1 text-[11px] ${
+              className={`rounded-md border px-2.5 py-1 text-xs ${
                 applyPurpose === item.id
                   ? "border-accent bg-accent-soft font-semibold text-accent"
                   : "border-line bg-card text-fg-2 hover:text-fg"
@@ -310,7 +310,7 @@ export function StudioBg3dVrmHybridDccPanel({
             <Paintbrush className="size-3.5 text-accent" />
             VRM 소켓·그립 그래프 ({vrmAndTextureDiag.socketCount}소켓) · GPU 페인트 · XPBD 의상 베이크
           </span>
-          <span data-testid="bg3d-vrm-xpbd-readout" className="text-[11px] text-fg-2">
+          <span data-testid="bg3d-vrm-xpbd-readout" className="text-xs text-fg-2">
             체형 본 {vrmAndTextureDiag.bodyAdjustedBones}개 · XPBD v{vrmAndTextureDiag.xpbdVersion} (최대{" "}
             {vrmAndTextureDiag.xpbdMaxVerts}정점) · GPU 상한 {vrmAndTextureDiag.maxGpuTextureDim}px
           </span>
@@ -326,7 +326,7 @@ export function StudioBg3dVrmHybridDccPanel({
                 setSelectedPresetId(preset.id);
                 onSelectAttachmentPreset?.(preset.id);
               }}
-              className={`rounded-md border px-2.5 py-1 text-[11px] ${
+              className={`rounded-md border px-2.5 py-1 text-xs ${
                 selectedPresetId === preset.id
                   ? "border-accent bg-accent-soft font-semibold text-accent"
                   : "border-line bg-card text-fg-2 hover:text-fg"
@@ -345,7 +345,7 @@ export function StudioBg3dVrmHybridDccPanel({
             <Layers className="size-3.5 text-accent" />
             외부 3D 소재 인테이크 ({hybridDccAndScene3dDiag.externalProvider}) · 다운로드 3D 배경 GLB ({bg3dTripoModels.length}종)
           </span>
-          <span data-testid="bg3d-external-intake-readout" className="text-[11px] text-fg-2">
+          <span data-testid="bg3d-external-intake-readout" className="text-xs text-fg-2">
             모델 {hybridDccAndScene3dDiag.tripoModel} · 삼각형 예산{" "}
             {hybridDccAndScene3dDiag.triangleBudget.toLocaleString()}개 ({hybridDccAndScene3dDiag.intakeStatus})
           </span>
@@ -370,7 +370,7 @@ export function StudioBg3dVrmHybridDccPanel({
                   STUDIO_EXTERNAL_3D_TRIANGLE_BUDGET[item.id],
                 );
               }}
-              className={`rounded-md border px-2.5 py-1 text-[11px] ${
+              className={`rounded-md border px-2.5 py-1 text-xs ${
                 externalKind === item.id
                   ? "border-accent bg-accent-soft font-semibold text-accent"
                   : "border-line bg-card text-fg-2 hover:text-fg"
@@ -391,7 +391,7 @@ export function StudioBg3dVrmHybridDccPanel({
                 setSelectedBg3dModelId(model.id);
                 onPlanExternalIntake?.(`${model.nameKo} (${model.url})`, model.triangles);
               }}
-              className={`rounded border px-2 py-0.5 text-[10px] ${
+              className={`rounded border px-2 py-0.5 text-xs ${
                 activeBg3dModel.id === model.id
                   ? "border-accent bg-accent-soft font-semibold text-accent"
                   : "border-line bg-card text-fg-2 hover:text-fg"
@@ -403,7 +403,7 @@ export function StudioBg3dVrmHybridDccPanel({
         </div>
         <div
           data-testid="bg3d-tripo-active-glb-readout"
-          className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded border border-line/70 bg-card px-2 py-1 text-[10px] text-fg-2"
+          className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded border border-line/70 bg-card px-2 py-1 text-xs text-fg-2"
         >
           <span>
             활성 GLB: <strong>{activeBg3dModel.nameKo}</strong> (<code>{activeBg3dModel.url}</code> ·{" "}
@@ -427,7 +427,7 @@ export function StudioBg3dVrmHybridDccPanel({
       {/* 4. 하이브리드 DCC 커널·필압 다이나믹스·벡터 잉크 계약 요약 */}
       <div
         data-testid="bg3d-hybrid-dcc-summary"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card/80 px-2.5 py-2 text-[11px] text-fg-2"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card/80 px-2.5 py-2 text-xs text-fg-2"
       >
         <span className="flex items-center gap-1.5 font-medium text-fg">
           <Cpu className="size-3.5 text-good" />
@@ -436,7 +436,7 @@ export function StudioBg3dVrmHybridDccPanel({
           {hybridDccAndScene3dDiag.authorityRoles}종
         </span>
         <span className="flex items-center gap-1.5">
-          <Sparkles className="size-3.5 text-accent" />
+          <Compass className="size-3.5 text-accent" />
           필압 폭 {hybridDccAndScene3dDiag.resolvedWidthPx}px · 벡터 계약{" "}
           {hybridDccAndScene3dDiag.vectorContractId} v{hybridDccAndScene3dDiag.vectorContractVer}
         </span>

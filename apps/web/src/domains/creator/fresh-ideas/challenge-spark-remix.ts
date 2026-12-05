@@ -11,7 +11,7 @@ import { buildStudioHref } from "../creator-studio-links";
 
 export type SparkMoodId = "flutter" | "tension" | "humor" | "afterglow";
 export type SparkCameraId = "closeup-twist" | "high-angle-isolation" | "one-take-rush";
-export type SparkCutStageId = "setup" | "escalation" | "turn" | "payoff";
+export type SparkCutStageId = "setup" | "rising" | "escalation" | "turn" | "payoff" | "cliffhanger";
 export type SparkCutCountOption = 3 | 4;
 export type SparkLensTwistId = "default" | "contrarian" | "empathy" | "hidden-detail";
 export type SparkLocale = "ko" | "en";
@@ -448,7 +448,7 @@ export function buildChallengeSparkPlan(params: {
     },
     {
       index: cutCount === 4 ? 4 : 3,
-      stage: "payoff",
+      stage: cutCount === 4 ? "cliffhanger" : "payoff",
       stageLabelKo: cutCount === 4 ? "4컷 결(클리프행어)" : "3컷 여운·반전",
       stageLabelEn: cutCount === 4 ? "Cut 4 · Cliffhanger" : "Cut 3 · Payoff",
       shotTagKo: camera.shotTagsKo[2],
@@ -468,7 +468,7 @@ export function buildChallengeSparkPlan(params: {
           baseThreeCuts[0],
           {
             index: 2,
-            stage: "escalation",
+            stage: "rising",
             stageLabelKo: "2컷 승(고조)",
             stageLabelEn: "Cut 2 · Escalation",
             shotTagKo: "미디엄 클로즈업 · 호흡 압축",
@@ -485,14 +485,23 @@ export function buildChallengeSparkPlan(params: {
         ]
       : baseThreeCuts;
 
+  const resolvedRatioKo =
+    cutCount === 4 ? `${camera.ratioLabelKo} · 25% · 25% · 30% · 20%` : camera.ratioLabelKo;
+  const resolvedRatioEn =
+    cutCount === 4 ? `${camera.ratioLabelEn} · 25% · 25% · 30% · 20%` : camera.ratioLabelEn;
+  const headerKo =
+    cutCount === 4
+      ? `[챌린지 4컷 기·승·전·결 스파크] ${cleanTitleKo}`
+      : `[챌린지 3컷 스파크] ${cleanTitleKo}`;
+
   const twistSpec = SPARK_LENS_TWISTS.find((t) => t.id === lensTwist) ?? SPARK_LENS_TWISTS[0]!;
   const twistMetaKo = lensTwist === "default" ? "" : ` · 관점: ${twistSpec.labelKo}`;
   const twistMetaEn = lensTwist === "default" ? "" : ` · Angle: ${twistSpec.labelEn}`;
 
   const clipboardTextKo = [
-    `[챌린지 ${cutCount}컷 스파크] ${cleanTitleKo}`,
+    headerKo,
     `주제: ${cleanThemeKo}`,
-    `분위기: ${mood.labelKo} · 카메라 구도: ${camera.labelKo} · 추천 컷 비율: ${camera.ratioLabelKo}${twistMetaKo} (시드 #${safeSeed + 1})`,
+    `분위기: ${mood.labelKo} · 카메라 구도: ${camera.labelKo} · 추천 컷 비율: ${resolvedRatioKo}${twistMetaKo} (시드 #${safeSeed + 1})`,
     "",
     ...cuts.map(
       (cut) =>
@@ -503,7 +512,7 @@ export function buildChallengeSparkPlan(params: {
   const clipboardTextEn = [
     `[Challenge ${cutCount}-Cut Spark] ${cleanTitleEn}`,
     `Theme: ${cleanThemeEn}`,
-    `Mood: ${mood.labelEn} · Camera: ${camera.labelEn} · Ratio: ${camera.ratioLabelEn}${twistMetaEn} (Seed #${safeSeed + 1})`,
+    `Mood: ${mood.labelEn} · Camera: ${camera.labelEn} · Ratio: ${resolvedRatioEn}${twistMetaEn} (Seed #${safeSeed + 1})`,
     "",
     ...cuts.map(
       (cut) =>
@@ -520,8 +529,8 @@ export function buildChallengeSparkPlan(params: {
     cutCount,
     lensTwist,
     seed: safeSeed,
-    ratioLabelKo: camera.ratioLabelKo,
-    ratioLabelEn: camera.ratioLabelEn,
+    ratioLabelKo: resolvedRatioKo,
+    ratioLabelEn: resolvedRatioEn,
     cuts,
     clipboardTextKo,
     clipboardTextEn,

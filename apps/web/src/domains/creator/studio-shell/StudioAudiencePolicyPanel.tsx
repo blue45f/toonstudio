@@ -101,10 +101,10 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
     <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby="audience-policy-title">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-3xl">
-          <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <ShieldCheck size={15} aria-hidden="true" /> AUDIENCE & AGE POLICY
           </p>
-          <h2 id="audience-policy-title" className="mt-2 text-xl font-black text-fg">
+          <h2 id="audience-policy-title" className="mt-2 text-xl font-bold text-fg">
             {bt("독자 연령·콘텐츠 등급 공개 정책", "Audience age and content-rating policy")}
           </h2>
           <p className="mt-2 text-sm leading-6 text-fg-2">
@@ -114,7 +114,7 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
             )}
           </p>
         </div>
-        <span className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-black", tone)}>
+        <span className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold", tone)}>
           {report.status === "ready" ? <BadgeCheck size={14} aria-hidden="true" /> : <AlertTriangle size={14} aria-hidden="true" />}
           {report.status === "ready"
             ? bt("공개 준비", "Ready")
@@ -181,7 +181,7 @@ export function StudioAudiencePolicyPanel({ projectId }: { readonly projectId: s
           })}
         </ul>
       ) : null}
-      <p className="mt-4 text-[0.68rem] leading-5 text-fg-3">
+      <p className="mt-4 text-xs leading-5 text-fg-3">
         {bt("이 화면은 운영 준비용 메타데이터예요. 실제 법적 지정·심의 여부와 본인확인 수단은 출시 국가의 법률·심의 결과 및 인증 공급자 설정을 기준으로 확정해야 해요.", "This is operational metadata. Legal classification and identity-verification methods must be finalized against the launch jurisdiction and verification provider.")}
       </p>
     </section>

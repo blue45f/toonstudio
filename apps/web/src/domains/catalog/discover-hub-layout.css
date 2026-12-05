@@ -137,6 +137,11 @@
 .discover-hub-shelves {
   margin-top: 2rem;
 }
+/* 선반 캐러셀 화살표는 표지 카드와 겹치지 않게 하단 페이지네이션 행 양 끝에 분리한다. */
+.discover-shelf-rail > [role="tablist"] { margin-top: 0.75rem; }
+.discover-shelf-rail > button { top: auto; bottom: 0; translate: none; transform: none; }
+.discover-shelf-rail > button:first-of-type { left: 0; right: auto; }
+.discover-shelf-rail > button:last-of-type { right: 0; left: auto; }
 .discover-hub-snapshot {
   margin-top: 0.75rem;
 }
@@ -489,7 +494,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.5625rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.1;
 }
@@ -499,7 +504,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.22;
   word-break: keep-all;

@@ -423,7 +423,7 @@ export function ComicLibraryPage() {
       <section id="comic-search" className="rounded-2xl border border-line bg-panel p-5">
         <div className="flex items-center gap-2">
           <Search size={20} className="text-accent" aria-hidden="true" />
-          <h2 className="text-xl font-black">{bt("만화 · 단행본 검색", "Search comics & books")}</h2>
+          <h2 className="text-xl font-bold">{bt("만화 · 단행본 검색", "Search comics & books")}</h2>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-[180px_1fr_auto]">
           <select
@@ -459,7 +459,7 @@ export function ComicLibraryPage() {
             <article key={resource.id} className="overflow-hidden rounded-2xl border border-line">
               <SearchCover resource={resource} />
               <div className="p-4">
-                <h3 className="font-black">{resource.title}</h3>
+                <h3 className="font-bold">{resource.title}</h3>
                 <p className="mt-1 text-xs text-fg-3">{resource.creator || bt("저자 확인", "Author unknown")} · {resource.credit || bt("출판사 확인", "Publisher unknown")}</p>
                 {resource.isbn ? <p className="mt-2 text-xs text-fg-3">ISBN {resource.isbn}</p> : null}
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -479,7 +479,7 @@ export function ComicLibraryPage() {
           <div>
             <div className="flex items-center gap-2">
               <LibraryBig size={20} className="text-accent" aria-hidden="true" />
-              <h2 className="text-xl font-black">{bt("내 책장", "My bookshelf")}</h2>
+              <h2 className="text-xl font-bold">{bt("내 책장", "My bookshelf")}</h2>
               {items.length > 0 ? (
                 <span data-testid="comic-shelf-summary" className="ml-1 rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs tabular-nums text-fg-2">
                   {bt(
@@ -579,14 +579,14 @@ export function ComicLibraryPage() {
                   <TypographicCover title={item.title} seed={item.id} eyebrow={item.publisher || undefined} className="aspect-[3/4] w-full" />
                 )}
                 <div className="absolute inset-x-1.5 bottom-1.5 flex flex-wrap gap-1">
-                  <span className="rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-white">{bt(OWNERSHIP_KO[item.ownershipStatus], OWNERSHIP_EN[item.ownershipStatus])}</span>
-                  <span className="rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-bold text-white">{bt(READ_KO[item.readStatus], READ_EN[item.readStatus])}</span>
+                  <span className="rounded-full bg-scrim/70 px-2 py-0.5 text-xs font-bold text-on-scrim">{bt(OWNERSHIP_KO[item.ownershipStatus], OWNERSHIP_EN[item.ownershipStatus])}</span>
+                  <span className="rounded-full bg-scrim/70 px-2 py-0.5 text-xs font-bold text-on-scrim">{bt(READ_KO[item.readStatus], READ_EN[item.readStatus])}</span>
                 </div>
               </div>
               <div>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-black">{item.title}</h3>
+                    <h3 className="font-bold">{item.title}</h3>
                     <p className="mt-1 text-xs text-fg-3">{item.creator || bt("저자 미입력", "No author")} · {item.publisher || bt("출판사 미입력", "No publisher")}</p>
                     {item.isbn13 ? <p className="mt-1 text-xs text-fg-3">ISBN-13 {item.isbn13}</p> : null}
                   </div>
@@ -620,7 +620,7 @@ export function ComicLibraryPage() {
             <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line bg-canvas/60 px-6 py-12 text-center">
               <EmptyShelfArt />
               <div>
-                <h3 className="text-lg font-black">{bt("저장한 만화·단행본이 없어요", "Your bookshelf is empty")}</h3>
+                <h3 className="text-lg font-bold">{bt("저장한 만화·단행본이 없어요", "Your bookshelf is empty")}</h3>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-fg-2">
                   {bt("위 검색 결과에서 마음에 드는 작품을 내 책장에 추가해 보세요.", "Add books you like from the search results above to your bookshelf.")}
                 </p>
@@ -636,12 +636,12 @@ export function ComicLibraryPage() {
 
       {holdings ? (
         <section className="rounded-2xl border border-line bg-panel p-5">
-          <h2 className="text-xl font-black">{bt(`「${holdingsTitle}」 소장 도서관`, `Libraries holding "${holdingsTitle}"`)}</h2>
+          <h2 className="text-xl font-bold">{bt(`「${holdingsTitle}」 소장 도서관`, `Libraries holding "${holdingsTitle}"`)}</h2>
           <p className="mt-2 text-sm leading-6 text-fg-2">{holdings.message}</p>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {holdings.items.map((library) => (
               <article key={library.libraryCode} className="rounded-xl border border-line p-4">
-                <h3 className="font-black">{library.name}</h3>
+                <h3 className="font-bold">{library.name}</h3>
                 <p className="mt-1 text-xs leading-5 text-fg-3">{library.address}</p>
                 <div className="mt-3 flex flex-wrap gap-3 text-xs">
                   {library.telephone ? <span>{library.telephone}</span> : null}

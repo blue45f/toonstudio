@@ -8,7 +8,7 @@ import {
   Scale,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
+  Compass,
   Tags,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -342,13 +342,13 @@ export function ReferenceAssetsPage() {
       heroAside={heroItem ? (
         <figure className="relative min-h-60 self-stretch overflow-hidden rounded-3xl border border-line bg-panel">
           <AssetImage fit="cover" eager item={heroItem} className="absolute inset-0 h-full w-full" />
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
-          <figcaption className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
+          <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-scrim/70 via-scrim/25 to-transparent" />
+          <figcaption className="absolute inset-x-0 bottom-0 p-4 text-on-scrim sm:p-5">
             <span className="inline-flex min-h-7 items-center gap-1 rounded-full bg-accent px-2.5 text-xs font-bold text-on-accent">
-              <Sparkles size={12} aria-hidden="true" /> 대표작 · 공개 검증 완료
+              <Compass size={12} aria-hidden="true" /> 대표작 · 공개 검증 완료
             </span>
             <p className="mt-2 break-words text-base font-bold leading-snug">{heroItem.title}</p>
-            <p className="mt-1 text-xs leading-5 text-white/80">
+            <p className="mt-1 text-xs leading-5 text-on-scrim/80">
               {heroItem.creator || "제작자 미상"}
               {heroItem.asset?.department ? ` · ${heroItem.asset.department}` : ""}
             </p>

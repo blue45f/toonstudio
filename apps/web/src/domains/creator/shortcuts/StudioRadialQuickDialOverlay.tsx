@@ -532,7 +532,7 @@ export function StudioRadialQuickDialOverlay({
               )}
             >
               <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
-              <span className="max-w-[2.5rem] truncate text-[0.55rem] font-semibold leading-none">
+              <span className="max-w-[2.5rem] truncate text-xs font-semibold leading-none">
                 {slot.action.shortLabelKo}
               </span>
             </button>
@@ -609,7 +609,7 @@ export function StudioRadialQuickDialOverlay({
                 <p className="text-xs font-bold text-fg">
                   {contextMeta.labelKo} · {editingSlot.directionLabelKo} ({editingSectorIndex + 1}번)
                 </p>
-                <p className="text-[0.68rem] text-fg-3">
+                <p className="text-xs text-fg-3">
                   원하는 작업을 고르면 현재 상황 프리셋에 바로 반영돼요.
                 </p>
               </div>

@@ -2,11 +2,12 @@ import { apiFetch } from "@/platform/api";
 import * as Dialog from "@radix-ui/react-dialog";
 import { playSfx } from "@toonstudio/core/fx";
 import { Command } from "cmdk";
-import { Search, CornerDownLeft, X, Clock, ExternalLink, Tag, BookOpen, GraduationCap, Store } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useState, useRef, useMemo } from "react";
 
-import { PALETTE_COMMANDS, PALETTE_MODE_TABS, palettePagesForLocale, PALETTE_STUDIO_TOOLS, TRENDING_TAGS } from "./command-palette-data";
-import { CommandPaletteBeginnerQuickStart, CommandPaletteCommandsGroup, CommandPaletteSpectrumRibbon, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
+import { PALETTE_COMMANDS, PALETTE_MODE_TABS, palettePagesForLocale, PALETTE_STUDIO_TOOLS } from "./command-palette-data";
+import { CommandPaletteCommandsGroup, CommandPaletteSpectrumRibbon, CommandPaletteStudioToolsGroup } from "./command-palette-competitor-ui";
+import { CommandPaletteFooter, CommandPaletteLeadSections, CommandPaletteModeTabs, CommandPaletteTailSections, type PaletteShortcutEntry } from "./command-palette-list-sections";
 import "./command-palette-motion.css";
 import { CommandPalettePreview } from "./command-palette-preview";
 import { matchesCommandSearch, rankPaletteCommands, rankPalettePages, rankPaletteStudioTools, scoreCommandSearch } from "./command-palette-search";
@@ -14,18 +15,12 @@ import { CommandPaletteUnavailableStudioSection } from "./command-palette-unavai
 import { inspectStudioCommandExecutionFromPalette, requestStudioCommandExecutionFromPalette, requestStudioCommandSearchFromAppShell, studioCommandSearchBridgeListenerCount } from "@/shared/lib/studio-command-search-bridge";
 import type { UnavailableStudioFeatureMatch, UnifiedSearchSection } from "./unified-search";
 import { LoadingState } from "./LoadingState";
-import { MiniPoster } from "./rank-row";
-import { RatingInline } from "./ui/stars";
 import type { CommandContext, PaletteMode, PaletteSelectedItem } from "./command-palette-types";
 import type { Title } from "@/shared/lib/types";
-import { statsAreEstimated } from "@/shared/lib/estimate";
-import { genreTextColor } from "@/shared/lib/genre-color";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { useApp } from "@/shared/lib/store";
-import { TYPE_LABEL } from "@/shared/lib/taxonomy";
 import { toast } from "@/shared/lib/toast-store";
-import { cn } from "@/shared/lib/utils";
 import { useRouter } from "@/shared/navigation/navigation";
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
 import { fetchSearchResponse, isSearchAbortError } from "@/platform/search-client";
@@ -33,11 +28,6 @@ import { fetchSearchResponse, isSearchAbortError } from "@/platform/search-clien
 type PaletteCommandItem = (typeof PALETTE_COMMANDS)[number];
 type PaletteStudioToolItem = (typeof PALETTE_STUDIO_TOOLS)[number];
 type PalettePageItem = ReturnType<typeof palettePagesForLocale>[number];
-
-type PaletteShortcutEntry =
-  | { readonly kind: "command"; readonly kindLabel: string; readonly id: string; readonly title: string; readonly subtitle: string; readonly icon: PaletteCommandItem["icon"]; readonly keys: readonly string[]; readonly score: number; readonly item: PaletteCommandItem }
-  | { readonly kind: "studio-tool"; readonly kindLabel: string; readonly id: string; readonly title: string; readonly subtitle: string; readonly icon: PaletteStudioToolItem["icon"]; readonly keys: readonly string[]; readonly score: number; readonly item: PaletteStudioToolItem }
-  | { readonly kind: "page"; readonly kindLabel: string; readonly id: string; readonly title: string; readonly subtitle: string; readonly icon: PalettePageItem["icon"]; readonly keys: readonly string[]; readonly score: number; readonly item: PalettePageItem };
 
 /** 퍼지 보강 결과 — 정확 필터에 못 든 항목을 오타 허용으로 뒤에 붙인다. */
 interface FuzzyPaletteExtras {
@@ -628,8 +618,8 @@ export function CommandPalette({
         className="pf-popup-open command-palette-spring-enter relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line-strong bg-panel shadow-2xl shadow-[oklch(0.1_0.02_70/0.65)] ring-1 ring-[oklch(0.95_0.01_85/0.08)] sm:max-h-[calc(100dvh-12dvh)]"
       >
         <CommandPaletteSpectrumRibbon />
-        {/* Search Header */}
-        <div className="flex items-center gap-3 border-b border-line px-4">
+        {/* Search Header — 동심원 여백(py-2 + rounded-lg)으로 입력 초점 링이 모달 테두리와 겹치지 않는다. */}
+        <div className="flex items-center gap-3 border-b border-line px-4 py-2">
           <button
             type="button"
             aria-label={t("common.close")}
@@ -644,7 +634,7 @@ export function CommandPalette({
           {activePrefix && (
             <span className="flex items-center gap-1 rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
               {activePrefix}
-              <span className="text-[10px] font-normal">
+              <span className="text-xs font-normal">
                 {activePrefix === "#" ? "태그" : activeMode === "commands" ? "명령" : activeMode === "titles" ? "작품" : activeMode === "studio" ? "도구" : activeMode === "shortcuts" ? "단축키" : "태그"}
               </span>
             </span>
@@ -661,7 +651,7 @@ export function CommandPalette({
               if (!value.trim()) setSearchLoading(false);
             }}
             placeholder="작품 제목, 작가, 기능 명령, 스튜디오 도구 검색..."
-            className="h-14 flex-1 bg-transparent text-[0.95rem] text-fg outline-none placeholder:text-fg-3"
+            className="h-11 min-w-0 flex-1 rounded-lg bg-transparent px-2.5 text-[0.95rem] text-fg outline-none placeholder:text-fg-3"
           />
 
           {q && (
@@ -676,39 +666,17 @@ export function CommandPalette({
             </button>
           )}
 
-          <kbd className="hidden rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[0.65rem] font-medium text-fg-3 sm:block">
+          <kbd className="hidden rounded-md border border-line bg-card px-2 py-0.5 font-mono text-xs font-medium text-fg-3 sm:block">
             ESC
           </kbd>
         </div>
 
         {/* Category Tabs */}
-        <div data-slot="tabs-list" data-variant="command" role="tablist" aria-label="검색 범위" className="flex items-center gap-1.5 overflow-x-auto border-b border-line/70 bg-card/40 px-4 py-2 text-xs scrollbar-none">
-          {PALETTE_MODE_TABS.map((tab) => {
-            const isActive = activeMode === tab.id;
-            return (
-              <button
-                key={tab.id}
-                id={`command-palette-mode-${tab.id}`}
-                data-slot="tabs-trigger"
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                tabIndex={isActive ? 0 : -1}
-                onClick={() => handleSelectTab(tab.id)}
-                onKeyDown={(event) => handleModeTabKeyDown(event, tab.id)}
-                className={cn(
-                  "flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 font-medium break-keep transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                  isActive
-                    ? "bg-raised text-accent shadow-sm ring-1 ring-accent/30 font-semibold"
-                    : "text-fg-3 hover:bg-card hover:text-fg"
-                )}
-              >
-                <span>{tab.label}</span>
-                {tab.prefix && <span className="font-mono text-[10px] opacity-60">{tab.prefix}</span>}
-              </button>
-            );
-          })}
-        </div>
+        <CommandPaletteModeTabs
+          activeMode={activeMode}
+          onSelectTab={handleSelectTab}
+          onTabKeyDown={handleModeTabKeyDown}
+        />
 
         {/* Two-Pane Body */}
         <div className="flex h-[56dvh] max-h-[520px] min-h-0 flex-1 divide-x divide-line sm:min-h-[320px]">
@@ -719,144 +687,35 @@ export function CommandPalette({
               <LoadingState label={t("common.loading.search")} className="px-4 py-12" />
             )}
 
-            {/* Empty Search Result */}
-            {effectiveQuery &&
-              !isSearching &&
-              results.length === 0 &&
-              visibleCommands.length === 0 &&
-              visibleStudioTools.length === 0 &&
-              visibleUnavailableStudioItems.length === 0 &&
-              visiblePages.length === 0 &&
-              visibleShortcutItems.length === 0 &&
-              unifiedCourseItems.length === 0 &&
-              unifiedHelpItems.length === 0 &&
-              unifiedAssetItems.length === 0 && (
-                <div className="px-4 py-12 text-center text-sm text-fg-3">
-                  <p>{t("common.notFoundWithQuery").replace("{query}", `'${effectiveQuery}'`)}</p>
-                  <p className="mt-1 text-xs text-fg-3">
-                    다른 키워드나 접두사(<code>&gt;</code> 명령어, <code>/</code> 도구)를 시도해보세요.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => go(`/search?q=${encodeURIComponent(effectiveQuery)}`)}
-                    className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent"
-                  >
-                    <span>통합 검색 결과 열기</span>
-                    <ExternalLink size={12} />
-                  </button>
-                </div>
+            <CommandPaletteLeadSections
+              effectiveQuery={effectiveQuery}
+              showEmptyResult={Boolean(
+                effectiveQuery
+                  && !isSearching
+                  && results.length === 0
+                  && visibleCommands.length === 0
+                  && visibleStudioTools.length === 0
+                  && visibleUnavailableStudioItems.length === 0
+                  && visiblePages.length === 0
+                  && visibleShortcutItems.length === 0
+                  && unifiedCourseItems.length === 0
+                  && unifiedHelpItems.length === 0
+                  && unifiedAssetItems.length === 0,
               )}
-
-            {/* Empty Query: Beginner 1-Click Quick Start & Trending Tags */}
-            {!effectiveQuery && mode === "all" && (
-              <>
-                <CommandPaletteBeginnerQuickStart onRunTool={executeStudioTool} />
-                <div className="px-3 py-2">
-                <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
-                  <Tag size={12} className="text-accent" />
-                  <span>인기 탐색 태그</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {TRENDING_TAGS.map((item) => (
-                    <button
-                      key={item.tag}
-                      type="button"
-                      onClick={() => { playSfx("tick"); setQ(item.tag); setMode("titles"); }}
-                      className="inline-flex min-h-11 items-center rounded-md border border-line bg-card px-3 py-1.5 text-xs text-fg-2 break-keep transition-[border-color,color,transform] duration-150 hover:border-accent hover:text-accent active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              </>
-            )}
-
-            {/* Empty Query: Recent Searches */}
-            {!effectiveQuery && recentSearches.length > 0 && (activeMode === "all" || activeMode === "titles") && (
-              <Command.Group
-                forceMount
-                heading={
-                  <div className="flex items-center justify-between px-2 py-1">
-                    <span className="text-[11px] font-medium text-fg-3">
-                      최근 검색어
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => { clearRecentSearches(); playSfx("tick"); }}
-                      className="inline-flex min-h-11 items-center px-2 text-xs text-fg-3 hover:text-bad"
-                    >
-                      전체 삭제
-                    </button>
-                  </div>
-                }
-              >
-                {recentSearches.slice(0, 5).map((searchQuery) => (
-                  <Command.Item
-                    forceMount
-                    key={`search-${searchQuery}`}
-                    value={`recent-query-${searchQuery}`}
-                    onSelect={() => { setQ(searchQuery); setMode("titles"); playSfx("tick"); }}
-                    className="group flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-xs transition-colors data-[selected=true]:bg-raised"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Clock size={13} className="text-fg-3" />
-                      <span className="text-fg">{searchQuery}</span>
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={`${searchQuery} 검색어 삭제`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeRecentSearch(searchQuery);
-                        playSfx("tick");
-                      }}
-                      className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 opacity-100 transition-opacity hover:text-bad focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-                      title="검색어 삭제"
-                    >
-                      <X size={13} />
-                    </button>
-                  </Command.Item>
-                ))}
-              </Command.Group>
-            )}
-
-            {/* Empty Query: Recent Viewed Titles */}
-            {!effectiveQuery && recentTitles.length > 0 && (activeMode === "all" || activeMode === "titles") && (
-              <Command.Group
-                forceMount
-                heading={
-                  <div className="px-2 py-1 text-[11px] font-medium text-fg-3">
-                    최근 본 작품
-                  </div>
-                }
-              >
-                {recentTitles.map((item) => (
-                  <Command.Item
-                    forceMount
-                    key={`recent-${item.id}`}
-                    value={`title-${item.id}`}
-                    onSelect={() => go(`/title/${item.slug}`, item.title)}
-                    className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition-colors data-[selected=true]:bg-raised"
-                  >
-                    <MiniPoster title={item} className="w-8 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-fg">
-                        {item.title}
-                      </span>
-                      <span className="flex items-center gap-1.5 text-xs text-fg-3">
-                        <span style={{ color: genreTextColor(item.genres[0] ?? "", 0.8) }}>
-                          {TYPE_LABEL[item.type]}
-                        </span>
-                        · {item.author}
-                      </span>
-                    </div>
-                    <RatingInline value={item.stats.ratingAvg} estimated={statsAreEstimated(item)} size="xs" />
-                    <CornerDownLeft size={13} className="text-fg-3 opacity-0 group-data-[selected=true]:opacity-100" />
-                  </Command.Item>
-                ))}
-              </Command.Group>
-            )}
+              notFoundText={t("common.notFoundWithQuery").replace("{query}", `'${effectiveQuery}'`)}
+              mode={mode}
+              activeMode={activeMode}
+              recentSearches={recentSearches}
+              recentTitles={recentTitles}
+              onRunStudioTool={executeStudioTool}
+              onSelectQuery={(selected) => {
+                setQ(selected);
+                setMode("titles");
+              }}
+              onClearRecentSearches={clearRecentSearches}
+              onRemoveRecentSearch={removeRecentSearch}
+              onNavigate={go}
+            />
 
             {toolsBeforeCommands ? (
               <>
@@ -894,175 +753,20 @@ export function CommandPalette({
               </>
             )}
 
-            {/* Shortcuts Section */}
-            {activeMode === "shortcuts" && visibleShortcutItems.length > 0 && (
-              <Command.Group
-                forceMount
-                heading={<div className="px-2 py-1 text-[11px] font-medium text-fg-3 tabular-nums">단축키 ({visibleShortcutItems.length})</div>}
-              >
-                {visibleShortcutItems.map((entry) => {
-                  const Icon = entry.icon;
-                  return (
-                    <Command.Item
-                      forceMount
-                      key={`shortcut-${entry.id}`}
-                      value={entry.id}
-                      onSelect={() => {
-                        if (entry.kind === "command") executeCommand(entry.item.id);
-                        else if (entry.kind === "studio-tool") executeStudioTool(entry.item.id);
-                        else go(entry.item.href);
-                      }}
-                      className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
-                    >
-                      <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-line bg-card text-accent"><Icon size={15} /></div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-fg break-keep">{entry.title}</span>
-                          <span className="rounded bg-panel px-1.5 py-0.5 text-[10px] text-fg-3">{entry.kindLabel}</span>
-                        </div>
-                        <p className="truncate text-xs text-fg-3">{entry.subtitle}</p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1">
-                        {entry.keys.map((k, idx) => (
-                          <kbd key={`${entry.id}-${idx}-${k}`} className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent">{k}</kbd>
-                        ))}
-                      </div>
-                      <CornerDownLeft size={13} className="text-fg-3 opacity-0 group-data-[selected=true]:opacity-100" />
-                    </Command.Item>
-                  );
-                })}
-              </Command.Group>
-            )}
-
-            {/* Search Results (Titles) */}
-            {results.length > 0 && (
-              <Command.Group
-                forceMount
-                heading={
-                  <div className="px-2 py-1 text-[11px] font-medium text-fg-3 tabular-nums">
-                    작품 검색 결과 ({results.length})
-                  </div>
-                }
-              >
-                {results.map((item) => (
-                  <Command.Item
-                    forceMount
-                    key={`search-res-${item.id}`}
-                    value={`title-${item.id}`}
-                    onSelect={() => go(`/title/${item.slug}`, item.title)}
-                    className="group flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 transition-colors data-[selected=true]:bg-raised"
-                  >
-                    <MiniPoster title={item} className="w-8 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-fg">
-                        {item.title}
-                      </span>
-                      <span className="flex items-center gap-1.5 text-xs text-fg-3">
-                        <span style={{ color: genreTextColor(item.genres[0] ?? "", 0.8) }}>
-                          {TYPE_LABEL[item.type]}
-                        </span>
-                        · {item.author}
-                      </span>
-                    </div>
-                    <RatingInline value={item.stats.ratingAvg} estimated={statsAreEstimated(item)} size="xs" />
-                    <CornerDownLeft size={13} className="text-fg-3 opacity-0 group-data-[selected=true]:opacity-100" />
-                  </Command.Item>
-                ))}
-
-                <Command.Item
-                  forceMount
-                  value="__all-search"
-                  onSelect={() => go(`/search?q=${encodeURIComponent(effectiveQuery)}`, effectiveQuery)}
-                  className="mt-1 flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-accent transition-colors data-[selected=true]:bg-accent-soft"
-                >
-                  <span>'{effectiveQuery}' 전체 검색 페이지 열기</span>
-                  <ExternalLink size={12} />
-                </Command.Item>
-              </Command.Group>
-            )}
-
-            {/* Unified Search: Courses / Help / Assets Sections (통합 검색 집계층) */}
-            {(
-              [
-                { items: unifiedCourseItems, title: "강좌", prefix: "course", Icon: GraduationCap },
-                { items: unifiedHelpItems, title: "도움말·매뉴얼", prefix: "helpdoc", Icon: BookOpen },
-                { items: unifiedAssetItems, title: "소재", prefix: "asset", Icon: Store },
-              ] as const
-            ).map(({ items, title, prefix, Icon }) =>
-              items.length > 0 ? (
-                  <Command.Group
-                    key={prefix}
-                    forceMount
-                    heading={<div className="px-2 py-1 text-[11px] font-medium text-fg-3 tabular-nums">{title} ({items.length})</div>}
-                  >
-                    {items.map((item) => (
-                      <Command.Item
-                        forceMount
-                        key={`${prefix}-${item.id}`}
-                        value={`${prefix}-${item.id}`}
-                        onSelect={() => go(item.href, effectiveQuery)}
-                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
-                      >
-                        <Icon size={16} className="text-fg-3 shrink-0" />
-                        <div className="min-w-0 flex-1">
-                          <span className="font-medium text-fg">{item.title}</span>
-                          {item.description ? <span className="ml-2 text-xs text-fg-3">{item.description}</span> : null}
-                        </div>
-                      </Command.Item>
-                    ))}
-                  </Command.Group>
-                ) : null,
-              )}
-
-            {/* Unified Search: Assets Link (전용 표면 서버 검색으로 이어가기) */}
-            {unifiedAssetsMoreHref && effectiveQuery && (
-              <Command.Group forceMount heading={<div className="px-2 py-1 text-[11px] font-medium text-fg-3">소재</div>}>
-                <Command.Item
-                  forceMount
-                  value="__assets-search"
-                  onSelect={() => go(unifiedAssetsMoreHref, effectiveQuery)}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-semibold text-accent transition-colors data-[selected=true]:bg-accent-soft"
-                >
-                  <Store size={16} className="shrink-0" />
-                  <span>소재 마켓에서 '{effectiveQuery}' 찾기</span>
-                  <ExternalLink size={12} className="ml-auto" />
-                </Command.Item>
-              </Command.Group>
-            )}
-
-            {/* Pages Section */}
-            {visiblePages.length > 0 && (
-              <Command.Group forceMount heading={<div className="px-2 py-1 text-[11px] font-medium text-fg-3">페이지 바로가기</div>}>
-                {visiblePages.map((page) => {
-                  const Icon = page.icon;
-                  return (
-                    <Command.Item
-                      forceMount
-                      key={page.id}
-                      value={page.id}
-                      onSelect={() => go(page.href)}
-                      className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-sm text-fg transition-colors data-[selected=true]:bg-raised"
-                    >
-                      <Icon size={16} className="text-fg-3 shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <span className="font-medium text-fg">{page.title}</span>
-                        <span className="ml-2 text-xs text-fg-3">
-                          {page.trail ? <span className="font-medium text-fg-2">{page.trail} › </span> : null}
-                          {page.subtitle}
-                        </span>
-                      </div>
-                      {page.shortcut && (
-                        <div className="hidden items-center gap-1 sm:flex">
-                          {page.shortcut.map((k) => (
-                            <kbd key={k} className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] text-fg-3">{k}</kbd>
-                          ))}
-                        </div>
-                      )}
-                    </Command.Item>
-                  );
-                })}
-              </Command.Group>
-            )}
+            <CommandPaletteTailSections
+              activeMode={activeMode}
+              effectiveQuery={effectiveQuery}
+              visibleShortcutItems={visibleShortcutItems}
+              results={results}
+              unifiedCourseItems={unifiedCourseItems}
+              unifiedHelpItems={unifiedHelpItems}
+              unifiedAssetItems={unifiedAssetItems}
+              unifiedAssetsMoreHref={unifiedAssetsMoreHref}
+              visiblePages={visiblePages}
+              onExecuteCommand={executeCommand}
+              onExecuteStudioTool={executeStudioTool}
+              onNavigate={go}
+            />
           </Command.List>
 
           {/* Right: Live Inspector Preview (Hidden on small mobile screens) */}
@@ -1072,17 +776,7 @@ export function CommandPalette({
         </div>
 
         {/* Footer Navigation Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-panel/80 px-4 py-2 text-[11px] text-fg-3">
-          <div className="flex items-center gap-3">
-            <span className="flex items-center gap-1"><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[10px] text-fg-2">←→</kbd><span>분류 전환</span></span>
-            <span className="flex items-center gap-1"><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">&gt;</kbd><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">/</kbd><span>접두사 필터</span></span>
-          </div>
-          <div className="hidden items-center gap-3 sm:flex">
-            <span className="flex items-center gap-1"><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">↑↓</kbd><span>이동</span></span>
-            <span className="flex items-center gap-1"><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">↵</kbd><span>실행</span></span>
-            <span className="flex items-center gap-1"><kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-[9px] text-fg-2">Esc</kbd><span>닫기</span></span>
-          </div>
-        </div>
+        <CommandPaletteFooter />
       </Command>
     </Dialog.Content>
     </Dialog.Portal>

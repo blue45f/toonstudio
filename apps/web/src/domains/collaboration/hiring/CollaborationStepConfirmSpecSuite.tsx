@@ -5,7 +5,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, FileCode2, ShieldAlert, Sparkles } from "lucide-react";
+import { CheckCircle2, FileCode2, ShieldAlert, Compass } from "lucide-react";
 
 import {
   STEP_CONFIRM_STAGES,
@@ -66,7 +66,7 @@ export function CollaborationStepConfirmSpecSuite() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-accent">
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <Compass className="size-3.5" aria-hidden="true" />
               {bt(
                 "Artmug · Loudsourcing · Notion 역공학 내재화",
                 "Artmug · Loudsourcing · Notion Internalized"
@@ -100,10 +100,10 @@ export function CollaborationStepConfirmSpecSuite() {
           data-testid="step-confirm-adjusted-total"
           className="rounded-xl border border-accent/40 bg-accent/10 px-3.5 py-2.5 text-right"
         >
-          <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-fg-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-fg-3">
             {bt("최종 보호 정산 예정액", "Protected Settlement Total")}
           </p>
-          <p className="mt-0.5 text-xl font-black text-fg">
+          <p className="mt-0.5 text-xl font-bold text-fg">
             ₩{evaluation.totalAdjustedContractKRW.toLocaleString("ko-KR")}
           </p>
         </div>
@@ -128,11 +128,11 @@ export function CollaborationStepConfirmSpecSuite() {
             >
               <div>
                 <p className="font-bold text-fg">{bt(stage.labelKo, stage.labelEn)}</p>
-                <p className="mt-1 text-[0.6875rem] leading-4 text-fg-3">
+                <p className="mt-1 text-xs leading-4 text-fg-3">
                   {bt(stage.allowedScopeKo, stage.allowedScopeEn)}
                 </p>
               </div>
-              <p className="mt-2 font-mono text-[0.6875rem] text-accent">
+              <p className="mt-2 font-mono text-xs text-accent">
                 {bt(
                   `역행 수정 계수 ${Math.round(stage.rollbackPenaltyRatio * 100)}%`,
                   `Rollback factor ${Math.round(stage.rollbackPenaltyRatio * 100)}%`

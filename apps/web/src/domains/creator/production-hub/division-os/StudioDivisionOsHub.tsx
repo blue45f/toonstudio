@@ -507,7 +507,7 @@ export function StudioDivisionOsHub({ aggregate }: StudioDivisionOsHubProps) {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-black text-fg [word-break:keep-all]">
+              <h2 className="text-base font-bold text-fg [word-break:keep-all]">
                 {bt("산업형 웹툰 완전 분업 OS", "Industrial Webtoon Division OS")}
               </h2>
               <span className="divos-pill" data-tone="accent">

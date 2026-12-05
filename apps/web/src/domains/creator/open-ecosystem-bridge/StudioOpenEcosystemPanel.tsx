@@ -218,7 +218,7 @@ export function StudioOpenEcosystemPanel({
           <div className="flex flex-wrap items-center gap-2">
             <Plug className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-base font-bold text-fg">{pick("개방형 하이브리드 웹툰 생태계", "Open Hybrid Webtoon Ecosystem")}</h2>
-            <span className="rounded-full bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">{workTitle} · {episodeTitle}</span>
+            <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2">{workTitle} · {episodeTitle}</span>
           </div>
           <p className="text-xs text-fg-2">
             {pick("Clip Studio, Photoshop, Blender에서 계속 그리면서 Jira, Linear, Slack과 ToonStudio 검수, QA, Rights BOM, 출판 중 필요한 것만 골라 연결해요.", "Keep drawing in Clip Studio, Photoshop, or Blender while selectively connecting Jira, Linear, Slack, ToonStudio QA, Rights BOM, and publishing.")}
@@ -254,12 +254,12 @@ export function StudioOpenEcosystemPanel({
                 <article key={provider} className={`flex flex-col gap-2 rounded-xl border p-3 text-xs ${isSelected ? "border-accent bg-accent-soft/40" : "border-line bg-card"}`}>
                   <div className="flex items-center justify-between gap-2">
                     <button type="button" onClick={() => setSelectedProvider(provider)} aria-pressed={isSelected} className={`cursor-pointer text-left font-bold text-fg ${FOCUS_RING}`}>{pick(meta.nameKo, meta.nameEn)}</button>
-                    <button type="button" aria-pressed={cfg.enabled} onClick={() => handleToggleConnector(provider)} className={`min-h-11 cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${cfg.enabled ? "border-good bg-good-soft text-good" : "border-line bg-raised text-fg-2"}`}>
+                    <button type="button" aria-pressed={cfg.enabled} onClick={() => handleToggleConnector(provider)} className={`min-h-11 cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${cfg.enabled ? "border-good bg-good-soft text-good" : "border-line bg-raised text-fg-2"}`}>
                       {cfg.enabled ? pick("연결 ON", "ON") : pick("연결 OFF", "OFF")}
                     </button>
                   </div>
-                  <span className="text-[11px] font-medium text-fg-3">{meta.protocolLabel} · {cfg.targetKey}</span>
-                  <p className="text-[11px] text-fg-2">{pick(meta.summaryKo, meta.summaryEn)}</p>
+                  <span className="text-xs font-medium text-fg-3">{meta.protocolLabel} · {cfg.targetKey}</span>
+                  <p className="text-xs text-fg-2">{pick(meta.summaryKo, meta.summaryEn)}</p>
                 </article>
               );
             })}
@@ -279,11 +279,11 @@ export function StudioOpenEcosystemPanel({
                   </select>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums text-fg-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-fg-2">
                 <span className="rounded bg-raised px-2 py-0.5 font-mono">{dryRunEnvelope.method} {dryRunEnvelope.endpointTemplate}</span>
                 <span className="rounded bg-good-soft px-2 py-0.5 font-semibold text-good">{pick(`인증 슬롯: ${dryRunEnvelope.authBinding} · 시크릿 유출 ${dryRunEnvelope.leakedSecretFindings.length}건`, `Auth slot: ${dryRunEnvelope.authBinding} · ${dryRunEnvelope.leakedSecretFindings.length} leaks`)}</span>
               </div>
-              <pre data-testid="tracker-dryrun-json" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2"><code>{JSON.stringify(dryRunEnvelope.payload, null, 2)}</code></pre>
+              <pre data-testid="tracker-dryrun-json" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2"><code>{JSON.stringify(dryRunEnvelope.payload, null, 2)}</code></pre>
             </div>
 
             <div className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 lg:col-span-5">
@@ -291,7 +291,7 @@ export function StudioOpenEcosystemPanel({
                 <ArrowLeftRight className="h-4 w-4 text-accent" aria-hidden="true" />
                 <span>{pick("양방향 상태 매핑 · HMAC 웹훅 동기화", "Bidirectional Mapping & HMAC Webhook")}</span>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+              <div className="grid grid-cols-2 gap-1.5 text-xs">
                 {activeConfig.statusMappings.map((row) => (
                   <div key={row.externalStatus} className="flex items-center justify-between rounded-lg border border-line bg-canvas px-2.5 py-1.5">
                     <span className="font-semibold text-fg">{row.externalStatus}</span>
@@ -304,10 +304,10 @@ export function StudioOpenEcosystemPanel({
                 <button type="button" onClick={() => handleSimulateWebhook(true)} disabled={lastDeliverySeq === 0} className={`${BTN_OUTLINE} disabled:cursor-not-allowed disabled:opacity-50`}>{pick("중복 재전송 방어 테스트", "Test Duplicate Replay")}</button>
               </div>
               {lastWebhookResult ? (
-                <div data-testid="webhook-sync-result" className={`rounded-lg border p-2.5 text-[11px] tabular-nums ${lastWebhookResult.duplicate ? "border-warn bg-warning-soft text-warn" : "border-good bg-good-soft text-good"}`}>
+                <div data-testid="webhook-sync-result" className={`rounded-lg border p-2.5 text-xs tabular-nums ${lastWebhookResult.duplicate ? "border-warn bg-warning-soft text-warn" : "border-good bg-good-soft text-good"}`}>
                   <p className="font-bold">{lastWebhookResult.duplicate ? pick("중복 차단됨 (Idempotency OK)", "Duplicate Blocked (Idempotency OK)") : pick(`수신 반영 완료 (${lastWebhookResult.signatureStatus})`, `Synced (${lastWebhookResult.signatureStatus})`)}</p>
                   <p className="mt-1 text-fg-2">{lastWebhookResult.externalEntityKey} ({lastWebhookResult.externalStatus}) → {lastWebhookResult.mappedCutId ?? cutId}: {lastWebhookResult.nextToonStudioStatus ?? "-"}</p>
-                  <p className="font-mono text-[10px] text-fg-3">key: {lastWebhookResult.idempotencyKey}</p>
+                  <p className="font-mono text-xs text-fg-3">key: {lastWebhookResult.idempotencyKey}</p>
                 </div>
               ) : null}
             </div>
@@ -327,7 +327,7 @@ export function StudioOpenEcosystemPanel({
                   return (
                     <button key={toolId} type="button" aria-pressed={active} onClick={() => { setByotTool(toolId); setReconcileResult(null); }} className={`min-h-11 cursor-pointer rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-accent" : "border-line bg-canvas text-fg-2 hover:bg-raised"}`}>
                       <div>{pick(meta.labelKo, meta.labelEn)}</div>
-                      <div className="text-[10px] font-normal text-fg-3">{meta.defaultFormat}</div>
+                      <div className="text-xs font-normal text-fg-3">{meta.defaultFormat}</div>
                     </button>
                   );
                 })}
@@ -338,14 +338,14 @@ export function StudioOpenEcosystemPanel({
               <legend className="flex items-center gap-1.5 px-1 text-xs font-bold text-fg"><Cloud className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("스토리지 백엔드 & ToonStudio 선택 모듈", "Storage Backend & Optional ToonStudio Modules")}</legend>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {STORAGE_ORDER.map((id) => (
-                  <button key={id} type="button" aria-pressed={storageBackend === id} onClick={() => setStorageBackend(id)} className={`min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${storageBackend === id ? "border-accent bg-accent-soft text-accent" : "border-line bg-canvas text-fg-2"}`}>{pick(STORAGE_BACKEND_META[id].labelKo, STORAGE_BACKEND_META[id].labelEn)}</button>
+                  <button key={id} type="button" aria-pressed={storageBackend === id} onClick={() => setStorageBackend(id)} className={`min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${storageBackend === id ? "border-accent bg-accent-soft text-accent" : "border-line bg-canvas text-fg-2"}`}>{pick(STORAGE_BACKEND_META[id].labelKo, STORAGE_BACKEND_META[id].labelEn)}</button>
                 ))}
               </div>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {OPTIONAL_MODULE_ORDER.map((modId) => {
                   const on = enabledModules.includes(modId);
                   return (
-                    <button key={modId} type="button" aria-pressed={on} onClick={() => handleToggleOptionalModule(modId)} className={`min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${on ? "border-good bg-good-soft text-good" : "border-line bg-raised text-fg-3"}`}>{pick(OPTIONAL_MODULE_META[modId].labelKo, OPTIONAL_MODULE_META[modId].labelEn)}</button>
+                    <button key={modId} type="button" aria-pressed={on} onClick={() => handleToggleOptionalModule(modId)} className={`min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${on ? "border-good bg-good-soft text-good" : "border-line bg-raised text-fg-3"}`}>{pick(OPTIONAL_MODULE_META[modId].labelKo, OPTIONAL_MODULE_META[modId].labelEn)}</button>
                   );
                 })}
               </div>
@@ -355,7 +355,7 @@ export function StudioOpenEcosystemPanel({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3.5 text-xs">
             <div className="space-y-0.5">
               <p className="font-bold text-fg">{pick(`세션 ${byotSession.sessionId} · ${BYOT_TOOL_META[byotTool].labelKo} (${byotSession.exchangeFormat})`, `Session ${byotSession.sessionId} · ${BYOT_TOOL_META[byotTool].labelEn} (${byotSession.exchangeFormat})`)}</p>
-              <p className="text-[11px] text-fg-2">{pick(`비출력 레드라인(${NONPRINT_REDLINE_LAYER_NAME}) 자동 격리 및 3D Rights BOM 태그 상속 활성화`, `Auto-isolates ${NONPRINT_REDLINE_LAYER_NAME} (non-exportable) and inherits 3D Rights BOM tags`)}</p>
+              <p className="text-xs text-fg-2">{pick(`비출력 레드라인(${NONPRINT_REDLINE_LAYER_NAME}) 자동 격리 및 3D Rights BOM 태그 상속 활성화`, `Auto-isolates ${NONPRINT_REDLINE_LAYER_NAME} (non-exportable) and inherits 3D Rights BOM tags`)}</p>
             </div>
             <button type="button" onClick={handleRunByotRoundtrip} className={BTN_SOLID}>{pick("외부 편집 후 라운드트립 Diff 검증", "Run Roundtrip Layer & BOM Diff")}</button>
           </div>
@@ -366,8 +366,8 @@ export function StudioOpenEcosystemPanel({
               <ul data-testid="byot-layer-list" className="mt-2.5 flex flex-col gap-1.5 tabular-nums">
                 {layerRows.map((entry) => (
                   <li key={`${entry.layerUid}-${entry.currentName}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-2.5 py-2">
-                    <div><span className="font-semibold text-fg">{entry.currentName}</span><span className="ml-2 font-mono text-[10px] text-fg-3">{entry.layerUid}</span></div>
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold">
+                    <div><span className="font-semibold text-fg">{entry.currentName}</span><span className="ml-2 font-mono text-xs text-fg-3">{entry.layerUid}</span></div>
+                    <div className="flex items-center gap-1.5 text-xs font-bold">
                       <span className={`rounded px-1.5 py-0.5 ${entry.status === "preserved-nonprint-redline" ? "bg-accent-soft text-accent" : entry.status === "renamed-uid-preserved" ? "bg-good-soft text-good" : "bg-raised text-fg-2"}`}>{entry.status}</span>
                       {!entry.exportable ? <span className="rounded bg-warning-soft px-1.5 py-0.5 text-warn">{pick("비출력", "NON-PRINT")}</span> : null}
                     </div>
@@ -383,9 +383,9 @@ export function StudioOpenEcosystemPanel({
                   <li key={item.assetId} className="flex flex-col gap-1 rounded-lg border border-line bg-canvas px-2.5 py-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-fg">{item.name}</span>
-                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${item.changeKind === "modified" ? "bg-warning-soft text-warn" : "bg-good-soft text-good"}`}>{item.changeKind}</span>
+                      <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${item.changeKind === "modified" ? "bg-warning-soft text-warn" : "bg-good-soft text-good"}`}>{item.changeKind}</span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-fg-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-2">
                       <span className="rounded bg-raised px-1.5 py-0.5 font-semibold">{item.rightsBom.licenseCode}</span>
                       {item.rightsBom.evaluatedTags.map((tag) => <span key={tag} className="rounded bg-good-soft px-1.5 py-0.5 font-semibold text-good">{tag}</span>)}
                       {item.licenseDowngradeBlocked ? <span className="rounded bg-bad-soft px-1.5 py-0.5 font-bold text-bad">{pick("원저작 라이선스 유지(완화 차단)", "Parent License Enforced")}</span> : null}
@@ -409,7 +409,7 @@ export function StudioOpenEcosystemPanel({
                   <button type="button" onClick={() => handleLoadManifestPreset(false)} className={BTN_OUTLINE}>{pick("위험 권한 차단 샘플", "Unsafe Policy Sample")}</button>
                 </div>
               </div>
-              <textarea id={`${uid}-plugin-manifest`} rows={9} value={effectiveManifestDraft} onChange={(e) => setManifestDraft(e.target.value)} className={`w-full rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg ${FOCUS_RING}`} />
+              <textarea id={`${uid}-plugin-manifest`} rows={9} value={effectiveManifestDraft} onChange={(e) => setManifestDraft(e.target.value)} className={`w-full rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg ${FOCUS_RING}`} />
             </div>
 
             <div data-testid="plugin-validation-card" className="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-3.5 text-xs tabular-nums lg:col-span-5">
@@ -418,19 +418,19 @@ export function StudioOpenEcosystemPanel({
                   {pluginCheck.valid ? <ShieldCheck className="h-4 w-4 text-good" aria-hidden="true" /> : <ShieldAlert className="h-4 w-4 text-bad" aria-hidden="true" />}
                   {pick("최소 권한 보안 감사 결과", "Least-Privilege Security Audit")}
                 </span>
-                <span data-testid="plugin-security-grade" className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${pluginCheck.valid ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>{pluginCheck.securityGrade}</span>
+                <span data-testid="plugin-security-grade" className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${pluginCheck.valid ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>{pluginCheck.securityGrade}</span>
               </div>
-              <p className="text-[11px] text-fg-2">{pick(`메모리 상한 ${pluginCheck.effectiveMemoryLimitMb}MB / 256MB · CPU 타임아웃 ${pluginCheck.effectiveCpuTimeoutMs}ms`, `Memory Cap ${pluginCheck.effectiveMemoryLimitMb}MB / 256MB · CPU ${pluginCheck.effectiveCpuTimeoutMs}ms`)}</p>
-              <div className="flex flex-wrap gap-1.5 text-[11px]">
+              <p className="text-xs text-fg-2">{pick(`메모리 상한 ${pluginCheck.effectiveMemoryLimitMb}MB / 256MB · CPU 타임아웃 ${pluginCheck.effectiveCpuTimeoutMs}ms`, `Memory Cap ${pluginCheck.effectiveMemoryLimitMb}MB / 256MB · CPU ${pluginCheck.effectiveCpuTimeoutMs}ms`)}</p>
+              <div className="flex flex-wrap gap-1.5 text-xs">
                 {pluginCheck.grantedScopes.map((s) => <span key={s} className="rounded bg-good-soft px-2 py-0.5 font-semibold text-good">{s}</span>)}
                 {pluginCheck.deniedScopes.map((s) => <span key={s} className="rounded bg-bad-soft px-2 py-0.5 font-bold text-bad">{pick(`거부: ${s}`, `Denied: ${s}`)}</span>)}
               </div>
               {pluginCheck.errors.length > 0 ? (
-                <ul className="flex flex-col gap-1 rounded-lg border border-bad bg-bad-soft p-2.5 text-[11px] text-bad">
+                <ul className="flex flex-col gap-1 rounded-lg border border-bad bg-bad-soft p-2.5 text-xs text-bad">
                   {pluginCheck.errors.map((err) => <li key={err} className="font-mono">{err}</li>)}
                 </ul>
               ) : (
-                <p className="rounded-lg bg-good-soft p-2.5 text-[11px] font-semibold text-good">{pick("무단 네트워크·시크릿 접근 0건 · Wasm 샌드박스 격리 규격 충족", "0 unauthorized network/secret scopes · Wasm sandbox isolated")}</p>
+                <p className="rounded-lg bg-good-soft p-2.5 text-xs font-semibold text-good">{pick("무단 네트워크·시크릿 접근 0건 · Wasm 샌드박스 격리 규격 충족", "0 unauthorized network/secret scopes · Wasm sandbox isolated")}</p>
               )}
             </div>
           </div>
@@ -442,10 +442,10 @@ export function StudioOpenEcosystemPanel({
                 <article key={row.id} className="flex flex-col gap-1 rounded-lg border border-line bg-canvas p-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-fg">{pick(row.nameKo, row.nameEn)}</span>
-                    <span className="rounded bg-raised px-2 py-0.5 text-[10px] font-semibold text-fg-2">{row.mode}</span>
+                    <span className="rounded bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2">{row.mode}</span>
                   </div>
-                  <span className="font-mono text-[10px] text-fg-3">{row.formatsOrProtocol}</span>
-                  <p className="text-[11px] text-fg-2">{pick(row.noteKo, row.noteEn)}</p>
+                  <span className="font-mono text-xs text-fg-3">{row.formatsOrProtocol}</span>
+                  <p className="text-xs text-fg-2">{pick(row.noteKo, row.noteEn)}</p>
                 </article>
               ))}
             </div>

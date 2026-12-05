@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, us
 import { createPortal } from "react-dom";
 
 import { useStudioModalSheet } from "../useStudioModalSheet";
+import { useScrollClippedControls } from "../studio-shell/studio-scroll-clip-visibility";
 import { confirmStudioDestructiveAction } from "../studio-destructive-action-preview";
 import { studioDiscardUnpersistedMannequinStateRequest } from "../studio-destructive-command-catalog";
 import { frozenStatus2Text } from "../status-i18n/studio-frozen2-status-i18n";
@@ -146,19 +147,15 @@ const TABS: readonly { id: MannequinTabId; label: string; icon: ReactElement }[]
 ]);
 
 export function StudioMannequinPoserPanel({
-  open,
-  onClose,
-  onInsert,
-  initialPosePresetId, applyBodyRef,
-  captureTarget = "canvas",
-  presentation = "modal",
-  externalCameraRequest,
-  externalSolverRequest,
+  open, onClose, onInsert, initialPosePresetId, applyBodyRef,
+  captureTarget = "canvas", presentation = "modal", externalCameraRequest, externalSolverRequest,
 }: StudioMannequinPoserPanelProps): ReactElement | null {
   const dialogTitleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const modalRootRef = useRef<HTMLElement | null>(typeof document !== "undefined" ? document.body : null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const asideScrollRef = useRef<HTMLDivElement | null>(null);
+  useScrollClippedControls(asideScrollRef, { axis: "y", mode: "partial", epsilonPx: 2 });
   const sceneRef = useRef<StudioMannequinSceneHandle | null>(null);
   const lightingRigRef = useRef<StudioMannequinLightingRig | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -1504,7 +1501,7 @@ export function StudioMannequinPoserPanel({
       <input ref={fileInputRef} type="file" accept=".mannequin,.json" className="hidden" onChange={handleImportJson} />
       <input ref={cspPepInputRef} type="file" accept=".pep,.xml" className="hidden" onChange={handleImportCspPep} />
       <input ref={csp3dpInputRef} type="file" accept=".3dp,.xml" className="hidden" onChange={handleImportCsp3dp} />
-      <div data-studio-mannequin-surface="true" className={presentation === "page" ? "flex w-full flex-col rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)] md:h-[calc(100dvh-10.5rem)] md:max-h-[48rem] md:min-h-[30rem] md:overflow-hidden" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl"}>
+      <div data-studio-mannequin-surface="true" className={presentation === "page" ? "flex w-full flex-col rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)] md:h-[clamp(28rem,calc(100dvh-18rem),42rem)] md:overflow-hidden" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl"}>
         <header data-studio-mannequin-header="true" className="flex flex-wrap items-center justify-between gap-1.5 border-b border-line/70 px-3 py-1.5">
           <div className="flex min-w-0 items-center gap-2">
             <h2 id={dialogTitleId} className="flex shrink-0 items-center gap-1.5 text-sm font-bold tracking-tight"><StudioToolArtwork tool="mannequin" className="[--studio-tool-art-size:20px]" />3D 데생 인형</h2>
@@ -1585,7 +1582,7 @@ export function StudioMannequinPoserPanel({
                 disabled={!poseHistoryDescription.canUndo}
                 title={poseHistoryDescription.canUndo ? `이전 포즈로 되돌리기 (${poseHistoryDescription.undoCount}개)` : frozenStatus2Text("studio.frozenStatus2.mannequin.undoUnavailable", "되돌릴 변경이 없어요")}
                 aria-label={`되돌리기${poseHistoryDescription.canUndo ? ` (${poseHistoryDescription.undoCount}개 가능)` : ""}`}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[0.7rem] font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11"
               >
                 <Undo2 size={13} aria-hidden /> 되돌리기
               </button>
@@ -1595,17 +1592,17 @@ export function StudioMannequinPoserPanel({
                 disabled={!poseHistoryDescription.canRedo}
                 title={poseHistoryDescription.canRedo ? `다시 실행하기 (${poseHistoryDescription.redoCount}개)` : frozenStatus2Text("studio.frozenStatus2.mannequin.redoUnavailable", "다시 실행할 변경이 없어요")}
                 aria-label={`다시실행${poseHistoryDescription.canRedo ? ` (${poseHistoryDescription.redoCount}개 가능)` : ""}`}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[0.7rem] font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 pointer-coarse:min-h-11"
               >
                 <Redo2 size={13} aria-hidden /> 다시실행
               </button>
-              <span className="text-[0.66rem] text-fg-3">
+              <span className="text-xs text-fg-3">
                 되돌리기 {poseHistoryDescription.undoCount} · 다시실행 {poseHistoryDescription.redoCount}
               </span>
               <StudioMannequinFootGroundingToggle enabled={footGrounding.enabled} onToggle={footGrounding.onToggle} lastResult={footGrounding.lastResult} />
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+            <div ref={asideScrollRef} data-studio-mannequin-aside-scroll="true" className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
               {tab === "shaper" ? (
                 <StudioShaperPanel
                   supportedCategories={SHAPER_MANNEQUIN_SUPPORTED_CATEGORIES}
@@ -1662,7 +1659,7 @@ export function StudioMannequinPoserPanel({
                     onApply={handleApplyPhotoPose}
                   />
                   {photoPoseApplyStatus ? (
-                    <div role="status" aria-live="polite" className="mb-3 rounded-lg border border-accent/35 bg-accent-soft/60 p-2 text-[0.66rem] leading-relaxed text-fg-2">
+                    <div role="status" aria-live="polite" className="mb-3 rounded-lg border border-accent/35 bg-accent-soft/60 p-2 text-xs leading-relaxed text-fg-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="min-w-0 truncate" title={photoPoseApplyStatus.sourceName}>
                           사진 포즈 적용됨 · 관절 {photoPoseApplyStatus.appliedJointCount}개 · 신뢰도 {photoPoseApplyStatus.confidencePercent}%

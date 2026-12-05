@@ -75,7 +75,7 @@ export function HiringWorkspacePage() {
       <TeamAreaNavigation />
       <header className="my-7 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow text-accent">TEAM · RECRUITING</p>
+          <p className="eyebrow text-pigment-collab">{bt("팀 · 인재 채용", "Team · Recruiting")}</p>
           <h1 className="mt-2 text-3xl font-bold text-fg">{bt("인재·지원 관리", "Talent & application management")}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-7 text-fg-3">
             {bt("이력서와 작업 가능 일정부터 지원, 제안, 면접과 합류 준비까지 한 흐름에서 관리해요.", "Manage resumes, availability, applications, offers, interviews, and onboarding in one flow.")}

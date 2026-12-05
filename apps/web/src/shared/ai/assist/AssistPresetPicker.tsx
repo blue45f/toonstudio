@@ -82,11 +82,11 @@ export function AssistPresetPicker({
               <span className="flex items-center justify-between gap-2">
                 <span className="text-sm font-bold text-fg">{t(copy.title)}</span>
                 {id === "custom" ? null : managed ? (
-                  <span className="shrink-0 rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-[0.6875rem] font-bold text-good">
+                  <span className="shrink-0 rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-xs font-bold text-good">
                     {t("aiAssist.managed.capChip")}
                   </span>
                 ) : cap === undefined ? null : (
-                  <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold", cap === null ? "border-warn/35 bg-warn/10 text-warn" : "border-line text-fg-2")}>
+                  <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold", cap === null ? "border-warn/35 bg-warn/10 text-warn" : "border-line text-fg-2")}>
                     {cap === null ? t("aiAssist.preflight.capUnknown") : t("aiAssist.preflight.capChip", { cost: formatAssistUsd(cap) })}
                   </span>
                 )}

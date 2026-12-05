@@ -313,8 +313,8 @@ export function StudioPinnedReviewSharePage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-[0.6875rem] font-semibold text-accent">ToonStudio · {purposeLabel(view.purpose)}</span>
-              <span className="rounded-full border border-line bg-raised px-2.5 py-1 text-[0.6875rem] font-semibold text-fg-2">{view.role === "commenter" ? "댓글 가능" : "열람 전용"}</span>
+              <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">ToonStudio · {purposeLabel(view.purpose)}</span>
+              <span className="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-semibold text-fg-2">{view.role === "commenter" ? "댓글 가능" : "열람 전용"}</span>
             </div>
             <h1 className="mt-3 text-2xl font-semibold tracking-tight [word-break:keep-all] sm:text-3xl">{view.title}</h1>
             {view.instructions ? <p className="mt-2 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-fg-2">{view.instructions}</p> : null}
@@ -384,7 +384,7 @@ export function StudioPinnedReviewSharePage() {
         {view.rightsStatement ? <details className="mt-4 rounded-xl border border-line p-3 text-sm"><summary className="flex min-h-11 cursor-pointer items-center font-semibold">공유 권리 확인</summary><p className="mt-2 whitespace-pre-wrap text-fg-2">{view.rightsStatement}</p></details> : null}
         <details className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs text-fg-3">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium text-fg-2">원본 무결성 정보</summary>
-          <div className="mt-1.5 space-y-1 pb-2 font-mono text-[0.6875rem]">
+          <div className="mt-1.5 space-y-1 pb-2 font-mono text-xs">
             {currentPage ? <p className="break-all">SHA-256 · {currentPage.sha256}</p> : null}
             <p className="break-all">버전 지문 · {view.revisionFingerprint}</p>
           </div>
@@ -397,14 +397,14 @@ export function StudioPinnedReviewSharePage() {
           <label className="mt-4 block text-xs font-semibold text-fg-2">검토자 이름<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" maxLength={120} autoComplete="name" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} /></label>
           <label className="mt-4 block text-xs font-semibold text-fg-2">의견<textarea className="mt-1.5 min-h-32 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" maxLength={4000} value={body} onChange={(event) => setBody(event.target.value)} /></label>
           <button type="submit" className={cn(buttonClass({ className: "min-h-11" }), "mt-4 w-full")} disabled={submitting || selectedOrdinal === null || !reviewerName.trim() || !body.trim()}>{submitting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <MessageSquareText className="size-4" aria-hidden="true" />}{submitting ? creatorSub2StatusText("studio.creatorSub2.status.reviewShare.saving", "저장 중…") : "의견 기록"}</button>
-          <p className="mt-3 text-[0.6875rem] leading-5 text-fg-3">의견은 선택한 고정 페이지에만 연결돼요. 프로젝트의 다른 원고나 팀 공간에는 접근할 수 없어요.</p>
+          <p className="mt-3 text-xs leading-5 text-fg-3">의견은 선택한 고정 페이지에만 연결돼요. 프로젝트의 다른 원고나 팀 공간에는 접근할 수 없어요.</p>
         </form> : <section className="rounded-2xl border border-line bg-card p-5 text-sm text-fg-2"><h2 className="font-semibold text-fg">열람 전용 링크</h2><p className="mt-2">이 링크는 댓글, 승인, 원고 수정을 허용하지 않아요.</p></section>}
 
         <section className="rounded-2xl border border-line bg-card p-5">
           <h2 className="font-semibold">기록된 의견</h2>
           <div className="mt-3 space-y-2">
             {view.feedback.filter((item) => item.pageOrdinal === selectedOrdinal).map((item) => <article key={item.id} className="rounded-xl border border-line bg-panel p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold">{item.reviewerName}</p><time className="text-[0.625rem] tabular-nums text-fg-3" dateTime={item.createdAt}>{formatDate(item.createdAt)}</time></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold">{item.reviewerName}</p><time className="text-xs tabular-nums text-fg-3" dateTime={item.createdAt}>{formatDate(item.createdAt)}</time></div>
               <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-5 text-fg-2">{item.body}</p>
             </article>)}
             {!view.feedback.some((item) => item.pageOrdinal === selectedOrdinal) ? <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.reviewShare.feedbackEmpty", "이 페이지에는 아직 의견이 없어요.")}</p> : null}

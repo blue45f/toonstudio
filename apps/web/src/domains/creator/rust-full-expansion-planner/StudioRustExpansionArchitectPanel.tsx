@@ -301,7 +301,7 @@ export function StudioRustExpansionArchitectPanel(
                   className={`${selected ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start justify-start p-2.5 text-left`}
                 >
                   <span className="text-xs font-bold">{isEn ? phaseItem.badgeEn : phaseItem.badgeKo}</span>
-                  <span className="text-[11px] font-normal text-fg-2">+{phaseItem.addedSubsystems.join(", ")}</span>
+                  <span className="text-xs font-normal text-fg-2">+{phaseItem.addedSubsystems.join(", ")}</span>
                 </button>
               );
             })}
@@ -326,7 +326,7 @@ export function StudioRustExpansionArchitectPanel(
                   className={`${selected ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start justify-start p-2.5 text-left`}
                 >
                   <span className="text-xs font-bold">{isEn ? profile.shortLabelEn : profile.shortLabelKo}</span>
-                  <span className="font-mono text-[10px] font-normal text-fg-2 tabular-nums">
+                  <span className="font-mono text-xs font-normal text-fg-2 tabular-nums">
                     {profile.supportsWasmMemory64 ? "64b" : "32b"} · {profile.supportsWebGpuSubgroupsF16 ? "GPU" : "CPU"} · {profile.supportsWebNnNpu ? "NPU" : "No-NPU"}
                   </span>
                 </button>
@@ -342,50 +342,50 @@ export function StudioRustExpansionArchitectPanel(
       {/* 핵심 4대 시뮬레이션 KPI 카드 */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Gauge className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("전환 대상 네이티브 비중", "Target Native Migration")}</span>
           </div>
           <div data-testid="kpi-migrated-native-pct" className="mt-1 font-mono text-base font-bold text-fg tabular-nums">
             {plan.totals.migratedNativePct}%
           </div>
-          <div data-testid="kpi-migrated-native-loc" className="mt-0.5 text-[11px] text-fg-2 tabular-nums">
+          <div data-testid="kpi-migrated-native-loc" className="mt-0.5 text-xs text-fg-2 tabular-nums">
             {fmt(plan.totals.migratedNativeLoc)} LOC ({plan.totals.includedSubsystemCount}/9)
           </div>
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("TS UI·IME 유지 / 대기", "Retained TS Shell / Deferred")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("TS UI·IME 유지 / 대기", "Retained TS Shell / Deferred")}</div>
           <div data-testid="kpi-retained-ts-pct" className="mt-1 font-mono text-base font-bold text-fg tabular-nums">
             {plan.totals.retainedTsShellPct}% / {plan.totals.deferredTsPct}%
           </div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums">
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums">
             {pick(`유지 ${fmt(plan.totals.retainedTsShellLoc)} · 대기 ${fmt(plan.totals.deferredTsLoc)} LOC`, `Shell ${fmt(plan.totals.retainedTsShellLoc)} · Later ${fmt(plan.totals.deferredTsLoc)} LOC`)}
           </div>
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <HardDrive className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("WASM 청크 분할 상한 (gzip)", "WASM Chunk Cap (gzip)")}</span>
           </div>
           <div data-testid="kpi-wasm-bundle-kb" className="mt-1 font-mono text-base font-bold text-fg tabular-nums">
             {fmt(plan.bundlePlan.eagerBootGzipCapKb)} + {fmt(plan.bundlePlan.lazyOnIntentGzipCapKb)} KB
           </div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums">
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums">
             {pick(`초기 ${plan.bundlePlan.eagerBootChunks.length}개 · 지연 ${plan.bundlePlan.lazyOnIntentChunks.length}개 · 최대 ${plan.bundlePlan.maxSingleChunkCapKb}KB`, `Eager ${plan.bundlePlan.eagerBootChunks.length} · Lazy ${plan.bundlePlan.lazyOnIntentChunks.length} · Max ${plan.bundlePlan.maxSingleChunkCapKb} KB`)}
           </div>
         </div>
 
         <div className={`rounded-xl border p-3 ${addressSpaceToneClass(plan)}`}>
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
             {plan.addressSpace.memory64FallbackActive ? <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>{pick("메모리 주소공간 요구", "Address Space Mode")}</span>
           </div>
           <div data-testid="kpi-address-space-bits" className="mt-1 font-mono text-base font-bold tabular-nums">
             {plan.addressSpace.effectiveBits}-bit ({plan.addressSpace.mode})
           </div>
-          <div className="mt-0.5 text-[11px] tabular-nums">
+          <div className="mt-0.5 text-xs tabular-nums">
             {pick(`요구 ${plan.addressSpace.requiredBits}비트 · RAM 상한 ${fmt(plan.addressSpace.safeResidentRamMb)}MB`, `Req ${plan.addressSpace.requiredBits}-bit · RAM cap ${fmt(plan.addressSpace.safeResidentRamMb)} MB`)}
           </div>
         </div>
@@ -405,7 +405,7 @@ export function StudioRustExpansionArchitectPanel(
           <h3 className="text-xs font-bold text-fg [word-break:keep-all]">
             {pick("9대 서브시스템 Rust/WASM64 · WebGPU · NPU 상세 매트릭스", "9-Subsystem Rust/WASM64, WebGPU & NPU Matrix")}
           </h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span className="font-mono text-xs text-fg-3 tabular-nums">
             {pick(`총 ${fmt(plan.baseline.totalMeasuredFiles)}파일 · ${fmt(plan.baseline.totalMeasuredLoc)} LOC · 폴백 재배치 ${fmt(plan.totals.fallbackReassignedLoc)} LOC`, `${fmt(plan.baseline.totalMeasuredFiles)} files · ${fmt(plan.baseline.totalMeasuredLoc)} LOC · Fallback ${fmt(plan.totals.fallbackReassignedLoc)} LOC`)}
           </span>
         </div>
@@ -413,7 +413,7 @@ export function StudioRustExpansionArchitectPanel(
         <div className="overflow-x-auto">
           <table data-testid="subsystem-expansion-matrix" className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[11px] text-fg-3">
+              <tr className="border-b border-line text-xs text-fg-3">
                 <th scope="col" className="px-2.5 py-2 font-semibold">{pick("서브시스템 (계획 입력)", "Subsystem (Planning Input)")}</th>
                 <th scope="col" className="px-2.5 py-2 font-semibold">{pick("단계", "Wave")}</th>
                 <th scope="col" className="px-2.5 py-2 font-semibold">{pick("네이티브", "Native")}</th>
@@ -427,19 +427,19 @@ export function StudioRustExpansionArchitectPanel(
                 <tr key={item.spec.id} data-testid={`subsystem-row-${item.spec.id}`} data-included={item.includedInPhase ? "true" : "false"} className={item.includedInPhase ? "align-top" : "align-top opacity-65"}>
                   <td className="px-2.5 py-2.5 font-semibold text-fg [word-break:keep-all]">
                     <div>{isEn ? item.spec.nameEn : item.spec.nameKo}</div>
-                    <div className="mt-0.5 font-mono text-[11px] font-normal text-fg-3 tabular-nums">
+                    <div className="mt-0.5 font-mono text-xs font-normal text-fg-3 tabular-nums">
                       {fmt(item.spec.measuredFileCount)}{pick("파일", " files")} · {fmt(item.spec.measuredLoc)} LOC
                     </div>
                   </td>
                   <td className="px-2.5 py-2.5 font-mono tabular-nums">
-                    <span className="inline-block rounded-md border border-line bg-raised px-2 py-0.5 text-[11px] font-semibold">P{item.spec.targetWavePhase}</span>
-                    <div className="mt-1 text-[10px] text-fg-3">{item.includedInPhase ? pick("포함", "In scope") : pick("대기", "Deferred")}</div>
+                    <span className="inline-block rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-semibold">P{item.spec.targetWavePhase}</span>
+                    <div className="mt-1 text-xs text-fg-3">{item.includedInPhase ? pick("포함", "In scope") : pick("대기", "Deferred")}</div>
                   </td>
                   <td className="px-2.5 py-2.5 font-mono font-bold tabular-nums">
                     <div className={item.includedInPhase ? "text-good" : "text-fg-3"}>{item.includedInPhase ? `${item.effectiveNativePct}%` : "0%"}</div>
-                    <div className="mt-0.5 text-[10px] font-normal text-fg-3">{pick(`권장 ${item.spec.recommendedNativeTargetPct}%`, `Rec ${item.spec.recommendedNativeTargetPct}%`)}</div>
+                    <div className="mt-0.5 text-xs font-normal text-fg-3">{pick(`권장 ${item.spec.recommendedNativeTargetPct}%`, `Rec ${item.spec.recommendedNativeTargetPct}%`)}</div>
                   </td>
-                  <td className="px-2.5 py-2.5 font-mono text-[11px] text-fg-2 tabular-nums">
+                  <td className="px-2.5 py-2.5 font-mono text-xs text-fg-2 tabular-nums">
                     {item.includedInPhase ? (
                       <div className="space-y-0.5">
                         <div>W32 {item.stackPct.rustWasm32SimdPct}% · W64 {item.stackPct.rustWasm64Pct}%</div>
@@ -449,11 +449,11 @@ export function StudioRustExpansionArchitectPanel(
                       <div className="text-fg-3">{pick("후속 Phase 대기 (TS 100%)", "Deferred to later phase (100% TS)")}</div>
                     )}
                   </td>
-                  <td className="px-2.5 py-2.5 font-mono text-[11px] tabular-nums">
+                  <td className="px-2.5 py-2.5 font-mono text-xs tabular-nums">
                     {item.activeWasmChunk ? (
                       <div>
                         <div className="font-semibold text-fg">{item.activeWasmChunk.activeGzipCapKb} KB</div>
-                        <div className="text-[10px] text-fg-3">
+                        <div className="text-xs text-fg-3">
                           {item.activeWasmChunk.loadStrategy === "eager-boot" ? pick("초기 부트", "eager") : pick("지연 로드", "lazy")} · {item.activeWasmChunk.activeAbi === "wasm64-memory64" ? "64b" : "32b"}
                         </div>
                       </div>
@@ -461,7 +461,7 @@ export function StudioRustExpansionArchitectPanel(
                       <span className="text-fg-3">—</span>
                     )}
                   </td>
-                  <td className="space-y-1 px-2.5 py-2.5 text-[11px] text-fg-2 [word-break:keep-all]">
+                  <td className="space-y-1 px-2.5 py-2.5 text-xs text-fg-2 [word-break:keep-all]">
                     <div>{isEn ? item.spec.tsBoundaryReasonEn : item.spec.tsBoundaryReasonKo}</div>
                     <div className="text-fg-3">{isEn ? item.spec.targetStateEn : item.spec.targetStateKo}</div>
                   </td>
@@ -479,7 +479,7 @@ export function StudioRustExpansionArchitectPanel(
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">
               {pick("Rust 크레이트 규모 입력 (2026-11-25)", "Rust Crate Size Inputs (2026-11-25)")}
             </h3>
-            <span className="font-mono text-[11px] font-bold text-accent tabular-nums">{fmt(plan.baseline.currentRustLoc)} LOC</span>
+            <span className="font-mono text-xs font-bold text-accent tabular-nums">{fmt(plan.baseline.currentRustLoc)} LOC</span>
           </div>
           <ul data-testid="current-rust-crates-list" className="space-y-2">
             {plan.baseline.crates.map((crate) => (
@@ -488,12 +488,12 @@ export function StudioRustExpansionArchitectPanel(
                   <span>{crate.crateName}</span>
                   <span className="tabular-nums text-accent">{fmt(crate.measuredLoc)} LOC</span>
                 </div>
-                <div className="mt-0.5 font-mono text-[10px] text-fg-3">{crate.repoPath}</div>
-                <p className="mt-1 text-[11px] text-fg-2">{isEn ? crate.roleEn : crate.roleKo}</p>
+                <div className="mt-0.5 font-mono text-xs text-fg-3">{crate.repoPath}</div>
+                <p className="mt-1 text-xs text-fg-2">{isEn ? crate.roleEn : crate.roleKo}</p>
               </li>
             ))}
           </ul>
-          <div className="flex items-center gap-1.5 rounded-lg border border-good bg-good-soft px-3 py-2 text-[11px] text-good [word-break:keep-all]">
+          <div className="flex items-center gap-1.5 rounded-lg border border-good bg-good-soft px-3 py-2 text-xs text-good [word-break:keep-all]">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               {pick(
@@ -516,12 +516,12 @@ export function StudioRustExpansionArchitectPanel(
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{isEn ? risk.titleEn : risk.titleKo}</span>
                   </span>
-                  <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-[10px] uppercase">
+                  <span className="rounded bg-canvas px-1.5 py-0.5 font-mono text-xs uppercase">
                     {risk.severity} · {risk.affectedSubsystems.join(", ")}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] opacity-90">{isEn ? risk.detailEn : risk.detailKo}</p>
-                <p className="mt-1 text-[11px] font-semibold">{pick("완화:", "Mitigation:")} {isEn ? risk.mitigationEn : risk.mitigationKo}</p>
+                <p className="mt-1 text-xs opacity-90">{isEn ? risk.detailEn : risk.detailKo}</p>
+                <p className="mt-1 text-xs font-semibold">{pick("완화:", "Mitigation:")} {isEn ? risk.mitigationEn : risk.mitigationKo}</p>
               </li>
             ))}
           </ul>
@@ -550,13 +550,13 @@ export function StudioRustExpansionArchitectPanel(
           </div>
         </div>
         {previewMode !== "closed" && (
-          <pre data-testid="expansion-export-preview" data-preview-mode={previewMode} className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="expansion-export-preview" data-preview-mode={previewMode} className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {previewMode === "markdown" ? adrMarkdown : planJson}
           </pre>
         )}
       </div>
 
-      <p data-testid="expansion-honesty-disclosure" className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
+      <p data-testid="expansion-honesty-disclosure" className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
         {isEn ? plan.honestyDisclosureEn : plan.honestyDisclosureKo}
       </p>
 

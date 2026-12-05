@@ -443,7 +443,7 @@ export function StudioWebtoonContinuityGuardPanel({
               `Episode Timeline Map (Cuts #${report.scannedCutRange[0]}–#${report.scannedCutRange[1]} · Click to inspect)`,
             )}
           </h3>
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-fg-2">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1">
               <span className="h-2 w-2 rounded-full bg-bad" aria-hidden="true" />
               {pick(`심각 ${report.countsBySeverity.critical}`, `Critical ${report.countsBySeverity.critical}`)}
@@ -482,15 +482,15 @@ export function StudioWebtoonContinuityGuardPanel({
                 onClick={() =>
                   setSelectedCutNumber((prev) => (prev === cut.cutNumber ? null : cut.cutNumber))
                 }
-                className={`flex min-h-9 cursor-pointer flex-col items-center justify-center rounded-md border px-1 py-1 text-[11px] font-semibold tabular-nums transition-colors motion-reduce:transition-none ${cutCellTone(cut, cutIssues, isSelected)} ${FOCUS_RING}`}
+                className={`flex min-h-9 cursor-pointer flex-col items-center justify-center rounded-md border px-1 py-1 text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none ${cutCellTone(cut, cutIssues, isSelected)} ${FOCUS_RING}`}
               >
                 <span>{formatCutCode(cut.cutNumber)}</span>
                 {issueCount > 0 ? (
-                  <span className="text-[10px] leading-none">
+                  <span className="text-xs leading-none">
                     {pick(`${issueCount}건`, `${issueCount}!`)}
                   </span>
                 ) : isExemptMood ? (
-                  <span className="text-[10px] leading-none">
+                  <span className="text-xs leading-none">
                     {cut.sceneTags.includes("night")
                       ? pick("야간", "NGT")
                       : pick("회상", "FLB")}
@@ -518,14 +518,14 @@ export function StudioWebtoonContinuityGuardPanel({
                 {selectedCut.sceneTags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full border border-line bg-raised px-2 py-0.5 text-[11px] text-fg-2"
+                    className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs text-fg-2"
                   >
                     {formatSceneTagLabel(tag, isEn)}
                   </span>
                 ))}
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-fg-2 tabular-nums">
+                <span className="text-xs text-fg-2 tabular-nums">
                   {pick(
                     `주광원 방위 ${Math.round(selectedCut.keyLight.azimuthDeg)}° · 고도 ${selectedCut.keyLight.elevationDeg}°`,
                     `Key Light Az ${Math.round(selectedCut.keyLight.azimuthDeg)}° · Elev ${selectedCut.keyLight.elevationDeg}°`,
@@ -535,7 +535,7 @@ export function StudioWebtoonContinuityGuardPanel({
                   type="button"
                   data-testid="continuity-clear-cut-filter"
                   onClick={() => setSelectedCutNumber(null)}
-                  className={`inline-flex min-h-8 cursor-pointer items-center rounded-md border border-line bg-card px-2 py-1 text-[11px] font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:bg-raised hover:text-fg ${FOCUS_RING}`}
+                  className={`inline-flex min-h-8 cursor-pointer items-center rounded-md border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:bg-raised hover:text-fg ${FOCUS_RING}`}
                 >
                   {pick("전체 컷 보기", "All Cuts")}
                 </button>
@@ -565,7 +565,7 @@ export function StudioWebtoonContinuityGuardPanel({
                       />
                     </div>
                   </div>
-                  <div className="flex flex-wrap gap-1 text-[11px] text-fg-2">
+                  <div className="flex flex-wrap gap-1 text-xs text-fg-2">
                     {char.props.length === 0 ? (
                       <span>{pick("착용 소품 없음", "No props")}</span>
                     ) : (
@@ -649,15 +649,15 @@ export function StudioWebtoonContinuityGuardPanel({
                           )}
                         </span>
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${severityBadgeTone(issue.severity)}`}
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${severityBadgeTone(issue.severity)}`}
                         >
                           {formatSeverityLabel(issue.severity, isEn)}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2 py-0.5 text-[11px] font-medium text-fg-2">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-2 py-0.5 text-xs font-medium text-fg-2">
                           <CategoryIcon category={issue.category} />
                           {catInfo.label}
                         </span>
-                        <span className="text-[11px] text-fg-3">
+                        <span className="text-xs text-fg-3">
                           {isEn ? issue.sceneNameEn : issue.sceneNameKo}
                         </span>
                       </div>
@@ -670,7 +670,7 @@ export function StudioWebtoonContinuityGuardPanel({
                       </p>
 
                       {/* 오류 유형별 실측 근거 배지 */}
-                      <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px] text-fg-2 tabular-nums">
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-fg-2 tabular-nums">
                         {issue.category === "color-shift" &&
                         issue.metrics.previousColor &&
                         issue.metrics.currentColor ? (
@@ -743,7 +743,7 @@ export function StudioWebtoonContinuityGuardPanel({
                         <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
                         {pick("원클릭 자동 교정", "Apply Auto-Fix")}
                       </button>
-                      <span className="max-w-52 text-right text-[11px] text-fg-3">
+                      <span className="max-w-52 text-right text-xs text-fg-3">
                         {isEn ? issue.fixPatch.summaryEn : issue.fixPatch.summaryKo}
                       </span>
                     </div>

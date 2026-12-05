@@ -112,11 +112,11 @@ export function StudioInspectorMultiSelectionSection({
       <div className="mb-2 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-extrabold tracking-tight text-fg">선택 묶음 작업</p>
-          <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             선 색상, 배치, 순서, 이름 바꾸기를 선택한 요소 전체에 한 번에 적용해요.
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums text-accent">
+        <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold tabular-nums text-accent">
           {marqueeIds.length}개
         </span>
       </div>
@@ -139,10 +139,10 @@ export function StudioInspectorMultiSelectionSection({
             data-testid="studio-multi-selection-stroke-color"
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
                 공통 선 스타일
               </p>
-              <span className="text-[0.6rem] tabular-nums text-fg-3">
+              <span className="text-xs tabular-nums text-fg-3">
                 {strokeColorState.targets.length}개 요소
               </span>
             </div>
@@ -205,7 +205,7 @@ export function StudioInspectorMultiSelectionSection({
                 </span>
               </div>
             ) : null}
-            <p className="text-[0.6rem] leading-snug text-fg-3">
+            <p className="text-xs leading-snug text-fg-3">
               {strokeColorState.mixed
                 ? "선 상태가 서로 달라요. 새 색을 고르면 선택한 요소에 똑같이 적용돼요."
                 : strokeColorState.includesNone
@@ -213,13 +213,13 @@ export function StudioInspectorMultiSelectionSection({
                   : "선택한 요소 전체의 선 색상을 함께 바꿔요."}
             </p>
             {strokeColorState.lockedCount > 0 ? (
-              <p className="text-[0.6rem] leading-snug text-fg-3" data-testid="studio-multi-selection-locked-note">
+              <p className="text-xs leading-snug text-fg-3" data-testid="studio-multi-selection-locked-note">
                 잠긴 요소 {strokeColorState.lockedCount}개는 선 스타일이 바뀌지 않아요. 잠금을 풀면 함께 바꿀 수 있어요.
               </p>
             ) : null}
           </div>
         ) : strokeColorState.lockedCount > 0 ? (
-          <p className="mb-3 text-[0.6rem] leading-snug text-fg-3" data-testid="studio-multi-selection-locked-note">
+          <p className="mb-3 text-xs leading-snug text-fg-3" data-testid="studio-multi-selection-locked-note">
             {r3c07StatusText("studio.panelStatus.r3c07.inspectorMultiSelection.lockedNote", "선택한 선 요소가 모두 잠겨 있어 선 스타일을 바꿀 수 없어요. 잠금을 풀면 바꿀 수 있어요.")}
           </p>
         ) : null}

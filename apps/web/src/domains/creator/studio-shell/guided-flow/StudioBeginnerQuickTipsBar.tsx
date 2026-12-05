@@ -1,4 +1,4 @@
-import { ChevronDown, Hand, Keyboard, WandSparkles } from "lucide-react";
+import { ChevronDown, Hand, Keyboard, Compass } from "lucide-react";
 import { useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -114,14 +114,14 @@ export function StudioBeginnerQuickTipsBar() {
               className="flex items-start justify-between gap-2 rounded-xl border border-line bg-panel/45 p-3"
             >
               <div className="min-w-0">
-                <strong className="block text-xs font-black text-fg">
+                <strong className="block text-xs font-bold text-fg">
                   {bt(item.labelKo, item.labelEn)}
                 </strong>
-                <span className="mt-0.5 block text-[0.68rem] leading-5 text-fg-2">
+                <span className="mt-0.5 block text-xs leading-5 text-fg-2">
                   {bt(item.hintKo, item.hintEn)}
                 </span>
               </div>
-              <kbd className="shrink-0 rounded-lg border border-line bg-card px-2 py-1 font-mono text-[0.68rem] font-extrabold text-accent">
+              <kbd className="shrink-0 rounded-lg border border-line bg-card px-2 py-1 font-mono text-xs font-extrabold text-accent">
                 {item.keys}
               </kbd>
             </div>
@@ -142,7 +142,7 @@ export function StudioBeginnerQuickTipsBar() {
             }
             className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
           >
-            <WandSparkles size={15} aria-hidden="true" />
+            <Compass size={15} aria-hidden="true" />
             {bt("기능 찾기 열기", "Open feature finder")}
           </button>
         </div>

@@ -4,7 +4,7 @@
  * 한 곳으로 모아 중복(copy-paste)을 제거한다. 상태 없는 순수 프레젠테이션.
  *
  * 디자인 규범: DESIGN.md warm-ink 표면 단계, 44px 터치, accent는 활성 신호만,
- * text-white/side-stripe 금지, focus ring = accent.
+ * text-on-scrim/side-stripe 금지, focus ring = accent.
  */
 import { useEffect, useRef, useState } from "react";
 
@@ -33,11 +33,11 @@ export const PANEL_LABEL_ROW =
 export const PANEL_RANGE_CLASS =
   "h-6 w-24 accent-accent cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:h-11 pointer-coarse:min-h-11 pointer-coarse:w-32";
 export const PANEL_READOUT_CLASS =
-  "w-8 pointer-coarse:w-9 text-right text-[0.72rem] pointer-coarse:text-[0.75rem] tabular-nums text-fg-3";
+  "w-8 pointer-coarse:w-9 text-right text-xs pointer-coarse:text-[0.75rem] tabular-nums text-fg-3";
 // 터치 승격은 높이만 44px 로 올려 두고 폭은 콘텐츠에 맡겼는데, "소·중·대" 처럼 한 글자짜리
 // 칩은 34px 밖에 되지 않아 44px 계약을 세로로만 지키고 있었다. 폭도 함께 올린다.
 export const PANEL_CHIP_CLASS =
-  "min-h-6 rounded-md border border-line bg-card px-2 py-0.5 text-[0.72rem] text-fg-2 transition-colors duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-45 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-2.5 pointer-coarse:py-1.5 pointer-coarse:text-[0.75rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "min-h-6 rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-45 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-2.5 pointer-coarse:py-1.5 pointer-coarse:text-[0.75rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /** 툴바 도구 버튼 — 활성은 accent soft, 비활성은 quiet. dense = canvas-max draw-app belt. */
 export function studioToolButtonClass(active: boolean, options?: { dense?: boolean }): string {
@@ -46,7 +46,7 @@ export function studioToolButtonClass(active: boolean, options?: { dense?: boole
     STUDIO_EASE,
     STUDIO_FOCUS_RING,
     options?.dense
-      ? "h-11 min-h-11 gap-1.5 px-2.5 text-[0.72rem] pointer-coarse:gap-1.5 pointer-coarse:px-3 pointer-coarse:text-[0.8125rem]"
+      ? "h-11 min-h-11 gap-1.5 px-2.5 text-xs pointer-coarse:gap-1.5 pointer-coarse:px-3 pointer-coarse:text-[0.8125rem]"
       : cn("h-9 gap-1.5 px-2.5 text-xs", STUDIO_TOUCH_TARGET, "pointer-coarse:px-3"),
     active
       ? "border-accent/50 bg-accent-soft text-fg shadow-[inset_0_0_0_1px_oklch(0.72_0.185_42/0.16),0_1px_4px_oklch(0.72_0.185_42/0.1)]"
@@ -57,7 +57,7 @@ export function studioToolButtonClass(active: boolean, options?: { dense?: boole
 /** 세그먼트/필터 칩 — 활성은 accent 면 + on-accent 글자(white 금지). */
 export function studioSegmentChipClass(active: boolean): string {
   return cn(
-    "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.7rem] font-semibold",
+    "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold",
     STUDIO_EASE,
     STUDIO_FOCUS_RING,
     "pointer-coarse:min-h-11 pointer-coarse:px-3",
@@ -170,7 +170,7 @@ export function StudioCoordinateInput({
   };
 
   return (
-    <label className="flex min-w-0 flex-1 items-center gap-1 text-[0.7rem] text-fg-3 pointer-coarse:text-[0.75rem]">
+    <label className="flex min-w-0 flex-1 items-center gap-1 text-xs text-fg-3 pointer-coarse:text-[0.75rem]">
       <span>{label}</span>
       <input
         type="text"
@@ -214,7 +214,7 @@ export function StudioCoordinateInput({
             setText(coordinateText(latestValueRef.current));
           }
         }}
-        className="min-w-0 w-full rounded border border-line bg-card px-1 py-0.5 text-[0.7rem] text-fg focus-visible:outline focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 pointer-coarse:px-2 pointer-coarse:text-[0.75rem]"
+        className="min-w-0 w-full rounded border border-line bg-card px-1 py-0.5 text-xs text-fg focus-visible:outline focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 pointer-coarse:px-2 pointer-coarse:text-[0.75rem]"
       />
     </label>
   );
@@ -237,7 +237,7 @@ export function StudioSectionHeader({
       <div className="min-w-0">
         <h3 className="truncate text-sm font-bold tracking-tight text-fg text-pretty">{title}</h3>
         {description ? (
-          <p className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-3 text-pretty">{description}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3 text-pretty">{description}</p>
         ) : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
@@ -282,7 +282,7 @@ export function StudioContextPill({
   return (
     <span
       className={cn(
-        "inline-flex max-w-full items-center truncate rounded-full border px-2 py-0.5 text-[0.7rem] font-semibold tabular-nums",
+        "inline-flex max-w-full items-center truncate rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums",
         tone === "accent" && "border-accent/40 bg-accent-soft text-accent",
         tone === "good" && "border-good/35 bg-good/10 text-good",
         tone === "warn" && "border-warn/40 bg-warn/10 text-warn",
@@ -296,7 +296,7 @@ export function StudioContextPill({
 
 // 스와치(색 점)를 품는 프리셋 칩 — CSP/Photopea 룩 팔레트 칩.
 export const PANEL_SWATCH_CHIP_CLASS =
-  "flex min-h-6 items-center gap-1.5 rounded-lg border border-line/80 bg-card/90 px-2 py-1 text-[0.72rem] font-medium text-fg-2 shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.04)] transition-[background,border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:bg-raised hover:text-fg pointer-coarse:min-h-11 pointer-coarse:px-2.5 pointer-coarse:py-1.5 pointer-coarse:text-[0.75rem]";
+  "flex min-h-6 items-center gap-1.5 rounded-lg border border-line/80 bg-card/90 px-2 py-1 text-xs font-medium text-fg-2 shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.04)] transition-[background,border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:bg-raised hover:text-fg pointer-coarse:min-h-11 pointer-coarse:px-2.5 pointer-coarse:py-1.5 pointer-coarse:text-[0.75rem]";
 
 // 색 스와치 + 라벨을 한 칩에 담는 프리셋 칩. swatch 는 color 로 칠하고, active 면 강조 테두리로 표시한다.
 export function StudioSwatchChip({
@@ -325,7 +325,7 @@ export function StudioSwatchChip({
     >
       <span
         aria-hidden
-        className="size-3.5 shrink-0 rounded-md border border-line/50 shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.25),0_1px_2px_oklch(0.1_0.01_70/0.25)] ring-1 ring-black/10"
+        className="size-3.5 shrink-0 rounded-md border border-line/50 shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.25),0_1px_2px_oklch(0.1_0.01_70/0.25)] ring-1 ring-scrim/10"
         style={{ backgroundColor: color }}
       />
       {label}

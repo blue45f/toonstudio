@@ -42,11 +42,13 @@ describe("MarketFamilyPicker", () => {
     picker(<MarketFamilyPicker labelledBy="picker-title" selected="all" target={{ kind: "button", onSelect: vi.fn() }} />);
     for (const button of screen.getAllByRole("button")) {
       expect(button.className).toContain("whitespace-nowrap");
+      expect(button.className).toContain("shrink-0");
       expect(button.className).toContain("min-h-11");
     }
-    // 좁은 화면은 3열 격자로 두 줄, 넓은 화면은 한 줄로 흐른다(가로 스크롤에 숨기지 않는다).
+    // 좁은 화면에서도 강제 3열 압축 대신 flex-wrap gap-2로 흘러 버튼끼리 겹치지 않는다.
     const group = screen.getByRole("group");
-    expect(group.className).toContain("grid-cols-3");
+    expect(group.className).toContain("flex-wrap");
+    expect(group.className).toContain("gap-2");
     expect(group.className).not.toContain("overflow-x-auto");
   });
 

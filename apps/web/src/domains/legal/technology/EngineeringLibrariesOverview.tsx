@@ -70,11 +70,11 @@ export function EngineeringLibrariesOverview({
       className="mt-8 grid scroll-mt-32 gap-7 rounded-[2rem] border border-accent/25 bg-panel/60 p-5 shadow-sm sm:p-8"
     >
       <header className="grid gap-3">
-        <p className="flex items-center gap-2 font-display text-[0.68rem] font-black uppercase tracking-[0.17em] text-accent-2">
+        <p className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-[0.17em] text-accent-2">
           <Compass size={15} aria-hidden="true" />
           {bi("한 장으로 보기", "The whole picture")}
         </p>
-        <h2 id="libraries-overview-title" className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
+        <h2 id="libraries-overview-title" className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
           {bi("먼저 볼 스택 한 장", "Start with this single stack")}
         </h2>
         <p className="max-w-3xl text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">
@@ -100,18 +100,18 @@ export function EngineeringLibrariesOverview({
       <LibraryDiagramLegend />
 
       <div className="grid gap-4">
-        <h3 className="text-lg font-black text-fg">{bi("라이브러리를 고르는 원칙", "Principles for choosing libraries")}</h3>
+        <h3 className="text-lg font-bold text-fg">{bi("라이브러리를 고르는 원칙", "Principles for choosing libraries")}</h3>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {overview.principles.map((principle, index) => (
             <li key={principle.title.ko} className="flex gap-3 rounded-3xl border border-line/65 bg-card/65 p-4 sm:p-5">
               <span
                 aria-hidden="true"
-                className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-sm font-black text-accent"
+                className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-sm font-bold text-accent"
               >
                 {index + 1}
               </span>
               <div className="min-w-0">
-                <p className="text-balance break-keep text-base font-black leading-6 text-fg">{text(principle.title)}</p>
+                <p className="text-balance break-keep text-base font-bold leading-6 text-fg">{text(principle.title)}</p>
                 <p className="mt-1.5 text-sm leading-7 text-fg-2">{text(principle.body)}</p>
               </div>
             </li>
@@ -120,7 +120,7 @@ export function EngineeringLibrariesOverview({
       </div>
 
       <div className="grid gap-4 rounded-3xl border border-warn/30 bg-warn/5 p-4 sm:p-5">
-        <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
           <Scale size={16} className="text-warn" aria-hidden="true" />
           {bi("상태 배지와 라이선스 읽는 법", "How to read status badges and licenses")}
         </h3>
@@ -141,14 +141,14 @@ export function EngineeringLibrariesOverview({
       </div>
 
       <div className="grid gap-3 rounded-3xl border border-line/65 bg-card/55 p-4 sm:p-5">
-        <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
           <Route size={16} className="text-accent" aria-hidden="true" />
           {bi("이 페이지를 읽는 법", "How to read this page")}
         </h3>
         <ol className="grid gap-2 text-sm leading-7 text-fg-2 sm:text-[0.95rem]">
           {overview.howToRead.map((line, index) => (
             <li key={line.ko} className="flex gap-3">
-              <span aria-hidden="true" className="mt-0.5 font-display text-sm font-black text-accent">{index + 1}</span>
+              <span aria-hidden="true" className="mt-0.5 font-display text-sm font-bold text-accent">{index + 1}</span>
               <span>{text(line)}</span>
             </li>
           ))}

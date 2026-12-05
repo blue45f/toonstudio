@@ -98,7 +98,7 @@ export function MusicProviderToolkit({
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="flex items-center gap-2 text-xs font-black tracking-[0.14em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-accent">
             <PlugZap size={16} aria-hidden /> FREE MUSIC PROVIDER TOOLKIT
           </p>
           <h2 className="mt-2 text-xl font-bold">무료 크레딧·MCP·CLI로 제작 이어가기</h2>
@@ -133,7 +133,7 @@ export function MusicProviderToolkit({
               {provider.capabilities.map((capability) => (
                 <span
                   key={capability}
-                  className="rounded-md border border-line px-2 py-1 text-xs font-black tracking-wider text-fg-2"
+                  className="rounded-md border border-line px-2 py-1 text-xs font-bold tracking-wider text-fg-2"
                 >
                   {capabilityLabels[capability]}
                 </span>

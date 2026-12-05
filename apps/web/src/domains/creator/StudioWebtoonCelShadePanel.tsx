@@ -106,7 +106,7 @@ export function StudioWebtoonCelShadePanel({
           aria-selected={subTab === "hue-shift"}
           aria-label="쿨톤 음영 자동 생성기"
           onClick={() => setSubTab("hue-shift")}
-          className={`flex-1 rounded-lg py-1 text-[0.65rem] font-medium transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+          className={`flex-1 rounded-lg py-1 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             subTab === "hue-shift"
               ? "bg-card text-accent font-semibold shadow-sm border border-accent/40"
               : "text-fg-3 hover:text-fg"
@@ -120,7 +120,7 @@ export function StudioWebtoonCelShadePanel({
           aria-selected={subTab === "skin-tones"}
           aria-label="인물 피부톤 프리셋"
           onClick={() => setSubTab("skin-tones")}
-          className={`flex-1 rounded-lg py-1 text-[0.65rem] font-medium transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+          className={`flex-1 rounded-lg py-1 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
             subTab === "skin-tones"
               ? "bg-card text-accent font-semibold shadow-sm border border-accent/40"
               : "text-fg-3 hover:text-fg"
@@ -134,10 +134,10 @@ export function StudioWebtoonCelShadePanel({
         <div className="flex flex-col gap-2">
           {/* Continuous Tone Ribbon preview */}
           <div className="flex items-center justify-between px-0.5">
-            <span className="text-[0.64rem] font-medium text-fg-2">
+            <span className="text-xs font-medium text-fg-2">
               맑은 음영 색상환 회전 (탁한 회색 방지)
             </span>
-            <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[0.56rem] font-mono font-bold text-accent">
+            <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-mono font-bold text-accent">
               Anti-Muddy
             </span>
           </div>
@@ -173,22 +173,22 @@ export function StudioWebtoonCelShadePanel({
                   }`}
                 >
                   <div className="flex items-center justify-between w-full px-0.5">
-                    <span className="text-[0.56rem] font-semibold text-fg-2">{step.label}</span>
-                    <span className="text-[0.48rem] font-mono text-fg-3">{step.badge}</span>
+                    <span className="text-xs font-semibold text-fg-2">{step.label}</span>
+                    <span className="text-xs font-mono text-fg-3">{step.badge}</span>
                   </div>
 
                   <div
-                    className="relative size-8 rounded-lg border border-white/20 shadow-inner"
+                    className="relative size-8 rounded-lg border border-on-scrim/20 shadow-inner"
                     style={{ backgroundColor: step.hex }}
                   >
                     {isSelected && (
                       <span className="absolute inset-0 flex items-center justify-center">
-                        <Check className="size-3.5 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]" />
+                        <Check className="size-3.5 text-on-scrim drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]" />
                       </span>
                     )}
                   </div>
 
-                  <span className="font-mono text-[0.58rem] font-medium text-fg-2">{step.hex}</span>
+                  <span className="font-mono text-xs font-medium text-fg-2">{step.hex}</span>
                 </button>
               );
             })}
@@ -199,7 +199,7 @@ export function StudioWebtoonCelShadePanel({
               type="button"
               aria-label="이 음영 세트를 내 팔레트로 저장"
               onClick={handleSaveShadePalette}
-              className="mt-1 flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-[0.66rem] font-semibold text-accent transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/20 hover:border-accent/60 active:scale-[0.98] shadow-sm"
+              className="mt-1 flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/20 hover:border-accent/60 active:scale-[0.98] shadow-sm"
             >
               <Palette className="size-3" aria-hidden />
               {savedBadge ? "음영 세트를 저장했어요!" : "이 음영 세트를 내 팔레트로 저장"}
@@ -208,7 +208,7 @@ export function StudioWebtoonCelShadePanel({
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <p className="text-[0.64rem] text-fg-3 px-0.5">
+          <p className="text-xs text-fg-3 px-0.5">
             웹툰 연재 스튜디오에서 검증된 캐릭터 피부 톤 다섯 가지예요.
           </p>
           <div className="space-y-1.5">
@@ -218,8 +218,8 @@ export function StudioWebtoonCelShadePanel({
                 className="flex flex-col gap-1.5 rounded-xl border border-line/80 bg-card/60 p-2 transition-colors hover:border-line-strong hover:bg-card"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[0.66rem] font-semibold text-fg">{preset.name}</span>
-                  <span className="rounded bg-raised px-1.5 py-0.5 text-[0.56rem] text-fg-3">{preset.role}</span>
+                  <span className="text-xs font-semibold text-fg">{preset.name}</span>
+                  <span className="rounded bg-raised px-1.5 py-0.5 text-xs text-fg-3">{preset.role}</span>
                 </div>
                 <div
                   className="flex items-center gap-1.5"
@@ -237,7 +237,7 @@ export function StudioWebtoonCelShadePanel({
                         aria-checked={isSelected}
                         aria-label={`${preset.name} ${stageNames[i] ?? ""} ${hex} 선택`}
                         onClick={() => onSelectColor(hex)}
-                        className={`flex-1 h-7 rounded-lg border border-white/20 shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:scale-105 active:scale-95 ${
+                        className={`flex-1 h-7 rounded-lg border border-on-scrim/20 shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:scale-105 active:scale-95 ${
                           isSelected ? "ring-2 ring-accent ring-offset-1 ring-offset-panel" : ""
                         }`}
                         style={{ backgroundColor: hex }}

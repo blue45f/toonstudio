@@ -64,7 +64,7 @@ export function AvailabilityHistoryPanel({ title }: { readonly title: Title }) {
         </span>
         <div>
           <h3 className="text-sm font-semibold text-fg">이 기기에서 본 변화</h3>
-          <p className="mt-1 text-[0.68rem] leading-5 text-fg-3 break-keep">
+          <p className="mt-1 text-xs leading-5 text-fg-3 break-keep">
             방문할 때 확인된 공개 메타데이터만 비교해요. 플랫폼 공식 가격 이력이나 실제 새 회차 공개를 보증하지 않아요.
           </p>
         </div>
@@ -78,7 +78,7 @@ export function AvailabilityHistoryPanel({ title }: { readonly title: Title }) {
           {pricingHighlights.slice(0, 3).map((highlight) => (
             <span
               key={highlight.id}
-              className="rounded-full border border-good/40 bg-good/12 px-2.5 py-0.5 text-[0.68rem] font-bold text-good break-keep"
+              className="rounded-full border border-good/40 bg-good/12 px-2.5 py-0.5 text-xs font-bold text-good break-keep"
             >
               {highlight.previousLabel} → {highlight.currentLabel}
             </span>
@@ -99,7 +99,7 @@ export function AvailabilityHistoryPanel({ title }: { readonly title: Title }) {
         <ol className="mt-4 divide-y divide-line/60 border-t border-line/60">
           {eventList.slice(0, 6).map((event) => (
             <li key={event.id} className="py-3 first:pt-2.5 last:pb-0">
-              <div className="flex items-center gap-1.5 text-[0.65rem] tabular-nums text-fg-3">
+              <div className="flex items-center gap-1.5 text-xs tabular-nums text-fg-3">
                 <Clock3 size={12} aria-hidden="true" />
                 <time dateTime={event.observedAt}>{formatObservedAt(event.observedAt)}</time>
               </div>
@@ -122,7 +122,7 @@ export function AvailabilityHistoryPanel({ title }: { readonly title: Title }) {
         </ol>
       )}
 
-      <div className="mt-3 flex items-start gap-2 border-t border-line/50 pt-2.5 text-[0.65rem] leading-5 text-fg-3 break-keep">
+      <div className="mt-3 flex items-start gap-2 border-t border-line/50 pt-2.5 text-xs leading-5 text-fg-3 break-keep">
         <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warn" aria-hidden="true" />
         <p>브라우저 데이터 삭제·기기 변경 시 이 관찰 기록도 사라질 수 있어요.</p>
       </div>

@@ -145,7 +145,7 @@ export function StudioDialogueVoiceSection({
 
   if (characters.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-line px-2 py-3 text-center text-[0.62rem] leading-relaxed text-fg-3">
+      <p className="rounded-lg border border-dashed border-line px-2 py-3 text-center text-xs leading-relaxed text-fg-3">
         {t("studio.brushCanvasStatus.lettering.voiceNoCharacters", "캐릭터 정보가 없어 말투 지문을 만들 수 없어요. 스토리 바이블에 캐릭터를 등록하면 캐릭터별 말투를 모아요.")}
       </p>
     );
@@ -153,7 +153,7 @@ export function StudioDialogueVoiceSection({
 
   return (
     <div className="space-y-2">
-      <p className="text-[0.62rem] leading-relaxed text-fg-3" role="status">
+      <p className="text-xs leading-relaxed text-fg-3" role="status">
         말투 지문 {readyCount}명 · 확인할 제안 {deviations.length}건. 제안은
         제안일 뿐, 대사를 자동으로 고치지 않아요.
       </p>
@@ -170,8 +170,8 @@ export function StudioDialogueVoiceSection({
               className="rounded-xl border border-line bg-card/55 p-2"
             >
               <div className="flex items-baseline justify-between gap-2">
-                <h4 className="text-[0.68rem] font-bold text-fg">{name}</h4>
-                <span className="shrink-0 text-[0.56rem] tabular-nums text-fg-3">
+                <h4 className="text-xs font-bold text-fg">{name}</h4>
+                <span className="shrink-0 text-xs tabular-nums text-fg-3">
                   {fingerprint
                     ? `대사 ${fingerprint.sampleLineCount}개 · 화자 확인 ${percent(fingerprint.attributionRatio)}`
                     : `대사 ${profile.eligibility.characterLineCount}개 · 화자 확인 ${percent(profile.eligibility.attributionRatio)}`}
@@ -179,7 +179,7 @@ export function StudioDialogueVoiceSection({
               </div>
               {fingerprint ? (
                 <div className="mt-1.5 space-y-1.5">
-                  <p className="text-[0.6rem] leading-relaxed text-fg-3">
+                  <p className="text-xs leading-relaxed text-fg-3">
                     자주 쓰는 어미{" "}
                     {fingerprint.endingDistribution.slice(0, 3).map((stat, index) => (
                       <span key={stat.ending}>
@@ -192,12 +192,12 @@ export function StudioDialogueVoiceSection({
                   </p>
                   {fingerprint.signaturePhrases.length > 0 ? (
                     <p className="flex flex-wrap items-center gap-1">
-                      <span className="text-[0.56rem] font-medium text-fg-3">대표 표현</span>
+                      <span className="text-xs font-medium text-fg-3">대표 표현</span>
                       {fingerprint.signaturePhrases.slice(0, 5).map((entry) => (
                         <span
                           key={entry.phrase}
                           className={cx(
-                            "rounded-full border px-1.5 py-px text-[0.56rem]",
+                            "rounded-full border px-1.5 py-px text-xs",
                             entry.pinned
                               ? "border-accent/40 bg-accent-soft/40 text-fg"
                               : "border-line bg-panel text-fg-2",
@@ -210,13 +210,13 @@ export function StudioDialogueVoiceSection({
                     </p>
                   ) : null}
                   {fingerprint.authorRules.forbiddenPhrases.length > 0 ? (
-                    <p className="text-[0.58rem] leading-relaxed text-fg-3">
+                    <p className="text-xs leading-relaxed text-fg-3">
                       금지 표현: {fingerprint.authorRules.forbiddenPhrases.join(", ")}
                     </p>
                   ) : null}
                 </div>
               ) : (
-                <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
+                <p className="mt-1 text-xs leading-relaxed text-fg-3">
                   {profile.eligibility.message}
                 </p>
               )}
@@ -228,7 +228,7 @@ export function StudioDialogueVoiceSection({
       {/* 회차 예외 현황 — 켜진 예외는 언제든 해제할 수 있게 항상 보여 준다. */}
       {exceptedEpisodeIds.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1" aria-label="말투 예외로 지정한 회차">
-          <span className="text-[0.56rem] font-medium text-fg-3">예외 회차</span>
+          <span className="text-xs font-medium text-fg-3">예외 회차</span>
           {exceptedEpisodeIds.map((episodeId) => (
             <button
               key={episodeId}
@@ -237,7 +237,7 @@ export function StudioDialogueVoiceSection({
                 applyDispositions(setEpisodeVoiceException(dispositions, episodeId, false))
               }
               aria-label={`${episodeLabelById?.[episodeId] ?? episodeId} 말투 예외 해제`}
-              className="min-h-9 rounded-full border border-warn/40 bg-warn/10 px-2 text-[0.58rem] font-semibold text-fg-2 transition-colors hover:bg-warn/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="min-h-9 rounded-full border border-warn/40 bg-warn/10 px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-warn/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               {episodeLabelById?.[episodeId] ?? episodeId} · 예외 해제
             </button>
@@ -254,10 +254,10 @@ export function StudioDialogueVoiceSection({
               className="rounded-xl border border-line bg-card/55 p-2"
             >
               <div className="flex items-center gap-1.5">
-                <span className="shrink-0 rounded-full border border-warn/35 bg-warn/10 px-1.5 py-px text-[0.54rem] font-semibold text-fg-2">
+                <span className="shrink-0 rounded-full border border-warn/35 bg-warn/10 px-1.5 py-px text-xs font-semibold text-fg-2">
                   {KIND_LABEL[deviation.kind]}
                 </span>
-                <span className="min-w-0 truncate text-[0.62rem] font-semibold text-fg-2">
+                <span className="min-w-0 truncate text-xs font-semibold text-fg-2">
                   {deviation.characterName}
                   {deviation.pageIndex != null ? ` · ${deviation.pageIndex + 1}페이지` : ""}
                 </span>
@@ -270,12 +270,12 @@ export function StudioDialogueVoiceSection({
                     onSelectElement(deviation.pageId, deviation.lineId);
                   }
                 }}
-                className="mt-1 block w-full truncate text-left text-[0.62rem] text-fg transition-colors hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:hover:text-fg"
+                className="mt-1 block w-full truncate text-left text-xs text-fg transition-colors hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default disabled:hover:text-fg"
                 title={deviation.excerpt}
               >
                 “{deviation.excerpt}”
               </button>
-              <p className="mt-0.5 text-[0.58rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {deviation.detail}
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1">
@@ -284,7 +284,7 @@ export function StudioDialogueVoiceSection({
                   onClick={() =>
                     applyDispositions(dismissVoiceDeviation(dispositions, deviation.id))
                   }
-                  className="min-h-9 rounded-lg border border-line bg-panel px-2 text-[0.58rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="min-h-9 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   이 제안 무시
                 </button>
@@ -296,7 +296,7 @@ export function StudioDialogueVoiceSection({
                         setEpisodeVoiceException(dispositions, deviation.episodeId!, true),
                       )
                     }
-                    className="min-h-9 rounded-lg border border-line bg-panel px-2 text-[0.58rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                    className="min-h-9 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   >
                     {episodeLabelById?.[deviation.episodeId] ?? deviation.episodeId} 전체를
                     예외로
@@ -307,12 +307,12 @@ export function StudioDialogueVoiceSection({
           ))}
         </ul>
       ) : readyCount > 0 ? (
-        <p className="rounded-lg border border-good/35 bg-good/10 px-2 py-1.5 text-[0.6rem] text-good" role="status">
+        <p className="rounded-lg border border-good/35 bg-good/10 px-2 py-1.5 text-xs text-good" role="status">
           {t("studio.brushCanvasStatus.lettering.voiceNoDeviations", "지문에서 크게 벗어난 대사가 없어요.")}
         </p>
       ) : null}
       {deviations.length > 20 ? (
-        <p className="text-[0.56rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           제안이 많아 앞의 20건만 보여줘요. 무시하거나 회차를 예외로 지정하면
           다음 제안이 올라와요.
         </p>

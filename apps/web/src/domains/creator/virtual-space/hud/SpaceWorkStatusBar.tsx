@@ -1,4 +1,4 @@
-import { CheckCircle2, Sparkles, Timer, X } from "lucide-react";
+import { CheckCircle2, Compass, Timer, X } from "lucide-react";
 import { memo, type CSSProperties } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -157,7 +157,7 @@ export const SpaceCelebrationRibbon = memo(function SpaceCelebrationRibbon({
         ))}
       </div>
       <span className="space-celebration-ribbon__icon" aria-hidden="true">
-        <Sparkles size={16} />
+        <Compass size={16} />
       </span>
       <div className="space-celebration-ribbon__copy">
         <strong className="space-celebration-ribbon__title">{bt(event.titleKo, event.titleEn)}</strong>

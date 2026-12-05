@@ -197,7 +197,7 @@ export function SitePageHeader({
         className={cn(
           "text-balance break-keep font-semibold",
           compact ? "mt-1.5" : "mt-2.5",
-          onArt ? "max-w-3xl text-white" : "text-fg",
+          onArt ? "max-w-3xl text-on-scrim" : "text-fg",
           TITLE_SIZE[size],
         )}
       >
@@ -208,7 +208,7 @@ export function SitePageHeader({
           className={cn(
             "max-w-2xl text-balance break-keep text-sm leading-relaxed sm:text-base",
             compact ? "mt-2" : "mt-3",
-            onArt ? "text-white/80" : "text-fg-2",
+            onArt ? "text-on-scrim/80" : "text-fg-2",
           )}
         >
           {description}
@@ -238,8 +238,8 @@ export function SitePageHeader({
         <SitePageHeaderBannerArtwork artKey={art} artSrc={artSrc} artSrcSet={artSrcSet} />
         {artCaption != null ? (
           <p className={compact
-            ? "relative z-10 m-0 px-4 pt-3 text-xs text-white/80"
-            : "absolute right-4 top-4 z-10 m-0 rounded-full bg-black/45 px-2.5 py-1 text-[0.65rem] font-semibold text-white/90 backdrop-blur-sm"}>
+            ? "relative z-10 m-0 px-4 pt-3 text-xs text-on-scrim/80"
+            : "absolute right-4 top-4 z-10 m-0 rounded-full bg-scrim/45 px-2.5 py-1 text-xs font-semibold text-on-scrim/90 backdrop-blur-sm"}>
             {artCaption}
           </p>
         ) : null}

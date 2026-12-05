@@ -77,10 +77,10 @@ export function StudioReviewRoleAndPinBoard({
     <div className="mt-5 space-y-4">
       <div
         data-testid="review-role-bar"
-        className="flex flex-col gap-3 rounded-2xl border border-line bg-panel/65 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-3 rounded-2xl bg-raised/65 p-3.5 sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-black text-fg">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
             <Users size={14} className="text-accent" aria-hidden="true" />
             {bt("협업 역할 시뮬레이션 (데모 전용)", "Role simulation (synthetic demo)")}
           </span>
@@ -93,10 +93,10 @@ export function StudioReviewRoleAndPinBoard({
                 aria-pressed={activeRole === persona.role}
                 onClick={() => onSelectRole(persona.role)}
                 className={cn(
-                  "min-h-9 rounded-full border px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  "min-h-11 rounded-full px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
                   activeRole === persona.role
-                    ? "border-accent bg-accent text-on-accent"
-                    : "border-line bg-card text-fg-2 hover:bg-panel hover:text-fg",
+                    ? "bg-accent text-on-accent"
+                    : "bg-card text-fg-2 hover:bg-panel hover:text-fg",
                 )}
               >
                 {bt(persona.labelKo, persona.labelEn)}
@@ -108,12 +108,12 @@ export function StudioReviewRoleAndPinBoard({
         <span
           data-testid="review-role-permission-badge"
           className={cn(
-            "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold",
+            "inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold",
             permissions.canEditManuscript
-              ? "border-success/30 bg-success-soft/20 text-success"
+              ? "bg-success-soft/20 text-success"
               : permissions.canComment
-                ? "border-warning/35 bg-warning-soft/15 text-warning"
-                : "border-line bg-card text-fg-3",
+                ? "bg-warning-soft/20 text-warning"
+                : "bg-card text-fg-3",
           )}
         >
           {!permissions.canEditManuscript ? <Lock size={12} aria-hidden="true" /> : null}
@@ -136,10 +136,10 @@ export function StudioReviewRoleAndPinBoard({
         />
       ) : null}
 
-      <div className="rounded-2xl border border-line bg-panel/55 p-4">
+      <div className="rounded-2xl bg-raised/65 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="flex items-center gap-1.5 text-sm font-black text-fg">
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
               <MapPin size={15} className="text-accent" aria-hidden="true" />
               {bt("컷별 좌표 핀 보드", "Cut coordinate pin board")}
             </h3>
@@ -152,7 +152,7 @@ export function StudioReviewRoleAndPinBoard({
           </div>
           <span
             data-testid="review-active-pin-readout"
-            className="rounded-full border border-accent/35 bg-card px-3 py-1 text-xs font-bold text-accent"
+            className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent"
           >
             {formatCutPinTargetId(pinCoordinate)}
           </span>
@@ -168,10 +168,10 @@ export function StudioReviewRoleAndPinBoard({
               aria-selected={selectedCutId === cut.cutId}
               onClick={() => onSelectCut(cut.cutId)}
               className={cn(
-                "min-h-9 rounded-xl border px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                "min-h-11 rounded-xl px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
                 selectedCutId === cut.cutId
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-card text-fg-2 hover:bg-panel hover:text-fg",
+                  ? "bg-accent text-on-accent"
+                  : "bg-card text-fg-2 hover:bg-panel hover:text-fg",
               )}
             >
               {bt(cut.labelKo, cut.labelEn)}
@@ -179,7 +179,7 @@ export function StudioReviewRoleAndPinBoard({
           ))}
         </div>
 
-        <div className="relative mt-3 h-44 w-full select-none overflow-hidden rounded-2xl border border-line bg-card p-3">
+        <div className="relative mt-3 h-44 w-full select-none overflow-hidden rounded-2xl bg-card p-3">
           <button
             type="button"
             data-testid="review-cut-pin-surface"
@@ -191,17 +191,17 @@ export function StudioReviewRoleAndPinBoard({
               permissions.canComment && !immutable ? "cursor-crosshair" : "cursor-default",
             )}
           />
-          <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between rounded-xl border border-dashed border-line/80 p-3">
+          <div className="pointer-events-none relative z-10 flex h-full flex-col justify-between rounded-xl bg-panel/55 p-3">
             <div className="flex items-center justify-between text-xs font-bold text-fg-2">
               <span>{bt(activeCut.labelKo, activeCut.labelEn)}</span>
-              <span className="text-[0.68rem] text-fg-3">
+              <span className="text-xs text-fg-3">
                 {bt("데모 원고 캔버스 (고객 데이터 없음)", "Synthetic demo frame (no customer data)")}
               </span>
             </div>
             <p className="text-center text-xs font-semibold text-fg-3">
               {bt(activeCut.stageNoteKo, activeCut.stageNoteEn)}
             </p>
-            <div className="flex items-center justify-between text-[0.68rem] text-fg-3">
+            <div className="flex items-center justify-between text-xs text-fg-3">
               <span>{bt("좌상단 (0%, 0%)", "Top-left (0%, 0%)")}</span>
               <span>{bt("우하단 (100%, 100%)", "Bottom-right (100%, 100%)")}</span>
             </div>
@@ -214,7 +214,7 @@ export function StudioReviewRoleAndPinBoard({
               top: `${pinCoordinate.yPercent}%`,
             }}
             className={cn(
-              "pointer-events-none absolute z-20 -translate-x-1/2 rounded-full border-2 border-accent bg-card px-2 py-0.5 text-[0.65rem] font-black text-accent shadow-sm",
+              "pointer-events-none absolute z-20 -translate-x-1/2 rounded-full border-2 border-accent bg-card px-2 py-0.5 text-xs font-bold text-accent shadow-sm",
               cutThreads.some(
                 (thread) =>
                   thread.pinCoordinate
@@ -243,7 +243,7 @@ export function StudioReviewRoleAndPinBoard({
                 style={{ left: `${coord.xPercent}%`, top: `${coord.yPercent}%` }}
                 title={`${thread.targetId}: ${thread.messages.at(-1)?.body ?? ""}`}
                 className={cn(
-                  "absolute z-20 flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border text-[0.68rem] font-black shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  "absolute z-20 flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border text-xs font-bold shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   thread.status === "resolved"
                     ? "border-success/50 bg-success-soft/30 text-success"
                     : "border-danger/55 bg-danger-soft/30 text-danger",
@@ -316,10 +316,10 @@ export function StudioReviewHistoryRestoreSection({
   const sessions = history?.sessions ? [...history.sessions].reverse() : [];
 
   return (
-    <div data-testid="review-history-section" className="mt-6 rounded-2xl border border-line bg-panel/55 p-4">
+    <div data-testid="review-history-section" className="mt-6 rounded-2xl bg-raised/65 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
             <History size={16} className="text-accent" aria-hidden="true" />
             {bt("검수·원고 이력 보관함 및 복구", "Review & manuscript history snapshots")}
           </h3>
@@ -344,7 +344,7 @@ export function StudioReviewHistoryRestoreSection({
 
       <div className="mt-3 space-y-2">
         {sessions.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">
+          <p className="rounded-xl bg-card/80 p-4 text-center text-xs text-fg-3">
             {bt("보관된 스냅샷 이력이 아직 없어요.", "No saved history snapshots yet.")}
           </p>
         ) : (
@@ -352,11 +352,11 @@ export function StudioReviewHistoryRestoreSection({
             <div
               key={archived.versionId}
               data-testid={`review-history-item-${archived.versionId}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card p-3"
             >
               <div>
                 <b className="text-xs text-fg">{archived.versionId}</b>
-                <p className="mt-0.5 text-[0.68rem] text-fg-3">
+                <p className="mt-0.5 text-xs text-fg-3">
                   {bt(
                     `항목 ${archived.threads.length}건 · 갱신 ${archived.updatedAt.slice(0, 19).replace("T", " ")}`,
                     `${archived.threads.length} items · updated ${archived.updatedAt.slice(0, 19).replace("T", " ")}`,

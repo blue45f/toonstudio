@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { SearchOtherTypes } from "./SearchOtherTypes";
 import { SearchSmartIntentRibbon } from "./fresh-ideas/SearchSmartIntentRibbon";
 import { useInstallLocalSearchBridge } from "./local-catalog-fallback";
+import "./catalog-page-controls.css";
 import "./search-page-layout.css";
 
 import { sitePageHeaderArtFor, sitePageHeaderArtSource } from "@/domains/legal/public/site-page-header-art";

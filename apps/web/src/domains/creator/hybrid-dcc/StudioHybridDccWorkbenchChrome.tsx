@@ -55,7 +55,7 @@ export function StudioHybridDccModeTabs({ mode, onChange }: StudioHybridDccModeT
                 <span className="whitespace-nowrap text-sm font-semibold">{bt(spec.label[0], spec.label[1])}</span>
                 <span
                   className={cn(
-                    "whitespace-nowrap text-[0.6875rem] max-md:hidden",
+                    "whitespace-nowrap text-xs max-md:hidden",
                     active ? "text-fg-2" : "text-fg-3",
                   )}
                 >
@@ -122,7 +122,7 @@ function ToolTile({
       <span className="max-w-full text-xs leading-snug text-fg-2 [overflow-wrap:anywhere] [word-break:keep-all]">
         {tool.description}
       </span>
-      <span className="mt-auto max-w-full truncate pt-0.5 text-[0.6875rem] tracking-wide text-fg-3">
+      <span className="mt-auto max-w-full truncate pt-0.5 text-xs tracking-wide text-fg-3">
         {tool.technical}
       </span>
     </button>
@@ -250,7 +250,7 @@ export function StudioHybridDccExpertTools({ groups, busy, hasActiveAsset }: Stu
                   <span className="max-w-full truncate text-xs font-semibold">{tool.name}</span>
                   <span
                     className={cn(
-                      "max-w-full text-[0.6875rem] leading-snug [word-break:keep-all]",
+                      "max-w-full text-xs leading-snug [word-break:keep-all]",
                       tool.emphasis ? "text-on-accent/85" : "text-fg-3",
                     )}
                   >

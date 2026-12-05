@@ -239,8 +239,8 @@ function BatchLayoutPreview({
   return (
     <div className="mt-3 rounded-xl border border-line bg-panel p-2">
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <p className="text-[0.6875rem] font-bold text-fg-3">배치 미리보기</p>
-        <p className="text-[0.6875rem] text-fg-3">
+        <p className="text-xs font-bold text-fg-3">배치 미리보기</p>
+        <p className="text-xs text-fg-3">
           {STUDIO_INSERT_BATCH_LAYOUT_LABELS[layout]} ·{" "}
           {STUDIO_INSERT_BATCH_SPACING_LABELS[spacing]}
         </p>
@@ -653,12 +653,12 @@ export function StudioInsertBatchPreflight({
           <span id={titleId} className="block text-xs font-bold text-fg">
             여러 이미지 한 번에 배치
           </span>
-          <span className="block truncate text-[0.6875rem] text-fg-3">
+          <span className="block truncate text-xs text-fg-3">
             파일 선택·드롭·붙여넣기 → 미리보기 → 안전하게 삽입
           </span>
         </span>
         {items.length > 0 ? (
-          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[0.6875rem] font-bold text-accent">
+          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent">
             {items.length}/{STUDIO_INSERT_BATCH_MAX_ITEMS}
           </span>
         ) : null}
@@ -693,7 +693,7 @@ export function StudioInsertBatchPreflight({
             <p className="mt-1 text-xs font-semibold text-fg">
               이미지를 놓거나 클립보드에서 붙여넣으세요
             </p>
-            <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+            <p className="mt-0.5 text-xs text-fg-3">
               최대 {STUDIO_INSERT_BATCH_MAX_ITEMS}개 · 파일별 해상도·용량·형식 검사
             </p>
             <button
@@ -707,7 +707,7 @@ export function StudioInsertBatchPreflight({
 
           <div className="mt-3 grid gap-3">
             <fieldset>
-              <legend className="mb-1 text-[0.6875rem] font-bold text-fg-3">
+              <legend className="mb-1 text-xs font-bold text-fg-3">
                 배치 대상
               </legend>
               <div className="grid grid-cols-2 gap-1.5">
@@ -740,7 +740,7 @@ export function StudioInsertBatchPreflight({
             </fieldset>
 
             <fieldset>
-              <legend className="mb-1 text-[0.6875rem] font-bold text-fg-3">
+              <legend className="mb-1 text-xs font-bold text-fg-3">
                 자동 배치
               </legend>
               <div className="grid grid-cols-2 gap-1.5">
@@ -770,7 +770,7 @@ export function StudioInsertBatchPreflight({
             </fieldset>
 
             <fieldset>
-              <legend className="mb-1 text-[0.6875rem] font-bold text-fg-3">
+              <legend className="mb-1 text-xs font-bold text-fg-3">
                 이미지 간격
               </legend>
               <div className="grid grid-cols-3 gap-1.5">
@@ -803,12 +803,12 @@ export function StudioInsertBatchPreflight({
           {items.length > 0 ? (
             <div className="mt-3">
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <p className="text-[0.6875rem] font-bold text-fg-3">
+                <p className="text-xs font-bold text-fg-3">
                   {frozenStatus4Text("studio.frozenStatus4.batch.summaryReady", { count: readyItems.length }, "준비 목록 · {count}개 준비 완료")}
                   {preparingCount > 0 ? frozenStatus4Text("studio.frozenStatus4.batch.summaryPreparing", { count: preparingCount }, " · {count}개 검사 중") : ""}
                   {errorCount > 0 ? frozenStatus4Text("studio.frozenStatus4.batch.summaryErrors", { count: errorCount }, " · {count}개 오류") : ""}
                 </p>
-                <span className="text-[0.6875rem] text-fg-3">
+                <span className="text-xs text-fg-3">
                   {formatStudioInsertBatchBytes(totalBytes)}
                 </span>
               </div>
@@ -825,7 +825,7 @@ export function StudioInsertBatchPreflight({
                       </span>
                       <span
                         className={cn(
-                          "block truncate text-[0.6875rem]",
+                          "block truncate text-xs",
                           item.status === "error"
                             ? "text-danger"
                             : "text-fg-3",
@@ -927,7 +927,7 @@ export function StudioInsertBatchPreflight({
             role={notice?.tone === "error" ? "alert" : "status"}
             aria-live="polite"
             className={cn(
-              "mt-2 min-h-5 text-[0.6875rem]",
+              "mt-2 min-h-5 text-xs",
               notice?.tone === "error" && "text-danger",
               notice?.tone === "success" && "text-success",
               (!notice || notice.tone === "info") && "text-fg-3",

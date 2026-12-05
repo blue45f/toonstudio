@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { CheckCircle2, Eye, Layers, MapPin, ShieldCheck, Sparkles } from "lucide-react";
+import { CheckCircle2, Eye, Layers, MapPin, ShieldCheck, Compass } from "lucide-react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionConsensusMediationEnergyCard } from "./ProductionConsensusMediationEnergyCard";
 import {
   type CutDrawOverAnnotationPin,
   DEFAULT_CUT_DRAW_OVER_PINS,
@@ -91,7 +92,7 @@ export function ProductionCreativeReviewConsensusSuite() {
             <p className="text-xs font-bold text-fg">
               {bt(summary.statusBannerKo, summary.statusBannerEn)}
             </p>
-            <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+            <p className="mt-0.5 text-xs text-fg-3">
               {bt(
                 `현재 기준 버전: ${activeVersionMeta.labelKo} · 평균 색차(ΔE): ${activeVersionMeta.avgDeltaEColorShift} · C2PA 보안 워터마크 검증됨`,
                 `Active stack: ${activeVersionMeta.labelEn} · Avg Delta-E: ${activeVersionMeta.avgDeltaEColorShift} · C2PA watermark verified`,
@@ -104,9 +105,26 @@ export function ProductionCreativeReviewConsensusSuite() {
           className={buttonClass({ size: "sm", variant: "outline" })}
           onClick={handleApproveAllAndResolvePins}
         >
-          <Sparkles className="mr-1.5 size-3.5" aria-hidden="true" />
+          <Compass className="mr-1.5 size-3.5" aria-hidden="true" />
           {bt("필수 핀 일괄 해결 및 5대 데스크 전원 승인", "Resolve All Pins & Complete 5-Desk Quorum")}
         </button>
+      </div>
+
+      <div className="mt-4">
+        <ProductionConsensusMediationEnergyCard
+          pins={pins}
+          votes={votes}
+          selectedVersion={activeVersionMeta}
+          summary={summary}
+          onResolvePin={(pinId) =>
+            setPins((prev) => prev.map((pin) => (pin.id === pinId ? { ...pin, resolved: true } : pin)))
+          }
+          onApproveDepartment={(department) =>
+            setVotes((prev) =>
+              prev.map((vote) => (vote.department === department ? { ...vote, status: "approved" } : vote)),
+            )
+          }
+        />
       </div>
 
       {/* Version Stack Selector (v1 / v2 / v3) */}
@@ -131,16 +149,16 @@ export function ProductionCreativeReviewConsensusSuite() {
                   {bt(ver.labelKo, ver.labelEn)}
                 </span>
                 {ver.c2paWatermarkVerified ? (
-                  <span className="inline-flex items-center gap-0.5 rounded bg-good/15 px-1.5 py-0.5 text-[0.625rem] font-semibold text-good">
+                  <span className="inline-flex items-center gap-0.5 rounded bg-good/15 px-1.5 py-0.5 text-xs font-semibold text-good">
                     <ShieldCheck className="size-3" aria-hidden="true" />
                     C2PA
                   </span>
                 ) : null}
               </div>
-              <p className="mt-1 text-[0.6875rem] text-fg-3">
+              <p className="mt-1 text-xs text-fg-3">
                 {bt(ver.authorRoleKo, ver.authorRoleEn)} · {ver.uploadedAt}
               </p>
-              <p className="mt-1 text-[0.6875rem] font-semibold text-fg-2">
+              <p className="mt-1 text-xs font-semibold text-fg-2">
                 {bt(`변경 ${ver.changedCutsCount}컷 · 색차 ΔE ${ver.avgDeltaEColorShift}`, `${ver.changedCutsCount} cuts changed · Delta-E ${ver.avgDeltaEColorShift}`)}
               </p>
             </button>
@@ -190,7 +208,7 @@ export function ProductionCreativeReviewConsensusSuite() {
                           ? bt("필수 수정", "Must-Fix")
                           : bt("권장 제안", "Suggestion")}
                     </ProductionPill>
-                    <code className="rounded bg-panel px-1.5 py-0.5 text-[0.625rem] text-fg-3">
+                    <code className="rounded bg-panel px-1.5 py-0.5 text-xs text-fg-3">
                       {pin.tool}
                     </code>
                   </div>
@@ -203,7 +221,7 @@ export function ProductionCreativeReviewConsensusSuite() {
                   </button>
                 </div>
                 <p className="mt-1.5 leading-5 text-fg">{bt(pin.commentKo, pin.commentEn)}</p>
-                <p className="mt-1 text-[0.6875rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   {pin.authorName} · {pin.versionTag}
                 </p>
               </div>
@@ -220,7 +238,7 @@ export function ProductionCreativeReviewConsensusSuite() {
             <caption id="department-consensus-quorum-caption" className="sr-only">
               {bt("5대 분업 데스크 승인 쿼럼 현황", "5-Department signoff quorum status")}
             </caption>
-            <thead className="sticky top-0 z-10 border-b border-line bg-raised text-[0.6875rem] text-fg-3">
+            <thead className="sticky top-0 z-10 border-b border-line bg-raised text-xs text-fg-3">
               <tr>
                 <th scope="col" className="px-3 py-2.5 font-semibold">{bt("분업 데스크", "Department Desk")}</th>
                 <th scope="col" className="px-3 py-2.5 font-semibold">{bt("검수 책임자", "Lead Reviewer")}</th>
@@ -233,13 +251,13 @@ export function ProductionCreativeReviewConsensusSuite() {
                 <tr key={vote.department} className="hover:bg-raised/60">
                   <th scope="row" className="px-3 py-2.5 font-bold text-fg">
                     <div>{bt(vote.departmentLabelKo, vote.departmentLabelEn)}</div>
-                    <div className="mt-0.5 text-[0.6875rem] font-normal text-fg-3">
+                    <div className="mt-0.5 text-xs font-normal text-fg-3">
                       {bt(vote.noteKo, vote.noteEn)}
                     </div>
                   </th>
                   <td className="px-3 py-2.5 text-fg-2">
                     <div>{vote.reviewerName}</div>
-                    <div className="text-[0.65rem] text-fg-3">SLA {vote.slaHoursRemaining}h</div>
+                    <div className="text-xs text-fg-3">SLA {vote.slaHoursRemaining}h</div>
                   </td>
                   <td className="px-3 py-2.5">
                     <ProductionPill tone={vote.status === "approved" ? "success" : "danger"}>

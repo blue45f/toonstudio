@@ -6,7 +6,7 @@ export function DemoTag({ dark }: { dark?: boolean }) {
   return (
     <span
       className={cn(
-        "rounded px-1 py-0.5 text-[0.6rem] font-bold uppercase tracking-wide",
+        "rounded px-1 py-0.5 text-xs font-bold uppercase tracking-wide",
         dark
           ? "bg-[oklch(0.2_0.02_60/0.16)] text-on-accent"
           : "border border-line bg-raised text-fg-3"

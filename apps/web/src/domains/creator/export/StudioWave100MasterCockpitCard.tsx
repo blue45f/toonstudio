@@ -121,7 +121,7 @@ export function StudioWave100MasterCockpitCard({
         <span
           data-testid="wave100-master-status-badge"
           className={cn(
-            "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[0.62rem] font-bold",
+            "inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-bold",
             proof.grandMasteryPassed ? "bg-good/10 text-good" : "bg-warn/10 text-warn",
           )}
         >
@@ -138,18 +138,18 @@ export function StudioWave100MasterCockpitCard({
         </span>
       </div>
 
-      <p className="text-[0.64rem] text-fg-2">{proof.euAiActSummary}</p>
+      <p className="text-xs text-fg-2">{proof.euAiActSummary}</p>
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-2.5 py-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[0.7rem] font-bold text-fg">
+          <span className="text-xs font-bold text-fg">
             실원고 6대 출고 게이트 (OLED · 권리 BOM · 9단계 DAG · 접근성 · 105종 메모리 · 6개국어)
           </span>
           <span
             data-testid="wave100-live-preflight-summary"
             role="status"
             aria-live="polite"
-            className="text-[0.66rem] text-fg-2 tabular-nums"
+            className="text-xs text-fg-2 tabular-nums"
           >
             {isRunningPreflight
               ? "실원고 6대 엔진을 병렬로 점검하고 있어요…"
@@ -179,7 +179,7 @@ export function StudioWave100MasterCockpitCard({
         <p
           role="alert"
           data-testid="wave100-live-preflight-error"
-          className="rounded-lg border border-bad/40 bg-bad/10 px-2.5 py-2 text-[0.68rem] font-medium text-bad"
+          className="rounded-lg border border-bad/40 bg-bad/10 px-2.5 py-2 text-xs font-medium text-bad"
         >
           {preflightErrorKo}
         </p>
@@ -190,7 +190,7 @@ export function StudioWave100MasterCockpitCard({
           data-testid="wave100-live-preflight-result"
           className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-2.5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[0.68rem] tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
             <span
               data-testid="wave100-live-pass-badge"
               className={cn(
@@ -212,7 +212,7 @@ export function StudioWave100MasterCockpitCard({
 
             <span
               data-testid="wave100-live-passport-hash"
-              className="font-mono text-[0.64rem] text-fg-2"
+              className="font-mono text-xs text-fg-2"
             >
               {`출고 여권 SHA-256: ${activeLiveSnapshot.passportShortHash} (${activeLiveSnapshot.passportVerified ? "검증 완료" : "검증 실패"})`}
             </span>
@@ -242,20 +242,20 @@ export function StudioWave100MasterCockpitCard({
                     className="flex flex-col gap-0.5 rounded-lg border border-line bg-panel px-2.5 py-2"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="text-[0.7rem] font-bold text-fg">
+                      <span className="text-xs font-bold text-fg">
                         {`${gate.waveLabel} · ${gate.titleKo}`}
                       </span>
                       <span
                         data-testid={`wave100-live-gate-status-${gate.id}`}
                         className={cn(
-                          "rounded-full border px-2 py-0.5 text-[0.64rem] font-semibold",
+                          "rounded-full border px-2 py-0.5 text-xs font-semibold",
                           gateStatusBadgeClass(gate.status),
                         )}
                       >
                         {gateStatusLabelKo(gate.status)}
                       </span>
                     </div>
-                    <p className="text-[0.66rem] text-fg-2 tabular-nums">{gate.summaryKo}</p>
+                    <p className="text-xs text-fg-2 tabular-nums">{gate.summaryKo}</p>
                   </li>
                 ))}
               </ul>
@@ -265,14 +265,14 @@ export function StudioWave100MasterCockpitCard({
                   data-testid="wave100-live-blockers-list"
                   className="flex flex-col gap-1 rounded-lg border border-bad/30 bg-bad/5 px-2.5 py-2"
                 >
-                  <span className="text-[0.68rem] font-bold text-bad">
+                  <span className="text-xs font-bold text-bad">
                     {`조치 필요 항목 (${activeLiveSnapshot.blockers.length}건)`}
                   </span>
                   <ul className="flex flex-col gap-1">
                     {activeLiveSnapshot.blockers.map((blocker, index) => (
                       <li
                         key={`${blocker.gateId}-${index}`}
-                        className="text-[0.64rem] text-fg-2"
+                        className="text-xs text-fg-2"
                       >
                         {`[${blocker.waveLabel}] ${blocker.titleKo} — ${blocker.actionKo}`}
                       </li>
@@ -285,7 +285,7 @@ export function StudioWave100MasterCockpitCard({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-1.5 font-mono text-[0.6rem] text-fg-3 tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-1.5 font-mono text-xs text-fg-3 tabular-nums">
         <span>Creator Health: {proof.creatorHealthGrade}</span>
         <span>Grand Digest: {proof.wave100GrandDigestHash}</span>
       </div>

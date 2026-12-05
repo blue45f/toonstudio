@@ -241,7 +241,7 @@ export function StudioUnified3dStageShell({
         >
           <div className="flex min-w-0 flex-wrap items-center gap-2 [word-break:keep-all]">
             <span className="font-semibold text-fg">{activeSpec.summaryKo}</span>
-            <span className="truncate font-mono text-[11px] tabular-nums text-fg-3">
+            <span className="truncate font-mono text-xs tabular-nums text-fg-3">
               {currentHref}
               {deepLink.legacySurfaceId ? ` · 연결 주소 ${deepLink.legacySurfaceId}` : ""}
             </span>

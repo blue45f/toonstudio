@@ -350,11 +350,11 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span data-testid="atelier-sig-contrast-badge" className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent tabular-nums [word-break:keep-all]">
+            <span data-testid="atelier-sig-contrast-badge" className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent tabular-nums [word-break:keep-all]">
               <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {`${snapshot.contrastAudit.contrastStandard} · ${snapshot.contrastAudit.worstWcagRatio}:1 · |Lc| ${snapshot.contrastAudit.worstApcaAbsLc}`}
             </span>
-            <span data-testid="atelier-sig-concentric-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good tabular-nums [word-break:keep-all]">
+            <span data-testid="atelier-sig-concentric-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good tabular-nums [word-break:keep-all]">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick(`동심원 오차 ${snapshot.concentricAudit.errorPx}px · 바이올렛 ${snapshot.violetAudit.violetPercent}%`, `Concentric ${snapshot.concentricAudit.errorPx}px · Violet ${snapshot.violetAudit.violetPercent}%`)}
             </span>
@@ -393,7 +393,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
             <Palette className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("4종 정본 아틀리에 표면 사다리 테마", "4 Canonical Atelier Surface Themes")}
           </h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">{pick(`시그니처 점수 ${snapshot.overallSignatureScore}/100`, `Signature ${snapshot.overallSignatureScore}/100`)}</span>
+          <span className="font-mono text-xs text-fg-3 tabular-nums">{pick(`시그니처 점수 ${snapshot.overallSignatureScore}/100`, `Signature ${snapshot.overallSignatureScore}/100`)}</span>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label={pick("아틀리에 테마 선택", "Select atelier theme")}>
           {ATELIER_SURFACE_THEMES.map((theme) => {
@@ -406,7 +406,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="text-xs font-bold">{isEn ? theme.labelEn : theme.labelKo}</span>
-                  <span className="font-mono text-[10px] font-semibold text-accent tabular-nums">{theme.contrastStandard}</span>
+                  <span className="font-mono text-xs font-semibold text-accent tabular-nums">{theme.contrastStandard}</span>
                 </div>
                 <div className="flex w-full items-center gap-1">
                   {theme.ladder.map((step) => (
@@ -414,7 +414,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
                   ))}
                   <span aria-hidden="true" className="h-3.5 w-5 rounded-sm border border-line" style={{ backgroundColor: formatOklch(theme.accent) }} />
                 </div>
-                <span className="text-[11px] text-fg-2">{isEn ? theme.accentNameEn : theme.accentNameKo}</span>
+                <span className="text-xs text-fg-2">{isEn ? theme.accentNameEn : theme.accentNameKo}</span>
               </button>
             );
           })}
@@ -429,7 +429,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
               <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("3단 표면 사다리 & 동심원 곡률 해부도", "3-Tier Surface Ladder & Concentric Anatomy")}
             </h3>
-            <span className="font-mono text-[11px] text-accent tabular-nums">{`R${snapshot.concentricAudit.outerRadiusPx} = R${snapshot.concentricAudit.innerRadiusPx} + P${snapshot.concentricAudit.paddingPx}`}</span>
+            <span className="font-mono text-xs text-accent tabular-nums">{`R${snapshot.concentricAudit.outerRadiusPx} = R${snapshot.concentricAudit.innerRadiusPx} + P${snapshot.concentricAudit.paddingPx}`}</span>
           </div>
           <SurfaceLadderConcentricSvg snapshot={snapshot} isEn={isEn} />
         </div>
@@ -439,7 +439,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
               <Disc3 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("카메라 렌즈 로터리 다이얼 & 85/10/5 균형", "Camera-Lens Rotary Dial & 85/10/5 Balance")}
             </h3>
-            <span data-testid="atelier-sig-dial-readout" className="font-mono text-[11px] font-bold text-good tabular-nums">{`${snapshot.rotaryDial.readoutAngleText} · ${snapshot.rotaryDial.readoutZoomText}`}</span>
+            <span data-testid="atelier-sig-dial-readout" className="font-mono text-xs font-bold text-good tabular-nums">{`${snapshot.rotaryDial.readoutAngleText} · ${snapshot.rotaryDial.readoutZoomText}`}</span>
           </div>
           <RotaryDialBalanceSvg snapshot={snapshot} isEn={isEn} />
         </div>
@@ -473,7 +473,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
             ))}
           </div>
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] text-fg-2">
+            <div className="flex items-center justify-between text-xs text-fg-2">
               <label htmlFor={`${uid}-dial-angle`}>{pick("원시 다이얼 각도 (-180° ~ +180°)", "Raw Dial Angle (-180° to +180°)")}</label>
               <span className="font-mono font-semibold text-fg tabular-nums">{`${rawAngleDeg}° → ${snapshot.rotaryDial.readoutAngleText}`}</span>
             </div>
@@ -505,12 +505,12 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
             {pick("동심원 곡률 패딩 & 8pt 리듬 조절", "Concentric Radius & 8pt Rhythm Controls")}
           </span>
           <div className="space-y-2 rounded-xl border border-line bg-card p-3">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <label htmlFor={`${uid}-inner-radius`} className="text-fg-2">{pick("내부 곡률 R_in", "Inner Radius R_in")}</label>
               <span className="font-mono font-semibold text-fg tabular-nums">{`${innerRadiusPx}px`}</span>
             </div>
             <input id={`${uid}-inner-radius`} data-testid="atelier-sig-inner-radius-slider" type="range" min={4} max={24} step={4} value={innerRadiusPx} onChange={(e) => handleConcentricChange(Number(e.target.value), paddingPx)} className="h-2 w-full cursor-pointer accent-accent" />
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <label htmlFor={`${uid}-shell-padding`} className="text-fg-2">{pick("외곽 패딩 P", "Shell Padding P")}</label>
               <span className="font-mono font-semibold text-fg tabular-nums">{`${paddingPx}px`}</span>
             </div>
@@ -536,7 +536,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
             <Gauge className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("한지·원고지 브러시 그레인 스와치 스트립", "Hanji & Paper Brush Grain Swatch Strip")}
           </span>
-          <span data-testid="atelier-sig-active-swatch-meta" className="font-mono text-[11px] text-fg-2 tabular-nums">
+          <span data-testid="atelier-sig-active-swatch-meta" className="font-mono text-xs text-fg-2 tabular-nums">
             {`${isEn ? snapshot.activeBrushSwatch.labelEn : snapshot.activeBrushSwatch.labelKo} · ${snapshot.activeBrushSwatch.paperWeightGsm}gsm · Tooth ${Math.round(snapshot.activeBrushSwatch.toothDensity * 100)}%`}
           </span>
         </div>
@@ -550,8 +550,8 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
                 className={`flex min-h-11 flex-col items-start gap-1 rounded-xl border p-2.5 text-left transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised"}`}
               >
                 <span aria-hidden="true" className="h-3 w-full rounded-sm border border-line" style={{ backgroundColor: formatOklch(swatch.baseTone) }} />
-                <span className="text-[11px] font-bold">{isEn ? swatch.labelEn : swatch.labelKo}</span>
-                <span className="font-mono text-[10px] text-fg-3 tabular-nums">{`${swatch.paperWeightGsm}gsm · ${Math.round(swatch.inkAbsorbency * 100)}%`}</span>
+                <span className="text-xs font-bold">{isEn ? swatch.labelEn : swatch.labelKo}</span>
+                <span className="font-mono text-xs text-fg-3 tabular-nums">{`${swatch.paperWeightGsm}gsm · ${Math.round(swatch.inkAbsorbency * 100)}%`}</span>
               </button>
             );
           })}
@@ -562,12 +562,12 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
       <div className="space-y-2 rounded-xl border border-line bg-raised p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">{pick("WCAG 2.2 상대 휘도 & APCA(Lc) 대비 감사 표", "WCAG 2.2 Luminance & APCA (Lc) Contrast Audit Table")}</h3>
-          <span className="font-mono text-[11px] text-good tabular-nums">{snapshot.contrastAudit.allMeetThemeTarget ? pick("전 항목 기준 통과", "All Pairs Pass Target") : pick("일부 기준 미달", "Needs Review")}</span>
+          <span className="font-mono text-xs text-good tabular-nums">{snapshot.contrastAudit.allMeetThemeTarget ? pick("전 항목 기준 통과", "All Pairs Pass Target") : pick("일부 기준 미달", "Needs Review")}</span>
         </div>
         <div className="overflow-x-auto">
           <table data-testid="atelier-sig-contrast-table" className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[11px] text-fg-3">
+              <tr className="border-b border-line text-xs text-fg-3">
                 <th className="py-1.5 pr-2 font-semibold">{pick("역할", "Role")}</th>
                 <th className="py-1.5 px-2 font-semibold">{pick("색상 쌍", "Pair")}</th>
                 <th className="py-1.5 px-2 font-semibold">WCAG 2.2</th>
@@ -588,7 +588,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
                   <td className="py-2 px-2 font-mono font-semibold text-fg tabular-nums">{`${row.wcagContrastRatio}:1`}</td>
                   <td className="py-2 px-2 font-mono text-fg-2 tabular-nums">{`${row.apcaLc > 0 ? "+" : ""}${row.apcaLc}`}</td>
                   <td className="py-2 pl-2 text-right">
-                    <span className={`inline-flex rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${row.grade === "AAA" ? "border-good bg-good-soft text-good" : "border-accent bg-accent-soft text-accent"}`}>
+                    <span className={`inline-flex rounded-md border px-2 py-0.5 font-mono text-xs font-bold tabular-nums ${row.grade === "AAA" ? "border-good bg-good-soft text-good" : "border-accent bg-accent-soft text-accent"}`}>
                       {row.grade}
                     </span>
                   </td>
@@ -615,7 +615,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
           </button>
         </div>
         {showTokenDrawer ? (
-          <pre data-testid="atelier-sig-token-preview" data-format={previewFormat} className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+          <pre data-testid="atelier-sig-token-preview" data-format={previewFormat} className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
             {previewFormat === "css" ? cssOutput : jsonOutput}
           </pre>
         ) : null}

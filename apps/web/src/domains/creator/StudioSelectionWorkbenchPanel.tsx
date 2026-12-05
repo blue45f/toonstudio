@@ -6,7 +6,7 @@ import {
   LoaderCircle,
   Save,
   SquareDashed,
-  Sparkles,
+  Compass,
   Trash2,
   Wand2,
 } from "lucide-react";
@@ -394,25 +394,25 @@ export function StudioSelectionWorkbenchPanel({
             <Wand2 className="size-3.5" aria-hidden="true" />
             선택 작업대
           </h4>
-          <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             레이어 픽셀과 로컬 AI로 영역을 만들고, 경계를 다듬은 뒤 이름을 붙여 다시 불러와요.
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[0.62rem] font-medium text-accent">
+        <span className="shrink-0 rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">
           {selectedOperationLabel}
         </span>
       </div>
 
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.68rem] font-semibold text-fg-2">선택 소스</span>
-          <span className="text-[0.6rem] text-fg-3">불투명도는 원본 픽셀 · 원본 비파괴</span>
+          <span className="text-xs font-semibold text-fg-2">선택 소스</span>
+          <span className="text-xs text-fg-3">불투명도는 원본 픽셀 · 원본 비파괴</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             className={cn(
-              "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-medium text-fg-2 transition hover:border-accent/50 hover:text-fg",
+              "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 transition hover:border-accent/50 hover:text-fg",
               "disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11",
             )}
             disabled={sourceDisabled}
@@ -427,7 +427,7 @@ export function StudioSelectionWorkbenchPanel({
           <button
             type="button"
             className={cn(
-              "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/10 px-2 text-[0.68rem] font-semibold text-fg transition hover:bg-accent/15",
+              "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/10 px-2 text-xs font-semibold text-fg transition hover:bg-accent/15",
               "disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11",
             )}
             disabled={sourceDisabled}
@@ -436,11 +436,11 @@ export function StudioSelectionWorkbenchPanel({
           >
             {sourceJob === "subject"
               ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-              : <Sparkles className="size-3.5" aria-hidden="true" />}
+              : <Compass className="size-3.5" aria-hidden="true" />}
             AI 피사체
           </button>
         </div>
-        <label htmlFor={thresholdInputId} className="grid grid-cols-[1fr_auto] items-center gap-x-2 text-[0.65rem] text-fg-3">
+        <label htmlFor={thresholdInputId} className="grid grid-cols-[1fr_auto] items-center gap-x-2 text-xs text-fg-3">
           <span>피사체 경계 기준</span>
           <output htmlFor={thresholdInputId} className="tabular-nums text-fg-2">
             {Math.round(subjectThreshold * 100)}%
@@ -458,15 +458,15 @@ export function StudioSelectionWorkbenchPanel({
           />
         </label>
         {!imageSource ? (
-          <p className="text-[0.62rem] leading-relaxed text-warning">
+          <p className="text-xs leading-relaxed text-warning">
             검증된 이미지 픽셀을 준비한 뒤에 선택 소스를 쓸 수 있어요.
           </p>
         ) : null}
       </div>
 
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5" data-studio-selection-border="true">
-        <span className="text-[0.68rem] font-semibold text-fg-2">테두리 선택</span>
-        <p className="text-[0.62rem] leading-relaxed text-fg-3">
+        <span className="text-xs font-semibold text-fg-2">테두리 선택</span>
+        <p className="text-xs leading-relaxed text-fg-3">
           선택의 안쪽을 비우고 윤곽만 남겨요. 구멍과 떨어진 영역의 경계에도 적용돼요.
         </p>
         <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="선택 테두리 위치">
@@ -474,7 +474,7 @@ export function StudioSelectionWorkbenchPanel({
             <button
               key={placement.id}
               type="button"
-              className="min-h-8 rounded-md border border-line bg-card px-1.5 text-[0.65rem] font-medium text-fg-2 aria-pressed:border-accent/60 aria-pressed:bg-accent/10 disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
+              className="min-h-8 rounded-md border border-line bg-card px-1.5 text-xs font-medium text-fg-2 aria-pressed:border-accent/60 aria-pressed:bg-accent/10 disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
               aria-label={`선택 테두리 ${placement.label}`}
               aria-pressed={borderPlacement === placement.id}
               disabled={busy || sourceJob !== null}
@@ -484,7 +484,7 @@ export function StudioSelectionWorkbenchPanel({
             </button>
           ))}
         </div>
-        <label htmlFor={borderWidthInputId} className="flex items-center justify-between gap-2 text-[0.65rem] text-fg-3">
+        <label htmlFor={borderWidthInputId} className="flex items-center justify-between gap-2 text-xs text-fg-3">
           <span>테두리 두께 (px)</span>
           <input
             id={borderWidthInputId}
@@ -503,7 +503,7 @@ export function StudioSelectionWorkbenchPanel({
         </label>
         <button
           type="button"
-          className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-medium text-fg-2 transition hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
+          className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 transition hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
           disabled={borderDisabled}
           onClick={() => void runBorderSelection()}
           aria-label="선택 영역을 테두리로 바꾸기"
@@ -513,7 +513,7 @@ export function StudioSelectionWorkbenchPanel({
             : <SquareDashed className="size-3.5" aria-hidden="true" />}
           테두리 선택 적용
         </button>
-        <p className="text-[0.6rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {!borderGeometryValid
             ? "이미지의 너비와 높이를 정한 뒤 테두리를 선택할 수 있어요."
             : borderRaster.minimumWidthPx > STUDIO_SELECTION_BORDER_MAX_WIDTH_PX
@@ -537,15 +537,15 @@ export function StudioSelectionWorkbenchPanel({
 
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.68rem] font-semibold text-fg-2">경계 스무딩</span>
-          <span className="text-[0.6rem] text-fg-3">면적·중심 보존</span>
+          <span className="text-xs font-semibold text-fg-2">경계 스무딩</span>
+          <span className="text-xs text-fg-3">면적·중심 보존</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5">
           {PIXEL_SELECTION_SMOOTH_PRESETS.map((preset) => (
             <button
               key={preset.id}
               type="button"
-              className="min-h-8 rounded-md border border-line bg-card px-1.5 text-[0.65rem] font-medium text-fg-2 transition hover:border-accent/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
+              className="min-h-8 rounded-md border border-line bg-card px-1.5 text-xs font-medium text-fg-2 transition hover:border-accent/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
               disabled={smoothDisabled}
               onClick={() => { void applySmoothPreset(preset.id); }}
               aria-label={`선택 경계 ${preset.label} 스무딩`}
@@ -555,7 +555,7 @@ export function StudioSelectionWorkbenchPanel({
           ))}
         </div>
         {!canSmoothPixelSelection(selection) ? (
-          <p className="text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             자유형 선택 경계나 점이 충분한 선택 경계에서 쓸 수 있어요.
           </p>
         ) : null}
@@ -563,11 +563,11 @@ export function StudioSelectionWorkbenchPanel({
 
       <div className="space-y-2 rounded-lg border border-line/80 bg-bg/35 p-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.68rem] font-semibold text-fg-2">저장된 선택</span>
-          <span className="text-[0.6rem] text-fg-3">이 이미지 · {onSaveSelections ? "이 작품" : "이 기기"} · {library.items.length}개</span>
+          <span className="text-xs font-semibold text-fg-2">저장된 선택</span>
+          <span className="text-xs text-fg-3">이 이미지 · {onSaveSelections ? "이 작품" : "이 기기"} · {library.items.length}개</span>
         </div>
         {onSaveSelections && savedSelections === undefined && deviceLibrary.items.length > 0 ? (
-          <button type="button" className="min-h-9 rounded-md border border-line px-2 text-[0.65rem] pointer-coarse:min-h-11"
+          <button type="button" className="min-h-9 rounded-md border border-line px-2 text-xs pointer-coarse:min-h-11"
             disabled={busy || sourceJob !== null}
             onClick={() => persistLibrary(deviceLibrary, "이 기기에 저장한 선택을 작품으로 가져왔어요.")}
           >
@@ -578,7 +578,7 @@ export function StudioSelectionWorkbenchPanel({
           <label htmlFor={nameInputId} className="sr-only">저장할 선택 이름</label>
           <input
             id={nameInputId}
-            className="min-w-0 flex-1 rounded-md border border-line bg-bg px-2 py-1.5 text-[0.68rem] text-fg outline-none placeholder:text-fg-3 focus:border-accent"
+            className="min-w-0 flex-1 rounded-md border border-line bg-bg px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent"
             value={name}
             maxLength={48}
             disabled={busy}
@@ -593,7 +593,7 @@ export function StudioSelectionWorkbenchPanel({
           />
           <button
             type="button"
-            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-accent/35 bg-accent/10 px-2 text-[0.65rem] font-semibold text-fg transition hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
+            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-accent/35 bg-accent/10 px-2 text-xs font-semibold text-fg transition hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
             disabled={busy || !selectionReady || name.trim().length === 0}
             onClick={saveCurrentSelection}
             aria-label="현재 픽셀 선택 저장"
@@ -620,11 +620,11 @@ export function StudioSelectionWorkbenchPanel({
                     "{name} 선택 불러오기",
                   )}
                 >
-                  <span className="flex items-center gap-1.5 text-[0.67rem] font-medium text-fg-2">
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-fg-2">
                     <FolderOpen className="size-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{item.name}</span>
                   </span>
-                  <span className="mt-0.5 block truncate pl-5 text-[0.58rem] text-fg-3">
+                  <span className="mt-0.5 block truncate pl-5 text-xs text-fg-3">
                     {selectionDescription(item.selection)}
                   </span>
                 </button>
@@ -644,7 +644,7 @@ export function StudioSelectionWorkbenchPanel({
             ))}
           </ul>
         ) : (
-          <p className="text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             {onSaveSelections ? t("studio.panelStatusCat5.selectionWorkbench.savedSelectionsEmptyWithArchive", "자주 다시 쓰는 선택을 이름으로 저장하세요. 작품 자동저장과 프로젝트 아카이브에 함께 보존돼요.") : t("studio.panelStatusCat5.selectionWorkbench.savedSelectionsEmptyLocalOnly", "자주 다시 쓰는 선택 경계를 이름으로 저장해 두세요. 프로젝트 데이터에는 포함되지 않아요.")}
           </p>
         )}
@@ -652,7 +652,7 @@ export function StudioSelectionWorkbenchPanel({
 
       <p
         className={cn(
-          "min-h-4 text-[0.62rem] leading-relaxed",
+          "min-h-4 text-xs leading-relaxed",
           status.includes("못") || status.includes("없") ? "text-warning" : "text-fg-3",
         )}
         role="status"

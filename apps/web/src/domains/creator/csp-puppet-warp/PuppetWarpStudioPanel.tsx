@@ -3,7 +3,7 @@
  * Calm Atelier 시맨틱 토큰 전용(원시 색상 미사용 · 명시적 전이 속성만 사용 · 500줄 이하 · 모든 props optional · KO/EN 지원).
  */
 
-import { Lock, Move, Plus, RotateCcw, Sparkles, Trash2, Unlock } from "lucide-react";
+import { Lock, Move, Plus, RotateCcw, Compass, Trash2, Unlock } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -292,26 +292,26 @@ export function PuppetWarpStudioPanel({
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-card px-3 py-2">
-          <p className="text-[11px] text-fg-3">{pick("핀 / 고정", "Pins / Locked")}</p>
+          <p className="text-xs text-fg-3">{pick("핀 / 고정", "Pins / Locked")}</p>
           <p className="tabular-nums text-sm font-bold text-fg" data-testid="puppet-pin-count">{metrics.pinCount} <span className="text-xs font-normal text-fg-3">({metrics.lockedPinCount})</span></p>
         </div>
         <div className="rounded-xl border border-line bg-card px-3 py-2">
-          <p className="text-[11px] text-fg-3">{pick("삼각형 메쉬", "Mesh Triangles")}</p>
+          <p className="text-xs text-fg-3">{pick("삼각형 메쉬", "Mesh Triangles")}</p>
           <p className="tabular-nums text-sm font-bold text-fg" data-testid="puppet-triangle-count">{metrics.triangleCount} <span className="text-xs font-normal text-fg-3">({mesh.cols}×{mesh.rows})</span></p>
         </div>
         <div className="rounded-xl border border-line bg-card px-3 py-2">
-          <p className="text-[11px] text-fg-3">{pick("최대 변위", "Max Displacement")}</p>
+          <p className="text-xs text-fg-3">{pick("최대 변위", "Max Displacement")}</p>
           <p className="tabular-nums text-sm font-bold text-accent" data-testid="puppet-max-displacement">{metrics.maxVertexDisplacementPx.toFixed(1)}px</p>
         </div>
         <div className="rounded-xl border border-line bg-card px-3 py-2">
-          <p className="text-[11px] text-fg-3">{pick("포즈 모드", "Pose Mode")}</p>
+          <p className="text-xs text-fg-3">{pick("포즈 모드", "Pose Mode")}</p>
           <p className="truncate text-sm font-semibold text-fg" data-testid="puppet-active-preset">{activePresetLabel}</p>
         </div>
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
-          <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+          <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span>{pick("웹툰 포즈 프리셋 (4종)", "Webtoon One-Click Pose Presets")}</span>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -405,7 +405,7 @@ export function PuppetWarpStudioPanel({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-bold text-fg">{selectedPin.label}</p>
-                  <p className="tabular-nums text-[11px] text-fg-3">
+                  <p className="tabular-nums text-xs text-fg-3">
                     {pick("기준", "Rest")} ({selectedPin.restX.toFixed(0)}, {selectedPin.restY.toFixed(0)}) → {pick("목표", "Target")} ({(selectedPin.locked ? selectedPin.restX : selectedPin.targetX).toFixed(0)}, {(selectedPin.locked ? selectedPin.restY : selectedPin.targetY).toFixed(0)})
                   </p>
                 </div>

@@ -98,7 +98,7 @@ function PathCard({ page, last }: { readonly page: EngineeringPageEntry; readonl
           <Icon size={20} className="text-fg-3" aria-hidden="true" />
         </span>
         <span className="grid gap-2">
-          <span className="text-lg font-black text-fg">
+          <span className="text-lg font-bold text-fg">
             <span className="sr-only">{formatI18nTemplate(String(bi("{value0}단계 ", "Step {value0} ")), { value0: page.step ?? "" })}</span>
             {bi(page.label.ko, page.label.en)}
           </span>
@@ -142,7 +142,7 @@ export function TechnologyPage() {
     <PageShell surfaceKind="explanation">
       <header className="rounded-2xl border border-line bg-panel">
         <div className="px-6 py-6 sm:px-9 sm:py-7">
-          <h1 className="max-w-3xl text-balance break-keep text-3xl font-black tracking-tight text-fg sm:text-4xl">
+          <h1 className="max-w-3xl text-balance break-keep text-3xl font-bold tracking-tight text-fg sm:text-4xl">
             {bi("브라우저에서 웹툰 제작 스튜디오를 만들기까지.", "How we built a webtoon production studio in the browser.")}
           </h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">
@@ -202,7 +202,7 @@ export function TechnologyPage() {
       <section className="mt-12 sm:mt-14" aria-labelledby="engineering-path-title">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <h2 id="engineering-path-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+            <h2 id="engineering-path-title" className="mt-3 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {bi("발표 동선: 이야기에서 발표까지 다섯 단계", "Talk path: five steps from story to presentation")}
             </h2>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-fg-2">
@@ -223,7 +223,7 @@ export function TechnologyPage() {
       <section className="mt-12 sm:mt-16" aria-labelledby="engineering-architecture-title">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <h2 id="engineering-architecture-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+            <h2 id="engineering-architecture-title" className="mt-3 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {bi("원본은 기기에, 원장은 서버에, 실시간은 엣지에", "Sources on the device, ledgers on the server, realtime at the edge")}
             </h2>
             <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
@@ -262,7 +262,7 @@ export function TechnologyPage() {
       <TechnologyInteractiveShowcaseSection className="mt-10 sm:mt-12" />
 
       <section className="pb-12 sm:pb-16" aria-labelledby="engineering-films-title">
-        <h2 id="engineering-films-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+        <h2 id="engineering-films-title" className="mt-3 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
           {bi("실제 제품 화면으로 보는 기술", "See the technology in the real product")}
         </h2>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
@@ -297,7 +297,7 @@ export function TechnologyPage() {
                   <Plug size={14} aria-hidden="true" />
                   {bi("외부 도구 연결", "Connect other tools")}
                 </span>
-                <h3 className="text-lg font-black text-fg break-keep">
+                <h3 className="text-lg font-bold text-fg break-keep">
                   {bi("AI 에이전트·로컬 CLI·3D 브리지 바로 붙이기", "Connect AI agents, local CLI and 3D bridges")}
                 </h3>
                 <p className="text-sm leading-6 text-fg-2 break-keep">
@@ -319,7 +319,7 @@ export function TechnologyPage() {
       <section className="pb-12 sm:pb-16" aria-labelledby="engineering-atlas-title">
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <h2 id="engineering-atlas-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+            <h2 id="engineering-atlas-title" className="mt-3 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {bi("쓰인 기술을 한 장씩: 기술 도감", "One card per technology: the tech atlas")}
             </h2>
             <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
@@ -344,13 +344,13 @@ export function TechnologyPage() {
                 href={`/about/technology/atlas?category=${category.id}`}
                 className="group flex h-full flex-col gap-1.5 rounded-2xl border border-line/70 bg-card/60 p-4 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span className="text-sm font-black text-fg group-hover:text-accent">{bi(category.label.ko, category.label.en)}</span>
+                <span className="text-sm font-bold text-fg group-hover:text-accent">{bi(category.label.ko, category.label.en)}</span>
                 <span className="text-xs leading-5 text-fg-3">{bi(category.description.ko, category.description.en)}</span>
               </Link>
             </li>
           ))}
         </ul>
-        <h3 className="mt-8 text-sm font-black text-fg">{bi("지도로 비교하기", "Compare at a glance with maps")}</h3>
+        <h3 className="mt-8 text-sm font-bold text-fg">{bi("지도로 비교하기", "Compare at a glance with maps")}</h3>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {ENGINEERING_MAP_META.map((map) => (
             <li key={map.id}>
@@ -358,13 +358,13 @@ export function TechnologyPage() {
                 href={`/about/technology/atlas#map-${map.id}`}
                 className="group flex h-full flex-col gap-1.5 rounded-2xl border border-accent-2/35 bg-accent-2/10 p-4 transition-colors hover:border-accent-2/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span className="text-sm font-black text-fg group-hover:text-accent">{bi(map.label.ko, map.label.en)}</span>
+                <span className="text-sm font-bold text-fg group-hover:text-accent">{bi(map.label.ko, map.label.en)}</span>
                 <span className="text-xs leading-5 text-fg-2">{bi(map.question.ko, map.question.en)}</span>
               </Link>
             </li>
           ))}
         </ul>
-        <h3 className="mt-8 text-sm font-black text-fg">{bi("더 찾아볼 자료", "Terms, drawing compare, references, rights and film")}</h3>
+        <h3 className="mt-8 text-sm font-bold text-fg">{bi("더 찾아볼 자료", "Terms, drawing compare, references, rights and film")}</h3>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           {RESOURCE_PAGES.map((page) => {
             const Icon = page.icon;
@@ -374,11 +374,11 @@ export function TechnologyPage() {
                   href={page.href}
                   className="group flex h-full items-start gap-3 rounded-2xl border border-line/70 bg-card/60 p-4 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-panel text-fg-3 group-hover:text-accent">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-raised/70 text-fg-3 transition-colors group-hover:text-[var(--spectrum-pigment-3d)]">
                     <Icon size={18} aria-hidden="true" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-black text-fg">{bi(page.label.ko, page.label.en)}</span>
+                    <span className="block text-sm font-bold text-fg">{bi(page.label.ko, page.label.en)}</span>
                     <span className="mt-1 block text-xs leading-5 text-fg-3">{bi(page.purpose.ko, page.purpose.en)}</span>
                   </span>
                 </Link>
@@ -393,7 +393,7 @@ export function TechnologyPage() {
       <section className="py-12 sm:py-16" aria-labelledby="engineering-status-title">
         <div className="grid gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:gap-14">
           <div>
-            <h2 id="engineering-status-title" className="mt-4 max-w-lg text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+            <h2 id="engineering-status-title" className="mt-4 max-w-lg text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {bi("코드가 있다는 이유만으로 운영 기능이라고 부르지 않습니다.", "Code existence alone does not make a capability live.")}
             </h2>
             <p className="mt-4 max-w-lg text-sm leading-7 text-fg-2">
@@ -407,7 +407,7 @@ export function TechnologyPage() {
             {SHOWN_STATUSES.map((status) => (
               <article key={status} className="rounded-3xl border border-line/70 bg-card/65 p-5">
                 <EngineeringStatusBadge status={status} />
-                <p className="mt-5 font-display text-3xl font-black tracking-tight text-fg">{statusCounts[status] ?? 0}</p>
+                <p className="mt-5 font-display text-3xl font-bold tracking-tight text-fg">{statusCounts[status] ?? 0}</p>
                 <p className="mt-2 text-xs leading-6 text-fg-3">
                   {bi(ENGINEERING_STATUS_META[status].description.ko, ENGINEERING_STATUS_META[status].description.en)}
                 </p>
@@ -426,7 +426,7 @@ export function TechnologyPage() {
         <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
           <div>
             <ShieldCheck size={24} className="text-accent" aria-hidden="true" />
-            <h2 id="engineering-transparency-title" className="mt-3 max-w-3xl text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+            <h2 id="engineering-transparency-title" className="mt-3 max-w-3xl text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {bi("판단에 필요한 근거는 공개하고, 공격에 도움이 되는 운영 비밀은 보호합니다.", "Publish evidence needed for judgment while protecting operational secrets.")}
             </h2>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-fg-2">

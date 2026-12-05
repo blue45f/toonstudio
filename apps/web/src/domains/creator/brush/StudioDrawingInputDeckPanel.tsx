@@ -6,7 +6,7 @@ import {
   PenLine,
   RotateCcw,
   Settings2,
-  Sparkles,
+  Compass,
   X,
   Zap,
 } from "lucide-react";
@@ -356,7 +356,7 @@ export function StudioDrawingInputDeckPanel({
           >
             펜 입력 센터
           </h2>
-          <p className="mt-0.5 truncate text-[0.62rem] text-fg-3">
+          <p className="mt-0.5 truncate text-xs text-fg-3">
             {brushLabel} · 실제 캔버스 입력을 작품 좌표 저장 없이 관찰
           </p>
         </div>
@@ -384,12 +384,12 @@ export function StudioDrawingInputDeckPanel({
             <div className="min-w-0">
               <h3
                 id="studio-drawing-input-health-heading"
-                className="flex items-center gap-1.5 text-[0.72rem] font-extrabold text-fg-2"
+                className="flex items-center gap-1.5 text-xs font-extrabold text-fg-2"
               >
                 <Gauge size={14} aria-hidden="true" />
                 실시간 입력 품질
               </h3>
-              <p className="mt-0.5 text-[0.57rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 패널을 연 채 캔버스에 그리면 압력·기울기·회전·표본 빈도를 확인해요.
               </p>
             </div>
@@ -399,7 +399,7 @@ export function StudioDrawingInputDeckPanel({
                 onClick={copyTelemetryReport}
                 disabled={!telemetry}
                 className={cn(
-                  "min-h-8 rounded-lg border border-line px-2 text-[0.58rem] font-semibold text-fg-3 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
+                  "min-h-8 rounded-lg border border-line px-2 text-xs font-semibold text-fg-3 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING
                 )}
@@ -411,7 +411,7 @@ export function StudioDrawingInputDeckPanel({
                 onClick={clearTelemetry}
                 disabled={!telemetry}
                 className={cn(
-                  "min-h-8 rounded-lg border border-line px-2 text-[0.58rem] font-semibold text-fg-3 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
+                  "min-h-8 rounded-lg border border-line px-2 text-xs font-semibold text-fg-3 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING
                 )}
@@ -424,47 +424,47 @@ export function StudioDrawingInputDeckPanel({
           <div className="mt-2 flex items-start gap-2">
             <span
               className={cn(
-                "inline-flex min-h-7 shrink-0 items-center rounded-full border px-2 text-[0.58rem] font-bold",
+                "inline-flex min-h-7 shrink-0 items-center rounded-full border px-2 text-xs font-bold",
                 qualityMeta.className
               )}
             >
               {telemetry?.quality === "limited" ? t("studio.brushCanvasStatus.brush.checkingInput", "입력 확인 중") : qualityMeta.label}
             </span>
-            <p className="min-w-0 text-[0.57rem] leading-relaxed text-fg-3">
+            <p className="min-w-0 text-xs leading-relaxed text-fg-3">
               {qualityMeta.detail}
             </p>
           </div>
 
           <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             <div className="rounded-lg border border-line/60 bg-card/70 px-2 py-1.5">
-              <span className="block text-[0.52rem] font-semibold text-fg-3">
+              <span className="block text-xs font-semibold text-fg-3">
                 입력
               </span>
-              <strong className="mt-0.5 block text-[0.68rem] text-fg">
+              <strong className="mt-0.5 block text-xs text-fg">
                 {latest ? POINTER_LABELS[latest.pointerType] : "—"}
               </strong>
             </div>
             <div className="rounded-lg border border-line/60 bg-card/70 px-2 py-1.5">
-              <span className="block text-[0.52rem] font-semibold text-fg-3">
+              <span className="block text-xs font-semibold text-fg-3">
                 유효 표본
               </span>
-              <strong className="mt-0.5 block text-[0.68rem] tabular-nums text-fg">
+              <strong className="mt-0.5 block text-xs tabular-nums text-fg">
                 {numeric(telemetry?.sampleRateHz ?? null, "Hz")}
               </strong>
             </div>
             <div className="rounded-lg border border-line/60 bg-card/70 px-2 py-1.5">
-              <span className="block text-[0.52rem] font-semibold text-fg-3">
+              <span className="block text-xs font-semibold text-fg-3">
                 현재 필압
               </span>
-              <strong className="mt-0.5 block text-[0.68rem] tabular-nums text-fg">
+              <strong className="mt-0.5 block text-xs tabular-nums text-fg">
                 {percent(latest?.pressure ?? null)}
               </strong>
             </div>
             <div className="rounded-lg border border-line/60 bg-card/70 px-2 py-1.5">
-              <span className="block text-[0.52rem] font-semibold text-fg-3">
+              <span className="block text-xs font-semibold text-fg-3">
                 필압 범위
               </span>
-              <strong className="mt-0.5 block text-[0.68rem] tabular-nums text-fg">
+              <strong className="mt-0.5 block text-xs tabular-nums text-fg">
                 {percent(telemetry?.pressureRange ?? null)}
               </strong>
             </div>
@@ -473,7 +473,7 @@ export function StudioDrawingInputDeckPanel({
           <div className="mt-2 grid grid-cols-[minmax(0,1fr)_5.25rem] gap-2 rounded-lg border border-line/55 bg-card/50 p-2">
             <div className="min-w-0 space-y-1.5">
               <div>
-                <div className="mb-0.5 flex items-center justify-between text-[0.54rem] font-semibold text-fg-3">
+                <div className="mb-0.5 flex items-center justify-between text-xs font-semibold text-fg-3">
                   <span>필압</span>
                   <span className="tabular-nums">
                     {percent(latest?.pressure ?? null)}
@@ -486,7 +486,7 @@ export function StudioDrawingInputDeckPanel({
                   />
                 </div>
               </div>
-              <div className="flex flex-wrap gap-1 text-[0.52rem] font-semibold text-fg-3">
+              <div className="flex flex-wrap gap-1 text-xs font-semibold text-fg-3">
                 <span className="rounded bg-card px-1.5 py-1">
                   기울기 {latest ? `${Math.round(latest.tiltMagnitude)}°` : "—"}
                 </span>
@@ -528,7 +528,7 @@ export function StudioDrawingInputDeckPanel({
           <div className="mt-2 flex flex-wrap gap-1" aria-label="입력 기능 감지 결과">
             <span
               className={cn(
-                "rounded-full border px-2 py-1 text-[0.52rem] font-bold",
+                "rounded-full border px-2 py-1 text-xs font-bold",
                 telemetry?.coalescedSupported
                   ? "border-good/35 bg-good/10 text-good"
                   : "border-line bg-card text-fg-3"
@@ -538,7 +538,7 @@ export function StudioDrawingInputDeckPanel({
             </span>
             <span
               className={cn(
-                "rounded-full border px-2 py-1 text-[0.52rem] font-bold",
+                "rounded-full border px-2 py-1 text-xs font-bold",
                 telemetry?.predictedSupported
                   ? "border-good/35 bg-good/10 text-good"
                   : "border-line bg-card text-fg-3"
@@ -548,7 +548,7 @@ export function StudioDrawingInputDeckPanel({
             </span>
             <span
               className={cn(
-                "rounded-full border px-2 py-1 text-[0.52rem] font-bold",
+                "rounded-full border px-2 py-1 text-xs font-bold",
                 telemetry?.tiltObserved
                   ? "border-accent/35 bg-accent-soft text-accent"
                   : "border-line bg-card text-fg-3"
@@ -558,7 +558,7 @@ export function StudioDrawingInputDeckPanel({
             </span>
             <span
               className={cn(
-                "rounded-full border px-2 py-1 text-[0.52rem] font-bold",
+                "rounded-full border px-2 py-1 text-xs font-bold",
                 telemetry?.twistObserved
                   ? "border-accent/35 bg-accent-soft text-accent"
                   : "border-line bg-card text-fg-3"
@@ -568,7 +568,7 @@ export function StudioDrawingInputDeckPanel({
             </span>
             <span
               className={cn(
-                "rounded-full border px-2 py-1 text-[0.52rem] font-bold",
+                "rounded-full border px-2 py-1 text-xs font-bold",
                 telemetry?.tangentialPressureObserved
                   ? "border-accent/35 bg-accent-soft text-accent"
                   : "border-line bg-card text-fg-3"
@@ -578,7 +578,7 @@ export function StudioDrawingInputDeckPanel({
             </span>
             <span
               className={cn(
-                "rounded-full border px-2 py-1 text-[0.52rem] font-bold",
+                "rounded-full border px-2 py-1 text-xs font-bold",
                 telemetry?.hoverObserved
                   ? "border-accent/35 bg-accent-soft text-accent"
                   : "border-line bg-card text-fg-3"
@@ -588,7 +588,7 @@ export function StudioDrawingInputDeckPanel({
             </span>
           </div>
 
-          <p className="mt-2 text-[0.53rem] leading-relaxed text-fg-3">
+          <p className="mt-2 text-xs leading-relaxed text-fg-3">
             채널 {telemetry ? CHANNEL_LABELS[telemetry.preferredChannel] : "—"}
             {telemetry
               ? ` · 최근 프레임 ${telemetry.recentFrameCount} · 하드웨어 표본 ${telemetry.recentSampleCount}`
@@ -607,16 +607,16 @@ export function StudioDrawingInputDeckPanel({
             <div>
               <h3
                 id="studio-drawing-input-profiles-heading"
-                className="flex items-center gap-1.5 text-[0.72rem] font-extrabold text-fg-2"
+                className="flex items-center gap-1.5 text-xs font-extrabold text-fg-2"
               >
                 <Zap size={14} aria-hidden="true" />
                 작업별 입력 프로필
               </h3>
-              <p className="mt-0.5 text-[0.57rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 보정 모드·강도·후처리·필압 응답을 한 번에 바꿔요.
               </p>
             </div>
-            <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-1 text-[0.52rem] font-bold text-accent">
+            <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-1 text-xs font-bold text-accent">
               {telemetry ? "장치 권장" : "기본 권장"} ·{" "}
               {STUDIO_DRAWING_INPUT_PROFILES.find(
                 (entry) => entry.id === recommendedProfileId
@@ -644,12 +644,12 @@ export function StudioDrawingInputDeckPanel({
                   )}
                 >
                   <span className="flex items-start justify-between gap-2">
-                    <span className="text-[0.66rem] font-extrabold text-fg">
+                    <span className="text-xs font-extrabold text-fg">
                       {profile.label}
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
                       {recommended ? (
-                        <Sparkles
+                        <Compass
                           size={12}
                           className="text-accent"
                           aria-label="장치 권장"
@@ -664,15 +664,15 @@ export function StudioDrawingInputDeckPanel({
                       ) : null}
                     </span>
                   </span>
-                  <span className="mt-1 block text-[0.56rem] leading-relaxed text-fg-3">
+                  <span className="mt-1 block text-xs leading-relaxed text-fg-3">
                     {profile.description}
                   </span>
-                  <span className="mt-1.5 block text-[0.52rem] font-semibold text-fg-2">
+                  <span className="mt-1.5 block text-xs font-semibold text-fg-2">
                     {profileModeLabel(profile.stabilizerMode)} {profile.stabilizer}
                     {" · "}후처리 {profile.postCorrection}
                     {" · "}{profile.pressureCurveId}
                   </span>
-                  <span className="mt-0.5 block text-[0.5rem] leading-relaxed text-fg-3">
+                  <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                     {profile.useCase}
                   </span>
                 </button>
@@ -681,7 +681,7 @@ export function StudioDrawingInputDeckPanel({
           </div>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-line/55 pt-2">
-            <p className="min-w-0 flex-1 text-[0.54rem] leading-relaxed text-fg-3" aria-live="polite">
+            <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3" aria-live="polite">
               {notice}
             </p>
             <button
@@ -689,7 +689,7 @@ export function StudioDrawingInputDeckPanel({
               onClick={restorePreviousSnapshot}
               disabled={!previousSnapshot}
               className={cn(
-                "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-line px-2 text-[0.56rem] font-bold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
+                "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-line px-2 text-xs font-bold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING
               )}
@@ -702,7 +702,7 @@ export function StudioDrawingInputDeckPanel({
       </div>
 
       <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-line/70 bg-card/60 px-3 py-2.5">
-        <span className="inline-flex min-w-0 items-center gap-1 text-[0.53rem] text-fg-3">
+        <span className="inline-flex min-w-0 items-center gap-1 text-xs text-fg-3">
           {latest?.pointerType === "mouse" ? (
             <MousePointer2 size={12} aria-hidden="true" />
           ) : (
@@ -717,7 +717,7 @@ export function StudioDrawingInputDeckPanel({
             queueMicrotask(onOpenBrushStudio);
           }}
           className={cn(
-            "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 text-[0.57rem] font-extrabold text-accent hover:border-accent/60",
+            "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 text-xs font-extrabold text-accent hover:border-accent/60",
             STUDIO_EASE,
             STUDIO_FOCUS_RING
           )}

@@ -213,7 +213,7 @@ export function StudioCompanionNavigator({
             {t("studio.toolsCompanion.navigator.description")}
           </p>
         </div>
-        <span className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-line bg-card px-2 text-[0.65rem] font-semibold text-fg-2">
+        <span className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-line bg-card px-2 text-xs font-semibold text-fg-2">
           <LocateFixed className="size-3" aria-hidden />
           {t("studio.toolsCompanion.navigator.maxFps")}
         </span>
@@ -241,7 +241,7 @@ export function StudioCompanionNavigator({
             : "h-[clamp(18rem,58dvh,42rem)] min-h-48",
           interactionReady
             ? "cursor-crosshair hover:border-line-strong"
-            : "cursor-not-allowed opacity-70"
+            : "cursor-not-allowed"
         )}
       >
         {imageUrl ? (
@@ -266,13 +266,13 @@ export function StudioCompanionNavigator({
                 height={viewport.height * imageHeight}
                 rx={2}
                 vectorEffect="non-scaling-stroke"
-                className="fill-accent/10 stroke-current [stroke-width:2px] motion-safe:transition-all motion-safe:duration-150 motion-reduce:transition-none"
+                className="fill-accent/10 stroke-current [stroke-width:2px] motion-safe:transition-[background-color,border-color,color,transform,opacity] motion-safe:duration-150 motion-reduce:transition-none"
               />
             </svg>
             {rentalWatermarkText && (
               <span
                 data-testid="studio-companion-rental-watermark"
-                className="pointer-events-none absolute inset-x-2 bottom-2 truncate rounded bg-panel/80 px-2 py-0.5 text-[0.65rem] font-medium text-fg-2"
+                className="pointer-events-none absolute inset-x-2 bottom-2 truncate rounded bg-panel/80 px-2 py-0.5 text-xs font-medium text-fg-2"
               >
                 {rentalWatermarkText}
               </span>
@@ -280,15 +280,15 @@ export function StudioCompanionNavigator({
           </>
         ) : (
           <span className="flex max-w-56 flex-col items-center px-5 text-center">
-            <span className="grid size-11 place-items-center rounded-xl border border-line bg-card text-fg-3">
+            <span className="grid size-11 place-items-center rounded-xl border border-scrim-line bg-scrim text-on-scrim">
               <ImageIcon className="size-5" aria-hidden />
             </span>
-            <strong className="mt-3 text-xs font-semibold text-fg-2">
+            <strong className="mt-3 text-xs font-semibold text-on-scrim">
               {connected
                 ? t("studio.toolsCompanion.navigator.readyTitle")
                 : t("studio.toolsCompanion.navigator.notConnected")}
             </strong>
-            <span className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+            <span className="mt-1 text-xs leading-relaxed text-on-scrim/85">
               {t("studio.toolsCompanion.navigator.readySubtitle")}
             </span>
           </span>

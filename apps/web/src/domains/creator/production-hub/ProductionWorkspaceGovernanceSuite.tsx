@@ -262,7 +262,7 @@ export function ProductionWorkspaceGovernanceSuite() {
                 borderRadius: "999px",
                 background: spec.isActive ? "#e0f2fe" : "#f1f5f9",
                 color: spec.isActive ? "#0369a1" : "#64748b",
-                fontSize: "0.73rem",
+                fontSize: "0.75rem",
               }}
             >
               {spec.name} ({spec.widthPx}×{spec.heightPx}px)
@@ -292,7 +292,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               padding: "0.22rem 0.55rem",
               fontSize: "0.75rem",
               borderRadius: "6px",
-              border: "1px solid #4f46e5",
+              border: "1px solid var(--spectrum-pigment-3d, #2563eb)",
               color: "#312e81",
               background: "#eef2ff",
             }}
@@ -543,7 +543,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               borderRadius: "6px",
               background: "#1e293b",
               color: "#f8fafc",
-              fontSize: "0.74rem",
+              fontSize: "0.75rem",
               fontFamily: "monospace",
             }}
           >
@@ -560,7 +560,7 @@ export function ProductionWorkspaceGovernanceSuite() {
               borderRadius: "6px",
               background: "#ffffff",
               border: "1px solid #cbd5e1",
-              fontSize: "0.73rem",
+              fontSize: "0.75rem",
               whiteSpace: "pre-wrap",
             }}
           >

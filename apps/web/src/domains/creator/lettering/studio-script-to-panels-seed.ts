@@ -1,9 +1,27 @@
 /**
  * 대본(`[컷 N]` 마커 파싱) -> 컷·말풍선·대사 양방향 시드 + 전 페이지 검색·치환 헬퍼.
  *
- * Plotr의 대본->글콘티 분할·대사 양방향 동기화와 CSP EX 스토리 에디터의
- * 전 페이지 검색·치환을 단일 순수 모듈(DOM/Konva 무의존)로 제공한다.
+ * Plotr의 대본->글콘티 분할·대사 양방향 동기화와 스토리 에디터의 전 페이지 검색·치환,
+ * 시간차 호흡(`//`) `double` 이중 로브 말풍선 자동 시드, 그리고 Konva 2D 뷰포트 말풍선
+ * 단일·합창 다중 꼬리 자동 스냅 기하(`tailDirection`/`extraTails`/`tailAnchorPoint`)를
+ * 단일 순수 모듈(DOM/Konva 무의존)로 제공한다.
  */
+import {
+  mergeConsecutiveSpeakerBubblesInPages,
+  splitPacedDialogueBeats,
+} from "./studio-bubble-double-lobe-flow";
+import {
+  computeMultiSpeakerBubbleTails,
+  inferMultiSpeakerAnchorPoints,
+  parseMultiSpeakerNames,
+} from "./studio-bubble-multitail-reflow-sync";
+import type { BubbleTailSpec } from "./studio-bubble-path";
+import {
+  computeKonvaViewportBubbleTailSnap,
+  inferPanelSpeakerAnchorPoint,
+  type SpeakerAnchorPreset,
+  type ViewportSafeRect,
+} from "./studio-bubble-viewport-tail-snap";
 import {
   applyReplacePlanToPages,
   collectDialogueItems,
@@ -50,7 +68,14 @@ export interface ScriptPanelSeedBinding {
     readonly elementId: string;
     readonly speaker: string | null;
     readonly kind: ScriptDialogueKind;
+    readonly seededVariant?: string;
     readonly seededText: string;
+    readonly seededX: number;
+    readonly seededY: number;
+    readonly seededTailDirection?: "bottom" | "top" | "left" | "right";
+    readonly seededTailXRatio?: number;
+    readonly seededTailHeight?: number;
+    readonly seededExtraTailCount?: number;
   }[];
 }
 
@@ -61,6 +86,8 @@ export interface SeedPanelsFromScriptOptions {
   readonly cutsPerPage?: number;
   readonly gutterPx?: number;
   readonly sideMarginPx?: number;
+  readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
+  readonly autoMergeDoubleLobe?: boolean;
 }
 
 export interface SeededScriptCanvasResult {
@@ -108,20 +135,10 @@ function classifyCueKind(speakerRaw: string, qualifierRaw?: string): {
 } {
   const speaker = speakerRaw.trim();
   const qualifier = (qualifierRaw ?? "").trim().toLowerCase();
-  if (
-    speaker === "나레이션" ||
-    speaker === "해설" ||
-    qualifier === "나레이션" ||
-    qualifier === "해설"
-  ) {
+  if (speaker === "나레이션" || speaker === "해설" || qualifier === "나레이션" || qualifier === "해설") {
     return { speaker: null, kind: "narration" };
   }
-  if (
-    speaker === "효과음" ||
-    speaker.toUpperCase() === "SFX" ||
-    qualifier === "효과음" ||
-    qualifier === "sfx"
-  ) {
+  if (speaker === "효과음" || speaker.toUpperCase() === "SFX" || qualifier === "효과음" || qualifier === "sfx") {
     return { speaker: null, kind: "sfx" };
   }
   if (qualifier === "생각" || qualifier === "독백" || qualifier === "속마음") {
@@ -178,22 +195,16 @@ export function parseWebtoonScript(scriptText: string): ParsedScriptDocument {
   };
 
   for (let lineIndex = 0; lineIndex < rawLines.length; lineIndex += 1) {
-    const rawLine = rawLines[lineIndex] ?? "";
-    const trimmed = rawLine.trim();
-
+    const trimmed = (rawLines[lineIndex] ?? "").trim();
     if (!trimmed) {
-      if (!hasExplicitMarkers) {
-        activeCut = null;
-      }
+      if (!hasExplicitMarkers) activeCut = null;
       continue;
     }
 
     const markerMatch = trimmed.match(CUT_MARKER_REGEX);
     if (markerMatch) {
       const cutNumber = Math.max(1, Number.parseInt(markerMatch[1] ?? "1", 10));
-      const headerNote = [markerMatch[2]?.trim(), markerMatch[3]?.trim()]
-        .filter(Boolean)
-        .join(" · ");
+      const headerNote = [markerMatch[2]?.trim(), markerMatch[3]?.trim()].filter(Boolean).join(" · ");
       ensureCut(cutNumber, lineIndex, headerNote);
       continue;
     }
@@ -224,16 +235,14 @@ export function parseWebtoonScript(scriptText: string): ParsedScriptDocument {
     current.actionLines.push(trimmed);
   }
 
-  return {
-    hasExplicitMarkers,
-    cuts,
-    rawLines,
-  };
+  return { hasExplicitMarkers, cuts, rawLines };
 }
 
 /**
- * 파싱된 대본을 세로 웹툰 컷(frame)과 말풍선(bubble/text) 요소 묶음으로 시드한다.
- * 단일 컷 높이는 viewportHeight의 1.35배 이하로 제한해 스크롤 리듬 기준을 자연스럽게 지킨다.
+ * 파싱된 대본을 세로 웹툰 컷(frame)과 Konva 2D 호환 말풍선(bubble/text) 요소 묶음으로 시드한다.
+ * - 단일 화자는 주 꼬리 스냅, 다중 화자(`민수·서연`, `합창`, `chorus-dual`)는 `extraTails`(최대 3갈래) 분기 스냅.
+ * - 일반 대사 안에 `//` 호흡 분절이 있으면 `variant: "double"`(이중 로브 말풍선)로 자동 시드하며,
+ *   `autoMergeDoubleLobe: true`일 때는 연속 동일 화자 말풍선 쌍도 `double`로 병합한다.
  */
 export function seedPanelsFromScript(
   scriptText: string,
@@ -248,7 +257,7 @@ export function seedPanelsFromScript(
   const sideMarginPx = Math.max(24, Math.round(options.sideMarginPx ?? 48));
   const maxPanelHeight = Math.floor(viewportHeight * 1.32);
 
-  const pages: (DialoguePageLike & { readonly canvasH: number })[] = [];
+  const rawPages: (DialoguePageLike & { readonly canvasH: number })[] = [];
   const bindings: ScriptPanelSeedBinding[] = [];
   let totalDialogueCount = 0;
 
@@ -264,6 +273,13 @@ export function seedPanelsFromScript(
       const estimatedHeight = 460 + cut.dialogues.length * 140;
       const panelHeight = Math.min(maxPanelHeight, Math.max(480, estimatedHeight));
       const frameElementId = `${pageId}-frame-${cut.cutNumber}`;
+      const frameRect: ViewportSafeRect = {
+        x: sideMarginPx,
+        y: cursorY,
+        width: panelWidth,
+        height: panelHeight,
+      };
+      const cutPreset = options.speakerAnchorPresetByCut?.[cut.cutNumber] ?? "dialogue-alternating";
 
       elements.push({
         id: frameElementId,
@@ -276,76 +292,195 @@ export function seedPanelsFromScript(
         height: panelHeight,
       });
 
+      const speakerSlotByName = new Map<string, number>();
       const dialogueBindings: {
         lineId: string;
         lineIndex: number;
         elementId: string;
         speaker: string | null;
         kind: ScriptDialogueKind;
+        seededVariant?: string;
         seededText: string;
+        seededX: number;
+        seededY: number;
+        seededTailDirection?: "bottom" | "top" | "left" | "right";
+        seededTailXRatio?: number;
+        seededTailHeight?: number;
+        seededExtraTailCount?: number;
       }[] = [];
 
       const bubbleWidth = Math.min(340, Math.round(panelWidth * 0.56));
+      const bubbleHeight = 96;
       const verticalSlot = Math.max(
         110,
-        Math.floor((panelHeight - 64) / Math.max(1, cut.dialogues.length)),
+        Math.floor((panelHeight - 96) / Math.max(1, cut.dialogues.length)),
       );
 
       cut.dialogues.forEach((dialogue, index) => {
         const elementId = `${pageId}-dlg-${cut.cutNumber}-${index + 1}`;
-        const alignRight = index % 2 === 1;
-        const bx = alignRight
-          ? sideMarginPx + panelWidth - bubbleWidth - 28
-          : sideMarginPx + 28;
+        const multiSpeakers = parseMultiSpeakerNames(dialogue.speaker);
+        const isChorus = multiSpeakers.length >= 2 || cutPreset === "chorus-dual";
+        let speakerSlot = index;
+        if (dialogue.speaker && !isChorus) {
+          const existing = speakerSlotByName.get(dialogue.speaker);
+          if (existing !== undefined) {
+            speakerSlot = existing;
+          } else {
+            speakerSlot = speakerSlotByName.size;
+            speakerSlotByName.set(dialogue.speaker, speakerSlot);
+          }
+        }
+
+        const anchor = inferPanelSpeakerAnchorPoint({
+          frame: frameRect,
+          dialogueIndex: index,
+          directionNote: cut.directionNote,
+          preset: cutPreset,
+          speakerSlotIndex: speakerSlot,
+        });
+
+        const alignRight =
+          cutPreset === "right"
+            ? true
+            : cutPreset === "left"
+              ? false
+              : cutPreset === "center-closeup"
+                ? index % 2 === 1
+                : anchor.tailSide === "right";
+
+        const bx =
+          isChorus || cutPreset === "center-closeup"
+            ? Math.round(sideMarginPx + (panelWidth - bubbleWidth) * 0.5)
+            : alignRight
+              ? sideMarginPx + panelWidth - bubbleWidth - 28
+              : sideMarginPx + 28;
         const by = cursorY + 32 + index * verticalSlot;
         const isSfx = dialogue.kind === "sfx";
         const isNarration = dialogue.kind === "narration";
 
-        elements.push({
-          id: elementId,
-          type: isSfx || isNarration ? "text" : "bubble",
-          variant: isSfx || isNarration ? undefined : bubbleVariantForKind(dialogue.kind),
-          name: isSfx
-            ? `효과음 ${cut.cutNumber}-${index + 1}`
-            : dialogue.speaker
-              ? `${dialogue.speaker} 대사`
-              : "나레이션",
-          frameId: frameElementId,
-          order: index + 1,
-          x: bx,
-          y: by,
-          width: bubbleWidth,
-          height: 96,
-          text: dialogue.text,
-        });
+        if (isSfx || isNarration) {
+          elements.push({
+            id: elementId,
+            type: "text",
+            name: isSfx ? `효과음 ${cut.cutNumber}-${index + 1}` : "나레이션",
+            frameId: frameElementId,
+            order: index + 1,
+            x: bx,
+            y: by,
+            width: bubbleWidth,
+            height: bubbleHeight,
+            text: dialogue.text,
+          });
+          dialogueBindings.push({
+            lineId: dialogue.lineId,
+            lineIndex: dialogue.lineIndex,
+            elementId,
+            speaker: dialogue.speaker,
+            kind: dialogue.kind,
+            seededText: dialogue.text,
+            seededX: bx,
+            seededY: by,
+          });
+        } else {
+          const paced = dialogue.kind === "speech" && !isChorus
+            ? splitPacedDialogueBeats(dialogue.text)
+            : null;
+          const isDoubleSeed = Boolean(paced?.isTwoBeat);
+          const effectiveVariant = isDoubleSeed ? "double" : bubbleVariantForKind(dialogue.kind);
+          const effectiveHeight = isDoubleSeed ? 172 : bubbleHeight;
+          const effectiveText = paced?.isTwoBeat ? paced.combinedDoubleText : dialogue.text;
 
-        dialogueBindings.push({
-          lineId: dialogue.lineId,
-          lineIndex: dialogue.lineIndex,
-          elementId,
-          speaker: dialogue.speaker,
-          kind: dialogue.kind,
-          seededText: dialogue.text,
-        });
+          const multiSnap = isChorus
+            ? computeMultiSpeakerBubbleTails({
+                bubble: { x: bx, y: by, width: bubbleWidth, height: effectiveHeight, rotation: 0, tail: "left" },
+                speakerTargets: inferMultiSpeakerAnchorPoints({
+                  frame: frameRect,
+                  speakerCount: Math.max(2, multiSpeakers.length),
+                  dialogueIndex: index,
+                }).map((pt, sIdx) => ({ label: multiSpeakers[sIdx], point: pt })),
+                panel: frameRect,
+                canvasWidth,
+              })
+            : null;
+          const tailSnap =
+            multiSnap ??
+            computeKonvaViewportBubbleTailSnap({
+              bubble: {
+                x: bx,
+                y: by,
+                width: bubbleWidth,
+                height: effectiveHeight,
+                rotation: 0,
+                tail: anchor.tailSide,
+              },
+              targetPoint: { x: anchor.x, y: anchor.y },
+              panel: frameRect,
+              canvasWidth,
+            });
+
+          elements.push({
+            id: elementId,
+            type: "bubble",
+            variant: effectiveVariant,
+            name: dialogue.speaker ? `${dialogue.speaker} 대사` : "화자 대사",
+            frameId: frameElementId,
+            order: index + 1,
+            x: bx,
+            y: by,
+            width: bubbleWidth,
+            height: effectiveHeight,
+            fill: "#ffffff",
+            textFill: "#1f1a16",
+            rotation: 0,
+            tail: tailSnap?.tail ?? anchor.tailSide,
+            tailDirection: tailSnap?.tailDirection ?? "bottom",
+            tailXRatio: tailSnap?.tailXRatio ?? 0.35,
+            tailHeight: tailSnap?.tailHeight ?? 30,
+            ...(multiSnap && multiSnap.extraTails.length > 0
+              ? { extraTails: multiSnap.extraTails, extraTailAnchorPoints: multiSnap.extraTailAnchorPoints }
+              : {}),
+            tailAnchorPoint: tailSnap?.tailAnchorPoint ?? { x: anchor.x, y: anchor.y },
+            text: effectiveText,
+          });
+
+          dialogueBindings.push({
+            lineId: dialogue.lineId,
+            lineIndex: dialogue.lineIndex,
+            elementId,
+            speaker: dialogue.speaker,
+            kind: dialogue.kind,
+            seededVariant: effectiveVariant,
+            seededText: effectiveText,
+            seededX: bx,
+            seededY: by,
+            seededTailDirection: tailSnap?.tailDirection,
+            seededTailXRatio: tailSnap?.tailXRatio,
+            seededTailHeight: tailSnap?.tailHeight,
+            ...(multiSnap && multiSnap.extraTails.length > 0
+              ? { seededExtraTailCount: multiSnap.extraTails.length }
+              : {}),
+          });
+        }
         totalDialogueCount += 1;
       });
 
-      bindings.push({
-        cutNumber: cut.cutNumber,
-        pageId,
-        frameElementId,
-        dialogueBindings,
-      });
-
+      bindings.push({ cutNumber: cut.cutNumber, pageId, frameElementId, dialogueBindings });
       cursorY += panelHeight + gutterPx;
     }
 
-    pages.push({
+    rawPages.push({
       id: pageId,
       canvasH: Math.max(viewportHeight, cursorY + 180),
       elements,
     });
   }
+
+  const pages = options.autoMergeDoubleLobe
+    ? mergeConsecutiveSpeakerBubblesInPages(rawPages, { canvasWidth }).pages.map((mp, idx) => ({
+        ...mp,
+        canvasH: rawPages[idx]?.canvasH ?? viewportHeight,
+      }))
+    : rawPages;
 
   return {
     parsed,
@@ -361,12 +496,13 @@ function formatDialogueScriptLine(
   kind: ScriptDialogueKind,
   text: string,
 ): string {
-  if (kind === "narration") return `나레이션: ${text}`;
-  if (kind === "sfx") return `효과음: ${text}`;
+  const inlineText = text.replace(/\s*\n{2,}\s*/gu, " // ").replace(/\s*\n\s*/gu, " ").trim();
+  if (kind === "narration") return `나레이션: ${inlineText}`;
+  if (kind === "sfx") return `효과음: ${inlineText}`;
   const label = speaker ?? "화자";
-  if (kind === "thought") return `${label}(생각): ${text}`;
-  if (kind === "shout") return `${label}(외침): ${text}`;
-  return `${label}: ${text}`;
+  if (kind === "thought") return `${label}(생각): ${inlineText}`;
+  if (kind === "shout") return `${label}(외침): ${inlineText}`;
+  return `${label}: ${inlineText}`;
 }
 
 /**
@@ -410,15 +546,31 @@ export function syncCanvasDialoguesBackToScript(
     }
   }
 
-  return {
-    updatedScript: lines.join("\n"),
-    updatedLineCount,
-    preservedUnchangedCount,
-  };
+  return { updatedScript: lines.join("\n"), updatedLineCount, preservedUnchangedCount };
+}
+
+interface PreservedCanvasBubbleOverride {
+  readonly variant?: string;
+  readonly text?: string;
+  readonly x?: number;
+  readonly y?: number;
+  readonly width?: number;
+  readonly height?: number;
+  readonly fontSize?: number;
+  readonly vertical?: boolean;
+  readonly tail?: "left" | "right" | "none";
+  readonly tailDirection?: "bottom" | "top" | "left" | "right";
+  readonly tailXRatio?: number;
+  readonly tailHeight?: number;
+  readonly extraTails?: BubbleTailSpec[];
+  readonly tailAnchorId?: string;
+  readonly tailAnchorPoint?: { x: number; y: number };
+  readonly extraTailAnchorIds?: readonly string[];
+  readonly extraTailAnchorPoints?: readonly { x: number; y: number }[];
 }
 
 /**
- * 대본을 다시 시드하더라도 캔버스에서 작가가 직접 고친 대사는 덮어쓰지 않고 보존한다.
+ * 대본을 다시 시드하더라도 캔버스에서 작가가 직접 고친 대사 텍스트와 말풍선 위치·크기·변형·꼬리는 덮어쓰지 않고 보존한다.
  */
 export function reconcileScriptWithCanvasEdits(
   previousSeed: SeededScriptCanvasResult,
@@ -426,23 +578,66 @@ export function reconcileScriptWithCanvasEdits(
   currentPages: readonly DialoguePageLike[],
   options: SeedPanelsFromScriptOptions = {},
 ): ScriptReconcileResult {
-  const liveTextByElementId = new Map<string, string>();
+  const liveElementById = new Map<string, DialogueElementLike>();
   for (const page of currentPages) {
     for (const element of page.elements) {
-      if (isDialogueElement(element)) {
-        liveTextByElementId.set(element.id, element.text);
-      }
+      if (isDialogueElement(element)) liveElementById.set(element.id, element);
     }
   }
 
-  const manualEditByLineId = new Map<string, string>();
+  const manualEditByLineId = new Map<string, PreservedCanvasBubbleOverride>();
   const previousElementIds = new Set<string>();
   for (const cutBinding of previousSeed.bindings) {
     for (const dialogue of cutBinding.dialogueBindings) {
       previousElementIds.add(dialogue.elementId);
-      const live = liveTextByElementId.get(dialogue.elementId);
-      if (live !== undefined && live !== dialogue.seededText) {
-        manualEditByLineId.set(dialogue.lineId, live);
+      const live = liveElementById.get(dialogue.elementId);
+      if (!live) continue;
+
+      const variantChanged =
+        live.variant !== undefined &&
+        dialogue.seededVariant !== undefined &&
+        live.variant !== dialogue.seededVariant;
+      const textChanged = live.text !== undefined && live.text !== dialogue.seededText;
+      const posChanged =
+        (live.x !== undefined && live.x !== dialogue.seededX) ||
+        (live.y !== undefined && live.y !== dialogue.seededY) ||
+        variantChanged ||
+        live.vertical === true;
+      const tailChanged =
+        (live.tailDirection !== undefined && live.tailDirection !== dialogue.seededTailDirection) ||
+        (live.tailXRatio !== undefined && live.tailXRatio !== dialogue.seededTailXRatio) ||
+        (live.tailHeight !== undefined && live.tailHeight !== dialogue.seededTailHeight) ||
+        (live.extraTails?.length ?? 0) !== (dialogue.seededExtraTailCount ?? 0) ||
+        live.tailAnchorId !== undefined;
+
+      if (variantChanged || textChanged || posChanged || tailChanged) {
+        manualEditByLineId.set(dialogue.lineId, {
+          ...(variantChanged ? { variant: live.variant } : {}),
+          ...(textChanged ? { text: live.text } : {}),
+          ...(posChanged
+            ? {
+                x: live.x,
+                y: live.y,
+                width: live.width,
+                height: live.height,
+                fontSize: live.fontSize,
+                vertical: live.vertical,
+              }
+            : {}),
+          ...(tailChanged
+            ? {
+                tail: live.tail,
+                tailDirection: live.tailDirection,
+                tailXRatio: live.tailXRatio,
+                tailHeight: live.tailHeight,
+                extraTails: live.extraTails,
+                tailAnchorId: live.tailAnchorId,
+                tailAnchorPoint: live.tailAnchorPoint,
+                extraTailAnchorIds: live.extraTailAnchorIds,
+                extraTailAnchorPoints: live.extraTailAnchorPoints,
+              }
+            : {}),
+        });
       }
     }
   }
@@ -465,10 +660,29 @@ export function reconcileScriptWithCanvasEdits(
       if (!isDialogueElement(element)) return element;
       const lineId = lineIdByElementId.get(element.id);
       if (!lineId) return element;
-      const manualText = manualEditByLineId.get(lineId);
-      if (manualText === undefined) return element;
+      const override = manualEditByLineId.get(lineId);
+      if (!override) return element;
       preservedCanvasEditIds.push(element.id);
-      return { ...element, text: manualText };
+      return {
+        ...element,
+        ...(override.variant !== undefined ? { variant: override.variant } : {}),
+        ...(override.text !== undefined ? { text: override.text } : {}),
+        ...(override.x !== undefined ? { x: override.x } : {}),
+        ...(override.y !== undefined ? { y: override.y } : {}),
+        ...(override.width !== undefined ? { width: override.width } : {}),
+        ...(override.height !== undefined ? { height: override.height } : {}),
+        ...(override.fontSize !== undefined ? { fontSize: override.fontSize } : {}),
+        ...(override.vertical !== undefined ? { vertical: override.vertical } : {}),
+        ...(override.tail !== undefined ? { tail: override.tail } : {}),
+        ...(override.tailDirection !== undefined ? { tailDirection: override.tailDirection } : {}),
+        ...(override.tailXRatio !== undefined ? { tailXRatio: override.tailXRatio } : {}),
+        ...(override.tailHeight !== undefined ? { tailHeight: override.tailHeight } : {}),
+        ...(override.extraTails !== undefined ? { extraTails: override.extraTails } : {}),
+        ...(override.tailAnchorId !== undefined ? { tailAnchorId: override.tailAnchorId } : {}),
+        ...(override.tailAnchorPoint !== undefined ? { tailAnchorPoint: override.tailAnchorPoint } : {}),
+        ...(override.extraTailAnchorIds !== undefined ? { extraTailAnchorIds: override.extraTailAnchorIds } : {}),
+        ...(override.extraTailAnchorPoints !== undefined ? { extraTailAnchorPoints: override.extraTailAnchorPoints } : {}),
+      };
     }),
   }));
 

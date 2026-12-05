@@ -14,7 +14,7 @@ import {
   Plus,
   Search,
   Share2,
-  Sparkles,
+  Compass,
   Star,
   Trash2,
   X,
@@ -81,7 +81,7 @@ const CONTROL_FOCUS_CLASS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-panel";
 const TOUCH_CONTROL_CLASS = `min-h-11 ${CONTROL_FOCUS_CLASS}`;
 const CARD_ACTION_CLASS =
-  `flex min-h-11 w-full items-center justify-center gap-1 rounded-md px-1.5 text-[0.62rem] font-semibold transition-colors ${CONTROL_FOCUS_CLASS}`;
+  `flex min-h-11 w-full items-center justify-center gap-1 rounded-md px-1.5 text-xs font-semibold transition-colors ${CONTROL_FOCUS_CLASS}`;
 
 function localizeText(
   t: (key: string, params?: Record<string, string | number>, fallback?: string) => string,
@@ -345,7 +345,7 @@ export function StudioAssetMenuPanel({
             aria-pressed={assetTab === "mine"}
           className={cx(
             TOUCH_CONTROL_CLASS,
-            "rounded-md px-2 text-[0.65rem] font-semibold transition-colors",
+            "rounded-md px-2 text-xs font-semibold transition-colors",
             assetTab === "mine" ? "bg-accent text-on-accent shadow-sm" : "text-fg-3 hover:bg-raised"
           )}
         >
@@ -360,7 +360,7 @@ export function StudioAssetMenuPanel({
             aria-pressed={assetTab === "community"}
             className={cx(
               TOUCH_CONTROL_CLASS,
-              "flex items-center gap-1 rounded-md px-2 text-[0.65rem] font-semibold transition-colors",
+              "flex items-center gap-1 rounded-md px-2 text-xs font-semibold transition-colors",
               assetTab === "community" ? "bg-accent text-on-accent shadow-sm" : "text-fg-3 hover:bg-raised"
             )}
           >
@@ -370,7 +370,7 @@ export function StudioAssetMenuPanel({
         {assetTab === "mine" && (
           <label
             className={cx(
-              "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-2.5 text-[0.65rem] font-semibold text-on-accent transition-colors hover:bg-accent/90",
+              "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-semibold text-on-accent transition-colors hover:bg-accent/90",
               "focus-within:outline-none focus-within:ring-2 focus-within:ring-accent focus-within:ring-offset-1 focus-within:ring-offset-panel"
             )}
           >
@@ -388,7 +388,7 @@ export function StudioAssetMenuPanel({
 
       <div
         data-studio-asset-placement-help="true"
-        className="mb-2 grid grid-cols-2 gap-1 rounded-xl border border-accent/20 bg-accent-soft/45 p-1.5 text-[0.58rem] leading-snug text-fg-2"
+        className="mb-2 grid grid-cols-2 gap-1 rounded-xl border border-accent/20 bg-accent-soft/45 p-1.5 text-xs leading-snug text-fg-2"
       >
         <div className="flex min-h-11 items-center gap-1.5 rounded-lg bg-panel/60 px-2">
           <Plus size={12} className="shrink-0 text-accent" aria-hidden />
@@ -429,15 +429,15 @@ export function StudioAssetMenuPanel({
             {assetGenerating ? (
               <Loader2 size={14} className="shrink-0 animate-spin text-accent" aria-hidden />
             ) : (
-              <Sparkles size={14} className="shrink-0 text-accent" aria-hidden />
+              <Compass size={14} className="shrink-0 text-accent" aria-hidden />
             )}
             <span className="min-w-0 flex-1">
-              <strong className="block text-[0.65rem] font-bold text-fg-2">
+              <strong className="block text-xs font-bold text-fg-2">
                 {assetGenerating
                   ? localizeText(t, "AI 소재 생성 중", "studio.assetMenu.aiCreatorRunning")
                   : localizeText(t, "AI 소재 생성", "studio.assetMenu.aiCreatorIdle")}
               </strong>
-              <span className="block truncate text-[0.55rem] text-fg-3">
+              <span className="block truncate text-xs text-fg-3">
                 {localizeText(t, "설명으로 나만의 소재 만들기", "studio.assetMenu.aiCreatorSubtext")}
               </span>
             </span>
@@ -453,7 +453,7 @@ export function StudioAssetMenuPanel({
             className="border-t border-line/70 px-0.5 pt-2"
           >
           {/* 생성형 AI 고지(정책 필수) — 결과물이 생성형 AI 산출물임을 항상 명시한다. */}
-          <p className="mb-1.5 rounded-md border border-line bg-panel/60 px-2 py-1 text-[0.58rem] leading-relaxed text-fg-3">
+          <p className="mb-1.5 rounded-md border border-line bg-panel/60 px-2 py-1 text-xs leading-relaxed text-fg-3">
             {localizeText(t, "생성형 AI로 이미지를 만들어요(내 이미지 키가 없으면 Cloudflare 무료 이미지 AI).", "studio.assetMenu.aiDisclosureLine1")} <span className="font-semibold text-accent">AI</span>
             {localizeText(t, "배지가 표시되며,", "studio.assetMenu.aiDisclosureLine2")}
             <br />
@@ -469,7 +469,7 @@ export function StudioAssetMenuPanel({
             rows={2}
             aria-label={localizeText(t, "AI 소재 설명", "studio.assetMenu.promptTextareaAria")}
             className={cx(
-              "h-16 w-full resize-none rounded-md border border-line bg-panel px-2 py-2 text-[0.65rem] leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent",
+              "h-16 w-full resize-none rounded-md border border-line bg-panel px-2 py-2 text-xs leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent",
               CONTROL_FOCUS_CLASS
             )}
           />
@@ -482,7 +482,7 @@ export function StudioAssetMenuPanel({
               aria-label={localizeText(t, "생성할 소재 이름", "studio.assetMenu.promptNameAria")}
               className={cx(
                 TOUCH_CONTROL_CLASS,
-                "min-w-0 rounded-md border border-line bg-panel px-2 text-[0.65rem] text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent"
+                "min-w-0 rounded-md border border-line bg-panel px-2 text-xs text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent"
               )}
             />
             <button
@@ -497,10 +497,10 @@ export function StudioAssetMenuPanel({
               }
               className={cx(
                 TOUCH_CONTROL_CLASS,
-                "inline-flex items-center gap-1.5 rounded-md bg-accent px-3 text-[0.65rem] font-semibold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-55"
+                "inline-flex items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-semibold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-55"
               )}
             >
-              {assetGenerating ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Sparkles size={14} aria-hidden />}
+              {assetGenerating ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Compass size={14} aria-hidden />}
               {assetGenerating
                 ? localizeText(t, "생성 중", "studio.assetMenu.generateRunning")
                 : localizeText(t, "생성", "studio.assetMenu.generate")}
@@ -513,7 +513,7 @@ export function StudioAssetMenuPanel({
                 aria-label={localizeText(t, "생성 이미지 크기", "studio.assetMenu.promptSizeAria")}
                 className={cx(
                   TOUCH_CONTROL_CLASS,
-                  "rounded-md border border-line bg-panel px-2 text-[0.65rem] text-fg-2 outline-none focus:border-accent"
+                  "rounded-md border border-line bg-panel px-2 text-xs text-fg-2 outline-none focus:border-accent"
                 )}
               >
                 <option value="1024x1024">{localizeText(t, "정사각", "studio.assetMenu.promptSizeSquare")}</option>
@@ -526,7 +526,7 @@ export function StudioAssetMenuPanel({
                 aria-label={localizeText(t, "생성 이미지 품질", "studio.assetMenu.promptQualityAria")}
                 className={cx(
                   TOUCH_CONTROL_CLASS,
-                  "rounded-md border border-line bg-panel px-2 text-[0.65rem] text-fg-2 outline-none focus:border-accent"
+                  "rounded-md border border-line bg-panel px-2 text-xs text-fg-2 outline-none focus:border-accent"
                 )}
               >
                 <option value="low">{localizeText(t, "빠르게", "studio.assetMenu.promptQualityFast")}</option>
@@ -561,7 +561,7 @@ export function StudioAssetMenuPanel({
             aria-label={localizeText(t, "소재 검색", "studio.assetMenu.search.aria")}
             className={cx(
               TOUCH_CONTROL_CLASS,
-              "w-full rounded-lg border border-line bg-card pl-7 pr-11 text-[0.65rem] placeholder:text-fg-3 outline-none transition-colors focus:border-accent"
+              "w-full rounded-lg border border-line bg-card pl-7 pr-11 text-xs placeholder:text-fg-3 outline-none transition-colors focus:border-accent"
             )}
           />
           {assetSearchQuery && (
@@ -584,7 +584,7 @@ export function StudioAssetMenuPanel({
           aria-label={localizeText(t, "소재 정렬", "studio.assetMenu.sort.aria")}
           className={cx(
             TOUCH_CONTROL_CLASS,
-            "w-full cursor-pointer rounded-lg border border-line bg-card px-2 text-[0.65rem] text-fg-2 outline-none transition-colors focus:border-accent"
+            "w-full cursor-pointer rounded-lg border border-line bg-card px-2 text-xs text-fg-2 outline-none transition-colors focus:border-accent"
           )}
         >
           <option value="newest">{localizeText(t, "최신순", "studio.assetMenu.sort.newest")}</option>
@@ -601,7 +601,7 @@ export function StudioAssetMenuPanel({
           aria-label={localizeText(t, "찜한 것만", "studio.assetMenu.filter.favoritesOnly")}
           className={cx(
             TOUCH_CONTROL_CLASS,
-            "inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-2 text-[0.65rem] font-semibold transition-colors",
+            "inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-semibold transition-colors",
             favoriteOnly
               ? "border-accent bg-accent-soft text-accent"
               : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -617,7 +617,7 @@ export function StudioAssetMenuPanel({
           type="button"
           onClick={loadSharedAssets}
           disabled={sharedLoading}
-          className={cx(TOUCH_CONTROL_CLASS, "mb-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card text-[0.65rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-55")}
+          className={cx(TOUCH_CONTROL_CLASS, "mb-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-55")}
         >
           {sharedLoading ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Search size={13} aria-hidden />}
           {localizeText(t, "전체 카탈로그에서 검색·정렬", "studio.assetMenu.search.refreshCommunity")}
@@ -732,7 +732,7 @@ function LocalAssetGrid({
           <ImagePlus size={18} aria-hidden />
         </span>
         <p className="relative text-xs font-semibold text-fg-2">{localizeText(t, "업로드한 소재가 없어요", "studio.assetMenu.emptyMyAssetsTitle")}</p>
-        <p className="relative mt-1 max-w-[28ch] text-[0.6rem] leading-normal text-fg-3">
+        <p className="relative mt-1 max-w-[28ch] text-xs leading-normal text-fg-3">
           {localizeText(t, "자주 쓰는 이미지를 올려 두면 컷에 바로 끌어다 쓸 수 있어요.", "studio.assetMenu.emptyMyAssetsDescription")}
         </p>
       </div>
@@ -789,7 +789,7 @@ function LocalAssetGrid({
             ) : (
               <>
                 <span
-                  className="mt-1 block w-full cursor-text truncate text-center text-[0.6rem] font-medium text-fg-2"
+                  className="mt-1 block w-full cursor-text truncate text-center text-xs font-medium text-fg-2"
                   title={asset.name}
                   onDoubleClick={() => {
                     setOpenActionsId(null);
@@ -924,7 +924,7 @@ function PublishAssetDialog({
 
   return (
     <div
-      className="fixed inset-0 z-[120] grid place-items-center bg-black/55 p-4"
+      className="fixed inset-0 z-[120] grid place-items-center bg-scrim/55 p-4"
       role="presentation"
     >
       <button
@@ -944,7 +944,7 @@ function PublishAssetDialog({
             <h3 id="publish-asset-title" className="text-sm font-bold text-fg">
               {localizeText(t, "커뮤니티 사용권 설정", "studio.assetMenu.publishDialog.title")}
             </h3>
-            <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               {localizeText(
                 t,
                 "{assetName}의 조건을 다른 창작자가 재사용할 수 있도록 표시해요.",
@@ -963,7 +963,7 @@ function PublishAssetDialog({
           </button>
         </div>
 
-        <label className="mt-3 block text-[0.65rem] font-semibold text-fg-2">
+        <label className="mt-3 block text-xs font-semibold text-fg-2">
           {localizeText(t, "설명", "studio.assetMenu.publishDialog.descriptionLabel")}
           <textarea
             value={description}
@@ -977,7 +977,7 @@ function PublishAssetDialog({
             className="mt-1 w-full resize-none rounded-lg border border-line bg-card p-2 text-xs font-normal text-fg outline-none focus:border-accent"
           />
         </label>
-        <label className="mt-2 block text-[0.65rem] font-semibold text-fg-2">
+        <label className="mt-2 block text-xs font-semibold text-fg-2">
           {localizeText(t, "태그", "studio.assetMenu.publishDialog.tagsLabel")}
           <input
             value={tags}
@@ -990,7 +990,7 @@ function PublishAssetDialog({
             className={cx(TOUCH_CONTROL_CLASS, "mt-1 w-full rounded-lg border border-line bg-card px-2 text-xs font-normal text-fg outline-none focus:border-accent")}
           />
         </label>
-        <label className="mt-2 block text-[0.65rem] font-semibold text-fg-2">
+        <label className="mt-2 block text-xs font-semibold text-fg-2">
           {localizeText(t, "사용권", "studio.assetMenu.publishDialog.licenseLabel")}
           <select
             value={license}
@@ -1000,7 +1000,7 @@ function PublishAssetDialog({
             {CREATOR_ASSET_LICENSES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
-        <p className="mt-1 rounded-lg bg-raised/70 px-2 py-1.5 text-[0.62rem] leading-relaxed text-fg-3">
+        <p className="mt-1 rounded-lg bg-raised/70 px-2 py-1.5 text-xs leading-relaxed text-fg-3">
           {selectedLicense.description} ·{" "}
           {selectedLicense.commercialUse
             ? localizeText(t, "상업 사용 가능", "studio.assetMenu.publishDialog.licenseCommercialUse")
@@ -1020,7 +1020,7 @@ function PublishAssetDialog({
           )}
         </p>
         {selectedLicense.attributionRequired && (
-          <label className="mt-2 block text-[0.65rem] font-semibold text-fg-2">
+          <label className="mt-2 block text-xs font-semibold text-fg-2">
             {localizeText(t, "표시할 저작자명", "studio.assetMenu.publishDialog.attributionLabel")}
             <input
               value={attributionText}
@@ -1044,7 +1044,7 @@ function PublishAssetDialog({
             <BadgeCheck size={15} className="mt-0.5 shrink-0 text-warn" aria-hidden />
             <div>
               <p className="text-xs font-bold text-fg">{localizeText(t, "공유 권리 사전 점검", "studio.assetMenu.publishDialog.rightsCheckTitle")}</p>
-              <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {localizeText(
                   t,
                   "원본, CC0, 재배포를 허용하는 라이선스, 명시적 허가만 통과해요. 이 입력은 지금은 로컬 정책 점검용이고, 증빙 원문을 서버에 저장하지 않아요.",
@@ -1053,7 +1053,7 @@ function PublishAssetDialog({
               </p>
             </div>
           </div>
-          <label className="mt-2 block text-[0.65rem] font-semibold text-fg-2">
+          <label className="mt-2 block text-xs font-semibold text-fg-2">
             {localizeText(t, "자료 출처", "studio.assetMenu.publishDialog.originLabel")}
             <select
               value={publishOrigin}
@@ -1074,7 +1074,7 @@ function PublishAssetDialog({
           </label>
           {externalOrigin ? (
             <>
-              <label className="mt-2 block text-[0.65rem] font-semibold text-fg-2">
+              <label className="mt-2 block text-xs font-semibold text-fg-2">
                 {localizeText(t, "라이선스·출처 원문", "studio.assetMenu.publishDialog.originReferenceLabel")}
                 <input
                   type="text"
@@ -1092,7 +1092,7 @@ function PublishAssetDialog({
                 />
               </label>
               {(publishOrigin === "permissive" || publishOrigin === "explicit-permission") ? (
-                <label className="mt-2 block text-[0.65rem] font-semibold text-fg-2">
+                <label className="mt-2 block text-xs font-semibold text-fg-2">
                   {localizeText(t, "재배포 허가 근거", "studio.assetMenu.publishDialog.permissionEvidenceLabel")}
                   <input
                     type="text"
@@ -1153,7 +1153,7 @@ function PublishAssetDialog({
             <li
               key={check.id}
               className={cx(
-                "flex items-start gap-1.5 rounded-md px-2 py-1.5 text-[0.6rem] leading-relaxed",
+                "flex items-start gap-1.5 rounded-md px-2 py-1.5 text-xs leading-relaxed",
                 check.passed ? "bg-good/8 text-good" : "bg-warn/8 text-warn"
               )}
             >
@@ -1227,7 +1227,7 @@ function RenameAssetInline({
         aria-label={`${asset.name} ${localizeText(t, "새 이름", "studio.assetMenu.renameAssetNewName")}`}
         className={cx(
           TOUCH_CONTROL_CLASS,
-          "w-full min-w-0 rounded-md border border-accent bg-panel px-2 text-[0.62rem] text-fg outline-none"
+          "w-full min-w-0 rounded-md border border-accent bg-panel px-2 text-xs text-fg outline-none"
         )}
         // eslint-disable-next-line jsx-a11y/no-autofocus -- inline rename field opens only on user action; focusing it immediately is correct edit-on-demand UX
         autoFocus
@@ -1308,7 +1308,7 @@ function SharedAssetGrid({
           onClick={loadSharedAssets}
           className={cx(
             TOUCH_CONTROL_CLASS,
-            "mt-2 rounded-md border border-line px-3 text-[0.65rem] font-semibold text-fg-2 transition-colors hover:bg-raised"
+            "mt-2 rounded-md border border-line px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised"
           )}
         >
           {localizeText(t, "다시 시도", "studio.assetMenu.retry")}
@@ -1334,7 +1334,7 @@ function SharedAssetGrid({
         <p className="relative text-xs font-semibold text-fg-2">
           {localizeText(t, "아직 공유된 소재가 없어요", "studio.assetMenu.emptySharedAssetsTitle")}
         </p>
-        <p className="relative mt-1 max-w-[28ch] text-[0.6rem] leading-normal text-fg-3">
+        <p className="relative mt-1 max-w-[28ch] text-xs leading-normal text-fg-3">
           {localizeText(t, "내 소재 탭에서 공유 버튼을 눌러 첫 소재를 올려보세요.", "studio.assetMenu.emptySharedAssetsDescription")}
         </p>
       </div>
@@ -1406,24 +1406,24 @@ function SharedAssetGrid({
                 className="max-h-full max-w-full object-contain drop-shadow-sm transition-transform duration-150 group-hover:scale-105"
               />
               {asset.containsAi && (
-                <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded-md bg-accent px-1 py-px text-[0.5rem] font-bold text-on-accent shadow">
-                  <Sparkles size={7} aria-hidden /> AI
+                <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded-md bg-accent px-1 py-px text-xs font-bold text-on-accent shadow">
+                  <Compass size={7} aria-hidden /> AI
                 </span>
               )}
-              <span className="pointer-events-none absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded-md border border-line/40 bg-panel/90 px-1.5 py-0.5 text-[0.55rem] font-semibold text-fg shadow-sm backdrop-blur-sm">
+              <span className="pointer-events-none absolute bottom-1 right-1 inline-flex items-center gap-0.5 rounded-md border border-line/40 bg-panel/90 px-1.5 py-0.5 text-xs font-semibold text-fg shadow-sm backdrop-blur-sm">
                 <Plus size={10} aria-hidden /> {localizeText(t, "추가", "studio.assetMenu.cardAction.add")}
               </span>
             </button>
-            <span className="mt-1 block w-full truncate text-center text-[0.6rem] font-medium text-fg-2" title={asset.name}>
+            <span className="mt-1 block w-full truncate text-center text-xs font-medium text-fg-2" title={asset.name}>
               {asset.name}
             </span>
-            <span className="block w-full truncate text-center text-[0.55rem] text-fg-3">{asset.author.name}</span>
-            <span className="mt-1 block truncate rounded bg-raised px-1 py-0.5 text-center text-[0.52rem] font-semibold text-fg-3" title={creatorAssetLicenseOf(asset.license).label}>
+            <span className="block w-full truncate text-center text-xs text-fg-3">{asset.author.name}</span>
+            <span className="mt-1 block truncate rounded bg-raised px-1 py-0.5 text-center text-xs font-semibold text-fg-3" title={creatorAssetLicenseOf(asset.license).label}>
               {asset.licenseLabel ?? creatorAssetLicenseOf(asset.license).shortLabel}
               {asset.commercialUse === false ? ` · ${localizeText(t, "비상업", "studio.assetMenu.commerciality.nonCommercial")}` : ""}
             </span>
             {asset.isOwner && asset.moderationStatus && asset.moderationStatus !== "published" && (
-              <span className="mt-1 text-center text-[0.52rem] font-semibold text-warn">
+              <span className="mt-1 text-center text-xs font-semibold text-warn">
                 {asset.moderationStatus === "under_review"
                   ? localizeText(t, "검수 중", "studio.assetMenu.moderationStatus.underReview")
                   : localizeText(t, "게시 거절", "studio.assetMenu.moderationStatus.rejected")}
@@ -1485,7 +1485,7 @@ function SharedAssetGrid({
           type="button"
           onClick={loadMoreSharedAssets}
           disabled={sharedLoadingMore}
-          className={cx(TOUCH_CONTROL_CLASS, "mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card text-[0.65rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-55")}
+          className={cx(TOUCH_CONTROL_CLASS, "mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-55")}
         >
           {sharedLoadingMore && <Loader2 size={13} className="animate-spin" aria-hidden />}
           {sharedLoadingMore
@@ -1511,7 +1511,7 @@ function ReportAssetDialog({
   const t = useT();
   return (
     <div
-      className="fixed inset-0 z-[120] grid place-items-center bg-black/55 p-4"
+      className="fixed inset-0 z-[120] grid place-items-center bg-scrim/55 p-4"
       role="presentation"
     >
       <button
@@ -1526,7 +1526,7 @@ function ReportAssetDialog({
             <h3 id="report-asset-title" className="text-sm font-bold text-fg">
               {localizeText(t, "소재 신고", "studio.assetMenu.reportDialog.title")}
             </h3>
-            <p className="mt-1 text-[0.65rem] text-fg-3">
+            <p className="mt-1 text-xs text-fg-3">
               {localizeText(
                 t,
                 "{assetName}의 문제를 검수자에게 전달해요.",
@@ -1544,13 +1544,13 @@ function ReportAssetDialog({
             <X size={17} aria-hidden />
           </button>
         </div>
-        <label className="mt-3 block text-[0.65rem] font-semibold text-fg-2">
+        <label className="mt-3 block text-xs font-semibold text-fg-2">
           {localizeText(t, "사유", "studio.assetMenu.reportDialog.reasonLabel")}
           <select value={reason} onChange={(event) => setReason(event.target.value as CreatorAssetReportReason)} className={cx(TOUCH_CONTROL_CLASS, "mt-1 w-full rounded-lg border border-line bg-card px-2 text-xs font-normal text-fg outline-none focus:border-accent")}>
             {CREATOR_ASSET_REPORT_REASONS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
-        <label className="mt-2 block text-[0.65rem] font-semibold text-fg-2">
+        <label className="mt-2 block text-xs font-semibold text-fg-2">
           {localizeText(t, "상세 설명", "studio.assetMenu.reportDialog.detailsLabel")}
           <textarea
             value={details}
@@ -1571,7 +1571,7 @@ function ReportAssetDialog({
           <button
             type="button"
             onClick={() => onReport(reason, details)}
-            className={cx(TOUCH_CONTROL_CLASS, "inline-flex items-center justify-center gap-1.5 rounded-lg bg-bad text-xs font-bold text-white")}
+            className={cx(TOUCH_CONTROL_CLASS, "inline-flex items-center justify-center gap-1.5 rounded-lg bg-bad text-xs font-bold text-on-scrim")}
           >
             <Flag size={14} aria-hidden />
             {localizeText(t, "신고 제출", "studio.assetMenu.reportSubmit")}
@@ -1587,7 +1587,7 @@ function EmptySearchResult() {
   return (
     <div className="flex h-32 flex-col items-center justify-center rounded-lg border border-dashed border-line p-4 text-center">
       <p className="text-xs text-fg-3">{localizeText(t, "검색 결과가 없어요.", "studio.assetMenu.emptySearchResultTitle")}</p>
-      <p className="mt-1 text-[0.6rem] leading-normal text-fg-3">
+      <p className="mt-1 text-xs leading-normal text-fg-3">
         {localizeText(t, "다른 검색어로 찾아보세요.", "studio.assetMenu.emptySearchResultDescription")}
       </p>
     </div>
@@ -1605,7 +1605,7 @@ function EmptyFavoriteResult() {
       <p className="mt-2 text-xs font-semibold text-fg-2">
         {localizeText(t, "조건에 맞는 찜한 소재가 없어요.", "studio.assetMenu.emptyFavoriteResultTitle")}
       </p>
-      <p className="mt-1 text-[0.6rem] leading-normal text-fg-3">
+      <p className="mt-1 text-xs leading-normal text-fg-3">
         {localizeText(t, "찜하거나 검색 조건을 바꿔보세요.", "studio.assetMenu.emptyFavoriteResultDescription")}
       </p>
     </div>

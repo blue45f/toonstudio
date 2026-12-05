@@ -9,7 +9,7 @@
  * 좌측에 둔다. z-40 으로 전역 모달 아래에 둔다.
  */
 
-import { Layers, Sparkles } from "lucide-react";
+import { Layers, Compass } from "lucide-react";
 
 import { localizeStudioText } from "./studio-localize-text";
 
@@ -49,7 +49,7 @@ export function StudioModeSwitchFloatingButton({
         </>
       ) : (
         <>
-          <Sparkles className="size-4 text-accent" aria-hidden="true" />
+          <Compass className="size-4 text-accent" aria-hidden="true" />
           <span>{simpleModeLabel}</span>
         </>
       )}

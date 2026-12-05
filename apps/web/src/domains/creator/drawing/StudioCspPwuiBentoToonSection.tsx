@@ -73,7 +73,7 @@ export function CspPwEditSliderJoint({
   readonly onChange: (nextValue: number) => void;
 }): ReactElement {
   return (
-    <div className="flex items-center justify-between gap-2 rounded border border-line bg-card px-2 py-1 text-[0.68rem]">
+    <div className="flex items-center justify-between gap-2 rounded border border-line bg-card px-2 py-1 text-xs">
       <span className="min-w-28 font-medium">{label}</span>
       <input
         type="range"
@@ -85,7 +85,7 @@ export function CspPwEditSliderJoint({
         onChange={(e) => onChange(Number(e.target.value))}
         className="w-full"
       />
-      <span className="min-w-12 text-right font-mono text-[0.65rem] text-fg-2">
+      <span className="min-w-12 text-right font-mono text-xs text-fg-2">
         {value}
         {unit}
       </span>
@@ -109,7 +109,7 @@ export function CspPwCheckBoxEnabler({
 }): ReactElement {
   return (
     <div className="rounded border border-line bg-card p-2">
-      <label className="mb-1.5 flex items-center gap-1.5 text-[0.68rem] font-medium">
+      <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium">
         <input
           type="checkbox"
           checked={checked}
@@ -194,7 +194,7 @@ export function StudioCspPwuiBentoToonSection({
         </CspPwCheckBoxEnabler>
         <div
           data-testid="csp-pwgl-vivid-readout"
-          className="mt-2 flex items-center justify-between rounded bg-card p-1.5 text-[0.65rem]"
+          className="mt-2 flex items-center justify-between rounded bg-card p-1.5 text-xs"
         >
           <span>
             양자화 명도: {quantizedLightValue.toFixed(2)} · 채도 가산:{" "}
@@ -218,7 +218,7 @@ export function StudioCspPwuiBentoToonSection({
           aria-label="내장 .fto 만화 서체 선택"
           value={selectedFtoFont}
           onChange={(e) => onChangeSelectedFtoFont(e.target.value)}
-          className="mb-2 w-full rounded border border-line bg-card px-2 py-1 text-[0.68rem]"
+          className="mb-2 w-full rounded border border-line bg-card px-2 py-1 text-xs"
         >
           {CSP_BUILTIN_FTO_FONTS.map((f) => (
             <option key={f.assetFileName} value={f.postScriptName}>
@@ -226,7 +226,7 @@ export function StudioCspPwuiBentoToonSection({
             </option>
           ))}
         </select>
-        <label className="mb-2 flex items-center gap-1.5 text-[0.68rem]">
+        <label className="mb-2 flex items-center gap-1.5 text-xs">
           <input
             type="checkbox"
             checked={verticalBalloonMode}
@@ -236,7 +236,7 @@ export function StudioCspPwuiBentoToonSection({
         </label>
         <div
           data-testid="csp-fto-pwui-readout"
-          className="rounded bg-card p-1.5 text-[0.65rem]"
+          className="rounded bg-card p-1.5 text-xs"
         >
           서체: <strong>{selectedFtoFont}</strong> (
           {verticalBalloonMode ? "세로조판" : "가로조판"}) · PW* 위젯 클래스:{" "}
@@ -269,8 +269,8 @@ export function StudioCspPwuiBentoToonSection({
                 >
                   <path fill="currentColor" d={svgSpec.svgPathD} />
                 </svg>
-                <span className="text-[0.65rem] font-semibold">{item.nameKo}</span>
-                <span className="text-[0.58rem] text-fg-2">{item.subLabel}</span>
+                <span className="text-xs font-semibold">{item.nameKo}</span>
+                <span className="text-xs text-fg-2">{item.subLabel}</span>
               </button>
             );
           })}
@@ -369,7 +369,7 @@ export function StudioCspCompleteArchiveFoilShortcutsSection(): ReactElement {
                 | "dessindollRightHand.cs3o",
             )
           }
-          className="mb-1.5 w-full rounded border border-line bg-card px-2 py-1 text-[0.68rem]"
+          className="mb-1.5 w-full rounded border border-line bg-card px-2 py-1 text-xs"
         >
           {CSP_BUILTIN_CS3O_CHARACTER_OBJECT_SPECS.map((spec) => (
             <option key={spec.fileName} value={spec.fileName}>
@@ -382,7 +382,7 @@ export function StudioCspCompleteArchiveFoilShortcutsSection(): ReactElement {
           aria-label="3D 안면 표정·모음 모프 채널 선택"
           value={selectedFacialMorph}
           onChange={(e) => setSelectedFacialMorph(e.target.value)}
-          className="mb-1.5 w-full rounded border border-line bg-card px-2 py-1 text-[0.68rem]"
+          className="mb-1.5 w-full rounded border border-line bg-card px-2 py-1 text-xs"
         >
           {CSP_3D_FACIAL_21_MORPH_CHANNELS.map((ch) => (
             <option key={ch} value={ch}>
@@ -392,7 +392,7 @@ export function StudioCspCompleteArchiveFoilShortcutsSection(): ReactElement {
         </select>
         <div
           data-testid="csp-cs3o-rig-readout"
-          className="rounded bg-card p-1.5 text-[0.64rem]"
+          className="rounded bg-card p-1.5 text-xs"
         >
           <strong>{selectedCs3oSpec.fileName}</strong> · 전신 본:{" "}
           {CSP_DEFAULT_POSE_VER2_67_BONES.length}개 · 안면 특징점:{" "}
@@ -423,7 +423,7 @@ export function StudioCspCompleteArchiveFoilShortcutsSection(): ReactElement {
         </div>
         <div
           data-testid="csp-foil-shadeds-readout"
-          className="mt-2 flex items-center justify-between gap-2 rounded bg-card p-1.5 text-[0.64rem]"
+          className="mt-2 flex items-center justify-between gap-2 rounded bg-card p-1.5 text-xs"
         >
           <span>
             금박 페더 알파: {(foilPreview.featheredMaskAlpha01 * 100).toFixed(1)}% (
@@ -459,7 +459,7 @@ export function StudioCspCompleteArchiveFoilShortcutsSection(): ReactElement {
               key={t.key}
               type="button"
               onClick={() => setSelectedToolShortcutKey(t.key)}
-              className={`rounded px-1.5 py-0.5 text-[0.62rem] font-semibold ${
+              className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
                 selectedToolShortcutKey === t.key
                   ? "bg-accent text-fg"
                   : "border border-line bg-card"
@@ -480,7 +480,7 @@ export function StudioCspCompleteArchiveFoilShortcutsSection(): ReactElement {
                 ).nextState,
               )
             }
-            className="rounded border border-line bg-card px-2 py-0.5 text-[0.62rem]"
+            className="rounded border border-line bg-card px-2 py-0.5 text-xs"
           >
             WKBridge jump (ASSETS)
           </button>
@@ -491,7 +491,7 @@ export function StudioCspCompleteArchiveFoilShortcutsSection(): ReactElement {
                 executeCspWkBridgeTellBoardCommand(wkBridgeState, "redraw").nextState,
               )
             }
-            className="rounded border border-line bg-card px-2 py-0.5 text-[0.62rem]"
+            className="rounded border border-line bg-card px-2 py-0.5 text-xs"
           >
             WKBridge redraw (#{wkBridgeState.redrawCount})
           </button>
@@ -500,7 +500,7 @@ export function StudioCspCompleteArchiveFoilShortcutsSection(): ReactElement {
             onClick={() =>
               setFlipbookState((prev) => stepCspParaparaFlipbookState(prev, "next"))
             }
-            className="rounded border border-line bg-card px-2 py-0.5 text-[0.62rem]"
+            className="rounded border border-line bg-card px-2 py-0.5 text-xs"
           >
             Parapara 페이지 넘김 ({flipbookState.currentFrameIndex + 1}/
             {flipbookState.frameUrls.length})
@@ -508,7 +508,7 @@ export function StudioCspCompleteArchiveFoilShortcutsSection(): ReactElement {
         </div>
         <div
           data-testid="csp-shortcuts-wkbridge-readout"
-          className="rounded bg-card p-1.5 text-[0.63rem]"
+          className="rounded bg-card p-1.5 text-xs"
         >
           단축키 <strong>[{activeToolShortcut.key}]</strong> → {activeToolShortcut.labelKo} (메뉴 기본{" "}
           {CSP_SPWS_DEFAULT_MENU_SHORTCUTS.length}종) · PWPiece 아틀라스{" "}
@@ -656,7 +656,7 @@ export function StudioCspLipPreviewScanSkShaperFiltersSection(): ReactElement {
           <button
             type="button"
             onClick={() => setLipFormat("clip_csfchunk")}
-            className={`rounded px-2 py-0.5 text-[0.65rem] ${
+            className={`rounded px-2 py-0.5 text-xs ${
               lipFormat === "clip_csfchunk" ? "bg-accent text-fg" : "border border-line bg-card"
             }`}
           >
@@ -665,7 +665,7 @@ export function StudioCspLipPreviewScanSkShaperFiltersSection(): ReactElement {
           <button
             type="button"
             onClick={() => setLipFormat("lip_sqlite3")}
-            className={`rounded px-2 py-0.5 text-[0.65rem] ${
+            className={`rounded px-2 py-0.5 text-xs ${
               lipFormat === "lip_sqlite3" ? "bg-accent text-fg" : "border border-line bg-card"
             }`}
           >
@@ -676,7 +676,7 @@ export function StudioCspLipPreviewScanSkShaperFiltersSection(): ReactElement {
           aria-label="TGTosPlugIn 레거시 톤 패턴 선택"
           value={selectedTosTone}
           onChange={(e) => setSelectedTosTone(e.target.value as CspTosLegacyTonePatternType)}
-          className="mb-1.5 w-full rounded border border-line bg-card px-2 py-1 text-[0.68rem]"
+          className="mb-1.5 w-full rounded border border-line bg-card px-2 py-1 text-xs"
         >
           {CSP_TG_TOS_PLUGIN_SPEC.builtInTonePatterns.map((pat) => (
             <option key={pat} value={pat}>
@@ -686,7 +686,7 @@ export function StudioCspLipPreviewScanSkShaperFiltersSection(): ReactElement {
         </select>
         <div
           data-testid="csp-lippreview-tos-readout"
-          className="rounded bg-card p-1.5 text-[0.64rem]"
+          className="rounded bg-card p-1.5 text-xs"
         >
           QuickLook ({CSP_LIP_QUICKLOOK_PLUGIN_SPECS.length}번들):{" "}
           <strong>{lipPreviewResult.containerFormat}</strong> ({lipPreviewResult.previewWidthPx}×
@@ -712,11 +712,11 @@ export function StudioCspLipPreviewScanSkShaperFiltersSection(): ReactElement {
           aria-label="만화 세로쓰기 대사 입력 (libskshaper)"
           value={verticalTextInput}
           onChange={(e) => setVerticalTextInput(e.target.value)}
-          className="my-1.5 w-full rounded border border-line bg-card px-2 py-1 text-[0.68rem]"
+          className="my-1.5 w-full rounded border border-line bg-card px-2 py-1 text-xs"
         />
         <div
           data-testid="csp-scan-skshaper-readout"
-          className="rounded bg-card p-1.5 text-[0.64rem]"
+          className="rounded bg-card p-1.5 text-xs"
         >
           스캔 선화 잉크: <strong>{scanBinarizationPreview.inkPixelCount}px</strong> / 투명 배경:{" "}
           {scanBinarizationPreview.transparentPaperPixelCount}px · SkShaper (
@@ -737,7 +737,7 @@ export function StudioCspLipPreviewScanSkShaperFiltersSection(): ReactElement {
           onChange={(e) =>
             setSelectedFilterId(e.target.value as CspUnifiedDispatchedFilterId)
           }
-          className="mb-1.5 w-full rounded border border-line bg-card px-2 py-1 text-[0.68rem]"
+          className="mb-1.5 w-full rounded border border-line bg-card px-2 py-1 text-xs"
         >
           {DISPATCHABLE_FILTER_IDS.map((fid) => (
             <option key={fid} value={fid}>
@@ -747,7 +747,7 @@ export function StudioCspLipPreviewScanSkShaperFiltersSection(): ReactElement {
         </select>
         <div
           data-testid="csp-all-32-filters-readout"
-          className="flex items-center justify-between rounded bg-card p-1.5 text-[0.64rem]"
+          className="flex items-center justify-between rounded bg-card p-1.5 text-xs"
         >
           <span>
             실행 필터: <strong>{selectedFilterId}</strong> ({dispatchedFilterPreview.byteLength}B ·{" "}

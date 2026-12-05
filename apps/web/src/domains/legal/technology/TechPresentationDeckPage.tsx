@@ -94,7 +94,7 @@ function SlideCardBody({
         </div>
         <span
           data-testid={isPrint ? undefined : "tech-ppt-slide-counter"}
-          className="tech-ppt-forest font-display text-sm font-black tabular-nums sm:text-base"
+          className="tech-ppt-forest font-display text-sm font-bold tabular-nums sm:text-base"
         >
           {SlideCounterLabel(slide.slideNumber, total)}
         </span>
@@ -110,7 +110,7 @@ function SlideCardBody({
           />
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="tech-ppt-surface-card rounded-xl px-3.5 py-2.5 text-xs leading-5">
-              <span className="tech-ppt-badge-current mr-2 inline-flex rounded-full px-2 py-0.5 text-[0.68rem] font-extrabold">
+              <span className="tech-ppt-badge-current mr-2 inline-flex rounded-full px-2 py-0.5 text-xs font-extrabold">
                 {ko ? "현재 구현" : "Current"}
               </span>
               <span className="tech-ppt-ink-2 break-keep font-medium">
@@ -118,7 +118,7 @@ function SlideCardBody({
               </span>
             </div>
             <div className="tech-ppt-surface-linen rounded-xl px-3.5 py-2.5 text-xs leading-5">
-              <span className="tech-ppt-badge-target mr-2 inline-flex rounded-full px-2 py-0.5 text-[0.68rem] font-extrabold">
+              <span className="tech-ppt-badge-target mr-2 inline-flex rounded-full px-2 py-0.5 text-xs font-extrabold">
                 {ko ? "향후 목표" : "Target"}
               </span>
               <span className="tech-ppt-ink-2 break-keep font-medium">
@@ -130,7 +130,7 @@ function SlideCardBody({
 
         <div className="flex flex-col justify-between gap-4">
           <div className="grid gap-2">
-            <h2 className="tech-ppt-ink text-balance break-keep text-2xl font-black leading-tight tracking-tight sm:text-3xl">
+            <h2 className="tech-ppt-ink text-balance break-keep text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
               {pickDeckText(slide.title, locale)}
             </h2>
             <p className="tech-ppt-ink-2 break-keep text-sm leading-6">
@@ -148,7 +148,7 @@ function SlideCardBody({
                 key={metric.label.ko}
                 className="tech-ppt-surface-card flex flex-col justify-between gap-1.5 rounded-2xl p-3"
               >
-                <span className="tech-ppt-forest font-display text-base font-black tabular-nums">
+                <span className="tech-ppt-forest font-display text-base font-bold tabular-nums">
                   {metric.value}
                 </span>
                 <span className="tech-ppt-ink-2 break-keep text-xs font-bold leading-4">
@@ -156,7 +156,7 @@ function SlideCardBody({
                 </span>
                 <span
                   className={cx(
-                    "mt-1 inline-flex w-fit rounded-full px-2 py-0.5 text-[0.65rem] font-extrabold",
+                    "mt-1 inline-flex w-fit rounded-full px-2 py-0.5 text-xs font-extrabold",
                     metric.status === "target" ? "tech-ppt-badge-target" : "tech-ppt-badge-current",
                   )}
                 >
@@ -396,7 +396,7 @@ export function TechPresentationDeckPage() {
                 {ko ? "16:9 편집 캔버스 · Remotion 동기화" : "16:9 Editorial Canvas · Remotion Ready"}
               </span>
             </div>
-            <h1 className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
+            <h1 className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {ko
                 ? "ToonStudio 아키텍처 · 직군별 워크플로우 PPT 발표 덱"
                 : "ToonStudio Architecture & Role Workflow PPT Deck"}
@@ -572,7 +572,7 @@ export function TechPresentationDeckPage() {
               className="tech-ppt-surface-card rounded-2xl p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
-                <h3 className="tech-ppt-forest text-sm font-black">
+                <h3 className="tech-ppt-forest text-sm font-bold">
                   {ko
                     ? `발표자 노트 · 슬라이드 ${SlideCounterLabel(currentSlide.slideNumber, totalSlides)}`
                     : `Speaker Notes · Slide ${SlideCounterLabel(currentSlide.slideNumber, totalSlides)}`}
@@ -605,10 +605,10 @@ export function TechPresentationDeckPage() {
                     active ? "tech-ppt-filmstrip-active" : "tech-ppt-filmstrip-idle",
                   )}
                 >
-                  <span className="font-display text-[0.72rem] font-black tabular-nums opacity-85">
+                  <span className="font-display text-xs font-bold tabular-nums opacity-85">
                     {String(slide.slideNumber).padStart(2, "0")}
                   </span>
-                  <span className="line-clamp-2 break-keep text-[0.72rem] font-bold leading-snug">
+                  <span className="line-clamp-2 break-keep text-xs font-bold leading-snug">
                     {pickDeckText(slide.title, locale)}
                   </span>
                 </button>

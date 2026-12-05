@@ -115,7 +115,7 @@ export function ProductionMatrixPresence({ projectId = null }: ProductionMatrixP
           return (
             <li key={`${entry.pageId}::${entry.actorId}`}>
               <span
-                className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-line bg-card py-0.5 pl-0.5 pr-2 text-[0.6875rem] font-semibold text-fg-2"
+                className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-line bg-card py-0.5 pl-0.5 pr-2 text-xs font-semibold text-fg-2"
                 title={bt(
                   `${entry.displayName} · ${locationText} · ${editing ? "편집 중" : "보는 중"}`,
                   `${entry.displayName} · ${locationText} · ${editing ? "editing" : "viewing"}`,

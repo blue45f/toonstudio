@@ -405,11 +405,11 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3.5">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
               {pick("원샷 컷 라이브 연출기", "One-Shot Cut Live Director")}
             </span>
-            <span data-testid="oneshot-sovereignty-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good tabular-nums [word-break:keep-all]">
+            <span data-testid="oneshot-sovereignty-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good tabular-nums [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               {pick(`비파괴 ${authorSovereignty.activeLayerCount}/5 · 얼굴 겹침 ${Math.round(opticalBalloonSfx.faceOverlapRatio * 100)}%`, `Non-Destructive ${authorSovereignty.activeLayerCount}/5 · Overlap ${Math.round(opticalBalloonSfx.faceOverlapRatio * 100)}%`)}
             </span>
@@ -438,7 +438,7 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("1. 웹툰 대표 씬 프리셋 (4종)", "1. Iconic Webtoon Scene Presets (4)")}</span>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`DIGEST ${plan.planDigest}`}</span>
+          <span className="font-mono text-xs text-fg-3 tabular-nums">{`DIGEST ${plan.planDigest}`}</span>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {ONESHOT_SCENE_PRESETS.map((preset) => {
@@ -446,7 +446,7 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
             return (
               <button key={preset.id} type="button" data-testid={`oneshot-preset-${preset.id}`} aria-pressed={active} onClick={() => handleSelectPreset(preset.id)} className={`${active ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start justify-center px-3 py-2 text-left`}>
                 <span className="text-xs font-bold">{isEn ? preset.nameEn : preset.nameKo}</span>
-                <span className="text-[11px] font-normal text-fg-3">{isEn ? preset.genreTagEn : preset.genreTagKo}</span>
+                <span className="text-xs font-normal text-fg-3">{isEn ? preset.genreTagEn : preset.genreTagKo}</span>
               </button>
             );
           })}
@@ -458,7 +458,7 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
         <div className="space-y-1.5 lg:col-span-12">
           <label htmlFor={`${uid}-dialogue`} className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-fg [word-break:keep-all]">
             <span>{pick("2. 대사 1줄 직접 입력 (한글·영문 첫/끝 음절 비젬 실시간 연동)", "2. One-Line Dialogue Input (Live Start/End Syllable Visemes)")}</span>
-            <span data-testid="oneshot-viseme-readout" className="font-mono text-[11px] text-accent tabular-nums">
+            <span data-testid="oneshot-viseme-readout" className="font-mono text-xs text-accent tabular-nums">
               {`${charExpressionPose.startViseme.syllable}[${charExpressionPose.startViseme.code}] → ${charExpressionPose.endViseme.syllable}[${charExpressionPose.endViseme.code}]`}
             </span>
           </label>
@@ -512,9 +512,9 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
               <button key={layer.id} type="button" role="switch" aria-checked={on} data-testid={`oneshot-layer-${layer.id}`} onClick={() => handleToggleLayer(layer.id)} className={`${on ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start justify-between px-3 py-2 text-left`}>
                 <span className="flex w-full items-center justify-between gap-1.5">
                   <span className="inline-flex items-center gap-1 font-bold"><LayerIcon id={layer.id} />{isEn ? layer.labelEn : layer.labelKo}</span>
-                  <span className="font-mono text-[10px] uppercase tabular-nums">{on ? "ON" : "OFF"}</span>
+                  <span className="font-mono text-xs uppercase tabular-nums">{on ? "ON" : "OFF"}</span>
                 </span>
-                <span className="mt-0.5 text-[10px] font-normal leading-snug text-fg-3">{isEn ? layer.roleEn : layer.roleKo}</span>
+                <span className="mt-0.5 text-xs font-normal leading-snug text-fg-3">{isEn ? layer.roleEn : layer.roleKo}</span>
               </button>
             );
           })}
@@ -529,7 +529,7 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
               <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("9:16 세로 컷 라이브 연출 프리뷰", "9:16 Vertical Cut Live Preview")}
             </h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${plan.viewBox.width}×${plan.viewBox.height}`}</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">{`${plan.viewBox.width}×${plan.viewBox.height}`}</span>
           </div>
           <OneshotCutPreviewSvg plan={plan} isEn={isEn} svgUid={uid} />
         </div>
@@ -537,53 +537,53 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
         <div className="space-y-3 lg:col-span-7">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="flex items-center justify-between text-[11px] text-fg-3 [word-break:keep-all]">
+              <div className="flex items-center justify-between text-xs text-fg-3 [word-break:keep-all]">
                 <span className="inline-flex items-center gap-1"><Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("3D 카메라 · 180° 시선 축", "3D Camera · 180° Axis")}</span>
                 <span className="font-mono tabular-nums">{camera3d.enabled ? "ON" : "BYPASS"}</span>
               </div>
               <div data-testid="oneshot-metric-camera" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
                 {`${camera3d.focalLengthMm}mm f/${camera3d.depthOfFieldApertureF} · ${camera3d.dutchTiltDeg}°`}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-fg-3 tabular-nums">
+              <div className="mt-0.5 font-mono text-xs text-fg-3 tabular-nums">
                 {`FOV ${camera3d.fovVerticalDeg}° · Pitch ${camera3d.pitchDeg}° · 180° ${pick("위반 0건", "0 Cross")}`}
               </div>
             </div>
 
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="flex items-center justify-between text-[11px] text-fg-3 [word-break:keep-all]">
+              <div className="flex items-center justify-between text-xs text-fg-3 [word-break:keep-all]">
                 <span className="inline-flex items-center gap-1"><SunMedium className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("역광 설정 · SVG 예제", "Rim Light Settings · SVG Preview")}</span>
                 <span className="font-mono tabular-nums">{`${webgpuRimLight.webgpuShaderPassCount}P`}</span>
               </div>
               <div data-testid="oneshot-metric-rimlight" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
                 {`${webgpuRimLight.keyLight.kelvin}K / ${webgpuRimLight.rimLight.kelvin}K · ${webgpuRimLight.rimLight.angleDeg}°`}
               </div>
-              <div className="mt-0.5 text-[11px] text-fg-3 [word-break:keep-all]">
+              <div className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">
                 {`${isEn ? webgpuRimLight.paletteNameEn : webgpuRimLight.paletteNameKo} · ${isEn ? "Preset mood" : "프리셋 시안"}`}
               </div>
             </div>
 
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="flex items-center justify-between text-[11px] text-fg-3 [word-break:keep-all]">
+              <div className="flex items-center justify-between text-xs text-fg-3 [word-break:keep-all]">
                 <span className="inline-flex items-center gap-1"><MessageSquare className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("광학 말풍선 · 얼굴 회피 증명", "Optical Balloon · Face Safe")}</span>
                 <span className="font-mono font-bold text-good tabular-nums">{`${Math.round(opticalBalloonSfx.faceOverlapRatio * 100)}%`}</span>
               </div>
               <div data-testid="oneshot-metric-balloon" className="mt-1 font-mono text-sm font-bold text-good tabular-nums">
                 {`${pick("겹침", "Overlap")} ${opticalBalloonSfx.faceOverlapAreaPx2}px² · ${pick("이격", "Gap")} ${opticalBalloonSfx.faceClearancePx}px`}
               </div>
-              <div className="mt-0.5 font-mono text-[11px] text-fg-3 tabular-nums">
+              <div className="mt-0.5 font-mono text-xs text-fg-3 tabular-nums">
                 {`${opticalBalloonSfx.placementSlot} · SFX ${isEn ? opticalBalloonSfx.sfxTextEn : opticalBalloonSfx.sfxTextKo} (${Math.round(opticalBalloonSfx.sfxFaceOverlapRatio * 100)}%)`}
               </div>
             </div>
 
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="flex items-center justify-between text-[11px] text-fg-3 [word-break:keep-all]">
+              <div className="flex items-center justify-between text-xs text-fg-3 [word-break:keep-all]">
                 <span className="inline-flex items-center gap-1"><ArrowUpDown className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("9:16 세로 스크롤 호흡", "9:16 Scroll Rhythm")}</span>
                 <span className="font-mono tabular-nums">{`${scrollGutterRhythm.viewportScreens916}×`}</span>
               </div>
               <div data-testid="oneshot-metric-scroll" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
                 {`${scrollGutterRhythm.cutHeightPx}px · ↑${scrollGutterRhythm.topGutterPx} / ↓${scrollGutterRhythm.bottomGutterPx}`}
               </div>
-              <div className="mt-0.5 text-[11px] text-fg-3 [word-break:keep-all]">
+              <div className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">
                 {`${pick("예상 리딩", "Read")} ${scrollGutterRhythm.estimatedReadSec}s · ${isEn ? scrollGutterRhythm.scrollCueEn : scrollGutterRhythm.scrollCueKo}`}
               </div>
             </div>
@@ -596,14 +596,14 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
                 <Hand className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick(`표정·비젬 & 15관절 손 그립 (${charExpressionPose.handGrip.nameKo})`, `Expression · Viseme & 15-Joint Grip (${charExpressionPose.handGrip.nameEn})`)}
               </span>
-              <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+              <span className="font-mono text-xs text-fg-3 tabular-nums">
                 {`${charExpressionPose.handGrip.jointCount}J · ${pick("평균 굴곡", "Avg Flex")} ${charExpressionPose.handGrip.averageFlexionDeg}°`}
               </span>
             </div>
-            <p className="text-[11px] text-fg-2 [word-break:keep-all]">
+            <p className="text-xs text-fg-2 [word-break:keep-all]">
               {`${isEn ? charExpressionPose.summaryEn : charExpressionPose.summaryKo} · ${pick("입모양", "Viseme")} ${charExpressionPose.startViseme.syllable}(${isEn ? charExpressionPose.startViseme.labelEn : charExpressionPose.startViseme.labelKo}) → ${charExpressionPose.endViseme.syllable}(${isEn ? charExpressionPose.endViseme.labelEn : charExpressionPose.endViseme.labelKo})`}
             </p>
-            <div data-testid="oneshot-hand-joints-table" className="grid grid-cols-5 gap-1.5 text-center font-mono text-[10px] tabular-nums">
+            <div data-testid="oneshot-hand-joints-table" className="grid grid-cols-5 gap-1.5 text-center font-mono text-xs tabular-nums">
               {FINGER_META.map((fm) => {
                 const fingerJoints = charExpressionPose.handGrip.joints.filter((j) => j.finger === fm.id);
                 return (
@@ -635,12 +635,12 @@ export function StudioOneshotCutDirectorPanel(props: StudioOneshotCutDirectorPan
               </button>
             </div>
             {statusMessage ? (
-              <p role="status" data-testid="oneshot-status-banner" className="text-[11px] font-medium text-accent [word-break:keep-all]">
+              <p role="status" data-testid="oneshot-status-banner" className="text-xs font-medium text-accent [word-break:keep-all]">
                 {statusMessage}
               </p>
             ) : null}
             {showJsonPreview ? (
-              <pre data-testid="oneshot-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+              <pre data-testid="oneshot-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
                 {exportedJson}
               </pre>
             ) : null}

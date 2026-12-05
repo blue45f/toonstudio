@@ -339,7 +339,7 @@ export function CreatorMarketplaceCloudLibraryAction({
           로그인 후 계정 라이브러리 사용
         </p>
         {!compact ? (
-          <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             계정 라이브러리는 기기별 설치와 별개이며, 로그인한 계정에서만 동기화돼요.
           </p>
         ) : null}
@@ -375,11 +375,11 @@ export function CreatorMarketplaceCloudLibraryAction({
             : "계정 라이브러리 · 보관됨"}
       </p>
       {item && !compact ? (
-        <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           {catalogStatus(item)}. 이 표시는 계정 이력이며 현재 기기의 설치 증명이 아니에요.
         </p>
       ) : acquisitionTarget?.state === "unavailable" && !compact ? (
-        <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           {{
             moderated: t("market.cloudLibrary.moderated", "관리자 검수 때문에 이 패키지를 계정 라이브러리에 추가할 수 없어요."),
             "owner-delisted": t("market.cloudLibrary.ownerDelisted", "배급자가 이 패키지를 내려서 계정 라이브러리에 추가할 수 없어요."),
@@ -389,16 +389,16 @@ export function CreatorMarketplaceCloudLibraryAction({
       ) : acquisitionTarget?.state === "available"
         && acquisitionTarget.currentHead.id !== record.id
         && !compact ? (
-        <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           선택한 릴리스는 과거 버전이에요. 계정 라이브러리에는 현재 v{acquisitionTarget.currentHead.resourceVersion}을 추가해요.
         </p>
       ) : !compact ? (
-        <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           계정 멤버십과 이 기기·브라우저의 실제 설치는 서로 독립적으로 관리돼요.
         </p>
       ) : null}
       {error ? (
-        <div role="alert" className="mt-2 rounded-md border border-bad/25 bg-bad/10 px-2 py-1.5 text-[0.68rem] leading-relaxed text-bad">
+        <div role="alert" className="mt-2 rounded-md border border-bad/25 bg-bad/10 px-2 py-1.5 text-xs leading-relaxed text-bad">
           {error}
           <button
             ref={retryButtonRef}
@@ -412,7 +412,7 @@ export function CreatorMarketplaceCloudLibraryAction({
         </div>
       ) : null}
       {message ? (
-        <p role="status" className="mt-2 text-[0.68rem] leading-relaxed text-good">
+        <p role="status" className="mt-2 text-xs leading-relaxed text-good">
           {message}
         </p>
       ) : null}

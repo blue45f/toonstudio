@@ -1,24 +1,41 @@
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
-import { Braces, Code2, Download, KeyRound, Rocket, Webhook } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  Braces,
+  Check,
+  Code2,
+  Copy,
+  Download,
+  FileSpreadsheet,
+  KeyRound,
+  Rocket,
+  Search,
+  Webhook,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { getApiErrorMessage } from "@/platform/api";
 import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { IntegrationError, IntegrationLoading, IntegrationPage } from "./IntegrationUi";
+import { buildDeveloperContractCsv } from "./developer-contract-csv";
 import { integrationsStatusText } from "./integrations-status-i18n";
 import { integrationPlatformClient } from "./integration-platform-client";
 import { downloadIntegrationJson } from "./integration-platform-storage";
 import type { DeveloperManifestResponse } from "./integration-platform-types";
 
-function TokenList({ values }: { values: readonly string[] }) {
+function TokenList({ values, emptyLabel }: { values: readonly string[]; emptyLabel: string }) {
+  if (values.length === 0) {
+    return <p className="mt-3 text-xs text-fg-3">{emptyLabel}</p>;
+  }
   return (
     <div className="mt-3 flex flex-wrap gap-2">
       {values.map((value) => (
-        <code key={value} className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2">{value}</code>
+        <code key={value} className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2">
+          {value}
+        </code>
       ))}
     </div>
   );
@@ -46,11 +63,6 @@ const START_LINKS = [
   { href: "/settings/integrations", ko: "연동 센터", en: "Integration center" },
 ] as const;
 
-/**
- * 계약 본문(Manifest 응답)이 도착하기 전에도 읽히는 진입 구도.
- * 단계 설명과 첫 요청은 서버 상태와 무관한 정적 사실만 적는다 — 실제 호출 주소와
- * 활성화 단계의 경계는 이 화면이 이미 공개하고 있는 계약 그대로다.
- */
 function DeveloperStartGuide({ ko }: { ko: boolean }) {
   return (
     <section aria-labelledby="developer-start-title" className="mb-6">
@@ -64,7 +76,9 @@ function DeveloperStartGuide({ ko }: { ko: boolean }) {
               const [title, body] = ko ? step.ko : step.en;
               return (
                 <li key={title} className="flex gap-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent" aria-hidden="true">{index + 1}</span>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent" aria-hidden="true">
+                    {index + 1}
+                  </span>
                   <div>
                     <h3 className="text-sm font-bold text-fg">{title}</h3>
                     <p className="mt-1 text-sm leading-6 text-fg-2">{body}</p>
@@ -76,11 +90,15 @@ function DeveloperStartGuide({ ko }: { ko: boolean }) {
         </div>
         <figure className="flex flex-col overflow-hidden rounded-2xl border border-line bg-card">
           <figcaption className="flex items-center justify-between border-b border-line px-5 py-3">
-            <span className="text-[0.64rem] font-bold uppercase tracking-[0.15em] text-fg-2">{ko ? "첫 요청 · 계약 불러오기" : "First request · load the contract"}</span>
+            <span className="text-xs font-bold uppercase tracking-[0.15em] text-fg-2">
+              {ko ? "첫 요청 · 계약 불러오기" : "First request · load the contract"}
+            </span>
             <Code2 size={14} aria-hidden />
           </figcaption>
           <div className="flex flex-1 flex-col justify-center p-5">
-            <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-4 text-xs leading-6 text-fg"><code>GET /api/integrations/developer-manifest</code></pre>
+            <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-4 text-xs leading-6 text-fg">
+              <code>GET /api/integrations/developer-manifest</code>
+            </pre>
             <p className="mt-3 text-sm leading-6 text-fg-2">
               {ko
                 ? "이 화면이 실제로 호출하는 주소예요. 응답의 schema·scopes·events·actions·webhook·safety가 아래 본문 그대로 그려져요."
@@ -173,11 +191,14 @@ export function DeveloperPlatformPage() {
   const isKo = lang.startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
   const ko = isKo;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tokenQuery = searchParams.get("q") ?? "";
   const { activeScreen } = useTaskScreen({ ids: ["contract", "start", "sandbox"], defaultScreen: "contract" });
   useDocumentTitle(ko ? "개발자 플랫폼 · ToonStudio" : "Developer platform · ToonStudio");
   const [manifest, setManifest] = useState<DeveloperManifestResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const [curlCopied, setCurlCopied] = useState(false);
   const [webhookEvent, setWebhookEvent] = useState<WebhookEventId>("episode-published-hmac");
   const [sandboxScope, setSandboxScope] = useState<SandboxScopeId>("readonly-canvas-ast");
 
@@ -186,13 +207,79 @@ export function DeveloperPlatformPage() {
 
   useEffect(() => {
     let cancelled = false;
-    void integrationPlatformClient.developerManifest()
-      .then((response) => { if (!cancelled) { setManifest(response); setError(null); } })
+    void integrationPlatformClient
+      .developerManifest()
+      .then((response) => {
+        if (!cancelled) {
+          setManifest(response);
+          setError(null);
+        }
+      })
       .catch(async (reason: unknown) => {
-        if (!cancelled) setError(await getApiErrorMessage(reason, integrationsStatusText("integrations.status.developer.loadFailed", "개발자 계약을 불러오지 못했어요.")));
+        if (!cancelled) {
+          setError(
+            await getApiErrorMessage(
+              reason,
+              integrationsStatusText("integrations.status.developer.loadFailed", "개발자 계약을 불러오지 못했어요."),
+            ),
+          );
+        }
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [reloadCount]);
+
+  const updateTokenQuery = (nextQ: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (!nextQ.trim()) next.delete("q");
+    else next.set("q", nextQ);
+    setSearchParams(next, { replace: true });
+  };
+
+  const filteredContract = useMemo(() => {
+    if (!manifest) return null;
+    const needle = tokenQuery.trim().toLowerCase();
+    if (!needle) {
+      return {
+        scopes: manifest.scopes,
+        events: manifest.events,
+        actions: manifest.actions,
+        safety: Object.entries(manifest.safety),
+      };
+    }
+    return {
+      scopes: manifest.scopes.filter((item) => item.toLowerCase().includes(needle)),
+      events: manifest.events.filter((item) => item.toLowerCase().includes(needle)),
+      actions: manifest.actions.filter((item) => item.toLowerCase().includes(needle)),
+      safety: Object.entries(manifest.safety).filter(([k, v]) => `${k} ${String(v)}`.toLowerCase().includes(needle)),
+    };
+  }, [manifest, tokenQuery]);
+
+  const copyCurlCommand = async () => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://www.toonstudio.cloud";
+    try {
+      await navigator.clipboard?.writeText(`curl -fsSL ${origin}/api/integrations/developer-manifest`);
+      setCurlCopied(true);
+      window.setTimeout(() => setCurlCopied(false), 1800);
+    } catch {
+      setCurlCopied(false);
+    }
+  };
+
+  const exportCsv = () => {
+    if (!manifest) return;
+    const csv = buildDeveloperContractCsv(manifest, ko);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-developer-contract-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   const retry = () => {
     setError(null);
@@ -203,177 +290,242 @@ export function DeveloperPlatformPage() {
     <IntegrationPage
       eyebrow={ko ? "API · Webhook · MCP" : "API · Webhook · MCP"}
       title={ko ? "개발자 플랫폼" : "Developer platform"}
-      description={ko
-        ? "공개 카탈로그와 사용자가 승인한 프로젝트 기능을 REST API, 서명 Webhook, MCP 도구로 넓혀 쓸 때 따르는 권한 계약이에요. 원본 파일에 접근하려면 더 강한 권한이 따로 필요해요."
-        : "A scoped contract for public catalog, user-authorized project APIs, signed webhooks and MCP tools. Raw project files require a separate strong grant."}
+      description={
+        ko
+          ? "공개 카탈로그와 사용자가 승인한 프로젝트 기능을 REST API, 서명 Webhook, MCP 도구로 넓혀 쓸 때 따르는 권한 계약이에요. 원본 파일에 접근하려면 더 강한 권한이 따로 필요해요."
+          : "A scoped contract for public catalog, user-authorized project APIs, signed webhooks and MCP tools. Raw project files require a separate strong grant."
+      }
     >
-      <TaskScreenNavigation label={ko ? "개발자 작업 선택" : "Developer tasks"} activeScreen={activeScreen} defaultScreen="contract" items={[
-        { id: "contract", label: ko ? "API 계약·다운로드" : "API contract" },
-        { id: "start", label: ko ? "시작 안내" : "Getting started" },
-        { id: "sandbox", label: ko ? "연결 미리보기" : "Connection preview" },
-      ]} />
+      <TaskScreenNavigation
+        label={ko ? "개발자 작업 선택" : "Developer tasks"}
+        activeScreen={activeScreen}
+        defaultScreen="contract"
+        items={[
+          { id: "contract", label: ko ? "API 계약·다운로드" : "API contract" },
+          { id: "start", label: ko ? "시작 안내" : "Getting started" },
+          { id: "sandbox", label: ko ? "연결 미리보기" : "Connection preview" },
+        ]}
+      />
       <div hidden={activeScreen !== "start"}>
-      <figure className="relative mb-6 overflow-hidden rounded-[1.75rem] border border-line">
-        <img
-          src="/brand/hero-20261009/developers-hero.webp"
-          srcSet="/brand/hero-20261009/developers-hero-960.webp 960w, /brand/hero-20261009/developers-hero.webp 1680w"
-          sizes="(max-width: 1280px) 100vw, 1216px"
-          width={1680}
-          height={560}
-          alt="만화 칸으로 나뉜 개발자 작업실 — 모니터 속 노드 그래프와 벨·플러그 홀로그램"
-          fetchPriority="high"
-          decoding="async"
-          className="block aspect-[3/1] w-full object-cover motion-safe:animate-fade-up"
-        />
-        <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-2.5 py-1 text-[0.65rem] font-semibold text-white/90 backdrop-blur-sm">
-          {ko ? "개발자 SDK·웹훅 연동 아틀리에 일러스트" : "Developer SDK and webhook illustration"}
-        </figcaption>
-      </figure>
-      <DeveloperStartGuide ko={ko} />
+        <figure className="relative mb-6 overflow-hidden rounded-[1.75rem] border border-line">
+          <img
+            src="/brand/hero-20261009/developers-hero.webp"
+            srcSet="/brand/hero-20261009/developers-hero-960.webp 960w, /brand/hero-20261009/developers-hero.webp 1680w"
+            sizes="(max-width: 1280px) 100vw, 1216px"
+            width={1680}
+            height={560}
+            alt={ko ? "만화 칸으로 나뉜 개발자 작업실 — 모니터 속 노드 그래프와 벨·플러그 홀로그램" : "Comic-panel developer studio with node graphs and webhook holograms"}
+            fetchPriority="high"
+            decoding="async"
+            className="block aspect-[3/1] w-full object-cover motion-safe:animate-fade-up"
+          />
+          <figcaption className="absolute bottom-3 left-3 rounded-full border border-line bg-canvas/85 px-2.5 py-1 text-xs font-semibold text-fg backdrop-blur-sm">
+            {ko ? "개발자 SDK·웹훅 연동 아틀리에 일러스트" : "Developer SDK and webhook illustration"}
+          </figcaption>
+        </figure>
+        <DeveloperStartGuide ko={ko} />
       </div>
       <div hidden={activeScreen !== "sandbox"}>
-      <section
-        data-testid="developer-platform-rea-webhook-bar"
-        aria-label={pickLang("개발자 웹훅·플러그인 샌드박스 워크벤치", "Developer webhook and plugin sandbox workbench")}
-        className="mb-5 rounded-2xl border border-line bg-card p-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-accent">
-            {pickLang("웹훅·플러그인 연결 미리보기", "Preview webhook and plugin connections")}
-          </span>
-          <span className="min-h-11 rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-3">
-            {pickLang("선택 예시 · 실제 전송·권한 변경 없음", "Selection preview · No requests or permission changes")}
-          </span>
-        </div>
-        <div
-          className="mt-3 flex flex-wrap items-center gap-2"
-          role="group"
-          aria-label={pickLang("서명 웹훅 이벤트", "Signed webhook event")}
+        <section
+          data-testid="developer-platform-rea-webhook-bar"
+          aria-label={pickLang("개발자 웹훅·플러그인 샌드박스 워크벤치", "Developer webhook and plugin sandbox workbench")}
+          className="mb-5 rounded-2xl border border-line bg-card p-4"
         >
-          <span className="text-xs font-semibold text-fg-2">
-            {pickLang("웹훅 이벤트", "Webhook Event")}
-          </span>
-          {WEBHOOK_EVENT_OPTIONS.map((item) => {
-            const active = item.id === webhookEvent;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={`dev-platform-rea-event-${item.id}`}
-                aria-pressed={active}
-                onClick={() => setWebhookEvent(item.id)}
-                className={
-                  active
-                    ? "min-h-11 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                    : "min-h-11 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
-                }
-              >
-                {pickLang(item.ko, item.en)}
-              </button>
-            );
-          })}
-        </div>
-        <div
-          className="mt-2 flex flex-wrap items-center gap-2"
-          role="group"
-          aria-label={pickLang("샌드박스 권한 범위", "Sandbox permission scope")}
-        >
-          <span className="text-xs font-semibold text-fg-2">
-            {pickLang("권한 범위", "Sandbox Scope")}
-          </span>
-          {SANDBOX_SCOPE_OPTIONS.map((item) => {
-            const active = item.id === sandboxScope;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                data-testid={`dev-platform-rea-scope-${item.id}`}
-                aria-pressed={active}
-                onClick={() => setSandboxScope(item.id)}
-                className={
-                  active
-                    ? "min-h-11 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                    : "min-h-11 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
-                }
-              >
-                {pickLang(item.ko, item.en)}
-              </button>
-            );
-          })}
-        </div>
-        <details className="mt-3 rounded-xl border border-line bg-panel px-3 py-2">
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-fg-2">{pickLang("선택한 연결의 기술 정보", "Technical details of the selected connection")}</summary>
-        <p
-          data-testid="developer-platform-rea-status"
-          aria-live="polite"
-          className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg"
-        >
-          {pickLang(
-            `${activeEvent.ko} + ${activeScope.ko} · ${activeEvent.detailKo} (${activeScope.detailKo})`,
-            `${activeEvent.en} + ${activeScope.en} · ${activeEvent.detailEn} (${activeScope.detailEn})`,
-          )}
-        </p>
-        </details>
-      </section>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-accent">
+              {pickLang("웹훅·플러그인 연결 미리보기", "Preview webhook and plugin connections")}
+            </span>
+            <span className="min-h-11 rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-3">
+              {pickLang("선택 예시 · 실제 전송·권한 변경 없음", "Selection preview · No requests or permission changes")}
+            </span>
+          </div>
+          <div
+            className="mt-3 flex flex-wrap items-center gap-2"
+            role="group"
+            aria-label={pickLang("서명 웹훅 이벤트", "Signed webhook event")}
+          >
+            <span className="text-xs font-semibold text-fg-2">
+              {pickLang("웹훅 이벤트", "Webhook Event")}
+            </span>
+            {WEBHOOK_EVENT_OPTIONS.map((item) => {
+              const active = item.id === webhookEvent;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`dev-platform-rea-event-${item.id}`}
+                  aria-pressed={active}
+                  onClick={() => setWebhookEvent(item.id)}
+                  className={
+                    active
+                      ? "min-h-11 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                      : "min-h-11 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                  }
+                >
+                  {pickLang(item.ko, item.en)}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            className="mt-2 flex flex-wrap items-center gap-2"
+            role="group"
+            aria-label={pickLang("샌드박스 권한 범위", "Sandbox permission scope")}
+          >
+            <span className="text-xs font-semibold text-fg-2">
+              {pickLang("권한 범위", "Sandbox Scope")}
+            </span>
+            {SANDBOX_SCOPE_OPTIONS.map((item) => {
+              const active = item.id === sandboxScope;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`dev-platform-rea-scope-${item.id}`}
+                  aria-pressed={active}
+                  onClick={() => setSandboxScope(item.id)}
+                  className={
+                    active
+                      ? "min-h-11 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                      : "min-h-11 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                  }
+                >
+                  {pickLang(item.ko, item.en)}
+                </button>
+              );
+            })}
+          </div>
+          <details className="mt-3 rounded-xl border border-line bg-panel px-3 py-2">
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-fg-2">
+              {pickLang("선택한 연결의 기술 정보", "Technical details of the selected connection")}
+            </summary>
+            <p
+              data-testid="developer-platform-rea-status"
+              aria-live="polite"
+              className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg"
+            >
+              {pickLang(
+                `${activeEvent.ko} + ${activeScope.ko} · ${activeEvent.detailKo} (${activeScope.detailKo})`,
+                `${activeEvent.en} + ${activeScope.en} · ${activeEvent.detailEn} (${activeScope.detailEn})`,
+              )}
+            </p>
+          </details>
+        </section>
       </div>
       <div hidden={activeScreen !== "contract"}>
-      {!manifest && !error ? <IntegrationLoading message={ko ? "개발자 계약을 불러오고 있어요." : "Loading developer contract."} /> : null}
-      {error ? <IntegrationError message={error} onRetry={retry} /> : null}
-      {manifest ? (
-        <>
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-5">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">{manifest.schema}</p>
-              <p className="mt-1 text-sm text-fg-2">{ko ? `${manifest.providers}개 공급자 계약이 동일한 안전 경계를 사용해요.` : `${manifest.providers} providers share the same safety boundary.`}</p>
-            </div>
-            <button type="button" onClick={() => downloadIntegrationJson("toonstudio-developer-manifest.json", manifest)} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold text-fg">
-              <Download size={15} aria-hidden /> {ko ? "Manifest 다운로드" : "Download manifest"}
-            </button>
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-2">
-            <section className="rounded-2xl border border-line bg-card p-5">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-fg"><KeyRound size={18} aria-hidden /> OAuth scopes</h2>
-              <TokenList values={manifest.scopes} />
-            </section>
-            <section className="rounded-2xl border border-line bg-card p-5">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-fg"><Webhook size={18} aria-hidden /> Webhook contract</h2>
-              <figure className="mt-3 overflow-hidden rounded-xl border border-line bg-canvas">
-                <figcaption className="flex items-center justify-between border-b border-line px-4 py-2.5">
-                  <span className="text-[0.64rem] font-bold uppercase tracking-[0.15em] text-fg-2">{ko ? "웹훅 계약 JSON" : "Webhook contract JSON"}</span>
-                  <Code2 size={14} aria-hidden />
-                </figcaption>
-                <pre className="overflow-x-auto p-4 text-xs leading-6 text-fg-2"><code>{JSON.stringify(manifest.webhook, null, 2)}</code></pre>
-              </figure>
-            </section>
-            <section className="rounded-2xl border border-line bg-card p-5">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-fg"><Braces size={18} aria-hidden /> {ko ? "이벤트" : "Events"}</h2>
-              <TokenList values={manifest.events} />
-            </section>
-            <section className="rounded-2xl border border-line bg-card p-5">
-              <h2 className="flex items-center gap-2 text-lg font-bold text-fg"><Braces size={18} aria-hidden /> {ko ? "액션" : "Actions"}</h2>
-              <TokenList values={manifest.actions} />
-            </section>
-          </div>
-
-          <section className="mt-5 rounded-2xl border border-line bg-panel/50 p-5">
-            <h2 className="font-bold text-fg">{ko ? "기본 안전 규칙" : "Default safety rules"}</h2>
-            <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {Object.entries(manifest.safety).map(([key, value]) => (
-                <div key={key} className="rounded-xl border border-line bg-card p-3">
-                  <dt className="break-all text-xs text-fg-3">{key}</dt>
-                  <dd className={`mt-1 font-bold ${value ? "text-good" : "text-fg"}`}>{String(value)}</dd>
+        {!manifest && !error ? (
+          <IntegrationLoading message={ko ? "개발자 계약을 불러오고 있어요." : "Loading developer contract."} />
+        ) : null}
+        {error ? <IntegrationError message={error} onRetry={retry} /> : null}
+        {manifest && filteredContract ? (
+          <>
+            <div className="mb-6 space-y-3 rounded-2xl border border-line bg-card p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">{manifest.schema}</p>
+                  <p className="mt-1 text-sm text-fg-2">
+                    {ko
+                      ? `${manifest.providers}개 공급자 계약이 동일한 안전 경계를 사용해요.`
+                      : `${manifest.providers} providers share the same safety boundary.`}
+                  </p>
                 </div>
-              ))}
-            </dl>
-            <p className="mt-4 text-sm leading-6 text-fg-2">
-              {ko
-                ? "API 키 발급·OAuth 앱 심사·MCP 외부 공개는 운영자 활성화가 필요한 별도 단계예요. 이 화면은 현재 구현된 범위와 권한 계약을 숨기지 않고 공개해요."
-                : "API key issuance, OAuth app review and public MCP exposure remain explicit operator activation steps. This surface exposes the implemented contract without implying activation."}
-            </p>
-          </section>
-        </>
-      ) : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="developer-copy-curl"
+                    onClick={() => void copyCurlCommand()}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-xs font-semibold text-fg-2 hover:text-fg"
+                  >
+                    {curlCopied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+                    {curlCopied ? (ko ? "cURL 복사됨" : "cURL copied") : (ko ? "cURL 명령 복사" : "Copy cURL")}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="developer-export-csv"
+                    onClick={exportCsv}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-xs font-semibold text-fg-2 hover:text-fg"
+                  >
+                    <FileSpreadsheet size={14} aria-hidden />
+                    {ko ? "계약 표 CSV" : "Export CSV"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => downloadIntegrationJson("toonstudio-developer-manifest.json", manifest)}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold text-fg"
+                  >
+                    <Download size={15} aria-hidden /> {ko ? "Manifest 다운로드" : "Download manifest"}
+                  </button>
+                </div>
+              </div>
+              <label className="relative block max-w-md">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+                <input
+                  type="search"
+                  data-testid="developer-contract-search"
+                  value={tokenQuery}
+                  onChange={(event) => updateTokenQuery(event.target.value)}
+                  placeholder={ko ? "Scope·이벤트·액션·안전 규칙 검색" : "Search scopes, events, actions, or safety"}
+                  aria-label={ko ? "Scope·이벤트·액션·안전 규칙 검색" : "Search scopes, events, actions, or safety"}
+                  className="min-h-11 w-full rounded-xl border border-line bg-canvas pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
+                />
+              </label>
+            </div>
+
+            <div className="grid gap-5 lg:grid-cols-2">
+              <section className="rounded-2xl border border-line bg-card p-5">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-fg">
+                  <KeyRound size={18} aria-hidden /> OAuth scopes
+                </h2>
+                <TokenList values={filteredContract.scopes} emptyLabel={ko ? "일치하는 scope 없음" : "No matching scopes"} />
+              </section>
+              <section className="rounded-2xl border border-line bg-card p-5">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-fg">
+                  <Webhook size={18} aria-hidden /> Webhook contract
+                </h2>
+                <figure className="mt-3 overflow-hidden rounded-xl border border-line bg-canvas">
+                  <figcaption className="flex items-center justify-between border-b border-line px-4 py-2.5">
+                    <span className="text-xs font-bold uppercase tracking-[0.15em] text-fg-2">
+                      {ko ? "웹훅 계약 JSON" : "Webhook contract JSON"}
+                    </span>
+                    <Code2 size={14} aria-hidden />
+                  </figcaption>
+                  <pre className="overflow-x-auto p-4 text-xs leading-6 text-fg-2">
+                    <code>{JSON.stringify(manifest.webhook, null, 2)}</code>
+                  </pre>
+                </figure>
+              </section>
+              <section className="rounded-2xl border border-line bg-card p-5">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-fg">
+                  <Braces size={18} aria-hidden /> {ko ? "이벤트" : "Events"}
+                </h2>
+                <TokenList values={filteredContract.events} emptyLabel={ko ? "일치하는 이벤트 없음" : "No matching events"} />
+              </section>
+              <section className="rounded-2xl border border-line bg-card p-5">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-fg">
+                  <Braces size={18} aria-hidden /> {ko ? "액션" : "Actions"}
+                </h2>
+                <TokenList values={filteredContract.actions} emptyLabel={ko ? "일치하는 액션 없음" : "No matching actions"} />
+              </section>
+            </div>
+
+            <section className="mt-5 rounded-2xl border border-line bg-panel/50 p-5">
+              <h2 className="font-bold text-fg">{ko ? "기본 안전 규칙" : "Default safety rules"}</h2>
+              <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {filteredContract.safety.map(([key, value]) => (
+                  <div key={key} className="rounded-xl border border-line bg-card p-3">
+                    <dt className="break-all text-xs text-fg-3">{key}</dt>
+                    <dd className={`mt-1 font-bold ${value ? "text-good" : "text-fg"}`}>{String(value)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-4 text-sm leading-6 text-fg-2">
+                {ko
+                  ? "API 키 발급·OAuth 앱 심사·MCP 외부 공개는 운영자 활성화가 필요한 별도 단계예요. 이 화면은 현재 구현된 범위와 권한 계약을 숨기지 않고 공개해요."
+                  : "API key issuance, OAuth app review and public MCP exposure remain explicit operator activation steps. This surface exposes the implemented contract without implying activation."}
+              </p>
+            </section>
+          </>
+        ) : null}
       </div>
     </IntegrationPage>
   );

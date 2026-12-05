@@ -42,10 +42,27 @@
 }
 
 .ir-moat-card {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--irm-line);
   border-radius: 1rem;
   background: var(--irm-bg);
   padding: 1.25rem;
+}
+
+.ir-moat-card::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--spectrum-pigment-draw, var(--irm-accent)),
+    var(--spectrum-pigment-3d, var(--irm-cool)),
+    var(--spectrum-pigment-market, var(--irm-good))
+  );
+  opacity: 0.85;
 }
 
 @media (min-width: 640px) {
@@ -55,9 +72,9 @@
 }
 
 .ir-moat-subpanel {
-  border: 1px solid var(--irm-line);
+  border: 0;
   border-radius: 0.75rem;
-  background: var(--irm-panel);
+  background: color-mix(in oklch, var(--irm-raised) 65%, transparent);
   padding: 1rem;
 }
 

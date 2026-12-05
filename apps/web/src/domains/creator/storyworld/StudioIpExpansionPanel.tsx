@@ -245,25 +245,25 @@ export function StudioIpExpansionPanel({
 
       <div className="grid grid-cols-2 gap-2 border-b border-line pb-4 lg:grid-cols-4">
         <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2.5 sm:px-3.5">
-          <span className="text-[11px] leading-[1.4] text-fg-3 sm:text-xs">즉시 추진 가능 트랙</span>
+          <span className="text-xs leading-[1.4] text-fg-3 sm:text-xs">즉시 추진 가능 트랙</span>
           <strong className="text-base font-semibold tabular-nums text-accent">
             {readyCount}/{readiness.length}개
           </strong>
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2.5 sm:px-3.5">
-          <span className="text-[11px] leading-[1.4] text-fg-3 sm:text-xs">파일럿 시장성 점수</span>
+          <span className="text-xs leading-[1.4] text-fg-3 sm:text-xs">파일럿 시장성 점수</span>
           <strong className="text-base font-semibold tabular-nums text-fg">
             {pilotReport.overallScore}점
           </strong>
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2.5 sm:px-3.5">
-          <span className="text-[11px] leading-[1.4] text-fg-3 sm:text-xs">시즌 펀딩 순정산</span>
+          <span className="text-xs leading-[1.4] text-fg-3 sm:text-xs">시즌 펀딩 순정산</span>
           <strong className="text-base font-semibold tabular-nums text-good">
             {(fundingReport.netCreatorFundingKrw / 10_000).toLocaleString("ko-KR")}만원
           </strong>
         </div>
         <div className="flex flex-col gap-0.5 rounded-lg bg-card px-3 py-2.5 sm:px-3.5">
-          <span className="text-[11px] leading-[1.4] text-fg-3 sm:text-xs">레이어 자동 로열티</span>
+          <span className="text-xs leading-[1.4] text-fg-3 sm:text-xs">레이어 자동 로열티</span>
           <strong className="text-base font-semibold tabular-nums text-fg">
             {(royaltyReport.eligiblePayoutKrw / 10_000).toLocaleString("ko-KR")}만원
           </strong>
@@ -387,7 +387,7 @@ export function StudioIpExpansionPanel({
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {activeTrack.deliverablesKo.map((deliverable) => (
-                  <span key={deliverable} className="rounded-md bg-card px-2 py-1 text-[11px] text-fg-2">
+                  <span key={deliverable} className="rounded-md bg-card px-2 py-1 text-xs text-fg-2">
                     {deliverable}
                   </span>
                 ))}
@@ -608,7 +608,7 @@ export function StudioIpExpansionPanel({
                 >
                   <div className="min-w-0">
                     <p className="font-medium leading-[1.4] text-fg">{entry.assetName}</p>
-                    <p className="mt-0.5 text-[11px] tabular-nums text-fg-3">
+                    <p className="mt-0.5 text-xs tabular-nums text-fg-3">
                       {entry.creatorName} · {entry.usageCount}회 ×{" "}
                       {(entry.unitRoyaltyKrw / 10_000).toLocaleString("ko-KR")}만원
                     </p>
@@ -617,7 +617,7 @@ export function StudioIpExpansionPanel({
                     <button
                       type="button"
                       onClick={() => handleToggleRoyaltyBom(entry.assetId)}
-                      className={`min-h-11 rounded-md px-3 text-[11px] font-medium transition-colors duration-150 sm:min-h-8 sm:px-2 ${
+                      className={`min-h-11 rounded-md px-3 text-xs font-medium transition-colors duration-150 sm:min-h-8 sm:px-2 ${
                         entry.rightsBomCleared
                           ? "bg-accent-soft text-accent"
                           : "bg-raised text-warn"
@@ -666,7 +666,7 @@ export function StudioIpExpansionPanel({
               추가
             </button>
           </div>
-          <pre className="max-h-72 overflow-auto rounded-lg bg-card p-4 font-mono text-[11px] leading-5 text-fg-2 whitespace-pre-wrap">
+          <pre className="max-h-72 overflow-auto rounded-lg bg-card p-4 font-mono text-xs leading-5 text-fg-2 whitespace-pre-wrap">
             {buildIpPitchBibleMarkdown(profile, readiness, spinoffs, {
               pilotReport,
               fundingReport,

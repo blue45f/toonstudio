@@ -21,10 +21,10 @@ afterEach(() => {
 });
 
 describe("MotionWebtoonEditor", () => {
-  it("히어로에 핵심 액션 1개(✨ AI 자동 연출)가 강조된다", () => {
+  it("히어로에 핵심 액션 1개(AI 자동 연출)가 강조된다", () => {
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} />);
     expect(screen.queryByText("컷이, 영상이 되는 순간")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "✨ AI 자동 연출로 완성하기" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "AI 자동 연출로 완성하기" })).toBeTruthy();
   });
 
   it("3단계 안내 카드가 일러스트와 함께 보인다", () => {
@@ -43,7 +43,7 @@ describe("MotionWebtoonEditor", () => {
   it("히어로 CTA는 컷이 없을 때 샘플을 깔고 AI 연출까지 적용한다", () => {
     const onChange = vi.fn();
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "✨ AI 자동 연출로 완성하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI 자동 연출로 완성하기" }));
     expect(onChange).toHaveBeenCalled();
     const episode = onChange.mock.calls[0]![0] as MotionEpisode;
     expect(episode.cuts.length).toBe(3);
@@ -59,7 +59,7 @@ describe("MotionWebtoonEditor", () => {
     const onChange = vi.fn();
     render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
     // 먼저 히어로 CTA로 컷이 있는 회차를 만든다
-    fireEvent.click(screen.getByRole("button", { name: "✨ AI 자동 연출로 완성하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI 자동 연출로 완성하기" }));
     const directed = onChange.mock.calls[0]![0] as MotionEpisode;
     expect(directed.cuts.length).toBe(3);
     // 샘플로 교체하면 되돌리기 안내가 뜬다
@@ -74,7 +74,7 @@ describe("MotionWebtoonEditor", () => {
   it("고급 설정은 details로 접혀 있다", () => {
     const onChange = vi.fn();
     const { container } = render(<MotionWebtoonEditor initialEpisode={makeEmptyEpisode()} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "✨ AI 자동 연출로 완성하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "AI 자동 연출로 완성하기" }));
     const details = container.querySelector("details.mw-details");
     expect(details).toBeTruthy();
     expect(details!.hasAttribute("open")).toBe(false);

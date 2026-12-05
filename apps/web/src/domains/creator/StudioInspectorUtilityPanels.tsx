@@ -46,7 +46,7 @@ export function StudioInspectorDisabledReasons({
     <section
       role="status"
       aria-live="polite"
-      className="rounded-xl border border-bad/35 bg-bad/10 px-3 py-2 text-[0.64rem] leading-relaxed text-bad"
+      className="rounded-xl border border-bad/35 bg-bad/10 px-3 py-2 text-xs leading-relaxed text-bad"
     >
       <p className="font-semibold">우측 메뉴가 잠긴 이유</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-4">
@@ -137,7 +137,7 @@ export function StudioInspectorCurrentBrushSummary({
               type="button"
               data-studio-preset-clone-action="true"
               onClick={onCloneCurrentPreset}
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.62rem] font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <CopyPlus size={12} aria-hidden />
               사용자 복제
@@ -148,7 +148,7 @@ export function StudioInspectorCurrentBrushSummary({
               type="button"
               data-studio-preset-restore-action="true"
               onClick={onRestorePresetDefaults}
-              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.62rem] font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="inline-flex min-h-8 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <RotateCcw size={12} aria-hidden />
               원본 복원
@@ -157,7 +157,7 @@ export function StudioInspectorCurrentBrushSummary({
         </div>
       ) : null}
       <div className="flex items-center justify-between gap-2 px-1">
-        <p className="min-w-0 text-[0.62rem] leading-relaxed text-fg-3">
+        <p className="min-w-0 text-xs leading-relaxed text-fg-3">
           하단 빠른 바와 같은 브러시 목록을 써요. 선화, 번짐, 에어 모두 크기, 농도, 색을 다루는 방법은 같아요.
         </p>
         {onOpenBrushCatalog ? (
@@ -165,7 +165,7 @@ export function StudioInspectorCurrentBrushSummary({
             type="button"
             onClick={(event) => onOpenBrushCatalog(event.currentTarget)}
             aria-haspopup="dialog"
-            className="hidden min-h-9 shrink-0 items-center gap-1 rounded-md border border-line bg-card px-2 text-[0.62rem] font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:inline-flex"
+            className="hidden min-h-9 shrink-0 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:inline-flex"
           >
             <LayoutGrid size={13} aria-hidden />
             기본 브러시
@@ -188,7 +188,7 @@ export function StudioInspectorBrushCatalogButton({
       // 그리기 ▸ 브러시 프리셋 목록 메뉴 항목이 앵커·복귀 포커스로 되찾는 런처다.
       data-studio-brush-catalog-launcher="true"
       onClick={(event) => onOpen(event.currentTarget)}
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/40 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
     >
       <LayoutGrid size={14} aria-hidden />
       브러시 목록
@@ -228,14 +228,14 @@ export function StudioInspectorDrawColorControls({
     <div className="space-y-1.5 border-t border-line/35 pt-1.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-          <p className="text-[0.66rem] font-medium text-fg-3 mr-0.5">색상</p>
+          <p className="text-xs font-medium text-fg-3 mr-0.5">색상</p>
           <button
             type="button"
             onClick={() =>
               setActiveCspPalette((prev) => (prev === "intermediate" ? null : "intermediate"))
             }
             className={cn(
-              "px-1.5 py-0.2 rounded text-[9px] font-medium transition-colors border whitespace-nowrap",
+              "px-1.5 py-0.2 rounded text-xs font-medium transition-colors border whitespace-nowrap",
               activeCspPalette === "intermediate"
                 ? "bg-cool/20 text-cool border-cool/40"
                 : "text-fg-3 hover:text-fg-2 border-line/40 hover:bg-raised",
@@ -250,7 +250,7 @@ export function StudioInspectorDrawColorControls({
               setActiveCspPalette((prev) => (prev === "approximate" ? null : "approximate"))
             }
             className={cn(
-              "px-1.5 py-0.2 rounded text-[9px] font-medium transition-colors border whitespace-nowrap",
+              "px-1.5 py-0.2 rounded text-xs font-medium transition-colors border whitespace-nowrap",
               activeCspPalette === "approximate"
                 ? "bg-good/20 text-good border-good/40"
                 : "text-fg-3 hover:text-fg-2 border-line/40 hover:bg-raised",
@@ -266,7 +266,7 @@ export function StudioInspectorDrawColorControls({
               setActiveCspPalette((prev) => (prev === "history" ? null : "history"));
             }}
             className={cn(
-              "px-1.5 py-0.2 rounded text-[9px] font-medium transition-colors border whitespace-nowrap",
+              "px-1.5 py-0.2 rounded text-xs font-medium transition-colors border whitespace-nowrap",
               activeCspPalette === "history"
                 ? "bg-accent-soft text-accent border-accent/40"
                 : "text-fg-3 hover:text-fg-2 border-line/40 hover:bg-raised",
@@ -332,7 +332,7 @@ export function StudioInspectorDrawColorControls({
           />
           <span
             aria-hidden
-            className="grid size-5 select-none place-items-center overflow-hidden rounded border border-line text-[8px] font-bold text-white shadow-sm"
+            className="grid size-5 select-none place-items-center overflow-hidden rounded border border-line text-xs font-bold text-on-scrim shadow-sm"
             style={{ background: color }}
           >
             <span className="mix-blend-difference">C</span>
@@ -384,7 +384,7 @@ export function StudioInspectorMutationLockNotice({
   return (
     <div
       role="status"
-      className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-[0.66rem] text-fg-2"
+      className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-xs text-fg-2"
     >
       <span className="min-w-0 flex-1">{gate.reason}</span>
       <button
@@ -448,7 +448,7 @@ export function StudioInspectorPageGradeSurface({
               onClick={() => onExpandedChange(false)}
               aria-expanded={true}
               aria-controls={contentId}
-              className="inline-flex items-center gap-0.5 rounded text-[0.68rem] text-fg-3 transition-colors hover:text-fg"
+              className="inline-flex items-center gap-0.5 rounded text-xs text-fg-3 transition-colors hover:text-fg"
               title="색보정 패널 접기"
             >
               접기 <ChevronUp size={13} aria-hidden />
@@ -483,7 +483,7 @@ export function StudioInspectorPageGradeSurface({
             className="flex w-full items-center justify-between gap-3 rounded-xl border border-line/70 bg-card/65 px-3 py-2 text-left transition-colors hover:bg-raised"
           >
             <span className="min-w-0">
-              <span className="block text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-fg-3">
                 페이지 색보정
               </span>
               <span className="mt-0.5 block text-xs text-fg-2">
@@ -518,11 +518,11 @@ export function StudioInspectorEmptySelection({
       <p className="text-pretty text-xs font-semibold text-fg-2">
         편집할 요소를 선택하세요
       </p>
-      <p className="mx-auto mt-1.5 max-w-[30ch] text-pretty text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="mx-auto mt-1.5 max-w-[30ch] text-pretty text-xs leading-relaxed text-fg-3">
         캔버스에서 프레임, 말풍선, 획을 고르면 여기에 기본 설정과 전문 설정이 나타나요. 펜 도구(B)로
         바로 그릴 수도 있어요.
       </p>
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-[0.62rem] text-fg-3">
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 text-xs text-fg-3">
         <span className="rounded-full border border-line bg-card px-2 py-1 font-semibold">
           레이어 탭 · 순서
         </span>
@@ -626,12 +626,12 @@ export function StudioInspectorPublishPanel({
       }}
     >
       <p className="text-xs font-semibold text-fg">작품 정보</p>
-      <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
+      <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
         초안 저장과 게시에 함께 쓰는 기본 정보예요.
       </p>
       <label
         htmlFor={titleId}
-        className="mt-3 block text-[0.7rem] font-semibold text-fg-2"
+        className="mt-3 block text-xs font-semibold text-fg-2"
       >
         작품 제목 (필수)
       </label>
@@ -653,7 +653,7 @@ export function StudioInspectorPublishPanel({
       />
       <p
         id={titleHelpId}
-        className={cn("mt-1 text-[0.62rem]", titleOverLength ? "text-bad" : "text-fg-3")}
+        className={cn("mt-1 text-xs", titleOverLength ? "text-bad" : "text-fg-3")}
       >
         {titleOverLength
           ? `${title.length}/${STUDIO_WORK_TITLE_MAX_LENGTH}자 · ${STUDIO_WORK_TITLE_MAX_LENGTH}자 이하로 줄여 주세요.`
@@ -661,12 +661,12 @@ export function StudioInspectorPublishPanel({
       </p>
 
       <fieldset className="mt-3 border-t border-line/70 pt-3">
-        <legend className="pr-2 text-[0.7rem] font-semibold text-fg-2">
+        <legend className="pr-2 text-xs font-semibold text-fg-2">
           게시용 정보 (선택)
         </legend>
         <label
           htmlFor={descriptionId}
-          className="mt-1 block text-[0.68rem] font-medium text-fg-2"
+          className="mt-1 block text-xs font-medium text-fg-2"
         >
           게시용 설명
         </label>
@@ -686,7 +686,7 @@ export function StudioInspectorPublishPanel({
         <p
           id={descriptionHelpId}
           className={cn(
-            "mt-1 text-right text-[0.62rem]",
+            "mt-1 text-right text-xs",
             descriptionOverLength ? "text-bad" : "text-fg-3",
           )}
         >
@@ -696,7 +696,7 @@ export function StudioInspectorPublishPanel({
 
         <label
           htmlFor={tagsId}
-          className="mt-2 block text-[0.68rem] font-medium text-fg-2"
+          className="mt-2 block text-xs font-medium text-fg-2"
         >
           게시용 태그
         </label>
@@ -713,7 +713,7 @@ export function StudioInspectorPublishPanel({
         />
         <p
           id={tagsHelpId}
-          className={cn("mt-1 text-[0.62rem]", tagsInvalid ? "text-bad" : "text-fg-3")}
+          className={cn("mt-1 text-xs", tagsInvalid ? "text-bad" : "text-fg-3")}
         >
           {tagsOverCount
             ? `${parsedTags.length}개 입력됨 · 최대 ${STUDIO_WORK_TAG_MAX_COUNT}개까지 입력할 수 있어요.`
@@ -725,12 +725,12 @@ export function StudioInspectorPublishPanel({
 
       {pendingSaveIntent ? (
         <div className="mt-3 rounded-lg border border-accent/35 bg-accent-soft/45 p-2.5">
-          <p className="text-[0.7rem] font-semibold leading-relaxed text-fg">
+          <p className="text-xs font-semibold leading-relaxed text-fg">
             {pendingSaveIntent === "published"
               ? "제목만 정하면 게시를 이어갈 수 있어요."
               : "제목만 정하면 저장돼요. 게시는 나중에 따로 할 수 있어요."}
           </p>
-          <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-2">
+          <p className="mt-1 text-xs leading-relaxed text-fg-2">
             필수 정보와 입력 제한을 확인하면 요청한 저장 흐름을 여기서 바로 이어갈 수 있어요.
           </p>
           <button

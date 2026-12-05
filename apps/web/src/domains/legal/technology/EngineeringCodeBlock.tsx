@@ -61,7 +61,7 @@ export function EngineeringCodeBlock({
   return (
     <figure className={cx("eng-code overflow-hidden rounded-2xl", className)} data-variant={variant} data-language={language}>
       <figcaption className="eng-code__header flex items-center justify-between gap-3 px-4 py-2.5">
-        <span className="eng-code__label inline-flex min-w-0 items-center gap-2 font-display text-[0.64rem] font-bold uppercase tracking-[0.15em]">
+        <span className="eng-code__label inline-flex min-w-0 items-center gap-2 font-display text-xs font-bold uppercase tracking-[0.15em]">
           <Code2 size={14} aria-hidden="true" className="shrink-0" />
           <span className="truncate">{label}</span>
         </span>

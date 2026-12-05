@@ -197,7 +197,7 @@ function AdminBrand({ collapsed }: { collapsed: boolean }) {
       </span>
       <div className={cn("min-w-0", collapsed && "sr-only")}>
         <p className="truncate text-sm font-semibold text-fg">ToonStudio</p>
-        <p className="truncate text-[11px] text-fg-3">{copy.workspace}</p>
+        <p className="truncate text-xs text-fg-3">{copy.workspace}</p>
       </div>
     </div>
   );
@@ -298,7 +298,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
             </p>
             <p
               className={cn(
-                "mt-0.5 truncate text-[11px] text-accent",
+                "mt-0.5 truncate text-xs text-accent",
                 collapsed && "sr-only",
               )}
             >
@@ -359,7 +359,7 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
             </button>
             </Dialog.Trigger>
             <div className="min-w-0">
-              <p className="truncate text-[11px] text-fg-3">
+              <p className="truncate text-xs text-fg-3">
                 {copy.breadcrumbRoot} /{" "}
                 {group ? copy.groups[group.id] : ""}
               </p>
@@ -372,14 +372,14 @@ export function AdminShell({ actor, userId, children }: AdminShellProps) {
           <div className="flex shrink-0 items-center gap-2">
             <span
               data-testid="admin-edge-gate-badge"
-              className="hidden items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-1 text-[10px] font-bold text-accent sm:inline-flex"
+              className="hidden items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent sm:inline-flex"
             >
               <ShieldCheck size={12} aria-hidden="true" />
               {lang === "ko" ? "Edge Gate 보호" : "Edge Gate Active"}
             </span>
             <span
               className={cn(
-                "hidden rounded-full border px-2.5 py-1 text-[10px] font-bold tracking-[0.14em] sm:inline-flex",
+                "hidden rounded-full border px-2.5 py-1 text-xs font-bold tracking-[0.14em] sm:inline-flex",
                 production
                   ? "border-bad/35 bg-bad/10 text-bad"
                   : "border-good/35 bg-good/10 text-good",

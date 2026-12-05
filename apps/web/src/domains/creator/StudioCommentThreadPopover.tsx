@@ -676,7 +676,7 @@ export function StudioCommentThreadPopover({
           <header className="flex min-w-0 items-start gap-2.5 border-b border-line px-3 py-2.5">
             <span
               aria-hidden
-              className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-raised text-xs font-black text-fg-2"
+              className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-raised text-xs font-bold text-fg-2"
             >
               {actorInitial(thread.author)}
             </span>
@@ -691,13 +691,13 @@ export function StudioCommentThreadPopover({
                 <time
                   dateTime={thread.createdAt}
                   title={formatFullDate(thread.createdAt)}
-                  className="shrink-0 text-[0.65rem] text-fg-3"
+                  className="shrink-0 text-xs text-fg-3"
                 >
                   {formatDate(thread.createdAt)}
                 </time>
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-1">
-                <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.62rem] font-semibold ${
+                <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold ${
                   thread.resolved
                     ? "border-good/35 bg-good/10 text-good"
                     : "border-warn/35 bg-warn/10 text-warn"
@@ -708,14 +708,14 @@ export function StudioCommentThreadPopover({
                   {thread.resolved ? frozenStatus4Text("studio.frozenStatus4.comment.badgeResolved", "해결됨") : frozenStatus4Text("studio.frozenStatus4.comment.badgeReviewing", "검토 중")}
                 </span>
                 {unread ? (
-                  <span className="inline-flex items-center rounded-md bg-accent px-1.5 py-0.5 text-[0.62rem] font-bold text-on-accent">
+                  <span className="inline-flex items-center rounded-md bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent">
                     미확인
                   </span>
                 ) : (
-                  <span className="text-[0.62rem] font-semibold text-fg-3">확인함</span>
+                  <span className="text-xs font-semibold text-fg-3">확인함</span>
                 )}
                 {thread.replies.length > 0 ? (
-                  <span className="text-[0.62rem] font-semibold tabular-nums text-fg-3">
+                  <span className="text-xs font-semibold tabular-nums text-fg-3">
                     답글 {thread.replies.length.toLocaleString("ko-KR")}
                   </span>
                 ) : null}
@@ -772,12 +772,12 @@ export function StudioCommentThreadPopover({
                 >
                   <ChevronLeft size={15} aria-hidden />
                 </button>
-                <p className="min-w-0 flex-1 text-center text-[0.68rem] font-semibold tabular-nums text-fg-2">
+                <p className="min-w-0 flex-1 text-center text-xs font-semibold tabular-nums text-fg-2">
                   같은 위치 {Math.max(1, clusterIndex + 1).toLocaleString("ko-KR")}
                   <span className="px-1 text-fg-3">/</span>
                   {clusterCount.toLocaleString("ko-KR")}
                   {unreadClusterCount > 0 ? (
-                    <span className="ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[0.6rem] font-bold text-on-accent">
+                    <span className="ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent">
                       미확인 {unreadClusterCount.toLocaleString("ko-KR")}
                     </span>
                   ) : null}
@@ -800,7 +800,7 @@ export function StudioCommentThreadPopover({
                   type="button"
                   aria-expanded={showAllMessages}
                   onClick={() => setShowAllMessages((current) => !current)}
-                  className="mb-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-raised/45 px-2.5 text-[0.65rem] font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none pointer-coarse:min-h-11"
+                  className="mb-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-raised/45 px-2.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none pointer-coarse:min-h-11"
                 >
                   {showAllMessages ? <ChevronUp size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
                   {showAllMessages
@@ -813,7 +813,7 @@ export function StudioCommentThreadPopover({
                   <li key={message.id} className="flex min-w-0 gap-2 py-2 first:pt-0 last:pb-0">
                     <span
                       aria-hidden
-                      className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full text-[0.65rem] font-bold ${
+                      className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${
                         index === visibleMessages.length - 1
                           ? "bg-accent-soft text-accent"
                           : "bg-raised text-fg-2"
@@ -823,18 +823,18 @@ export function StudioCommentThreadPopover({
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                        <strong className="max-w-full [overflow-wrap:anywhere] text-[0.7rem] text-fg-2">
+                        <strong className="max-w-full [overflow-wrap:anywhere] text-xs text-fg-2">
                           {message.author.displayName}
                         </strong>
                         <time
                           dateTime={message.createdAt}
                           title={formatFullDate(message.createdAt)}
-                          className="shrink-0 text-[0.62rem] text-fg-3"
+                          className="shrink-0 text-xs text-fg-3"
                         >
                           {formatDate(message.createdAt)}
                         </time>
                         {message.updatedAt !== message.createdAt ? (
-                          <span className="text-[0.6rem] text-fg-3">수정됨</span>
+                          <span className="text-xs text-fg-3">수정됨</span>
                         ) : null}
                       </div>
                       <p className={`mt-0.5 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-xs leading-5 text-fg-2 ${showAllMessages ? "" : "line-clamp-3"}`}>
@@ -853,11 +853,11 @@ export function StudioCommentThreadPopover({
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor={replyId} className="inline-flex items-center gap-1.5 text-[0.7rem] font-bold text-fg-2">
+                <label htmlFor={replyId} className="inline-flex items-center gap-1.5 text-xs font-bold text-fg-2">
                   <Reply size={12} aria-hidden />
                   빠른 답글
                 </label>
-                <span id={countId} className="shrink-0 text-[0.62rem] tabular-nums text-fg-3">
+                <span id={countId} className="shrink-0 text-xs tabular-nums text-fg-3">
                   {replyBody.length.toLocaleString("ko-KR")}/{STUDIO_COMMENTS_MAX_BODY_LENGTH.toLocaleString("ko-KR")}
                 </span>
               </div>
@@ -895,7 +895,7 @@ export function StudioCommentThreadPopover({
               />
 
               {replyRestriction ? (
-                <p id={restrictionId} className="mt-1.5 text-[0.65rem] leading-relaxed text-fg-2">
+                <p id={restrictionId} className="mt-1.5 text-xs leading-relaxed text-fg-2">
                   {replyRestriction}
                 </p>
               ) : null}
@@ -908,7 +908,7 @@ export function StudioCommentThreadPopover({
                 <p
                   id={errorId}
                   role="alert"
-                  className="mt-2 rounded-lg border border-bad/35 bg-bad/10 px-2.5 py-2 text-[0.68rem] leading-relaxed text-bad"
+                  className="mt-2 rounded-lg border border-bad/35 bg-bad/10 px-2.5 py-2 text-xs leading-relaxed text-bad"
                 >
                   {error ?? syncError}
                 </p>
@@ -917,7 +917,7 @@ export function StudioCommentThreadPopover({
                 <p
                   id={noticeId}
                   role="status"
-                  className="mt-2 rounded-lg border border-cool/35 bg-cool/10 px-2.5 py-2 text-[0.68rem] leading-relaxed text-cool"
+                  className="mt-2 rounded-lg border border-cool/35 bg-cool/10 px-2.5 py-2 text-xs leading-relaxed text-cool"
                 >
                   {notice}
                 </p>
@@ -953,7 +953,7 @@ export function StudioCommentThreadPopover({
                       ? "다시 열기"
                       : "해결"}
                 </button>
-                <span id={hintId} className="min-w-0 flex-1 truncate text-[0.62rem] text-fg-3">
+                <span id={hintId} className="min-w-0 flex-1 truncate text-xs text-fg-3">
                   ⌘/Ctrl + Enter
                 </span>
                 <button

@@ -103,7 +103,7 @@ describe("mobile route density contract", () => {
     ]);
     const mobileTabLinkClasses = mobileNavigation.match(/"site-bottom-tabs__link\s+([^"]*)"/u)?.[1]?.split(/\s+/u) ?? [];
     expect(mobileTabLinkClasses).toEqual(expect.arrayContaining(["min-h-[3.75rem]", "min-w-0", "overflow-hidden"]));
-    expect(mobileNavigation).toContain('className="min-w-0 max-w-full truncate text-[11px] leading-tight"');
+    expect(mobileNavigation).toContain('className="min-w-0 max-w-full truncate text-xs leading-tight"');
     expect(scene).toContain("min-height: 8rem");
     expect(scene).toContain(".route-purpose-scene__cards,");
     expect(workspace).toContain("grid-template-columns:repeat(5,minmax(0,1fr))");

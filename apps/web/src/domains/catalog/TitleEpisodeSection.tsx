@@ -90,7 +90,7 @@ function EpisodeRow({
             />
           )}
           <span className="absolute inset-0 bg-[linear-gradient(to_top,oklch(0.1_0.02_265/0.55),transparent_55%)]" aria-hidden />
-          <span className="numeral absolute bottom-1.5 left-2 text-sm font-semibold tabular-nums text-white">
+          <span className="numeral absolute bottom-1.5 left-2 text-sm font-semibold tabular-nums text-on-scrim">
             {episode.number}
           </span>
         </span>
@@ -105,14 +105,14 @@ function EpisodeRow({
             {episode.title ?? formatI18nTemplate(bi("{v0}화", "Episode {v0}"), { v0: String(episode.number) })}
           </span>
           {scheduled ? (
-            <span className="rounded border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-[0.68rem] font-medium text-warn">
+            <span className="rounded border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-xs font-medium text-warn">
               {bi("공개 예정", "Scheduled")}
             </span>
           ) : isNewest ? (
-            <span className="rounded bg-accent px-1.5 py-0.5 text-[0.68rem] font-medium text-on-accent">NEW</span>
+            <span className="rounded bg-accent px-1.5 py-0.5 text-xs font-medium text-on-accent">NEW</span>
           ) : null}
           {readBadge && (
-            <span className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-[0.68rem] font-medium text-accent">
+            <span className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent">
               {readBadge}
             </span>
           )}
@@ -505,7 +505,7 @@ export function TitleEpisodeSection({
                           {formatI18nTemplate(bi("{v0}에서 보기", "View on {v0}"), { v0: platformName })}
                         </span>
                         {index === 0 ? (
-                          <span className="shrink-0 whitespace-nowrap rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent">
+                          <span className="shrink-0 whitespace-nowrap rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent">
                             {bi("추천 경로", "Best entry")}
                           </span>
                         ) : null}

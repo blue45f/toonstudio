@@ -220,7 +220,7 @@ export function AssistArtDirectorResult({ result, highlight, onHighlight }: Assi
                       <span className="grid size-6 shrink-0 place-items-center rounded-full bg-fg text-xs font-bold text-canvas">{index + 1}</span>
                       <span className="min-w-0 flex-1 text-sm font-bold text-fg">{issue.title}</span>
                     </button>
-                    <div className="mt-1 flex flex-wrap gap-1.5 text-[0.6875rem] font-semibold">
+                    <div className="mt-1 flex flex-wrap gap-1.5 text-xs font-semibold">
                       <span className={cn("rounded-full border px-2 py-0.5", SEVERITY_TONE[issue.severity])}>{t(SEVERITY_KEY[issue.severity])}</span>
                       <span className="rounded-full border border-line px-2 py-0.5 text-fg-2">{t(CATEGORY_KEY[issue.category])}</span>
                       <span className="rounded-full border border-line px-2 py-0.5 text-fg-3">{t(CONFIDENCE_KEY[issue.confidence])}</span>
@@ -259,7 +259,7 @@ export function AssistArtDirectorResult({ result, highlight, onHighlight }: Assi
           <ul className="space-y-1 text-xs text-fg-2">
             {layerActions.map((action) => (
               <li key={action.issueId} className="flex flex-wrap items-baseline gap-1.5">
-                <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[0.65rem] font-bold text-accent">
+                <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent">
                   {action.targetLayerLabelKo}
                 </span>
                 <span className="text-fg">{action.actionSummaryKo}</span>

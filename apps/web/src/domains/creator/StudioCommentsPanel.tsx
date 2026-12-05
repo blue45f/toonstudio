@@ -212,7 +212,7 @@ function StudioCommentMentionChips({
       {mentions.map((mention, index) => (
         <li
           key={`${mention.id ?? mention.displayName}-${index}`}
-          className="inline-flex items-center rounded-md border border-cool/30 bg-cool/10 px-1.5 py-0.5 text-[0.62rem] font-semibold text-cool"
+          className="inline-flex items-center rounded-md border border-cool/30 bg-cool/10 px-1.5 py-0.5 text-xs font-semibold text-cool"
         >
           @{mention.displayName}
         </li>
@@ -1012,12 +1012,12 @@ export function StudioCommentsPanel({
             <h2 id={titleId} className="text-sm font-bold text-fg">
               {composerExpanded ? "새 댓글" : "검토 댓글"}
             </h2>
-            <span className="inline-flex items-center gap-1 rounded-md border border-cool/30 bg-cool/10 px-1.5 py-0.5 text-[0.62rem] font-semibold text-cool" title={storageMode === "team" ? "팀 댓글 서버와 안전하게 동기화돼요." : "댓글이 프로젝트 파일에 함께 저장돼요."}>
+            <span className="inline-flex items-center gap-1 rounded-md border border-cool/30 bg-cool/10 px-1.5 py-0.5 text-xs font-semibold text-cool" title={storageMode === "team" ? "팀 댓글 서버와 안전하게 동기화돼요." : "댓글이 프로젝트 파일에 함께 저장돼요."}>
               <HardDrive size={10} aria-hidden />
               {storageMode === "team" ? "팀 동기화" : "문서 저장"}
             </span>
             {unreadCount > 0 ? (
-              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[0.62rem] font-bold tabular-nums text-on-accent" aria-label={`읽지 않은 댓글 ${unreadCount}개`}>
+              <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold tabular-nums text-on-accent" aria-label={`읽지 않은 댓글 ${unreadCount}개`}>
                 새 글 {unreadCount}
               </span>
             ) : null}
@@ -1029,7 +1029,7 @@ export function StudioCommentsPanel({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
-          {!composerExpanded ? <span className="rounded-md bg-raised px-2 py-1 text-[0.65rem] font-semibold tabular-nums text-fg-2" aria-label={`열린 댓글 ${openCount}개`}>
+          {!composerExpanded ? <span className="rounded-md bg-raised px-2 py-1 text-xs font-semibold tabular-nums text-fg-2" aria-label={`열린 댓글 ${openCount}개`}>
             열림 {openCount}
           </span> : null}
           {onRefresh && !composerExpanded ? (
@@ -1066,7 +1066,7 @@ export function StudioCommentsPanel({
                   <MapPin size={14} aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <span className="block text-[0.68rem] font-semibold text-fg-3">
+                  <span className="block text-xs font-semibold text-fg-3">
                     댓글 위치
                   </span>
                   <p className="mt-0.5 truncate text-xs font-semibold text-fg" title={composerAnchorLabel}>
@@ -1101,7 +1101,7 @@ export function StudioCommentsPanel({
                 </button>
               </div>
               {composerAnchor && !composerAnchorValid ? (
-                <p role="status" className="mt-2 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-[0.7rem] font-semibold text-warn">
+                <p role="status" className="mt-2 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-xs font-semibold text-warn">
                   연결 위치가 삭제되었어요. 아래에서 새 위치를 선택해 주세요.
                 </p>
               ) : null}
@@ -1165,11 +1165,11 @@ export function StudioCommentsPanel({
                 className={`${FIELD_CLASS} mt-2 min-h-28 resize-y text-sm leading-relaxed`}
               />
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[0.7rem] text-fg-3">
+                <span className="text-xs text-fg-3">
                   {canAddThread ? "⌘/Ctrl + Enter로 등록" : newThreadDisabledReason}
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="text-[0.7rem] tabular-nums text-fg-3">
+                  <span className="text-xs tabular-nums text-fg-3">
                     {newComment.length.toLocaleString("ko-KR")}/{STUDIO_COMMENTS_MAX_BODY_LENGTH.toLocaleString("ko-KR")}
                   </span>
                   <button
@@ -1186,7 +1186,7 @@ export function StudioCommentsPanel({
           ) : (
             <div className="flex flex-wrap items-center gap-2 border-b border-line bg-card/20 px-4 py-2.5">
               <div className="min-w-0 flex-1 basis-40">
-                <p className="text-[0.68rem] font-semibold text-fg-3">선택한 피드백 위치</p>
+                <p className="text-xs font-semibold text-fg-3">선택한 피드백 위치</p>
                 <p className="mt-0.5 truncate text-xs font-semibold text-fg" title={activeAnchorLabel}>
                   {activeAnchorLabel}
                 </p>
@@ -1231,7 +1231,7 @@ export function StudioCommentsPanel({
               {currentSelectionCommentDisabledReason ? (
                 <p
                   id={newThreadDisabledReasonId}
-                  className="basis-full text-[0.68rem] leading-relaxed text-fg-3"
+                  className="basis-full text-xs leading-relaxed text-fg-3"
                 >
                   {currentSelectionCommentDisabledReason}
                 </p>
@@ -1337,7 +1337,7 @@ export function StudioCommentsPanel({
                   aria-label="댓글 정렬"
                   value={sort}
                   onChange={(event) => setSort(event.target.value as CommentSort)}
-                  className="h-11 w-11 appearance-none rounded-lg border border-line bg-card px-0 text-transparent outline-none transition-colors hover:border-line-strong hover:bg-raised focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&>option]:text-fg-2 sm:h-8 sm:w-full sm:pl-7 sm:pr-7 sm:text-[0.7rem] sm:font-semibold sm:text-fg-2"
+                  className="h-11 w-11 appearance-none rounded-lg border border-line bg-card px-0 text-transparent outline-none transition-colors hover:border-line-strong hover:bg-raised focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&>option]:text-fg-2 sm:h-8 sm:w-full sm:pl-7 sm:pr-7 sm:text-xs sm:font-semibold sm:text-fg-2"
                 >
                   {SORTS.map((item) => (
                     <option key={item.value} value={item.value}>{item.label}</option>
@@ -1351,7 +1351,7 @@ export function StudioCommentsPanel({
               </label>
             </div>
             <div className="-mx-4 flex min-w-0 items-center gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-              <span className="mr-1 shrink-0 text-[0.68rem] font-semibold text-fg-3">필터</span>
+              <span className="mr-1 shrink-0 text-xs font-semibold text-fg-3">필터</span>
               {FILTERS.filter((item) => storageMode === "team" || item.value !== "unread").map((item) => {
                 const active = filter === item.value;
                 return (
@@ -1361,18 +1361,18 @@ export function StudioCommentsPanel({
                     aria-pressed={active}
                     disabled={item.value === "current" && !activeAnchor}
                     onClick={() => setFilter(item.value)}
-                    className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[0.7rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-8 ${
+                    className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-8 ${
                       active
                         ? "border-accent/45 bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg"
                     }`}
                   >
                     {item.label}
-                    <span className="tabular-nums text-[0.65rem] opacity-75">{filterCounts[item.value]}</span>
+                    <span className="tabular-nums text-xs opacity-75">{filterCounts[item.value]}</span>
                   </button>
                 );
               })}
-              <span className="ml-auto hidden text-[0.68rem] tabular-nums text-fg-3 sm:block">
+              <span className="ml-auto hidden text-xs tabular-nums text-fg-3 sm:block">
                 {normalizedQuery ? `검색 ${visibleThreads.length} · ` : ""}
                 {storageMode === "team" && readOnlyMessageCount > 0
                   ? `팀 메시지 ${mutableTotalMessages}/${STUDIO_COMMENTS_MAX_TOTAL_MESSAGES} · 보관 ${readOnlyMessageCount}`
@@ -1381,7 +1381,7 @@ export function StudioCommentsPanel({
             </div>
             {visibleThreads.length > 1 ? (
               <div className="flex min-w-0 items-center justify-between gap-2 border-t border-line/70 pt-1.5">
-                <p className="min-w-0 truncate text-[0.68rem] font-semibold text-fg-3">
+                <p className="min-w-0 truncate text-xs font-semibold text-fg-3">
                   순차 검토
                   <span className="ml-1 tabular-nums text-fg-2">
                     {Math.max(1, activeReviewThreadIndex + 1).toLocaleString("ko-KR")}
@@ -1397,7 +1397,7 @@ export function StudioCommentsPanel({
                     aria-label="이전 댓글로 이동"
                     title={reviewNavigationBlocked ? "작성 중인 작업을 먼저 마무리해 주세요." : "이전 댓글 (K)"}
                     onClick={() => moveReviewFocus(-1)}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-8"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-8"
                   >
                     <ChevronUp size={13} aria-hidden />
                     이전
@@ -1408,7 +1408,7 @@ export function StudioCommentsPanel({
                     aria-label="다음 댓글로 이동"
                     title={reviewNavigationBlocked ? "작성 중인 작업을 먼저 마무리해 주세요." : "다음 댓글 (J)"}
                     onClick={() => moveReviewFocus(1)}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-8"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-35 sm:min-h-8"
                   >
                     다음
                     <ChevronDown size={13} aria-hidden />
@@ -1502,10 +1502,10 @@ export function StudioCommentsPanel({
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <strong className="text-xs text-fg">{thread.author.displayName}</strong>
-                            <time dateTime={thread.createdAt} className="text-[0.68rem] text-fg-3">
+                            <time dateTime={thread.createdAt} className="text-xs text-fg-3">
                               {formatDate(thread.createdAt)}
                             </time>
-                            <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.62rem] font-semibold ${
+                            <span className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold ${
                               thread.resolved
                                 ? "border-good/35 bg-good/10 text-good"
                                 : "border-warn/35 bg-warn/10 text-warn"
@@ -1516,18 +1516,18 @@ export function StudioCommentsPanel({
                               {thread.resolved ? "해결됨" : "열림"}
                             </span>
                             {filter === "mine" && currentActorRelationLabel ? (
-                              <span className="inline-flex items-center rounded-md border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-[0.62rem] font-semibold text-accent">
+                              <span className="inline-flex items-center rounded-md border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                                 {currentActorRelationLabel}
                               </span>
                             ) : null}
                             {unreadThreadIds.has(thread.id) ? (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-[0.62rem] font-bold text-on-accent">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent">
                                 새 피드백
                               </span>
                             ) : null}
                             {isReadOnlyArchive ? (
                               <span
-                                className="inline-flex items-center gap-1 rounded-md border border-line bg-raised px-1.5 py-0.5 text-[0.62rem] font-semibold text-fg-2"
+                                className="inline-flex items-center gap-1 rounded-md border border-line bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2"
                                 title="팀 댓글 기능이 생기기 전에 문서에 저장된 댓글이에요. 내용과 위치만 남아 있어요."
                               >
                                 <HardDrive size={10} aria-hidden />
@@ -1543,14 +1543,14 @@ export function StudioCommentsPanel({
                                 void markThreadRead(thread.id);
                               }}
                               aria-label={`${locationLabel} 위치로 이동`}
-                              className="mt-1 inline-flex min-h-11 max-w-full items-center gap-1 rounded-md py-1 text-[0.68rem] font-semibold text-cool hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-7"
+                              className="mt-1 inline-flex min-h-11 max-w-full items-center gap-1 rounded-md py-1 text-xs font-semibold text-cool hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-7"
                             >
                               <MapPin size={11} className="shrink-0" aria-hidden />
                               <span className="truncate">{locationLabel}</span>
                               <CornerDownRight size={11} className="shrink-0" aria-hidden />
                             </button>
                           ) : (
-                            <span className="mt-1 inline-flex max-w-full items-center gap-1 text-[0.68rem] font-semibold text-fg-3">
+                            <span className="mt-1 inline-flex max-w-full items-center gap-1 text-xs font-semibold text-fg-3">
                               <MapPin size={11} className="shrink-0" aria-hidden />
                               <span className="truncate">{locationLabel}</span>
                             </span>
@@ -1573,7 +1573,7 @@ export function StudioCommentsPanel({
 
                       {isEditingThread ? (
                         <form onSubmit={(event) => submitEdit(event, threadTarget)} className="mt-3 rounded-xl bg-raised/35 p-3">
-                          <label htmlFor={`${titleId}-edit-${thread.id}`} className="block text-[0.7rem] font-semibold text-fg-2">
+                          <label htmlFor={`${titleId}-edit-${thread.id}`} className="block text-xs font-semibold text-fg-2">
                             댓글 수정
                           </label>
                           <textarea
@@ -1596,7 +1596,7 @@ export function StudioCommentsPanel({
                             className={`${FIELD_CLASS} mt-1.5 resize-y`}
                           />
                           <div className="mt-2 flex items-center justify-between gap-2">
-                            <span className="text-[0.65rem] tabular-nums text-fg-3">{editBody.length}/{STUDIO_COMMENTS_MAX_BODY_LENGTH}</span>
+                            <span className="text-xs tabular-nums text-fg-3">{editBody.length}/{STUDIO_COMMENTS_MAX_BODY_LENGTH}</span>
                             <div className="flex items-center gap-2">
                               <button type="button" onClick={cancelEditing} className={QUIET_BUTTON_CLASS}>취소</button>
                               <button
@@ -1626,7 +1626,7 @@ export function StudioCommentsPanel({
                           <span className="block whitespace-pre-wrap break-words text-sm leading-6 text-fg">
                             {thread.body}
                           </span>
-                          <span className="mt-1 flex items-center gap-1 text-[0.68rem] font-semibold text-fg-3 transition-colors group-hover:text-accent group-focus-visible:text-accent sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
+                          <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-fg-3 transition-colors group-hover:text-accent group-focus-visible:text-accent sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
                             <Reply size={11} aria-hidden />
                             클릭해 답글 쓰기
                           </span>
@@ -1653,17 +1653,17 @@ export function StudioCommentsPanel({
                             return (
                               <li key={reply.id} className="border-t border-line/70 py-3">
                                 <div className="flex min-w-0 items-start gap-2.5 pl-4 sm:pl-6">
-                                  <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-raised text-[0.68rem] font-bold text-fg-2">
+                                  <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-raised text-xs font-bold text-fg-2">
                                     {actorInitial(reply.author)}
                                   </span>
                                   <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                      <strong className="text-[0.72rem] text-fg-2">{reply.author.displayName}</strong>
-                                      <time dateTime={reply.createdAt} className="text-[0.65rem] text-fg-3">
+                                      <strong className="text-xs text-fg-2">{reply.author.displayName}</strong>
+                                      <time dateTime={reply.createdAt} className="text-xs text-fg-3">
                                         {formatDate(reply.createdAt)}
                                       </time>
                                       {reply.updatedAt !== reply.createdAt && (
-                                        <span className="text-[0.62rem] text-fg-3">수정됨</span>
+                                        <span className="text-xs text-fg-3">수정됨</span>
                                       )}
                                       {canEditReply && !isEditingReply && (
                                         <span className="ml-auto inline-flex items-center gap-1">
@@ -1719,7 +1719,7 @@ export function StudioCommentsPanel({
                                     )}
                                     <StudioCommentMentionChips mentions={reply.mentions} />
                                     {isDeletingReply && (
-                                      <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-bad/30 bg-bad/10 px-2.5 py-2 text-[0.68rem] text-fg-2">
+                                      <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-bad/30 bg-bad/10 px-2.5 py-2 text-xs text-fg-2">
                                         <span className="min-w-0 flex-1">이 답글을 삭제할까요?</span>
                                         <button
                                           type="button"
@@ -1843,11 +1843,11 @@ export function StudioCommentsPanel({
                           <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="inline-flex min-h-6 items-center rounded-md border border-accent/35 bg-accent-soft px-2 text-[0.65rem] font-bold text-accent">
+                                <span className="inline-flex min-h-6 items-center rounded-md border border-accent/35 bg-accent-soft px-2 text-xs font-bold text-accent">
                                   {taskSuggestion.kindLabel}
                                 </span>
                                 <span
-                                  className={`inline-flex min-h-6 items-center rounded-md border px-2 text-[0.65rem] font-bold ${reviewTaskPriorityClass(taskSuggestion.priority)}`}
+                                  className={`inline-flex min-h-6 items-center rounded-md border px-2 text-xs font-bold ${reviewTaskPriorityClass(taskSuggestion.priority)}`}
                                 >
                                   우선순위 {taskSuggestion.priorityLabel}
                                 </span>
@@ -1860,7 +1860,7 @@ export function StudioCommentsPanel({
                               </h3>
                             </div>
                             <span
-                              className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-good/30 bg-good/10 px-2 text-[0.62rem] font-semibold text-good"
+                              className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-good/30 bg-good/10 px-2 text-xs font-semibold text-good"
                               title="댓글 내용은 서버나 외부 AI로 보내지 않아요."
                             >
                               <ShieldCheck size={11} aria-hidden />
@@ -1895,7 +1895,7 @@ export function StudioCommentsPanel({
                           </dl>
 
                           <div className="mt-3">
-                            <p className="text-[0.7rem] font-bold text-fg-2">완료 조건</p>
+                            <p className="text-xs font-bold text-fg-2">완료 조건</p>
                             <ul className="mt-1.5 space-y-1.5">
                               {taskSuggestion.completionChecklist.map((item) => (
                                 <li
@@ -1915,7 +1915,7 @@ export function StudioCommentsPanel({
                           <div className="mt-3 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                             <p
                               id={taskConversionHelpId}
-                              className="min-w-0 flex-1 text-[0.68rem] leading-relaxed text-fg-3"
+                              className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3"
                               role={taskConversionDisabledReason ? "status" : undefined}
                             >
                               {taskConversionDisabledReason
@@ -1949,7 +1949,7 @@ export function StudioCommentsPanel({
                           <label
                             id={`${titleId}-reply-label-${thread.id}`}
                             htmlFor={`${titleId}-reply-editor-${thread.id}`}
-                            className="block text-[0.7rem] font-semibold text-fg-2"
+                            className="block text-xs font-semibold text-fg-2"
                           >
                             {thread.author.displayName}에게 답글
                           </label>
@@ -1980,7 +1980,7 @@ export function StudioCommentsPanel({
                             className={`${FIELD_CLASS} mt-1.5 resize-y`}
                           />
                           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[0.65rem] text-fg-3">
+                            <span className="text-xs text-fg-3">
                               <span className="hidden sm:inline">⌘/Ctrl + Enter 등록 · Esc 취소 · </span>
                               <span className="tabular-nums">
                                 {activeReplyBody.length.toLocaleString("ko-KR")}/{STUDIO_COMMENTS_MAX_BODY_LENGTH.toLocaleString("ko-KR")}
@@ -2013,7 +2013,7 @@ export function StudioCommentsPanel({
 
                       {isAssigning && (
                         <form onSubmit={(event) => submitAssignee(event, thread.id)} className="mt-3 bg-raised/25 p-3">
-                          <label htmlFor={`${titleId}-assignee-${thread.id}`} className="block text-[0.7rem] font-semibold text-fg-2">
+                          <label htmlFor={`${titleId}-assignee-${thread.id}`} className="block text-xs font-semibold text-fg-2">
                             담당자
                           </label>
                           <div className="mt-1.5 flex min-w-0 flex-col gap-2 sm:flex-row">
@@ -2047,14 +2047,14 @@ export function StudioCommentsPanel({
                               </button>
                             </div>
                           </div>
-                          <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">
+                          <p className="mt-2 text-xs leading-relaxed text-fg-3">
                             표시 이름만 문서에 저장돼요. 계정을 조회하거나 서버 권한을 주지는 않아요.
                           </p>
                         </form>
                       )}
 
                       {thread.resolved && thread.resolvedAt && (
-                        <p className="mt-3 text-[0.65rem] leading-relaxed text-fg-3">
+                        <p className="mt-3 text-xs leading-relaxed text-fg-3">
                           {thread.resolvedBy?.displayName ?? "작성자 미상"} · {formatDate(thread.resolvedAt)} 해결 처리
                         </p>
                       )}

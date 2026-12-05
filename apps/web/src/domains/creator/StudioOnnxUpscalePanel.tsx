@@ -89,7 +89,7 @@ export function StudioOnnxUpscalePanel({
         </div>
       )}
       {resultSize && (
-        <p className="text-[0.66rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           {resultSize.width.toLocaleString("ko-KR")}×
           {resultSize.height.toLocaleString("ko-KR")}px로 확대했어요.
         </p>
@@ -128,7 +128,7 @@ export function StudioOnnxUpscalePanel({
           {error}
         </p>
       ) : (
-        <p className="text-[0.7rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           일러스트 전용 확대 모델(Real-ESRGAN anime)로 선과 색면을 살리며
           키워요. 모두 브라우저에서 무료로 실행해요. 큰 이미지는 타일로 나눠
           처리하는데, 기기에 따라 타일 하나에 수 초에서 2분까지 걸릴 수

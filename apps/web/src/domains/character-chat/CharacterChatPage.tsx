@@ -8,7 +8,7 @@
  * 볼 수 있다.
  */
 
-import { Box, Check, ClipboardCopy, KeyRound, MessageCircle, Network, Search, Sparkles } from "lucide-react";
+import { Box, Check, ClipboardCopy, KeyRound, MessageCircle, Network, Search, Compass } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -141,14 +141,14 @@ export function CharacterChatPage() {
 
   return (
     <Container size="wide" className="py-8">
-      <header className="relative mb-6 flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-3xl border border-accent/25 bg-gradient-to-br from-accent/10 via-panel/90 to-card p-5 shadow-sm sm:p-6">
-        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-accent via-cool to-accent-2 opacity-90" />
+      <header className="relative mb-6 flex flex-wrap items-end justify-between gap-4 overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-[var(--spectrum-pigment-character-soft)] via-panel/95 to-card p-5 shadow-sm sm:p-6">
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--spectrum-pigment-character)] via-accent to-[var(--spectrum-pigment-collab)] opacity-95" />
         <div>
-          <p className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent-soft px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-accent">
-            <Sparkles size={13} aria-hidden />
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-[var(--spectrum-pigment-character-soft)] px-3 py-1 text-xs font-extrabold tracking-wide text-[var(--spectrum-pigment-character)]">
+            <Compass size={13} aria-hidden />
             {t("파일럿", "Pilot")}
           </p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-fg">
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg">
             {t("캐릭터 토크", "Character Talk")}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-fg-2">
@@ -238,8 +238,8 @@ export function CharacterChatPage() {
                       className={cn(
                         "flex min-h-11 w-56 items-center gap-3 rounded-2xl border p-3 text-left lg:w-full",
                         active
-                          ? "border-accent bg-accent-soft/50"
-                          : "border-line bg-card hover:border-accent/40",
+                          ? "border-[var(--spectrum-pigment-character-border)] bg-[var(--spectrum-pigment-character-soft)]"
+                          : "border-line bg-card hover:border-[var(--spectrum-pigment-character-border)]",
                       )}
                     >
                       <CharacterAvatar profile={profile} />
@@ -247,7 +247,7 @@ export function CharacterChatPage() {
                         <span className="flex items-center gap-1.5">
                           <strong className="truncate text-sm text-fg">{profile.characterName}</strong>
                           {profile.isDemo ? (
-                            <span className="rounded-full bg-fg-3/10 px-1.5 py-0.5 text-[0.6rem] font-bold text-fg-3">
+                            <span className="rounded-full bg-fg-3/10 px-1.5 py-0.5 text-xs font-bold text-fg-3">
                               {t("데모", "Demo")}
                             </span>
                           ) : null}
@@ -406,7 +406,7 @@ export function CharacterChatPage() {
       <section
         data-testid="character-chat-rea-lorebook-bar"
         aria-label={pickLang("작품 설정 안전선·캐릭터 말투 제어", "Story canon safety line and character voice controls")}
-        className="mb-5 rounded-2xl border border-line bg-card p-4"
+        className="mb-5 rounded-2xl bg-raised/65 p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold text-accent [word-break:keep-all]">

@@ -60,7 +60,7 @@ export function MarketFilterPreview({ filter, className }: MarketFilterPreviewPr
         <div className="flex items-center gap-2">
           <Wand2 className="h-4 w-4 text-accent" aria-hidden="true" />
           <h2 id="market-filter-heading" className="text-xs font-semibold text-fg">필터 효과 참고 일러스트 ({filter.name})</h2>
-          <span className="inline-flex min-h-6 items-center rounded bg-raised px-1.5 text-[0.65rem] text-fg-3">
+          <span className="inline-flex min-h-6 items-center rounded bg-raised px-1.5 text-xs text-fg-3">
             엔진: {filter.engine}
           </span>
         </div>
@@ -69,7 +69,7 @@ export function MarketFilterPreview({ filter, className }: MarketFilterPreviewPr
             type="button"
             onClick={() => setActiveSample("scene")}
             aria-pressed={activeSample === "scene"}
-            className={`inline-flex min-h-8 items-center rounded px-2.5 text-[0.65rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11 pointer-coarse:px-3 ${
+            className={`inline-flex min-h-8 items-center rounded px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11 pointer-coarse:px-3 ${
               activeSample === "scene" ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised"
             }`}
           >
@@ -79,7 +79,7 @@ export function MarketFilterPreview({ filter, className }: MarketFilterPreviewPr
             type="button"
             onClick={() => setActiveSample("character")}
             aria-pressed={activeSample === "character"}
-            className={`inline-flex min-h-8 items-center rounded px-2.5 text-[0.65rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11 pointer-coarse:px-3 ${
+            className={`inline-flex min-h-8 items-center rounded px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11 pointer-coarse:px-3 ${
               activeSample === "character" ? "bg-accent text-on-accent" : "bg-card text-fg-2 hover:bg-raised"
             }`}
           >
@@ -105,7 +105,7 @@ export function MarketFilterPreview({ filter, className }: MarketFilterPreviewPr
               </linearGradient>
               <linearGradient id="charSky" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stopColor="#f43f5e" />
-                <stop offset="100%" stopColor="#6366f1" />
+                <stop offset="100%" stopColor="#0ea5e9" />
               </linearGradient>
             </defs>
             {activeSample === "scene" ? (
@@ -177,16 +177,16 @@ export function MarketFilterPreview({ filter, className }: MarketFilterPreviewPr
           className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent shadow-sm"
           style={{ left: `${sliderPosition}%` }}
         >
-          <div className="absolute top-1/2 flex min-h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line-strong bg-canvas px-1.5 text-[0.6rem] font-bold text-fg shadow-sm">
+          <div className="absolute top-1/2 flex min-h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line-strong bg-canvas px-1.5 text-xs font-bold text-fg shadow-sm">
             ↔
           </div>
         </div>
 
         {/* Labels */}
-        <span className="absolute left-3 top-3 inline-flex min-h-6 items-center rounded bg-canvas px-2 text-[0.65rem] font-semibold text-fg shadow-sm">
+        <span className="absolute left-3 top-3 inline-flex min-h-6 items-center rounded bg-canvas px-2 text-xs font-semibold text-fg shadow-sm">
           효과 예시
         </span>
-        <span className="absolute right-3 top-3 inline-flex min-h-6 items-center rounded bg-canvas px-2 text-[0.65rem] font-semibold text-fg shadow-sm">
+        <span className="absolute right-3 top-3 inline-flex min-h-6 items-center rounded bg-canvas px-2 text-xs font-semibold text-fg shadow-sm">
           원본 일러스트
         </span>
 
@@ -206,14 +206,14 @@ export function MarketFilterPreview({ filter, className }: MarketFilterPreviewPr
       {/* Filter Parameters Inspection Chips */}
       <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2.5 bg-panel/30">
         <SlidersHorizontal className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" />
-        <span className="text-[0.68rem] text-fg-3">파라미터:</span>
+        <span className="text-xs text-fg-3">파라미터:</span>
         {Object.entries(filter.values).map(([key, value]) => (
-          <span key={key} className="rounded bg-raised px-2 py-0.5 text-[0.65rem] text-fg-2">
+          <span key={key} className="rounded bg-raised px-2 py-0.5 text-xs text-fg-2">
             <span className="text-fg-3">{key}:</span> <strong className="font-semibold text-fg">{String(value)}</strong>
           </span>
         ))}
       </div>
-      <p id="market-filter-preview-note" className="border-t border-line bg-panel/30 px-4 py-2 text-[0.68rem] leading-relaxed text-fg-3">
+      <p id="market-filter-preview-note" className="border-t border-line bg-panel/30 px-4 py-2 text-xs leading-relaxed text-fg-3">
         실제 Studio 렌더가 아닌, 브라우저에서 지원되는 일부 파라미터를 단순 적용한 참고 일러스트예요.
       </p>
     </div>

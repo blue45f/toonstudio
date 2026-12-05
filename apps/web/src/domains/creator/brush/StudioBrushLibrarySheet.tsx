@@ -797,20 +797,20 @@ function StudioBrushProfileCard({
           <div className="flex min-w-0 items-center gap-1.5">
             <strong className="truncate text-xs text-fg">{item.name}</strong>
             {nextGen ? (
-              <span className="shrink-0 rounded-full bg-accent/15 px-1.5 py-0.5 text-[0.56rem] font-black text-accent">
+              <span className="shrink-0 rounded-full bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent">
                 V6
               </span>
             ) : null}
-            <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-[0.56rem] font-bold text-fg-2">
+            <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-2">
               {kindLabel}
             </span>
           </div>
-          <p className="mt-0.5 line-clamp-2 text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3">
             {profile.behaviorSummary}
           </p>
         </div>
       </div>
-      <div className="mt-2 grid gap-1.5 text-[0.61rem] sm:grid-cols-2">
+      <div className="mt-2 grid gap-1.5 text-xs sm:grid-cols-2">
         <div className="min-w-0 rounded-lg bg-card px-2 py-1.5 text-fg-2">
           <span className="flex items-center gap-1 font-bold text-fg">
             <GitBranch size={11} aria-hidden />
@@ -839,13 +839,13 @@ function StudioBrushProfileCard({
           <span
             key={trait}
             data-studio-brush-trait={trait}
-            className="rounded-full border border-line bg-card px-1.5 py-0.5 text-[0.56rem] font-semibold text-fg-2"
+            className="rounded-full border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-2"
           >
             {trait}
           </span>
         ))}
       </div>
-      <details className="mt-1.5 rounded-lg border border-line/70 bg-card/60 px-2 py-1 text-[0.6rem] text-fg-2">
+      <details className="mt-1.5 rounded-lg border border-line/70 bg-card/60 px-2 py-1 text-xs text-fg-2">
         <summary className="min-h-7 cursor-pointer select-none py-1 font-bold text-fg">
           엔진 조합 {profile.engineStages.length}단계 자세히
         </summary>
@@ -858,7 +858,7 @@ function StudioBrushProfileCard({
             >
               <span className="font-bold text-accent">{stage.roleLabel}</span>{" "}
               <span className="font-semibold text-fg">{stage.label}</span>
-              <span className="block truncate text-[0.55rem] text-fg-3" title={stage.provider}>
+              <span className="block truncate text-xs text-fg-3" title={stage.provider}>
                 {stage.provider}
               </span>
             </li>
@@ -868,7 +868,7 @@ function StudioBrushProfileCard({
       {operation === "paint" ? (
         <p
           data-studio-brush-text-size-policy="preserve"
-          className="mt-1.5 text-[0.56rem] font-semibold text-fg-3"
+          className="mt-1.5 text-xs font-semibold text-fg-3"
         >
           브러시를 바꾸면 획 굵기만 이 기본값으로 바뀌며, 텍스트 글자 크기는 유지돼요.
         </p>
@@ -1291,7 +1291,7 @@ export function StudioBrushLibrarySheet({
           <p
             id={`${titleId}-description`}
             className={cn(
-              "text-[0.62rem] text-fg-3",
+              "text-xs text-fg-3",
               compact && "hidden",
               "[@media(max-height:32rem)]:hidden"
             )}
@@ -1356,7 +1356,7 @@ export function StudioBrushLibrarySheet({
         <p
           id={`${titleId}-search-scope`}
           className={cn(
-            "mt-1 px-1 text-[0.6rem] leading-relaxed text-fg-3",
+            "mt-1 px-1 text-xs leading-relaxed text-fg-3",
             compact && "hidden",
             "[@media(max-height:32rem)]:hidden"
           )}
@@ -1381,7 +1381,7 @@ export function StudioBrushLibrarySheet({
             <label
               htmlFor={`${titleId}-engine-filter`}
               className={cn(
-                "shrink-0 text-[0.62rem] font-semibold text-fg-3",
+                "shrink-0 text-xs font-semibold text-fg-3",
                 compact && "sr-only",
                 "[@media(max-height:32rem)]:sr-only",
               )}
@@ -1416,7 +1416,7 @@ export function StudioBrushLibrarySheet({
         >
           <span
             className={cn(
-              "shrink-0 text-[0.62rem] font-semibold text-fg-3",
+              "shrink-0 text-xs font-semibold text-fg-3",
               compact && "hidden",
               "[@media(max-height:32rem)]:hidden"
             )}
@@ -1444,7 +1444,7 @@ export function StudioBrushLibrarySheet({
                   data-studio-brush-view-option={id}
                   onClick={() => { viewEditedRef.current = true; setViewMode(id); }}
                   className={cn(
-                    "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1.5 text-[0.62rem] font-bold",
+                    "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-bold",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                     active
@@ -1514,7 +1514,7 @@ export function StudioBrushLibrarySheet({
               onClick={() => chooseTab(chip.id)}
               onKeyDown={(event) => onTabKeyDown(event, chipIndex)}
               className={cn(
-                "min-h-11 min-w-11 shrink-0 rounded-xl border px-3 py-1 text-[0.64rem] font-semibold",
+                "min-h-11 min-w-11 shrink-0 rounded-xl border px-3 py-1 text-xs font-semibold",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 active
@@ -1545,7 +1545,7 @@ export function StudioBrushLibrarySheet({
         {selectionError ? (
           <div
             role="alert"
-            className="mb-2 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-[0.68rem] font-medium text-danger"
+            className="mb-2 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-xs font-medium text-danger"
           >
             {selectionError}
           </div>
@@ -1620,17 +1620,17 @@ export function StudioBrushLibrarySheet({
                   data-studio-brush-default-size={profile.size.defaultWidth}
                   data-studio-brush-primary-trait={primaryTrait}
                   className={cn(
-                    "group relative flex border",
+                    "group relative flex items-start border",
                     STUDIO_EASE,
                     viewMode === "stroke"
                       ? cn(
-                          "flex-col rounded-xl p-1.5 [contain-intrinsic-size:7.25rem]",
+                          "rounded-xl p-1.5 [contain-intrinsic-size:7.25rem]",
                           compact && "p-1 [contain-intrinsic-size:4rem]",
                           "[@media(max-height:32rem)]:p-1 [@media(max-height:32rem)]:[contain-intrinsic-size:4rem]"
                         )
                       : viewMode === "tile"
-                        ? "min-h-[5.25rem] flex-col rounded-lg p-1 [contain-intrinsic-size:5.25rem]"
-                        : "min-h-11 rounded-lg px-1 [contain-intrinsic-size:2.75rem]",
+                        ? "min-h-[5.25rem] rounded-lg p-1 [contain-intrinsic-size:5.25rem]"
+                        : "min-h-11 items-center rounded-lg px-1 [contain-intrinsic-size:2.75rem]",
                     active
                       ? "border-accent bg-accent text-on-accent shadow-[0_2px_10px_oklch(0.72_0.185_42/0.25)]"
                       : "border-line bg-card hover:border-accent/40 hover:bg-raised"
@@ -1663,7 +1663,7 @@ export function StudioBrushLibrarySheet({
                         ? "flex-col items-stretch gap-1"
                         : viewMode === "tile"
                           ? "min-h-[4.75rem] flex-col items-stretch gap-0.5"
-                          : "min-h-11 items-center gap-2 pr-11",
+                          : "min-h-11 items-center gap-2",
                       STUDIO_FOCUS_RING
                     )}
                   >
@@ -1686,7 +1686,7 @@ export function StudioBrushLibrarySheet({
                       data-studio-brush-text-row={viewMode === "text" ? "true" : undefined}
                       className={cn(
                         "flex min-w-0 items-center gap-1",
-                        viewMode === "text" ? "flex-1" : "pr-5"
+                        viewMode === "text" && "flex-1"
                       )}
                     >
                       <StudioBrushPresetIcon
@@ -1704,13 +1704,13 @@ export function StudioBrushLibrarySheet({
                           active ? "text-on-accent" : "text-fg-2"
                         )}
                       >
-                        <span className={cn("block truncate font-bold leading-tight", workbench ? "text-[0.8125rem]" : "text-[0.68rem]")}>
+                        <span className={cn("block truncate font-bold leading-tight", workbench ? "text-[0.8125rem]" : "text-xs")}>
                           {item.name}
                         </span>
                         {viewMode === "text" ? (
                           <span
                             className={cn(
-                              "block truncate text-[0.58rem] font-medium leading-tight",
+                              "block truncate text-xs font-medium leading-tight",
                               active ? "text-on-accent" : "text-fg-3"
                             )}
                           >
@@ -1723,13 +1723,13 @@ export function StudioBrushLibrarySheet({
                         <LoaderCircle size={12} className="ml-auto shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
                       ) : nextGen ? (
                         <span
-                          className="ml-auto shrink-0 rounded-full bg-accent/20 px-1.5 py-0.5 text-[0.58rem] font-black text-accent"
+                          className="ml-auto shrink-0 rounded-full bg-accent/20 px-1.5 py-0.5 text-xs font-bold text-accent"
                           title={profile.engineFamilyLabel}
                         >
                           V6
                         </span>
                       ) : item.source === "pro" ? (
-                        <span className="ml-auto shrink-0 rounded-full bg-accent/15 px-1.5 py-0.5 text-[0.58rem] font-black text-accent">
+                        <span className="ml-auto shrink-0 rounded-full bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent">
                           PRO
                         </span>
                       ) : null}
@@ -1738,7 +1738,7 @@ export function StudioBrushLibrarySheet({
                       <span
                         data-studio-brush-stroke-details="true"
                         className={cn(
-                          "flex min-w-0 items-center justify-between gap-1 text-[0.6rem] leading-tight",
+                          "flex min-w-0 items-center justify-between gap-1 text-xs leading-tight",
                           compact && "hidden",
                           "[@media(max-height:32rem)]:hidden",
                           active ? "text-on-accent" : "text-fg-3"
@@ -1788,7 +1788,7 @@ export function StudioBrushLibrarySheet({
                         onToggleFavorite(item.id);
                       }}
                       className={cn(
-                        "absolute right-0 top-0 grid size-11 place-items-center rounded-xl",
+                        "grid size-11 shrink-0 place-items-center rounded-xl",
                         STUDIO_FOCUS_RING,
                         fav
                           ? active
@@ -1836,12 +1836,12 @@ export function StudioBrushLibrarySheet({
         >
           <RotateCcw size={14} className="shrink-0" aria-hidden />
           <span className="min-w-0">
-            <span className="block truncate text-[0.68rem] font-bold">
+            <span className="block truncate text-xs font-bold">
               현재 {operationLabel} 기본값 다시 적용
             </span>
             <span
               className={cn(
-                "block truncate text-[0.6rem] text-fg-3",
+                "block truncate text-xs text-fg-3",
                 compact && "hidden",
                 "[@media(max-height:32rem)]:hidden"
               )}

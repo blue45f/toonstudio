@@ -418,7 +418,7 @@ function Results({
                     {match.reasons.map((reason, index) => (
                       <span
                         key={`${reason.field}-${reason.clue}-${index}`}
-                        className="inline-flex min-h-7 items-center rounded-full border border-line bg-raised px-2.5 text-[0.7rem] font-medium text-fg-2"
+                        className="inline-flex min-h-7 items-center rounded-full border border-line bg-raised px-2.5 text-xs font-medium text-fg-2"
                       >
                         {reasonText(reason)}
                       </span>

@@ -11,7 +11,7 @@ import {
   Scissors,
   Search,
   Smartphone,
-  Sparkles,
+  Compass,
   Timer,
   Type,
   XCircle,
@@ -173,7 +173,7 @@ function DataSourceBadge({ source }: { readonly source: AssistantDataSource }) {
   return (
     <span
       className={cn(
-        "inline-flex min-h-6 items-center rounded-full border px-2 text-[0.62rem] font-bold",
+        "inline-flex min-h-6 items-center rounded-full border px-2 text-xs font-bold",
         SOURCE_CLASSES[source],
       )}
     >
@@ -473,10 +473,10 @@ export function StudioCompanionAssistantDisplay({
     >
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-2.5">
         <div className="flex min-w-0 items-start gap-2">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+          <Compass className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold">웹툰 보조 툴킷</h2>
-            <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               검사 근거와 데이터 출처를 나눠 보여 주고, 결과에서 바로 다음 작업으로 넘어갈 수 있어요.
             </p>
           </div>
@@ -501,7 +501,7 @@ export function StudioCompanionAssistantDisplay({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-raised/45 p-2.5">
             <div>
               <p className="font-bold text-fg">원고 검사 입력</p>
-              <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {specSource === "example"
                   ? "실제 원고가 연결되지 않아서 예시값을 보여 줘요. 이 결과로 업로드를 막지는 않아요."
                   : specSource === "connected"
@@ -513,7 +513,7 @@ export function StudioCompanionAssistantDisplay({
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <label className="space-y-1 text-[0.62rem] font-semibold text-fg-2">
+            <label className="space-y-1 text-xs font-semibold text-fg-2">
               원고 폭(px)
               <input
                 type="number"
@@ -527,7 +527,7 @@ export function StudioCompanionAssistantDisplay({
                 className={FIELD_CLASS}
               />
             </label>
-            <label className="space-y-1 text-[0.62rem] font-semibold text-fg-2">
+            <label className="space-y-1 text-xs font-semibold text-fg-2">
               원고 높이(px)
               <input
                 type="number"
@@ -541,7 +541,7 @@ export function StudioCompanionAssistantDisplay({
                 className={FIELD_CLASS}
               />
             </label>
-            <label className="space-y-1 text-[0.62rem] font-semibold text-fg-2">
+            <label className="space-y-1 text-xs font-semibold text-fg-2">
               내보내기 포맷
               <select
                 aria-label="내보내기 포맷"
@@ -559,7 +559,7 @@ export function StudioCompanionAssistantDisplay({
                 <option value="gif">GIF</option>
               </select>
             </label>
-            <label className="space-y-1 text-[0.62rem] font-semibold text-fg-2">
+            <label className="space-y-1 text-xs font-semibold text-fg-2">
               컷 사이 여백(px, 쉼표 구분)
               <input
                 type="text"
@@ -575,7 +575,7 @@ export function StudioCompanionAssistantDisplay({
             </label>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 text-[0.6rem] font-semibold">
+          <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
             <span className="rounded-full border border-line bg-card px-2 py-1 text-fg-2">
               크기 검사 중
             </span>
@@ -633,8 +633,8 @@ export function StudioCompanionAssistantDisplay({
                       : "border-line bg-card text-fg hover:bg-raised",
                   )}
                 >
-                  <span className="truncate text-[0.68rem] font-bold">{platform.name}</span>
-                  <span className="truncate text-[0.6rem] text-fg-3">
+                  <span className="truncate text-xs font-bold">{platform.name}</span>
+                  <span className="truncate text-xs text-fg-3">
                     폭 {platform.recommendedWidthPx}px 권장
                   </span>
                 </button>
@@ -660,20 +660,20 @@ export function StudioCompanionAssistantDisplay({
               <XCircle className="size-4 shrink-0" aria-hidden />
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-[0.72rem] font-bold">
+              <p className="text-xs font-bold">
                 {specSource === "example" ? "예시 판정 · " : ""}
                 {auditResult.summary}
               </p>
-              <p className="mt-0.5 text-[0.62rem] leading-relaxed opacity-90">
+              <p className="mt-0.5 text-xs leading-relaxed opacity-90">
                 권장 슬라이스 {auditResult.recommendedSliceCount}장 · 판정 근거는 이슈마다 붙은 출처 태그를 따라요.
               </p>
               {auditResult.issues.slice(0, 4).map((issue, index) => (
-                <p key={`${issue.field}-${index}`} className="mt-1 text-[0.62rem] leading-relaxed">
+                <p key={`${issue.field}-${index}`} className="mt-1 text-xs leading-relaxed">
                   • {issue.message}
                 </p>
               ))}
               {auditResult.issues.length > 4 ? (
-                <p className="mt-1 text-[0.62rem] font-semibold">
+                <p className="mt-1 text-xs font-semibold">
                   외 {auditResult.issues.length - 4}건 · 통합 보조 센터에서 전체 근거 확인
                 </p>
               ) : null}
@@ -690,7 +690,7 @@ export function StudioCompanionAssistantDisplay({
           <div className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-line bg-raised/45 p-2.5">
             <div>
               <p className="font-bold text-fg">모바일 호흡 간이 시뮬레이션</p>
-              <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {pacingSource === "connected"
                   ? "현재 원고의 패널 위치를 분석해요."
                   : "입력한 컷 사이 여백과, 컷 높이를 600px로 가정한 값으로 비교해요. 완독 시간은 추정치예요."}
@@ -700,7 +700,7 @@ export function StudioCompanionAssistantDisplay({
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label className="space-y-1 text-[0.62rem] font-semibold text-fg-2">
+            <label className="space-y-1 text-xs font-semibold text-fg-2">
               컷 사이 여백(px, 쉼표 구분)
               <input
                 type="text"
@@ -714,7 +714,7 @@ export function StudioCompanionAssistantDisplay({
                 className={cn(FIELD_CLASS, "disabled:cursor-not-allowed disabled:opacity-55")}
               />
             </label>
-            <label className="space-y-1 text-[0.62rem] font-semibold text-fg-2">
+            <label className="space-y-1 text-xs font-semibold text-fg-2">
               독자 화면 높이(px)
               <input
                 type="number"
@@ -729,10 +729,10 @@ export function StudioCompanionAssistantDisplay({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.6rem] font-semibold text-fg-2">
+            <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2">
               {effectivePanels.length}컷 분석
             </span>
-            <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.6rem] font-semibold text-fg-2">
+            <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2">
               {effectiveViewport > 0
                 ? `화면당 최대 ${pacingResult.maxPanelsPerScreen ?? 0}컷`
                 : "화면당 컷수 미검사"}
@@ -742,7 +742,7 @@ export function StudioCompanionAssistantDisplay({
                 type="button"
                 onClick={() => setPacingSource("connected")}
                 className={cn(
-                  "rounded-full border border-line bg-card px-2 text-[0.6rem] font-semibold text-fg-2 hover:bg-raised",
+                  "rounded-full border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   STUDIO_TOUCH_TARGET,
@@ -759,7 +759,7 @@ export function StudioCompanionAssistantDisplay({
                   setPacingSource("example");
                 }}
                 className={cn(
-                  "rounded-full border border-line bg-card px-2 text-[0.6rem] font-semibold text-fg-2 hover:bg-raised",
+                  "rounded-full border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   STUDIO_TOUCH_TARGET,
@@ -772,20 +772,20 @@ export function StudioCompanionAssistantDisplay({
 
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="min-w-0 rounded-lg border border-line bg-card/60 p-2">
-              <span className="text-[0.6rem] text-fg-3">페이싱 점수</span>
-              <p className="font-mono text-lg font-black text-accent">
+              <span className="text-xs text-fg-3">페이싱 점수</span>
+              <p className="font-mono text-lg font-bold text-accent">
                 {pacingResult.pacingHealthScore}점
               </p>
             </div>
             <div className="min-w-0 rounded-lg border border-line bg-card/60 p-2">
-              <span className="text-[0.6rem] text-fg-3">평균 간격</span>
-              <p className="font-mono text-lg font-black text-fg">
+              <span className="text-xs text-fg-3">평균 간격</span>
+              <p className="font-mono text-lg font-bold text-fg">
                 {pacingResult.averageGutterPx}px
               </p>
             </div>
             <div className="min-w-0 rounded-lg border border-line bg-card/60 p-2">
-              <span className="text-[0.6rem] text-fg-3">예상 완독</span>
-              <p className="font-mono text-lg font-black text-fg">
+              <span className="text-xs text-fg-3">예상 완독</span>
+              <p className="font-mono text-lg font-bold text-fg">
                 {pacingResult.estimatedReadingSeconds.casual}초
               </p>
             </div>
@@ -795,7 +795,7 @@ export function StudioCompanionAssistantDisplay({
             <div className="rounded-xl border border-warn/35 bg-warn/10 p-2.5 text-warn">
               <p className="font-bold">먼저 확인할 호흡 {pacingResult.warnings.length}건</p>
               {pacingResult.warnings.slice(0, 3).map((warning) => (
-                <p key={warning} className="mt-1 text-[0.62rem] leading-relaxed">
+                <p key={warning} className="mt-1 text-xs leading-relaxed">
                   • {warning}
                 </p>
               ))}
@@ -815,14 +815,14 @@ export function StudioCompanionAssistantDisplay({
                   className="flex items-start justify-between gap-2 rounded-lg border border-line bg-card p-2"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-[0.65rem] font-bold text-fg">{beat.label}</p>
-                    <p className="text-[0.6rem] text-fg-3">
+                    <p className="truncate text-xs font-bold text-fg">{beat.label}</p>
+                    <p className="text-xs text-fg-3">
                       {beat.fromPanelIndex}→{beat.toPanelIndex}컷 · {beat.gutterDistancePx}px
                     </p>
                   </div>
                   <span
                     className={cn(
-                      "shrink-0 rounded-full border px-1.5 py-0.5 text-[0.56rem] font-bold",
+                      "shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-bold",
                       source.sourced
                         ? "border-good/30 bg-good/10 text-good"
                         : "border-warn/30 bg-warn/10 text-warn",
@@ -843,7 +843,7 @@ export function StudioCompanionAssistantDisplay({
           {...studioWorkbenchTabPanelProps(TAB_ID_PREFIX, "sfx-lexicon")}
           className={cn("flex flex-col gap-2 outline-none", STUDIO_FOCUS_RING)}
         >
-          <div className="flex gap-1 overflow-x-auto pb-1 text-[0.6rem] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex gap-1 overflow-x-auto pb-1 text-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {[{ id: "all", label: "전체" }, ...sfxEngine.listCategories()].map((category) => (
               <button
                 key={category.id}
@@ -894,7 +894,7 @@ export function StudioCompanionAssistantDisplay({
                       setSfxCategory("all");
                     }}
                     className={cn(
-                      "inline-flex items-center rounded-md border border-line bg-card px-3 text-[0.65rem] font-semibold text-fg hover:bg-raised",
+                      "inline-flex items-center rounded-md border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                       STUDIO_TOUCH_TARGET,
@@ -907,7 +907,7 @@ export function StudioCompanionAssistantDisplay({
             />
           ) : (
             <>
-              <p className="text-[0.6rem] text-fg-3">
+              <p className="text-xs text-fg-3">
                 총 {filteredSfx.length}개 중 {visibleSfx.length}개 표시
               </p>
               <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -920,12 +920,12 @@ export function StudioCompanionAssistantDisplay({
                     >
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span
-                          className="truncate text-sm font-black"
+                          className="truncate text-sm font-bold"
                           style={studioSfxLetteringStyle(item)}
                         >
                           {item.text}
                         </span>
-                        <span className="truncate text-[0.6rem] text-fg-3">{item.meaning}</span>
+                        <span className="truncate text-xs text-fg-3">{item.meaning}</span>
                       </span>
                       <span className="flex shrink-0 gap-1">
                         {onInsertSfxText ? (
@@ -983,7 +983,7 @@ export function StudioCompanionAssistantDisplay({
                   type="button"
                   onClick={() => setSfxVisibleCount((count) => count + SFX_PAGE_SIZE)}
                   className={cn(
-                    "flex w-full items-center justify-center gap-1 rounded-lg border border-line bg-card text-[0.65rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg",
+                    "flex w-full items-center justify-center gap-1 rounded-lg border border-line bg-card text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
                     STUDIO_EASE,
                     STUDIO_FOCUS_RING,
                     STUDIO_TOUCH_TARGET,
@@ -996,7 +996,7 @@ export function StudioCompanionAssistantDisplay({
             </>
           )}
 
-          <p role="status" aria-live="polite" className={cn("min-h-3 text-[0.6rem] font-semibold leading-tight", sfxCopy.current?.status === "failed" || insertFeedback?.kind === "insertFailed" ? "text-bad" : "text-good")}>
+          <p role="status" aria-live="polite" className={cn("min-h-3 text-xs font-semibold leading-tight", sfxCopy.current?.status === "failed" || insertFeedback?.kind === "insertFailed" ? "text-bad" : "text-good")}>
             {insertFeedbackMessage || copyStatusMessage}
           </p>
         </div>
@@ -1009,7 +1009,7 @@ export function StudioCompanionAssistantDisplay({
         >
           <div>
             <p className="font-bold text-fg">피부톤 프리셋</p>
-            <p className="mt-0.5 text-[0.62rem] text-fg-3">
+            <p className="mt-0.5 text-xs text-fg-3">
               프리셋을 고른 뒤 밑색을 조금씩 조정하면 하이라이트와 2단계 음영을 다시 계산해요.
             </p>
           </div>
@@ -1034,7 +1034,7 @@ export function StudioCompanionAssistantDisplay({
                     selected ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-raised",
                   )}
                 >
-                  <span className="truncate text-[0.65rem] font-bold">{palette.name}</span>
+                  <span className="truncate text-xs font-bold">{palette.name}</span>
                   <span
                     role="img"
                     aria-label={`${palette.name} 밑색·1차 음영·2차 음영`}
@@ -1058,7 +1058,7 @@ export function StudioCompanionAssistantDisplay({
           </div>
 
           <div className="rounded-xl border border-line bg-raised/45 p-2.5">
-            <label className="text-[0.62rem] font-semibold text-fg-2" htmlFor="companion-custom-base">
+            <label className="text-xs font-semibold text-fg-2" htmlFor="companion-custom-base">
               밑색 HEX
             </label>
             <div className="mt-1 grid grid-cols-[44px_1fr] gap-2">
@@ -1083,7 +1083,7 @@ export function StudioCompanionAssistantDisplay({
               />
             </div>
             {!customColorValid ? (
-              <p role="alert" className="mt-1 text-[0.6rem] font-semibold text-bad">
+              <p role="alert" className="mt-1 text-xs font-semibold text-bad">
                 #RRGGBB 형식의 6자리 HEX를 입력하세요.
               </p>
             ) : null}
@@ -1113,13 +1113,13 @@ export function StudioCompanionAssistantDisplay({
                   )}
                   style={{ backgroundColor: color }}
                 >
-                  <span className="rounded bg-card/90 px-1 py-0.5 text-[0.52rem] font-bold text-fg shadow-sm">
+                  <span className="rounded bg-card/90 px-1 py-0.5 text-xs font-bold text-fg shadow-sm">
                     {label}
                   </span>
                 </button>
               ))}
             </div>
-            <p role="status" aria-live="polite" className="mt-1 min-h-3 text-[0.6rem] font-semibold text-good">
+            <p role="status" aria-live="polite" className="mt-1 min-h-3 text-xs font-semibold text-good">
               {colorCopy.current
                 ? colorCopy.current.status === "copied"
                   ? frozenStatus5Text("studio.frozenStatus5.assistant.colorCopied", "색상 코드를 복사했어요")
@@ -1147,7 +1147,7 @@ export function StudioCompanionAssistantDisplay({
                       : "border-line bg-card hover:bg-raised",
                   )}
                 >
-                  <span className="block truncate text-[0.64rem] font-bold">{mood.name}</span>
+                  <span className="block truncate text-xs font-bold">{mood.name}</span>
                   <span className="mt-1 flex h-2.5 overflow-hidden rounded border border-line">
                     {[mood.skyTint, mood.ambientLight, mood.directSun, mood.shadowCast, mood.rimLight].map(
                       (color, index) => (
@@ -1172,7 +1172,7 @@ export function StudioCompanionAssistantDisplay({
           className={cn("flex flex-col gap-3 outline-none", STUDIO_FOCUS_RING)}
         >
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label className="space-y-1 text-[0.62rem] font-semibold text-fg-2">
+            <label className="space-y-1 text-xs font-semibold text-fg-2">
               제작 공정
               <select
                 aria-label="제작 공정"
@@ -1190,7 +1190,7 @@ export function StudioCompanionAssistantDisplay({
                 ))}
               </select>
             </label>
-            <label className="space-y-1 text-[0.62rem] font-semibold text-fg-2">
+            <label className="space-y-1 text-xs font-semibold text-fg-2">
               집중 모드
               <select
                 aria-label="집중 모드"
@@ -1211,10 +1211,10 @@ export function StudioCompanionAssistantDisplay({
           </div>
 
           <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-card/60 p-4 text-center">
-            <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-1 text-[0.62rem] font-bold text-accent">
+            <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-1 text-xs font-bold text-accent">
               {timerState.isResting ? "휴식" : "집중"} · {POMODORO_LABELS[timerState.pomodoroMode]}
             </span>
-            <div className="my-2 font-mono text-4xl font-black tabular-nums text-fg">
+            <div className="my-2 font-mono text-4xl font-bold tabular-nums text-fg">
               {formatClock(timerState.currentSecondsRemaining)}
             </div>
             <div
@@ -1230,7 +1230,7 @@ export function StudioCompanionAssistantDisplay({
                 style={{ width: `${timerProgress}%` }}
               />
             </div>
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[0.6rem] text-fg-3">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-xs text-fg-3">
               <span>완료 {timerState.completedPomodoros}회</span>
               <span aria-hidden>·</span>
               <span>누적 {timerEngine.getTotalWorkHours()}시간</span>
@@ -1282,18 +1282,18 @@ export function StudioCompanionAssistantDisplay({
           <div className="rounded-xl border border-accent/40 bg-accent-soft p-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[0.72rem] font-bold text-accent">
+                <p className="text-xs font-bold text-accent">
                   추천 포즈 · {currentPosePrompt.title}
                 </p>
-                <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-2">
+                <p className="mt-1 text-xs leading-relaxed text-fg-2">
                   {currentPosePrompt.description}
                 </p>
               </div>
-              <span className="shrink-0 rounded-full border border-line bg-card px-2 py-1 font-mono text-[0.62rem] font-bold text-fg">
+              <span className="shrink-0 rounded-full border border-line bg-card px-2 py-1 font-mono text-xs font-bold text-fg">
                 {currentPosePrompt.lineOfActionCurve}
               </span>
             </div>
-            <p className="mt-2 rounded-lg border border-line/70 bg-card/70 p-2 text-[0.6rem] leading-relaxed text-fg-3">
+            <p className="mt-2 rounded-lg border border-line/70 bg-card/70 p-2 text-xs leading-relaxed text-fg-3">
               해부 포인트 · {currentPosePrompt.keyAnatomyFocus}
             </p>
           </div>
@@ -1321,7 +1321,7 @@ export function StudioCompanionAssistantDisplay({
           </div>
 
           <div className="flex items-center gap-2 rounded-xl border border-line bg-card p-2.5">
-            <span className="min-w-16 font-mono text-2xl font-black tabular-nums text-fg">
+            <span className="min-w-16 font-mono text-2xl font-bold tabular-nums text-fg">
               {formatClock(croquisRemaining)}
             </span>
             <button
@@ -1361,7 +1361,7 @@ export function StudioCompanionAssistantDisplay({
             </button>
           </div>
 
-          <label className="space-y-1 text-[0.62rem] font-semibold text-fg-2">
+          <label className="space-y-1 text-xs font-semibold text-fg-2">
             투시 프리셋
             <select
               aria-label="투시 프리셋"
@@ -1388,13 +1388,13 @@ export function StudioCompanionAssistantDisplay({
                   transform: `rotate(${perspective.tiltAngleDeg}deg)`,
                 }}
               />
-              <div className="absolute inset-0 grid place-items-center text-[0.55rem] font-bold text-fg-3">
+              <div className="absolute inset-0 grid place-items-center text-xs font-bold text-fg-3">
                 소실점 {perspective.vanishingPointCount}개
               </div>
             </div>
             <div className="min-w-0">
-              <p className="text-[0.65rem] font-bold text-fg">{perspective.label}</p>
-              <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">{perspective.tip}</p>
+              <p className="text-xs font-bold text-fg">{perspective.label}</p>
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">{perspective.tip}</p>
             </div>
           </div>
 
@@ -1402,7 +1402,7 @@ export function StudioCompanionAssistantDisplay({
             type="button"
             onClick={nextPose}
             className={cn(
-              "rounded-lg border border-line bg-card text-[0.65rem] font-semibold text-fg hover:bg-raised",
+              "rounded-lg border border-line bg-card text-xs font-semibold text-fg hover:bg-raised",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               STUDIO_TOUCH_TARGET,

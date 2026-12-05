@@ -146,7 +146,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
               className={cn("dpb-interactive min-h-11 rounded-xl px-3.5 py-2.5 text-left enabled:active:scale-[0.98]", isActive ? "dpb-chip-active" : "dpb-chip")}
             >
               <span className="block text-xs font-bold">{pickDomainText(preset.label, locale)}</span>
-              <span className="mt-0.5 block text-[11px] leading-snug opacity-85">{pickDomainText(preset.description, locale)}</span>
+              <span className="mt-0.5 block text-xs leading-snug opacity-85">{pickDomainText(preset.description, locale)}</span>
             </button>
           );
         })}
@@ -210,7 +210,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
                     <X size={14} aria-hidden="true" />
                   </button>
                 ) : (
-                  <span className="text-[10px] font-semibold opacity-80">({copy.minLockedHint})</span>
+                  <span className="text-xs font-semibold opacity-80">({copy.minLockedHint})</span>
                 )}
               </span>
             );
@@ -240,7 +240,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
               className="dpb-kpi-card dpb-card-lift rounded-2xl p-4 space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold", style.slotClass)}>
+                <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold", style.slotClass)}>
                   <span aria-hidden="true">{style.marker}</span>
                   <span>{service.shortName}</span>
                 </span>
@@ -249,15 +249,15 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
                 </span>
               </div>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="dpb-ink font-display text-2xl font-black tabular-nums">
+                <span className="dpb-ink font-display text-2xl font-bold tabular-nums">
                   {avg.toFixed(1)}<span className="dpb-subtle ml-0.5 text-xs font-semibold">/ 5.0</span>
                 </span>
-                <span className="dpb-subtle text-[11px] font-semibold tabular-nums">{pct}%</span>
+                <span className="dpb-subtle text-xs font-semibold tabular-nums">{pct}%</span>
               </div>
               <div className="dpb-meter-track" aria-hidden="true">
                 <span className="dpb-meter-fill" style={{ width: `${pct}%` }} />
               </div>
-              <p className="dpb-muted line-clamp-1 text-[11px]">{pickDomainText(service.roleBadge, locale)}</p>
+              <p className="dpb-muted line-clamp-1 text-xs">{pickDomainText(service.roleBadge, locale)}</p>
             </div>
           );
         })}
@@ -359,7 +359,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
                         </span>
                         <span>{service.shortName}</span>
                       </span>
-                      <span className="mt-0.5 block text-[11px] font-normal dpb-subtle">
+                      <span className="mt-0.5 block text-xs font-normal dpb-subtle">
                         {pickDomainText(service.roleBadge, locale)}
                       </span>
                     </th>
@@ -374,7 +374,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
                   <tr key={`row-${axis.id}`}>
                     <th scope="row" className="p-3 font-semibold dpb-ink">
                       <span className="block">{pickDomainText(axis.label, locale)}</span>
-                      <span className="mt-0.5 block text-[11px] font-normal dpb-subtle">
+                      <span className="mt-0.5 block text-xs font-normal dpb-subtle">
                         {pickDomainText(axis.description, locale)}
                       </span>
                     </th>
@@ -388,12 +388,12 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
                         >
                           <div className="flex items-center gap-1.5 font-bold dpb-ink">
                             <span>{score}/5</span>
-                            <span className="text-[11px] font-medium dpb-muted">
+                            <span className="text-xs font-medium dpb-muted">
                               {pickDomainText(DOMAIN_SCORE_META[score], locale)}
                             </span>
                           </div>
                           {isLeader ? (
-                            <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold dpb-eyebrow">
+                            <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold dpb-eyebrow">
                               <Award size={11} aria-hidden="true" />
                               {copy.leaderBadge}
                             </span>
@@ -408,7 +408,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
               <tr className="dpb-linen">
                 <th scope="row" className="p-3 font-bold dpb-ink">
                   <span className="block">{copy.avgRowLabel}</span>
-                  <span className="mt-0.5 block text-[11px] font-normal dpb-subtle">{copy.avgRowHint}</span>
+                  <span className="mt-0.5 block text-xs font-normal dpb-subtle">{copy.avgRowHint}</span>
                 </th>
                 {selectedServices.map((service) => (
                   <td key={`avg-${service.id}`} className="p-3 font-bold text-sm tabular-nums dpb-ink">
@@ -422,7 +422,7 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
                   {copy.pairingRowLabel}
                 </th>
                 {selectedServices.map((service) => (
-                  <td key={`pair-${service.id}`} className="p-3 text-[11px] leading-relaxed dpb-muted">
+                  <td key={`pair-${service.id}`} className="p-3 text-xs leading-relaxed dpb-muted">
                     {pickDomainText(service.bestPairing, locale)}
                   </td>
                 ))}

@@ -90,10 +90,10 @@ export function CharacterShaperCompositionGuide({ framing }: { readonly framing:
       data-character-composition-guide={framing.aspect}
       style={rootStyle}
     >
-      {enabled && frameStyle ? <div style={frameStyle} className="border border-white/80" data-character-output-frame="true">
-        {divisions.map((fraction) => <div key={`v${fraction}`} className="absolute inset-y-0 border-l border-white/55" style={{ left: `${fraction * 100}%` }} />)}
-        {divisions.map((fraction) => <div key={`h${fraction}`} className="absolute inset-x-0 border-t border-white/55" style={{ top: `${fraction * 100}%` }} />)}
-        {framing.safeArea ? <div className="absolute inset-[5%] border border-dashed border-white/75" data-character-safe-area="true" /> : null}
+      {enabled && frameStyle ? <div style={frameStyle} className="border border-on-scrim/80" data-character-output-frame="true">
+        {divisions.map((fraction) => <div key={`v${fraction}`} className="absolute inset-y-0 border-l border-on-scrim/55" style={{ left: `${fraction * 100}%` }} />)}
+        {divisions.map((fraction) => <div key={`h${fraction}`} className="absolute inset-x-0 border-t border-on-scrim/55" style={{ top: `${fraction * 100}%` }} />)}
+        {framing.safeArea ? <div className="absolute inset-[5%] border border-dashed border-on-scrim/75" data-character-safe-area="true" /> : null}
       </div> : null}
     </div>
   );

@@ -80,12 +80,12 @@ function QuickAction({ icon, eyebrow, title, description, visual, visualPosition
           className="h-full w-full object-cover opacity-90 transition-transform duration-500 ease-out group-hover:scale-[1.035] motion-reduce:transform-none"
           style={{ objectPosition: visualPosition ?? "center" }}
         />
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-card/60 via-transparent to-white/[0.04]" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-card/60 via-transparent to-on-scrim/[0.04]" />
       </span>
       <span className="mb-4 inline-flex size-9 items-center justify-center rounded-xl bg-raised text-fg-2 transition group-hover:bg-accent/10 group-hover:text-accent">
         {icon}
       </span>
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-fg-2">
+      <span className="text-xs font-semibold uppercase tracking-wide text-fg-2">
         {eyebrow}
       </span>
       <span className="mt-1 text-sm font-semibold text-fg">{title}</span>
@@ -142,7 +142,7 @@ function HomePanel({
             >
               <Search className="size-4" aria-hidden="true" />
               기능·설정 찾기
-              <kbd className="ml-1 rounded border border-on-accent/25 bg-on-accent/10 px-1.5 py-0.5 text-[10px] font-medium">F1</kbd>
+              <kbd className="ml-1 rounded border border-on-accent/25 bg-on-accent/10 px-1.5 py-0.5 text-xs font-medium">F1</kbd>
             </button>
             <button
               type="button"
@@ -163,10 +163,10 @@ function HomePanel({
             decoding="async"
             className="absolute inset-0 h-full w-full object-cover object-center"
           />
-          <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-white/[0.05]" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-scrim/55 via-scrim/5 to-on-scrim/[0.05]" />
           <div className="absolute inset-x-3 bottom-3 flex flex-wrap gap-1.5">
             {["30초 가이드", "문제 진단", "작업 복구"].map((label) => (
-              <span key={label} className="rounded-full border border-white/20 bg-black/75 px-2.5 py-1 text-[10px] font-semibold text-white">{label}</span>
+              <span key={label} className="rounded-full border border-on-scrim/20 bg-scrim/75 px-2.5 py-1 text-xs font-semibold text-on-scrim">{label}</span>
             ))}
           </div>
         </div>
@@ -352,7 +352,7 @@ function ToolPanel({
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-fg-2">
           <span className="rounded-full bg-accent/10 px-2.5 py-1 text-accent">{guide?.eyebrow ?? "현재 도구"}</span>
           <span>{help.commandId}</span>
-          {help.shortcut ? <kbd className="rounded-md border border-line bg-canvas px-2 py-1 font-mono text-[11px] text-fg">{help.shortcut}</kbd> : null}
+          {help.shortcut ? <kbd className="rounded-md border border-line bg-canvas px-2 py-1 font-mono text-xs text-fg">{help.shortcut}</kbd> : null}
         </div>
         <h2 className="mt-4 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
           {guide?.title ?? help.label}
@@ -421,7 +421,7 @@ function ToolPanel({
             <div className="flex items-center justify-between gap-3">
               <h3 id="related-help-heading" className="text-sm font-bold text-fg">관련 문제 해결</h3>
               {guide.tutorialId ? (
-                <span className="rounded-full bg-raised px-2.5 py-1 text-[11px] font-medium text-fg-2">
+                <span className="rounded-full bg-raised px-2.5 py-1 text-xs font-medium text-fg-2">
                   튜토리얼 연결됨
                 </span>
               ) : null}
@@ -519,7 +519,7 @@ function RecipeCard({
       <ol className="mt-4 space-y-3 border-t border-line pt-4">
         {recipe.checks.map((check, index) => (
           <li key={check.title} className="grid grid-cols-[1.5rem_1fr] gap-2.5">
-            <span className="flex size-6 items-center justify-center rounded-lg bg-accent/10 text-[11px] font-bold text-accent">{index + 1}</span>
+            <span className="flex size-6 items-center justify-center rounded-lg bg-accent/10 text-xs font-bold text-accent">{index + 1}</span>
             <div>
               <p className="text-xs font-semibold text-fg">{check.title}</p>
               <p className="mt-0.5 text-xs leading-5 text-fg-2">{check.body}</p>
@@ -751,7 +751,7 @@ export function StudioContextHelpDialog({
   return createPortal(
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[2147483000] flex items-center justify-center bg-black/70 p-3 sm:p-5"
+      className="fixed inset-0 z-[2147483000] flex items-center justify-center bg-scrim/70 p-3 sm:p-5"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -769,7 +769,7 @@ export function StudioContextHelpDialog({
             <HelpCircle className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-2">ToonStudio Help</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-fg-2">ToonStudio Help</p>
             <h1 id="studio-context-help-title" className="truncate text-sm font-bold text-fg">{title}</h1>
           </div>
           <div className="ml-auto flex items-center gap-2">
@@ -780,7 +780,7 @@ export function StudioContextHelpDialog({
             >
               <Search className="size-3.5" aria-hidden="true" />
               기능 찾기
-              <kbd className="rounded border border-line bg-canvas px-1.5 py-0.5 text-[10px] text-fg-2">F1</kbd>
+              <kbd className="rounded border border-line bg-canvas px-1.5 py-0.5 text-xs text-fg-2">F1</kbd>
             </button>
             <button
               ref={closeButtonRef}

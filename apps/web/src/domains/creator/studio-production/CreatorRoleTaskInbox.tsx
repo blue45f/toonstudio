@@ -134,7 +134,7 @@ export function CreatorRoleTaskInbox({
       </header>
 
       {items.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-line p-5 text-center">
+        <div className="mt-4 rounded-xl bg-panel/75 p-5 text-center">
           <CheckCircle2 className="mx-auto size-7 text-good" aria-hidden="true" />
           <p className="mt-2 text-sm font-bold text-fg">{r3c04StatusText("studio.r3c04Status.production.taskInbox.empty", "현재 직무에 연결된 미완료 작업이 없어요.")}</p>
           <p className="mt-1 text-xs text-fg-3">역할을 배정하거나 새 작업을 만들면 이곳에 자동으로 정렬돼요.</p>
@@ -155,7 +155,7 @@ export function CreatorRoleTaskInbox({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="break-words text-sm font-bold text-fg">{task.title}</h3>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.7rem] text-fg-3">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
                       <span className="inline-flex items-center gap-1">
                         <UserCheck size={12} aria-hidden="true" />
                         {task.owner || "담당자 미정"}
@@ -169,7 +169,7 @@ export function CreatorRoleTaskInbox({
                     </div>
                   </div>
                   <span className={cn(
-                    "shrink-0 rounded-full border px-2 py-1 text-[0.65rem] font-bold",
+                    "shrink-0 rounded-full border px-2 py-1 text-xs font-bold",
                     task.status === "blocked"
                       ? "border-bad/30 bg-bad/10 text-bad"
                       : task.status === "doing"
@@ -190,7 +190,7 @@ export function CreatorRoleTaskInbox({
                     <span
                       key={reason}
                       className={cn(
-                        "rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold",
+                        "rounded-full border px-2 py-0.5 text-xs font-semibold",
                         reason === "blocked" || reason === "overdue"
                           ? "border-bad/25 bg-bad/10 text-bad"
                           : "border-line bg-card text-fg-2",

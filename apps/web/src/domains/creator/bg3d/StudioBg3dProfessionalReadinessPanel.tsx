@@ -81,7 +81,7 @@ export function StudioBg3dProfessionalReadinessPanel({
         <h3 id={titleId} className="text-xs font-semibold text-fg">
           전문 제작 준비 상태
         </h3>
-        <p role="status" className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">
+        <p role="status" className="mt-1 text-xs leading-relaxed text-fg-3">
           장면 구성과 3D 렌더 패스 준비 상태를 확인하고 있어요.
         </p>
       </section>
@@ -126,14 +126,14 @@ export function StudioBg3dProfessionalReadinessPanel({
               role={role}
               aria-live={role === "alert" ? "assertive" : "polite"}
               className={cx(
-                "rounded-md border px-2 py-0.5 text-[0.64rem] font-semibold tabular-nums",
+                "rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums",
                 status.tone,
               )}
             >
               {status.label}
             </span>
           </div>
-          <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             {readiness.message}
           </p>
         </div>
@@ -141,7 +141,7 @@ export function StudioBg3dProfessionalReadinessPanel({
 
       <dl
         data-testid="studio-bg3d-readiness-telemetry"
-        className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line/60 pt-2.5 text-[0.65rem] tabular-nums sm:grid-cols-5"
+        className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line/60 pt-2.5 text-xs tabular-nums sm:grid-cols-5"
       >
         <div className="min-w-0">
           <dt className="flex items-center gap-1 text-fg-3">
@@ -189,8 +189,8 @@ export function StudioBg3dProfessionalReadinessPanel({
 
       {readiness.blockers.length > 0 ? (
         <div className="mt-3 border-t border-danger/30 bg-danger/5 px-2.5 py-2 rounded-md">
-          <p className="text-[0.64rem] font-semibold text-danger">출력 전 해결</p>
-          <ul className="mt-1.5 grid gap-1 text-[0.62rem] leading-relaxed text-fg-2">
+          <p className="text-xs font-semibold text-danger">출력 전 해결</p>
+          <ul className="mt-1.5 grid gap-1 text-xs leading-relaxed text-fg-2">
             {readiness.blockers.slice(0, 3).map((blocker) => (
               <li key={blocker} className="flex gap-1.5">
                 <span aria-hidden="true">•</span><span>{blocker}</span>
@@ -198,7 +198,7 @@ export function StudioBg3dProfessionalReadinessPanel({
             ))}
           </ul>
           {readiness.blockers.length > 3 ? (
-            <p className="mt-1 text-[0.58rem] text-fg-3 tabular-nums">
+            <p className="mt-1 text-xs text-fg-3 tabular-nums">
               그 외 {readiness.blockers.length - 3}개 검토 항목
             </p>
           ) : null}
@@ -206,24 +206,24 @@ export function StudioBg3dProfessionalReadinessPanel({
       ) : null}
 
       {readiness.recovery ? (
-        <div className="mt-2 rounded-md bg-warn/8 px-2.5 py-2 text-[0.62rem] leading-relaxed text-fg-2">
+        <div className="mt-2 rounded-md bg-warn/8 px-2.5 py-2 text-xs leading-relaxed text-fg-2">
           <strong className="font-semibold text-warn">복구 계획</strong>
           <span className="ml-1">{readiness.recovery.message}</span>
         </div>
       ) : null}
 
       {readiness.warnings.length > 0 ? (
-        <p className="mt-2 text-[0.6rem] leading-relaxed text-fg-3">
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">
           {readiness.warnings.slice(0, 2).join(" · ")}
         </p>
       ) : null}
 
       {readiness.summary.sourceHash ? (
-        <details className="mt-2 border-t border-line/50 pt-1.5 text-[0.58rem] text-fg-3">
+        <details className="mt-2 border-t border-line/50 pt-1.5 text-xs text-fg-3">
           <summary className="cursor-pointer select-none font-medium text-fg-3 hover:text-fg-2">
             기술 무결성 정보
           </summary>
-          <p className="mt-1 truncate font-mono text-[0.54rem] tabular-nums text-fg-3">
+          <p className="mt-1 truncate font-mono text-xs tabular-nums text-fg-3">
             문서 판본 {readiness.summary.documentRevision} · {readiness.summary.sourceHash}
           </p>
         </details>

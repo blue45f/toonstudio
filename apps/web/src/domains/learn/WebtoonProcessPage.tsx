@@ -138,7 +138,7 @@ function ProductionModelSelector({
                 active ? "border-accent bg-accent-soft/35" : "border-line bg-canvas hover:border-accent/40 hover:bg-raised",
               )}
             >
-              <span className={cn("text-xs font-black", active ? "text-accent" : "text-fg-3")}>{model.id.toUpperCase()}</span>
+              <span className={cn("text-xs font-bold", active ? "text-accent" : "text-fg-3")}>{model.id.toUpperCase()}</span>
               <strong className="mt-2 block text-base">{model.title}</strong>
               <span className="mt-2 block text-xs leading-5 text-fg-2">{model.summary}</span>
             </button>
@@ -177,7 +177,7 @@ function LifecycleGuide() {
             <details className="group h-full rounded-3xl border border-line bg-panel p-5 open:border-accent/35 open:shadow-sm" open={phase.order <= 2}>
               <summary className="cursor-pointer list-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
                 <div className="flex items-start gap-4">
-                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent text-lg font-black text-on-accent">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent text-lg font-bold text-on-accent">
                     {String(phase.order).padStart(2, "0")}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -242,9 +242,9 @@ function EpisodePipelineGuide() {
           {WEBTOON_EPISODE_PIPELINE.map((stage) => (
             <article key={stage.id} className="bg-panel p-5 sm:p-6">
               <div className="flex items-start gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-sm font-black text-accent">{stage.order}</span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-sm font-bold text-accent">{stage.order}</span>
                 <div className="min-w-0">
-                  <p className="text-xs font-black tracking-[.12em] text-fg-3">{stage.owner}</p>
+                  <p className="text-xs font-bold tracking-[.12em] text-fg-3">{stage.owner}</p>
                   <h3 className="mt-1 text-lg font-bold">{stage.title}</h3>
                 </div>
               </div>
@@ -303,7 +303,7 @@ function RollingPipelineGuide() {
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {WEBTOON_APPROVAL_GATES.map((gate) => (
             <div key={gate.id} className="rounded-2xl border border-line bg-canvas p-4">
-              <p className="text-xs font-black text-accent">{gate.id}</p>
+              <p className="text-xs font-bold text-accent">{gate.id}</p>
               <strong className="mt-1 block">{gate.title}</strong>
               <p className="mt-2 text-xs leading-5 text-fg-2">{gate.evidence}</p>
             </div>
@@ -420,7 +420,7 @@ function OnboardingGuide({
             <ol className="mt-3 space-y-2">
               {plan.tasksKo.map((task, index) => (
                 <li key={task} className="flex items-start gap-2 text-sm leading-6 text-fg-2">
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent text-xs font-black text-on-accent">{index + 1}</span>
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent">{index + 1}</span>
                   <span>{task}</span>
                 </li>
               ))}
@@ -588,7 +588,7 @@ export function WebtoonProcessPage() {
 
       <section className="grid gap-5 rounded-3xl border border-accent/30 bg-accent-soft/20 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center" aria-labelledby="process-final-title">
         <div>
-          <p className="text-xs font-black tracking-[.14em] text-accent">GUIDE → ONBOARDING → PROJECT</p>
+          <p className="text-xs font-bold tracking-[.14em] text-accent">GUIDE → ONBOARDING → PROJECT</p>
           <h2 id="process-final-title" className="mt-2 text-2xl font-bold">현재 준비 상태에서 바로 실제 제작 프로젝트를 시작하세요.</h2>
           <p className="mt-3 leading-7 text-fg-2">선택한 제작 트랙은 프로젝트 생성 화면으로 전달되고, 프로젝트 안에서 첫 승인 마일스톤과 작업 체크리스트로 이어져요.</p>
         </div>

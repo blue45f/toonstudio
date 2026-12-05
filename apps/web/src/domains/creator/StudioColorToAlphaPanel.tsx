@@ -52,7 +52,7 @@ export function StudioColorToAlphaPanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">
           색상 투명화 (Color to Alpha)
         </p>
         <button
@@ -123,7 +123,7 @@ export function StudioColorToAlphaPanel({
       />
 
       {/* 안내 문구 */}
-      <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+      <p className="text-xs leading-relaxed text-fg-3" role="status">
         키 색상과 정확히 같은 픽셀은 완전히 투명해지고, 비슷할수록 부분 투명해져 스캔 원고 가장자리의
         앤티앨리어싱이 자연스럽게 유지돼요. 흰 종이 배경을 지울 때 특히 좋아요.
       </p>

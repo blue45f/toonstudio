@@ -231,7 +231,7 @@ export function StudioCharlabCspSurpassPanel(
                     className={prof.characterId === activeProfile.characterId ? BTN_ACTIVE : BTN_OUTLINE}
                   >
                     <span>{isEn ? prof.displayNameEn : prof.displayNameKo}</span>
-                    <span className="tabular-nums text-[11px] opacity-80">rev.{prof.linkRevision}</span>
+                    <span className="tabular-nums text-xs opacity-80">rev.{prof.linkRevision}</span>
                   </button>
                 ))}
               </div>
@@ -254,7 +254,7 @@ export function StudioCharlabCspSurpassPanel(
                     className={`${isActive ? BTN_ACTIVE : BTN_OUTLINE} justify-between px-2.5`}
                   >
                     <span className="truncate">{isEn ? slot.labelEn : slot.labelKo}</span>
-                    <span className="tabular-nums text-[11px] opacity-80">{slot.damagePercent}%</span>
+                    <span className="tabular-nums text-xs opacity-80">{slot.damagePercent}%</span>
                   </button>
                 );
               })}
@@ -299,7 +299,7 @@ export function StudioCharlabCspSurpassPanel(
                       className="w-8 rounded-t-md border border-accent bg-accent-soft"
                       style={{ height: `${Math.round(ch.relativeRatioToTallest * 64)}px` }}
                     />
-                    <span className="text-[11px] font-semibold text-fg tabular-nums">{ch.realHeightCm}cm</span>
+                    <span className="text-xs font-semibold text-fg tabular-nums">{ch.realHeightCm}cm</span>
                   </div>
                 ))}
               </div>
@@ -315,7 +315,7 @@ export function StudioCharlabCspSurpassPanel(
                 </h3>
                 <span
                   data-testid="ik-lock-badge"
-                  className={`rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                  className={`rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${
                     ikSolution.lockedWithinTolerance
                       ? "border-good/40 bg-good-soft text-good"
                       : "border-bad/40 bg-bad-soft text-bad"
@@ -361,7 +361,7 @@ export function StudioCharlabCspSurpassPanel(
                   <Palette className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                   <span>{pick("OKLCH 2D 자동 배색 스와치 추출", "OKLCH 2D Auto Swatch Extraction")}</span>
                 </h3>
-                <span className="rounded-md border border-line bg-canvas px-2 py-0.5 text-[11px] font-semibold text-fg tabular-nums">
+                <span className="rounded-md border border-line bg-canvas px-2 py-0.5 text-xs font-semibold text-fg tabular-nums">
                   {pick("조화", "Harmony")} {paletteReport.paletteHarmonyScore}pt
                 </span>
               </div>
@@ -377,8 +377,8 @@ export function StudioCharlabCspSurpassPanel(
                       <span className="h-4 w-4 shrink-0 rounded-full border border-line" style={{ backgroundColor: sw.celShadow.oklchCss }} />
                       <span className="h-4 w-4 shrink-0 rounded-full border border-line" style={{ backgroundColor: sw.celHighlight.oklchCss }} />
                     </div>
-                    <div className="mt-1.5 text-[11px] font-semibold text-fg">{isEn ? sw.labelEn : sw.labelKo}</div>
-                    <div className="text-[10px] text-fg-3 tabular-nums">
+                    <div className="mt-1.5 text-xs font-semibold text-fg">{isEn ? sw.labelEn : sw.labelKo}</div>
+                    <div className="text-xs text-fg-3 tabular-nums">
                       L{sw.base.l.toFixed(2)} C{sw.base.c.toFixed(2)} H{sw.base.h.toFixed(0)}°
                     </div>
                   </div>

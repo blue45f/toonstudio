@@ -4,7 +4,7 @@ import {
   PencilLine,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Wand2,
 } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
@@ -289,7 +289,7 @@ export function StudioSmartAutofillAssistantCard({
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-accent/35 bg-accent-soft/65 p-3.5">
         <div className="min-w-0 flex-1">
           <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-accent [word-break:keep-all]">
-            <Sparkles size={14} aria-hidden="true" />
+            <Compass size={14} aria-hidden="true" />
             <span>
               {bt(
                 "필수 1개만 입력하면 나머지는 AI가 채워드립니다",
@@ -297,7 +297,7 @@ export function StudioSmartAutofillAssistantCard({
               )}
             </span>
           </p>
-          <h3 className="mt-1 text-base font-black text-fg [word-break:keep-all]">
+          <h3 className="mt-1 text-base font-bold text-fg [word-break:keep-all]">
             {schema.headlineKo}
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
@@ -372,7 +372,7 @@ export function StudioSmartAutofillAssistantCard({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-fg [word-break:keep-all]">
-              <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-black text-on-accent tabular-nums">
+              <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-bold text-on-accent tabular-nums">
                 {`필수 ${schema.requiredFields.length}개`}
               </span>
               <span>{bt("여기만 채우면 바로 시작할 수 있어요", "Only this section is required")}</span>
@@ -476,7 +476,7 @@ export function StudioSmartAutofillAssistantCard({
               className: "min-h-11 px-3.5 text-xs font-bold [word-break:keep-all]",
             })}
           >
-            <Sparkles size={15} aria-hidden="true" />
+            <Compass size={15} aria-hidden="true" />
             <span>
               {enhancing
                 ? bt("₩0 무료 AI로 보강 중…", "Enhancing with ₩0 AI…")
@@ -610,7 +610,7 @@ export function StudioSmartAutofillAssistantCard({
                           data-testid={`smart-form-ai-badge-${field.id}`}
                           className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-xs font-bold text-good tabular-nums"
                         >
-                          <Sparkles size={12} aria-hidden="true" />
+                          <Compass size={12} aria-hidden="true" />
                           <span>{bt("AI 권장 채움", "AI Filled")}</span>
                           {rec ? <span>{`${Math.round(rec.confidence * 100)}%`}</span> : null}
                         </span>

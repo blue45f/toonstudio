@@ -132,11 +132,11 @@ export function StudioSceneAssetReusePanel({
                   </span>
                 </span>
                 {entry.unused ? (
-                  <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[0.65rem] text-fg-3">
+                  <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-xs text-fg-3">
                     미사용
                   </span>
                 ) : entry.reuseUseCount > 0 ? (
-                  <span className="shrink-0 rounded-full border border-accent/50 px-2 py-0.5 text-[0.65rem] font-semibold text-fg-2">
+                  <span className="shrink-0 rounded-full border border-accent/50 px-2 py-0.5 text-xs font-semibold text-fg-2">
                     재사용 {entry.reuseUseCount}회
                   </span>
                 ) : null}
@@ -185,13 +185,13 @@ export function StudioSceneAssetReusePanel({
                     {episodeUse.cutIds.map((cutId) => (
                       <span
                         key={cutId}
-                        className="rounded-full bg-raised px-2 py-0.5 text-[0.65rem] text-fg-2"
+                        className="rounded-full bg-raised px-2 py-0.5 text-xs text-fg-2"
                       >
                         컷 {cutId}
                       </span>
                     ))}
                     {episodeUse.unspecifiedCutCount > 0 && (
-                      <span className="rounded-full bg-raised px-2 py-0.5 text-[0.65rem] text-fg-3">
+                      <span className="rounded-full bg-raised px-2 py-0.5 text-xs text-fg-3">
                         컷 미지정 {episodeUse.unspecifiedCutCount}건
                       </span>
                     )}

@@ -606,7 +606,7 @@ export function StudioCustomFontsPanel({
         )}
       />
 
-      <p className="mb-2 text-[0.6rem] font-semibold text-fg-3" aria-live="polite">
+      <p className="mb-2 text-xs font-semibold text-fg-3" aria-live="polite">
         {storageState === "loading"
           ? tText(t, "SQLite/OPFS 사용자 글꼴 확인 중", "studio.customFonts.storageCheckingBadge")
           : storageState === "sqlite-opfs"
@@ -620,7 +620,7 @@ export function StudioCustomFontsPanel({
 
       <label
         className={cn(
-          "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.72rem] font-semibold text-fg-2",
+          "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2",
           STUDIO_EASE,
           "hover:bg-raised focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
           (busy || pageBusy || storageState === "loading" || storageState === "unavailable")
@@ -640,7 +640,7 @@ export function StudioCustomFontsPanel({
       </label>
 
       <div className="mt-2">
-        <div className="flex items-center justify-between gap-2 text-[0.72rem] text-fg-3">
+        <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
           <span>
             {tText(
               t,
@@ -681,7 +681,7 @@ export function StudioCustomFontsPanel({
         <p
           role="alert"
           aria-live="assertive"
-          className="mt-2 rounded-lg border border-bad/40 bg-bad/10 px-2.5 py-2 text-[0.72rem] leading-relaxed text-bad"
+          className="mt-2 rounded-lg border border-bad/40 bg-bad/10 px-2.5 py-2 text-xs leading-relaxed text-bad"
         >
           {error}
         </p>
@@ -690,7 +690,7 @@ export function StudioCustomFontsPanel({
         <p
           role="status"
           aria-live="polite"
-          className="mt-2 rounded-lg border border-good/35 bg-good/10 px-2.5 py-2 text-[0.72rem] leading-relaxed text-fg"
+          className="mt-2 rounded-lg border border-good/35 bg-good/10 px-2.5 py-2 text-xs leading-relaxed text-fg"
         >
           {notice}
         </p>
@@ -733,7 +733,7 @@ export function StudioCustomFontsPanel({
                   >
                     {font.family}
                   </span>
-                  <span className="block truncate text-[0.7rem] text-fg-3" title={font.fileName}>
+                  <span className="block truncate text-xs text-fg-3" title={font.fileName}>
                     {font.fileName || t("studio.customFonts.unknownFileName")} · {formatCustomFontBytes(font.byteLength)}
                   </span>
                 </span>
@@ -747,7 +747,7 @@ export function StudioCustomFontsPanel({
                       ? t("studio.customFonts.applyToText")
                       : t("studio.customFonts.selectTextFirst")}
                     className={cn(
-                      "min-h-11 shrink-0 rounded-lg border border-line px-2.5 text-[0.72rem] font-semibold text-fg-2",
+                      "min-h-11 shrink-0 rounded-lg border border-line px-2.5 text-xs font-semibold text-fg-2",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
                       "hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45",

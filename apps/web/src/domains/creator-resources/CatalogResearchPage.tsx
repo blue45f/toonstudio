@@ -23,8 +23,27 @@ const SCOPE = "domains.creator.resources.CatalogResearchPage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
 
 const platformName = (id: string): string => PLATFORM_LIST.find((platform) => platform.id === id)?.name ?? id;
-/** 플랫폼 정본(PLATFORM_LIST)이 가진 브랜드 색 — 카탈로그의 출처는 플랫폼이라, 소스 정체성은 이 색으로 읽힌다. */
-const platformColor = (id: string): string | undefined => PLATFORM_LIST.find((platform) => platform.id === id)?.color;
+const PLATFORM_NON_VIOLET_OVERRIDES: Readonly<Record<string, string>> = {
+  novelpia: "oklch(0.62 0.15 245)",
+  kmas: "oklch(0.62 0.15 348)",
+};
+/** 플랫폼 정본(PLATFORM_LIST)이 가진 브랜드 색 — 보라 계열(270..320°)은 코발트(245°)·로즈(348°)로 정규화한다. */
+const platformColor = (id: string): string | undefined =>
+  PLATFORM_NON_VIOLET_OVERRIDES[id] ?? PLATFORM_LIST.find((platform) => platform.id === id)?.color;
+/** 장르 색상의 보라 구간(270..320°)을 코발트(245°)·로즈(348°)로 치환한다. */
+function safeGenreColor(name: string, lightness = 0.72): string {
+  const raw = genreColor(name, lightness);
+  return raw.replace(
+    /oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/u,
+    (_match, l: string, c: string, h: string) => {
+      const hue = Number(h);
+      if (hue >= 270 && hue <= 320) {
+        return `oklch(${l} ${c} ${hue < 295 ? 245 : 348})`;
+      }
+      return `oklch(${l} ${c} ${h})`;
+    },
+  );
+}
 const count = (value: number): string => value.toLocaleString("ko-KR");
 const collected = (value: string | null): string => value ? new Date(value).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : tx("기록 없음");
 const BOX = "rounded-2xl border border-line bg-panel p-5 sm:p-6";
@@ -32,10 +51,10 @@ function Distribution({ title, rows, total, onSelect, platform = false, spectrum
   const top = rows.slice(0, 8);
   return <section className={BOX} aria-label={title}><h2 className="text-lg font-bold">{title}</h2>
     <p className="mt-2 text-xs leading-6 text-fg-3">{formatI18nTemplate(tx("현재 조건 {v0}편이 분모예요. 중복 분류로 합계가 100%를 넘을 수 있어요. 상위 8개 표시."), { v0: count(total) })}</p>
-    {spectrum && top.length ? <div aria-hidden="true" className="mt-4 flex h-2.5 gap-px overflow-hidden rounded-full bg-raised">{top.map((row) => <span key={row.name} className="h-full shrink-0" style={{ width: `${row.share}%`, background: genreColor(row.name, 0.72) }} />)}</div> : null}
+    {spectrum && top.length ? <div aria-hidden="true" className="mt-4 flex h-2.5 gap-px overflow-hidden rounded-full bg-raised">{top.map((row) => <span key={row.name} className="h-full shrink-0" style={{ width: `${row.share}%`, background: safeGenreColor(row.name, 0.72) }} />)}</div> : null}
     <div className="mt-4 space-y-2">{top.map((row) => <button type="button" key={row.name} onClick={() => onSelect(row.name)} className="fx-press block min-h-14 w-full rounded-lg p-2 text-left hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
       <span className="flex justify-between gap-3 text-sm"><span className="flex min-w-0 items-center gap-2">{platform && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: platformColor(row.name) }} />}{platform ? platformName(row.name) : row.name}</span><span className="shrink-0 tabular-nums">{formatI18nTemplate(tx("{v0}편 · {v1}%"), { v0: count(row.count), v1: row.share.toFixed(1) })}</span></span>
-      <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-raised"><span className={`block h-full rounded-full ${spectrum || platform ? "" : "bg-accent"}`} style={{ width: `${row.share}%`, background: spectrum ? genreColor(row.name, 0.72) : platform ? platformColor(row.name) : undefined }} /></span></button>)}</div>
+      <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-raised"><span className={`block h-full rounded-full ${spectrum || platform ? "" : "bg-accent"}`} style={{ width: `${row.share}%`, background: spectrum ? safeGenreColor(row.name, 0.72) : platform ? platformColor(row.name) : undefined }} /></span></button>)}</div>
     {!rows.length && <p className="mt-4 text-sm text-fg-2">{tx("이 조건에서 집계할 분류가 없어요.")}</p>}</section>;
 }
 function WorkCover({ work }: { work: ResearchWork }) {
@@ -43,12 +62,12 @@ function WorkCover({ work }: { work: ResearchWork }) {
   const seedGenres = work.genres.length ? work.genres : [work.type];
   const glyph = work.title.trim().charAt(0) || "툰";
   return (
-    <div aria-hidden="true" className="relative -mx-5 -mt-5 mb-5 overflow-hidden rounded-t-2xl sm:-mx-6 sm:-mt-6" style={{ background: spectrumGradient(seedGenres, 135) }}>
-      <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
-      <span className="absolute -right-3 -top-8 select-none text-[5.5rem] font-black leading-none text-white/25">{glyph}</span>
+    <div aria-hidden="true" className="relative -mx-5 -mt-5 mb-5 overflow-hidden rounded-t-2xl bg-scrim sm:-mx-6 sm:-mt-6" style={{ backgroundImage: spectrumGradient(seedGenres, 135) }}>
+      <span className="absolute inset-0 bg-gradient-to-t from-scrim/60 via-scrim/10 to-transparent" />
+      <span className="absolute -right-3 -top-8 select-none text-[5.5rem] font-bold leading-none text-on-scrim/25">{glyph}</span>
       <div className="relative flex min-h-32 flex-col justify-end p-5">
-        <p className="text-[11px] font-bold uppercase tracking-[.16em] text-white/85">{work.genres.join(" · ") || (work.type === "webtoon" ? tx("웹툰") : tx("웹소설"))}</p>
-        <p className="mt-1.5 line-clamp-2 text-[1.35rem] font-black leading-tight text-white">{work.title}</p>
+        <p className="text-xs font-bold uppercase tracking-[.16em] text-on-scrim/85">{work.genres.join(" · ") || (work.type === "webtoon" ? tx("웹툰") : tx("웹소설"))}</p>
+        <p className="mt-1.5 line-clamp-2 text-[1.35rem] font-bold leading-tight text-on-scrim">{work.title}</p>
       </div>
       <GenreSpectrum genres={work.genres} height={5} className="relative rounded-none" />
     </div>
@@ -146,7 +165,7 @@ export function CatalogResearchPage() {
       {notebookView ? (
       <section className={BOX} aria-labelledby="research-compare-title"><h2 id="research-compare-title" className="text-2xl font-bold">{formatI18nTemplate(tx("내 비교 보드 {v0}/4"), { v0: selected.length })}</h2>
         <p className="mt-3 text-sm leading-7 text-fg-2">{tx("공통 장르와 서로 다른 태그를 비교하고, 작품 상세에서 원문을 확인하세요. 선택 작품은 검색 조건이 바뀌어도 유지돼요.")}</p>
-        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">{selected.map((work) => <article key={work.id} className="min-w-0 rounded-xl border border-line p-4"><h3 className="break-words font-bold"><Link to={`/title/${encodeURIComponent(work.slug)}`} className="hover:underline">{work.title}</Link></h3><WorkMetadata work={work} /><p className="mt-3 break-words text-sm leading-7 text-fg-2">{work.tags.join(" · ") || tx("태그 미상")}</p><button type="button" className={`${RESOURCE_BUTTON} mt-4`} aria-label={formatI18nTemplate(tx("{v0} 비교에서 제거"), { v0: work.title })} onClick={() => toggle(work)}>{tx("선택 해제")}</button></article>)}</div>
+        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">{selected.map((work) => <article key={work.id} className="min-w-0 rounded-xl bg-raised/65 p-4"><h3 className="break-words font-bold"><Link to={`/title/${encodeURIComponent(work.slug)}`} className="hover:underline">{work.title}</Link></h3><WorkMetadata work={work} /><p className="mt-3 break-words text-sm leading-7 text-fg-2">{work.tags.join(" · ") || tx("태그 미상")}</p><button type="button" className={`${RESOURCE_BUTTON} mt-4`} aria-label={formatI18nTemplate(tx("{v0} 비교에서 제거"), { v0: work.title })} onClick={() => toggle(work)}>{tx("선택 해제")}</button></article>)}</div>
         {!selected.length && <p className="mt-5 text-sm text-fg-2">{tx("작품 탐색에서 비교에 담기를 누르세요. 작품을 선택하지 않고도 기획 노트를 작성할 수 있어요.")}</p>}
         {ids.length > selected.length && <p role="status" className="mt-4 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있어요. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}
         <div className="mt-5 flex flex-wrap gap-2"><button type="button" className={RESOURCE_BUTTON} onClick={() => void share()}>{tx("검색·비교 링크 복사")}</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length} onClick={exportSelected}>{tx("비교 목록 CSV 내보내기")}</button><button type="button" className={RESOURCE_BUTTON} disabled={!ids.length} onClick={() => setSelection([])}>{tx("선택 비우기")}</button></div>
@@ -185,7 +204,7 @@ export function CatalogResearchPage() {
       </section>
       )}
       {notebookView && <CatalogResearchNotebook works={selected} snapshot={snapshot} onRestore={setSelection} />}
-      <details className={BOX}><summary className="min-h-8 cursor-pointer text-lg font-bold">{tx("집계 방법·데이터 이용 원칙")}</summary><div className="mt-4 space-y-3 text-sm leading-7 text-fg-2"><p>{tx("단위는 중복 ID를 제거한 수록 작품 1편이에요. 장르·태그·플랫폼은 한 작품 안에서 중복을 제거하고, 현재 검색 결과 전체를 분모로 집계해요. 미상 값은 새로 추정하지 않아요.")}</p><p>{tx("기록 연도는 원본 메타데이터의 값이며 실제 첫 연재일로 검증한 값이 아니에요. 서로 다른 플랫폼에 실린 작품이나 판본은 별개 ID일 수 있어요. 현재 서비스 중인지, 이용 조건이 바뀌었는지는 원문에서 확인하세요.")}</p><p>{tx("이 기능은 기존 수집 스냅샷의 메타데이터만 가공해요. 외부 사이트에 새 수집 요청을 보내지 않고, 표지·본문·평점·조회수·추정 트렌드 점수를 이 색인에 포함하지 않아요. 출처 링크는 작품 내용의 복제·학습·상업 이용 허락이 아니에요.")}</p><div className="flex flex-wrap gap-2"><Link className={RESOURCE_BUTTON} to="/about/data">{tx("데이터 출처")}</Link><Link className={RESOURCE_BUTTON} to="/about/crawler">{tx("수집 정책")}</Link><Link className={RESOURCE_BUTTON} to="/insights/resources">{tx("공개 API 안내")}</Link></div></div></details>
+      <details className={BOX}><summary className="flex min-h-11 cursor-pointer items-center text-lg font-bold">{tx("집계 방법·데이터 이용 원칙")}</summary><div className="mt-4 space-y-3 text-sm leading-7 text-fg-2"><p>{tx("단위는 중복 ID를 제거한 수록 작품 1편이에요. 장르·태그·플랫폼은 한 작품 안에서 중복을 제거하고, 현재 검색 결과 전체를 분모로 집계해요. 미상 값은 새로 추정하지 않아요.")}</p><p>{tx("기록 연도는 원본 메타데이터의 값이며 실제 첫 연재일로 검증한 값이 아니에요. 서로 다른 플랫폼에 실린 작품이나 판본은 별개 ID일 수 있어요. 현재 서비스 중인지, 이용 조건이 바뀌었는지는 원문에서 확인하세요.")}</p><p>{tx("이 기능은 기존 수집 스냅샷의 메타데이터만 가공해요. 외부 사이트에 새 수집 요청을 보내지 않고, 표지·본문·평점·조회수·추정 트렌드 점수를 이 색인에 포함하지 않아요. 출처 링크는 작품 내용의 복제·학습·상업 이용 허락이 아니에요.")}</p><div className="flex flex-wrap gap-2"><Link className={RESOURCE_BUTTON} to="/about/data">{tx("데이터 출처")}</Link><Link className={RESOURCE_BUTTON} to="/about/crawler">{tx("수집 정책")}</Link><Link className={RESOURCE_BUTTON} to="/insights/resources">{tx("공개 API 안내")}</Link></div></div></details>
     </>}
   </ResourceLayout>;
 }

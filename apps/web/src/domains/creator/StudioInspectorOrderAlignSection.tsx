@@ -68,7 +68,7 @@ function ActionButton({
       className={buttonClass({
         size: "sm",
         variant: "quiet",
-        className: "min-h-9 min-w-0 gap-1 px-2 text-[0.6875rem] pointer-coarse:min-h-11",
+        className: "min-h-9 min-w-0 gap-1 px-2 text-xs pointer-coarse:min-h-11",
       })}
     >
       {icon}
@@ -97,7 +97,7 @@ export function StudioInspectorSelectionActions({
     <>
       <StudioInspectorSection sectionId="element.order-align" loadingLabel={t("studio.canvas.panelLoading.orderAlign", "정렬·순서를 여는 중...")}>
         {selectionCount > 1 ? (
-          <div className="flex items-center justify-between gap-2 rounded-lg bg-canvas/45 px-2 py-1.5 text-[0.6875rem] text-fg-3">
+          <div className="flex items-center justify-between gap-2 rounded-lg bg-canvas/45 px-2 py-1.5 text-xs text-fg-3">
             <span>선택한 묶음을 기준으로 정렬해요.</span>
             <span className="shrink-0 rounded-full bg-accent/15 px-1.5 py-px font-bold tabular-nums text-accent">
               {selectionCount}개
@@ -106,7 +106,7 @@ export function StudioInspectorSelectionActions({
         ) : null}
 
         <div className="space-y-1.5" role="group" aria-label="레이어 순서">
-          <p className="text-[0.6875rem] font-bold text-fg-3">레이어 순서</p>
+          <p className="text-xs font-bold text-fg-3">레이어 순서</p>
           <div className="grid grid-cols-2 gap-1.5">
             <ActionButton
               label="선택을 맨 앞으로"
@@ -126,7 +126,7 @@ export function StudioInspectorSelectionActions({
         </div>
 
         <div className="space-y-1.5" role="group" aria-label="선택 정렬">
-          <p className="text-[0.6875rem] font-bold text-fg-3">정렬</p>
+          <p className="text-xs font-bold text-fg-3">정렬</p>
           <div className="grid grid-cols-3 gap-1.5">
             <ActionButton
               label="왼쪽 정렬"
@@ -174,7 +174,7 @@ export function StudioInspectorSelectionActions({
         </div>
 
         <div className="space-y-1.5" role="group" aria-label="선택 간격 분배">
-          <p className="text-[0.6875rem] font-bold text-fg-3">간격</p>
+          <p className="text-xs font-bold text-fg-3">간격</p>
           <div className="grid grid-cols-2 gap-1.5">
             <ActionButton
               label="가로 등간격 분배"

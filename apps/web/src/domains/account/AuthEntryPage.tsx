@@ -1,6 +1,7 @@
-import { ArrowRight, CheckCircle2, Compass, Footprints, FolderOpen, LifeBuoy, Palette } from "lucide-react";
+import { ArrowRight, Check, CheckCircle2, Compass, FileSpreadsheet, Footprints, FolderOpen, LifeBuoy, Link2, Palette } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { AuthForm } from "@/domains/auth/public/account-auth-form";
 import {
@@ -15,6 +16,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
+import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY_FOR_PORTABILITY } from "./account-data-portability";
 import { AuthSplitLayout } from "./AuthSplitLayout";
 
 export type AuthEntryMode = "login" | "signup";
@@ -24,6 +26,63 @@ interface EntryDestination {
   readonly icon: LucideIcon;
   readonly title: readonly [string, string];
   readonly description: readonly [string, string];
+}
+
+interface LocalStoredProjectSummary {
+  readonly id?: string;
+  readonly title?: string;
+  readonly kind?: string;
+  readonly templateId?: string;
+  readonly updatedAt?: string | number;
+}
+
+/** 오픈 리다이렉트 방지를 위해 내부 단일 슬래시 경로만 허용하고 인증 루프 경로는 제외한다. */
+export function sanitizeAuthReturnPath(raw: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) return null;
+  if (trimmed.startsWith("/auth/")) return null;
+  return trimmed;
+}
+
+export function escapeAuthAuditCsvCell(raw: string): string {
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildGuestStorageAuditCsv(
+  exportedAt: string,
+  entryMode: AuthEntryMode,
+  returnPath: string | null,
+  projects: readonly LocalStoredProjectSummary[],
+): string {
+  const rows: string[][] = [
+    ["section", "id", "title", "kind", "templateId", "updatedAt"],
+    ["meta", entryMode, returnPath ?? "", "local-browser-audit", "", exportedAt],
+  ];
+  for (const proj of projects) {
+    rows.push([
+      "localProject",
+      String(proj.id ?? ""),
+      String(proj.title ?? ""),
+      String(proj.kind ?? ""),
+      String(proj.templateId ?? ""),
+      proj.updatedAt !== undefined ? String(proj.updatedAt) : "",
+    ]);
+  }
+  return `\uFEFF${rows.map((cols) => cols.map(escapeAuthAuditCsvCell).join(",")).join("\r\n")}`;
+}
+
+function readLocalStoredProjects(): readonly LocalStoredProjectSummary[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(STUDIO_PROJECT_LIBRARY_STORAGE_KEY_FOR_PORTABILITY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as { readonly projects?: unknown };
+    return Array.isArray(parsed.projects) ? (parsed.projects as readonly LocalStoredProjectSummary[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 /** 새 탭·스크립트 실패 때 "바로 그리기"가 대신 가는 곳. 홈 히어로와 같이 시작 화면으로 보낸다. */
@@ -44,10 +103,6 @@ const WITHOUT_SIGN_IN: readonly EntryDestination[] = [
   },
 ];
 
-/**
- * "바로 그리기" 카드. 홈·시작 화면과 같은 일을 한다: 누른 순간 새 웹툰 원고를 이 기기에 만들고 바로 캔버스로 간다(마법사 없음).
- * 저장하지 못하면 이동하지 않고 이유와 "저장 없이 그려 보기"를 알린다. 다른 입구와 같은 SiteLinkCard(default)를 쓴다.
- */
 function QuickDrawCard() {
   const bt = useBilingual("AuthEntryPage");
   const quickDraw = useStudioQuickStartLink("webtoon");
@@ -91,7 +146,6 @@ function QuickDrawCard() {
   );
 }
 
-/** 세션 확인이 끝나기 전, 폼 자리에서 흔들림 없이 기다리는 스켈레톤. */
 function AuthFormSkeleton({ label }: { readonly label: string }) {
   return (
     <div role="status" aria-label={label} aria-busy="true" className="animate-pulse motion-reduce:animate-none">
@@ -106,21 +160,42 @@ function AuthFormSkeleton({ label }: { readonly label: string }) {
   );
 }
 
-/**
- * `/auth/login`, `/auth/signup` 진입 화면.
- *
- * 왼쪽 히어로 아트 + 오른쪽 폼의 분할 레이아웃으로, 폼 본체(AuthForm)를 페이지에 직접 그린다.
- * 예전처럼 대화상자를 자동으로 띄우지 않아 첫 화면에서 바로 입력할 수 있고,
- * 헤더 등 다른 진입점의 로그인 대화상자(AuthModal)와 같은 폼을 공유한다.
- * 세션 확인이 끝나기 전에는 스켈레톤을 보여 로그인된 사용자에게 폼이 잠깐 보이는 깜빡임을 막는다.
- */
 export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
   const bt = useBilingual("AuthEntryPage");
   const { ready, status } = useSession();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const safeNextPath = sanitizeAuthReturnPath(searchParams.get("next") ?? searchParams.get("returnTo"));
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | undefined>(undefined);
   const previewTitleId = useId();
   const signup = mode === "signup";
 
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
   useDocumentTitle(signup ? bt("회원가입", "Sign up") : bt("로그인", "Sign in"));
+
+  const handleCopyEntryLink = () => {
+    const shareUrl = `${window.location.origin}${location.pathname}${location.search}`;
+    void navigator.clipboard?.writeText?.(shareUrl);
+    setCopiedLink(true);
+    window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+  };
+
+  const handleExportLocalAuditCsv = () => {
+    const nowIso = new Date().toISOString();
+    const projects = readLocalStoredProjects();
+    const csv = buildGuestStorageAuditCsv(nowIso, mode, safeNextPath, projects);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-local-projects-audit-${nowIso.slice(0, 10)}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
 
   return (
     <AuthSplitLayout>
@@ -135,6 +210,18 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
           <p className="mt-2 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
             {bt("스튜디오에서 작업하던 작품을 다시 열거나 새로 시작할 수 있어요.", "Reopen a work in progress or start something new in Studio.")}
           </p>
+          {safeNextPath ? (
+            <div className="mt-4">
+              <Link
+                href={safeNextPath}
+                data-testid="auth-continue-to-next"
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+              >
+                {bt("원래 보던 화면으로 돌아가기", "Return to previous page")}
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          ) : null}
           <nav aria-label={bt("로그인 후 이동", "After signing in")} className="mt-6">
             <Link href="/studio" className={buttonClass({ size: "md", className: "min-h-11 w-full justify-between sm:w-auto sm:gap-6" })}>
               {bt("스튜디오 열기", "Open Studio")}
@@ -152,44 +239,74 @@ export function AuthEntryPage({ mode }: { readonly mode: AuthEntryMode }) {
           </nav>
         </div>
       ) : !ready ? (
-          <AuthFormSkeleton label={bt("세션을 확인하고 있어요", "Checking your session")} />
-        ) : (
-          <>
-            <AuthForm variant="page" initialMode={mode} />
-            <section aria-labelledby={previewTitleId} className="mt-10 border-t border-line pt-7">
-              <h2 id={previewTitleId} className="font-display text-base font-bold tracking-[-0.01em] text-fg [word-break:keep-all]">
-                {bt("로그인 없이 바로 해 볼 수 있어요", "Things you can do right away")}
-              </h2>
-              <div className="mt-4 grid gap-2.5">
-                {/* 게스트 시작은 폼 아래 따로 두지 않고 이 묶음의 첫 행으로 — 같은 뜻의 입구를 한 곳에 모은다. */}
+        <AuthFormSkeleton label={bt("세션을 확인하고 있어요", "Checking your session")} />
+      ) : (
+        <>
+          {safeNextPath ? (
+            <p
+              data-testid="auth-return-destination"
+              className="mb-4 rounded-xl border border-line bg-panel px-3.5 py-2.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
+            >
+              {bt(
+                `로그인 후 원래 요청한 화면(${safeNextPath})으로 이어서 이동할 수 있어요.`,
+                `After signing in, you can continue directly to ${safeNextPath}.`,
+              )}
+            </p>
+          ) : null}
+          <AuthForm variant="page" initialMode={mode} />
+          <section aria-labelledby={previewTitleId} className="mt-10 border-t border-line pt-7">
+            <h2 id={previewTitleId} className="font-display text-base font-bold tracking-[-0.01em] text-fg [word-break:keep-all]">
+              {bt("로그인 없이 바로 해 볼 수 있어요", "Things you can do right away")}
+            </h2>
+            <div className="mt-4 grid gap-2.5">
+              <SiteLinkCard
+                href="/home"
+                prefetch={false}
+                icon={Footprints}
+                layout="compact"
+                title={bt("게스트로 시작하기", "Continue as guest")}
+                description={bt("계정 없이 작업 홈에서 둘러봐요.", "Look around the work home without an account.")}
+                onClick={() => { startGuestSession(); }}
+              />
+              <QuickDrawCard />
+              {WITHOUT_SIGN_IN.map((destination) => (
                 <SiteLinkCard
-                  href="/home"
-                  prefetch={false}
-                  icon={Footprints}
+                  key={destination.href}
+                  href={destination.href}
+                  icon={destination.icon}
                   layout="compact"
-                  title={bt("게스트로 시작하기", "Continue as guest")}
-                  description={bt("계정 없이 작업 홈에서 둘러봐요.", "Look around the work home without an account.")}
-                  onClick={() => { startGuestSession(); }}
+                  title={bt(...destination.title)}
+                  description={bt(...destination.description)}
                 />
-                <QuickDrawCard />
-                {WITHOUT_SIGN_IN.map((destination) => (
-                  <SiteLinkCard
-                    key={destination.href}
-                    href={destination.href}
-                    icon={destination.icon}
-                    layout="compact"
-                    title={bt(...destination.title)}
-                    description={bt(...destination.description)}
-                  />
-                ))}
-              </div>
-              <p className="mt-4 flex items-center gap-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-                <FolderOpen size={14} aria-hidden="true" className="shrink-0" />
-                {bt("로그인 전 작업은 이 브라우저에 저장돼요. 기기를 바꾸기 전에는 파일로 내보내 두세요.", "Work before signing in stays in this browser. Export it before switching devices.")}
-              </p>
-            </section>
-          </>
-        )}
-      </AuthSplitLayout>
+              ))}
+            </div>
+            <p className="mt-4 flex items-center gap-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+              <FolderOpen size={14} aria-hidden="true" className="shrink-0" />
+              {bt("로그인 전 작업은 이 브라우저에 저장돼요. 기기를 바꾸기 전에는 파일로 내보내 두세요.", "Work before signing in stays in this browser. Export it before switching devices.")}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="auth-export-local-audit-csv"
+                onClick={handleExportLocalAuditCsv}
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
+              >
+                <FileSpreadsheet size={14} aria-hidden="true" />
+                {bt("브라우저 작업 목록 CSV", "Export browser project list CSV")}
+              </button>
+              <button
+                type="button"
+                data-testid="auth-copy-entry-link"
+                onClick={handleCopyEntryLink}
+                className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
+              >
+                {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                {copiedLink ? bt("주소 복사됨", "Link copied") : bt("진입 주소 복사", "Copy sign-in link")}
+              </button>
+            </div>
+          </section>
+        </>
+      )}
+    </AuthSplitLayout>
   );
 }

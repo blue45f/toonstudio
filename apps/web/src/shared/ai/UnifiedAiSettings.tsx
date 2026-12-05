@@ -10,9 +10,9 @@ import {
   Search,
   Settings2,
   ShieldCheck,
-  Sparkles,
+  Compass,
   WalletCards,
-  WandSparkles,
+  Layers,
   X,
   Zap,
 } from "lucide-react";
@@ -239,7 +239,7 @@ export function UnifiedAiSettingsEntryCard({
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent" aria-hidden>
-              <WandSparkles size={18} />
+              <Layers size={18} />
             </span>
             <div>
               <h3 className="font-bold">{title}</h3>
@@ -556,9 +556,9 @@ export function UnifiedAiSettings() {
           <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl">
               <p className="eyebrow flex items-center gap-2 text-accent">
-                <Sparkles size={14} aria-hidden /> AI QUICK SETUP
+                <Compass size={14} aria-hidden /> AI QUICK SETUP
               </p>
-              <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">
+              <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
                 {overallReady ? "AI를 사용할 준비가 됐어요" : "AI 연결을 시작해 볼까요?"}
               </h2>
               <p className="mt-2 text-sm leading-6 text-fg-2">
@@ -578,7 +578,7 @@ export function UnifiedAiSettings() {
           </div>
         </div>
         <div className="grid grid-cols-3 border-t border-line" aria-label="AI 설정 메뉴" role="tablist">
-          <SettingsTab active={view === "start"} icon={<WandSparkles size={16} />} label="시작하기" onClick={() => setView("start")} />
+          <SettingsTab active={view === "start"} icon={<Layers size={16} />} label="시작하기" onClick={() => setView("start")} />
           <SettingsTab active={view === "order"} icon={<Zap size={16} />} label="AI 사용 순서" onClick={() => setView("order")} />
           <SettingsTab active={view === "advanced"} icon={<Settings2 size={16} />} label="고급 설정" onClick={() => setView("advanced")} />
         </div>
@@ -885,7 +885,7 @@ function RoutingModeSection({
                 <span>
                   <span className="flex flex-wrap items-center gap-2">
                     <strong className="text-sm">{mode.title}</strong>
-                    {mode.recommended && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-bold text-accent">추천</span>}
+                    {mode.recommended && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent">추천</span>}
                   </span>
                   <span className="mt-1 block text-xs leading-5 text-fg-3">{mode.description}</span>
                 </span>
@@ -969,8 +969,8 @@ function ConnectionWizard(props: ConnectionWizardProps) {
                   onClick={() => props.onSelectPreset(preset)}
                 >
                   <span className="flex items-start justify-between gap-2">
-                    <span className="grid size-10 place-items-center rounded-xl bg-accent/10 font-black text-accent" aria-hidden>{meta.name.slice(0, 1)}</span>
-                    {meta.badge && <span className="rounded-full bg-raised px-2 py-1 text-[10px] font-bold text-fg-2">{meta.badge}</span>}
+                    <span className="grid size-10 place-items-center rounded-xl bg-accent/10 font-bold text-accent" aria-hidden>{meta.name.slice(0, 1)}</span>
+                    {meta.badge && <span className="rounded-full bg-raised px-2 py-1 text-xs font-bold text-fg-2">{meta.badge}</span>}
                   </span>
                   <strong className="mt-3 block text-sm">{meta.name}</strong>
                   <span className="mt-1 block text-xs leading-5 text-fg-3">{meta.description}</span>
@@ -986,7 +986,7 @@ function ConnectionWizard(props: ConnectionWizardProps) {
         <div className="mt-5 space-y-4">
           <div className="rounded-2xl border border-line bg-card/60 p-4">
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/10 font-black text-accent" aria-hidden>{props.selectedMeta?.name.slice(0, 1)}</span>
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/10 font-bold text-accent" aria-hidden>{props.selectedMeta?.name.slice(0, 1)}</span>
               <div>
                 <strong>{props.selectedMeta?.name}</strong>
                 <p className="mt-1 text-xs leading-5 text-fg-3">{props.selectedMeta?.description}</p>
@@ -1145,7 +1145,7 @@ function OrderSummary({
         <ol className="mt-3 space-y-2">
           {items.map((item, index) => (
             <li key={`${item}-${index}`} className="flex items-center gap-2 text-sm text-fg-2">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-raised text-[11px] font-bold text-fg-3">{index + 1}</span>
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-raised text-xs font-bold text-fg-3">{index + 1}</span>
               <span className="truncate">{item}</span>
             </li>
           ))}

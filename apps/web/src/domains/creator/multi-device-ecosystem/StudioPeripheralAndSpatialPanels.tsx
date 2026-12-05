@@ -3,7 +3,7 @@
  * 차세대 공간 입력(웹캠 옵트인 HUD·AR 스마트글라스·WebXR VR 360°/리본 스케치) 체험 섹션.
  */
 
-import { Eye, Footprints, Gamepad2, Glasses, Sliders, Sparkles } from "lucide-react";
+import { Eye, Footprints, Gamepad2, Glasses, Sliders, Compass } from "lucide-react";
 import { useId, useRef, useState, type ReactElement } from "react";
 
 import {
@@ -394,7 +394,7 @@ export function StudioSpatialNextGenSection({
             aria-pressed={xrSession.mode === "director-360"}
             onClick={() => setXrSession((prev) => setWebXrDirectorMode(prev, "director-360", true))}
           >
-            <Sparkles className="size-4" aria-hidden="true" />
+            <Compass className="size-4" aria-hidden="true" />
             360° 무대 디렉터
           </button>
           <button

@@ -32,7 +32,7 @@ export function ProductionUnavailableFeatureSection({
       data-unavailable-in-document="true"
       className="mx-2 mb-2 rounded-xl border border-accent/30 bg-accent-soft/35 p-3 text-left text-xs"
     >
-      <p className="text-[11px] font-bold uppercase tracking-wider text-accent">
+      <p className="text-xs font-bold uppercase tracking-wider text-accent">
         현 문서 불가 · 원고 편집 전용 기능 안내 ({matches.length})
       </p>
       <div className="mt-2 space-y-2">
@@ -46,20 +46,20 @@ export function ProductionUnavailableFeatureSection({
                 <Brush className="size-3.5 text-accent" aria-hidden />
                 {item.label}
               </span>
-              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[10px] text-fg-3">
+              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs text-fg-3">
                 현 문서 불가
               </span>
             </div>
-            <p className="mt-0.5 text-[11px] text-fg-3">{item.location}</p>
+            <p className="mt-0.5 text-xs text-fg-3">{item.location}</p>
             <p
               data-search-unavailable-reason="true"
-              className="mt-1 text-[11px] leading-relaxed text-fg-2"
+              className="mt-1 text-xs leading-relaxed text-fg-2"
             >
               이유: 현재 제작·기획 관리 문서에서는 원고 캔버스 편집 기능을 직접 적용할 수 없어요.
             </p>
             <p
               data-search-required-mode="true"
-              className="mt-0.5 text-[11px] font-semibold text-accent"
+              className="mt-0.5 text-xs font-semibold text-accent"
             >
               {item.requiredMode}
             </p>
@@ -68,7 +68,7 @@ export function ProductionUnavailableFeatureSection({
                 type="button"
                 data-search-alternative-action="true"
                 onClick={() => onNavigateHref(editorHref)}
-                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-accent bg-accent px-2.5 py-1 text-[11px] font-semibold text-on-accent hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-accent bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <span>스튜디오 원고 편집기 열기</span>
                 <ArrowRight className="size-3" aria-hidden />
@@ -77,7 +77,7 @@ export function ProductionUnavailableFeatureSection({
                 type="button"
                 data-search-alternative-action="true"
                 onClick={() => onNavigateHref(episodeHref)}
-                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[11px] font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <span>{episodeLabel}</span>
               </button>

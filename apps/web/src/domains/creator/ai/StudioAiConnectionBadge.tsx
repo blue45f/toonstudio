@@ -47,7 +47,7 @@ export function StudioAiConnectionBadge({
       role="status"
       title={detail ?? meta.detailKo}
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[0.6rem] font-bold leading-tight",
+        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-bold leading-tight",
         KIND_CLASS[resolved],
         className,
       )}
@@ -80,7 +80,7 @@ export function StudioAiConnectionNotice({
       className={cn("flex flex-wrap items-center gap-1.5", className)}
     >
       <StudioAiConnectionBadge kind={resolved} />
-      <span className="text-[0.62rem] leading-relaxed text-fg-3">
+      <span className="text-xs leading-relaxed text-fg-3">
         {detail ?? meta.detailKo}
       </span>
     </div>

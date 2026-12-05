@@ -135,7 +135,7 @@ export function StudioReviewLinkManager({
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="size-5 text-accent" aria-hidden="true" />
-              <h3 className="text-sm font-black">서버 검토 링크</h3>
+              <h3 className="text-sm font-bold">서버 검토 링크</h3>
             </div>
             <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-2">
               페이지 범위와 만료, 댓글, 다운로드 정책을 서버에서 검증해요. 링크 토큰 원문은 생성 직후 한 번만 표시돼요.
@@ -243,7 +243,7 @@ export function StudioReviewLinkManager({
         <section className="rounded-2xl border border-good/30 bg-good/10 p-4" role="status">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="size-5 text-good" aria-hidden="true" />
-            <h3 className="text-sm font-black">새 링크를 지금 보관하세요</h3>
+            <h3 className="text-sm font-bold">새 링크를 지금 보관하세요</h3>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">
             보안을 위해 서버와 목록 화면에는 원문 토큰을 저장하지 않아요. 이 안내를 닫거나 페이지를 벗어나면 다시 볼 수 없어요.
@@ -272,7 +272,7 @@ export function StudioReviewLinkManager({
       ) : null}
 
       <section className="rounded-2xl border border-line bg-panel p-4">
-        <h3 className="text-sm font-black">발급 기록</h3>
+        <h3 className="text-sm font-bold">발급 기록</h3>
         <p className="mt-1 text-xs text-fg-2">토큰 원문은 표시하지 않고 정책과 폐기 상태만 관리해요.</p>
         {state === "loading" ? (
           <p className="mt-4 text-xs text-fg-2" role="status">{r3c04StatusText("studio.r3c04Status.production.reviewLink.loading", "검토 링크를 불러오는 중이에요.")}</p>
@@ -290,7 +290,7 @@ export function StudioReviewLinkManager({
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-mono text-xs text-fg-2">{link.id}</p>
                       <span className={cn(
-                        "rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+                        "rounded-full border px-2 py-0.5 text-xs font-bold",
                         status === "active"
                           ? "border-good/30 bg-good/10 text-good"
                           : "border-line bg-raised text-fg-3",

@@ -2,7 +2,7 @@
  * VRoid Studio 클린룸 + Shaper Pro 통합 UI 패널의 6대 탭 섹션 컴포넌트 모음.
  * (헤어 · 얼굴 36종 · 체형 등신대 · 레이어드 의상 · 표정 18종 · 포즈 IK/원근)
  */
-import { ChevronDown, Eye, Layers, Send, Sliders, Sparkles } from "lucide-react";
+import { ChevronDown, Eye, Layers, Send, Sliders, Compass } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -66,7 +66,7 @@ function ProCollapsibleGroup({
     <details className="vroid-pro-group" open={defaultOpen}>
       <summary className={cn("[word-break:keep-all]", FOCUS)}>
         <span className="truncate">{title}</span>
-        <span className="flex shrink-0 items-center gap-1.5 text-[0.68rem] font-medium tabular-nums text-fg-3">
+        <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium tabular-nums text-fg-3">
           {badge ? <span>{badge}</span> : null}
           <ChevronDown size={14} aria-hidden className="vroid-pro-chevron" />
         </span>
@@ -200,7 +200,7 @@ export function VroidProHairSection({
             className="h-9 w-full accent-accent"
           />
         </label>
-        <p className="vroid-pro-metric text-[0.68rem] text-fg-3">
+        <p className="vroid-pro-metric text-xs text-fg-3">
           SpringBone 강성 {springBone.stiffness.toFixed(2)} · 중력 {springBone.gravityPower.toFixed(2)} · 드래그{" "}
           {springBone.dragForce.toFixed(2)} · 충돌반경 {(springBone.hitRadius * 1000).toFixed(0)}mm
         </p>
@@ -272,7 +272,7 @@ export function VroidProFaceSection({
               <label key={spec.id} className="block rounded-lg border border-line/70 bg-panel px-2.5 py-1.5 text-xs">
                 <span className="flex items-center justify-between gap-2 text-fg-2">
                   <span>{spec.labelKo}</span>
-                  <span className="vroid-pro-metric text-[0.68rem] text-fg-3">{Math.round(val * 100)}%</span>
+                  <span className="vroid-pro-metric text-xs text-fg-3">{Math.round(val * 100)}%</span>
                 </span>
                 <input
                   type="range"
@@ -328,7 +328,7 @@ export function VroidProBodySection({
             className={cn("vroid-pro-chip flex-col items-start py-2 text-left", FOCUS)}
           >
             <span>{preset.labelKo}</span>
-            <span className="vroid-pro-metric text-[0.65rem] font-normal text-fg-3">
+            <span className="vroid-pro-metric text-xs font-normal text-fg-3">
               기준 {preset.defaultHeightCm}cm · {preset.targetHeadUnits.toFixed(1)}등신
             </span>
           </button>
@@ -362,7 +362,7 @@ export function VroidProBodySection({
             className="h-9 w-full accent-accent"
           />
         </label>
-        <p role="status" className="vroid-pro-metric text-[0.68rem] leading-relaxed text-fg-3">
+        <p role="status" className="vroid-pro-metric text-xs leading-relaxed text-fg-3">
           {heightComparison.summaryKo}
         </p>
       </ProCollapsibleGroup>
@@ -626,12 +626,12 @@ export function VroidProPoseIkSection({
               onClick={() => onSelectDuoPose(preset.id)}
               className={cn("vroid-pro-chip justify-start", FOCUS)}
             >
-              <Sparkles size={12} aria-hidden />
+              <Compass size={12} aria-hidden />
               <span className="truncate">{preset.labelKo}</span>
             </button>
           ))}
         </div>
-        <p role="status" className="vroid-pro-metric text-[0.68rem] leading-relaxed text-fg-3">
+        <p role="status" className="vroid-pro-metric text-xs leading-relaxed text-fg-3">
           {duoResolved.compensationSummaryKo}
         </p>
       </ProCollapsibleGroup>
@@ -656,7 +656,7 @@ export function VroidProPoseIkSection({
             </button>
           ))}
         </div>
-        <p className="vroid-pro-metric text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="vroid-pro-metric text-xs leading-relaxed text-fg-3">
           {perspectiveResult.framingHintKo}
         </p>
       </ProCollapsibleGroup>
@@ -675,7 +675,7 @@ export function VroidProPoseIkSection({
         3D 배경(BG3D) 스테이지 전송 페이로드 생성
       </button>
       {handoffPayload ? (
-        <p role="status" data-testid="vroid-pro-bg3d-handoff-status" className="vroid-pro-metric text-[0.68rem] text-good">
+        <p role="status" data-testid="vroid-pro-bg3d-handoff-status" className="vroid-pro-metric text-xs text-good">
           VRM {handoffPayload.vrm1Manifest.specVersion} → BG3D 준비 완료 ({handoffPayload.vrm1Manifest.humanoid.headUnits.toFixed(1)}등신 ·{" "}
           SpringBone {handoffPayload.vrm1Manifest.springBone.totalJointChains}체인 · 바닥접지 Y={handoffPayload.bg3dStagePlacement.floorGroundedY})
         </p>

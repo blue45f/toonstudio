@@ -101,7 +101,7 @@ export function StudioPathBooleanPanel({
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
           <Combine size={12} aria-hidden />
           도형 결합
         </p>
@@ -127,7 +127,7 @@ export function StudioPathBooleanPanel({
         ))}
       </div>
 
-      <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+      <p className="text-xs leading-relaxed text-fg-3" role="status">
         {statusText}
       </p>
 
@@ -158,7 +158,7 @@ function StudioPathBooleanFastCombineSection({
   return (
     <div className="space-y-2 border-t border-line pt-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
           <Zap size={12} aria-hidden />
           빠른 결합 (다각형)
         </p>
@@ -185,7 +185,7 @@ function StudioPathBooleanFastCombineSection({
         ))}
       </div>
 
-      <p className="text-[0.72rem] leading-relaxed text-fg-3">{fastStatus}</p>
+      <p className="text-xs leading-relaxed text-fg-3">{fastStatus}</p>
     </div>
   );
 }
@@ -209,7 +209,7 @@ function StudioPathBooleanOffsetSection({
   return (
     <div className="space-y-2 border-t border-line pt-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
           <Expand size={12} aria-hidden />
           윤곽 오프셋
         </p>
@@ -242,7 +242,7 @@ function StudioPathBooleanOffsetSection({
             onChange={(event) =>
               section.onRadiusChange(clampStudioPathfinderOffsetRadius(Number(event.target.value)))
             }
-            className="w-16 rounded-md border border-line bg-card px-1.5 py-0.5 text-right text-[0.72rem] tabular-nums text-fg"
+            className="w-16 rounded-md border border-line bg-card px-1.5 py-0.5 text-right text-xs tabular-nums text-fg"
             aria-label="오프셋 거리 숫자 입력"
           />
         </span>
@@ -281,7 +281,7 @@ function StudioPathBooleanOffsetSection({
         오프셋 적용
       </button>
 
-      <p className="text-[0.72rem] leading-relaxed text-fg-3">{offsetStatus}</p>
+      <p className="text-xs leading-relaxed text-fg-3">{offsetStatus}</p>
     </div>
   );
 }

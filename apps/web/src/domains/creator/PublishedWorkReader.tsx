@@ -196,7 +196,7 @@ function PagedPublishedWorkReader({
                     className="h-full w-full object-cover"
                     fallback={<span className="block h-full w-full bg-raised" />}
                   />
-                  <span className="absolute bottom-0.5 right-0.5 rounded bg-canvas/85 px-1 text-[0.6rem] font-bold text-fg">
+                  <span className="absolute bottom-0.5 right-0.5 rounded bg-canvas/85 px-1 text-xs font-bold text-fg">
                     {index + 1}
                   </span>
                 </button>
@@ -239,7 +239,7 @@ export function PublishedWorkReader({
         <h2 id="published-work-reader-heading" className="sr-only">
           작품 독자 보기
         </h2>
-        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[0.7rem] font-semibold text-fg-2">
+        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2">
           {policy.directive.readingMode === "vertical" ? (
             <ScrollText size={12} aria-hidden />
           ) : (
@@ -248,7 +248,7 @@ export function PublishedWorkReader({
           {policy.readingLabel}
         </span>
         <span
-          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.7rem] font-semibold ${
+          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${
             policy.directive.contentRating === "mature"
               ? "border-bad/35 bg-bad/10 text-bad"
               : "border-line bg-card text-fg-2"
@@ -259,13 +259,13 @@ export function PublishedWorkReader({
         </span>
         <CreatorAiTrainingBadge consent={aiTraining} />
         {!policy.commentsAllowed && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[0.7rem] font-semibold text-fg-3">
+          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3">
             <MessageCircleOff size={12} aria-hidden />
             댓글 닫힘
           </span>
         )}
         {!policy.remixAllowed && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[0.7rem] font-semibold text-fg-3">
+          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3">
             <Repeat2 size={12} aria-hidden />
             리믹스 비허용
           </span>

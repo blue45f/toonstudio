@@ -1,4 +1,4 @@
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, Compass } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -155,7 +155,7 @@ export function StudioUnifiedAssetToolPopoverContentDirectDrag({
         >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 items-center gap-2">
-              <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
+              <Compass className="size-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 [word-break:keep-all]">
                 6인 AI 팀원 · 스마트 소재 검색 허브
               </span>

@@ -80,7 +80,7 @@ export function StudioLessonMissionBar() {
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[0.7rem] font-bold text-accent">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-accent">
             <GraduationCap size={14} aria-hidden /> 학습 실습 미션 · 약 {mission.minutes}분 · {STATUS_LABEL[status]}
           </p>
           <p className="mt-0.5 truncate text-xs font-bold text-fg" title={mission.title}>
@@ -97,15 +97,15 @@ export function StudioLessonMissionBar() {
         </button>
       </div>
 
-      <p className="text-[0.7rem] leading-relaxed text-fg-2">{mission.goal}</p>
-      <p className="text-[0.7rem] leading-relaxed text-fg-3">과제: {mission.task}</p>
+      <p className="text-xs leading-relaxed text-fg-2">{mission.goal}</p>
+      <p className="text-xs leading-relaxed text-fg-3">과제: {mission.task}</p>
 
       <fieldset className="flex flex-col gap-1">
         <legend className="sr-only">실습 단계 확인</legend>
         {mission.steps.map((step, index) => (
           <label
             key={`${mission.id}-step-${index}`}
-            className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-1.5 text-[0.7rem] text-fg-2 hover:bg-raised"
+            className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-1.5 text-xs text-fg-2 hover:bg-raised"
           >
             <input
               type="checkbox"
@@ -121,7 +121,7 @@ export function StudioLessonMissionBar() {
       </fieldset>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span aria-live="polite" className="text-[0.7rem] font-semibold text-fg-2">
+        <span aria-live="polite" className="text-xs font-semibold text-fg-2">
           단계 {doneCount}/{mission.steps.length} 완료
         </span>
         {returnContext && returnLabel ? (
@@ -150,7 +150,7 @@ export function StudioLessonMissionBar() {
       </div>
 
       {practice.warning ? (
-        <p role="alert" className="text-[0.7rem] text-danger">
+        <p role="alert" className="text-xs text-danger">
           {practice.warning}
         </p>
       ) : null}

@@ -9,7 +9,7 @@ import {
   Eye,
   Layers,
   RefreshCw,
-  Sparkles,
+  Compass,
   Upload,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -170,7 +170,7 @@ export function StudioColorMatchPanel({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-line/60 pb-2">
         <div className="flex items-center gap-1.5 font-semibold text-fg-2">
-          <Sparkles size={15} className="text-accent" aria-hidden />
+          <Compass size={15} className="text-accent" aria-hidden />
           <span>색감 맞추기</span>
         </div>
         <button
@@ -180,7 +180,7 @@ export function StudioColorMatchPanel({
             size: "sm",
             variant: showSplitView ? "solid" : "ghost",
             className: cn(
-              "h-6 px-2 text-[11px] gap-1",
+              "h-6 px-2 text-xs gap-1",
               showSplitView ? "border-accent/45 bg-accent-soft text-fg" : "text-fg-3 hover:bg-raised hover:text-fg",
             ),
           })}
@@ -192,7 +192,7 @@ export function StudioColorMatchPanel({
       </div>
 
       {/* Description */}
-      <p className="text-[11px] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         참고 이미지나 분위기에 맞춰 현재 그림의 색감을 자연스럽게 바꿔요.
       </p>
 
@@ -203,7 +203,7 @@ export function StudioColorMatchPanel({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-1 text-[11px] font-medium text-accent hover:text-fg"
+            className="flex items-center gap-1 text-xs font-medium text-accent hover:text-fg"
           >
             <Upload size={12} />
             <span>사진으로 맞추기</span>
@@ -218,7 +218,7 @@ export function StudioColorMatchPanel({
         </div>
 
         {customRefName && (
-          <div className="flex items-center justify-between rounded-lg border border-accent/35 bg-accent-soft/25 px-2 py-1 text-[11px] text-fg-2">
+          <div className="flex items-center justify-between rounded-lg border border-accent/35 bg-accent-soft/25 px-2 py-1 text-xs text-fg-2">
             <span className="truncate max-w-[200px]">
               사용자 이미지: {customRefName}
             </span>
@@ -228,7 +228,7 @@ export function StudioColorMatchPanel({
                 setCustomRefImage(null);
                 setCustomRefName(null);
               }}
-              className="text-[10px] text-fg-3 hover:text-fg"
+              className="text-xs text-fg-3 hover:text-fg"
             >
               초기화
             </button>
@@ -260,7 +260,7 @@ export function StudioColorMatchPanel({
                   style={{ background: preset.previewGradient }}
                 />
                 <div className="flex flex-col truncate">
-                  <span className="font-medium text-[11px] truncate">
+                  <span className="font-medium text-xs truncate">
                     {preset.name}
                   </span>
                 </div>
@@ -273,7 +273,7 @@ export function StudioColorMatchPanel({
       {/* Adjustments Controls */}
       <div className="flex flex-col gap-2.5 border-t border-line/60 pt-2">
         <div className="flex flex-col gap-1">
-          <div className="flex justify-between text-[11px]">
+          <div className="flex justify-between text-xs">
             <span className="text-fg-3">적용 강도</span>
             <span className="font-semibold tabular-nums text-fg-2">{strengthPercent}%</span>
           </div>
@@ -290,7 +290,7 @@ export function StudioColorMatchPanel({
         </div>
 
         <div className="flex flex-col gap-1">
-          <div className="flex justify-between text-[11px]">
+          <div className="flex justify-between text-xs">
             <span className="text-fg-3">색 변화 범위</span>
             <span className="font-semibold tabular-nums text-fg-2">{clipSigma.toFixed(1)}×</span>
           </div>
@@ -308,7 +308,7 @@ export function StudioColorMatchPanel({
 
         {showSplitView && (
           <div className="flex flex-col gap-1">
-            <div className="flex justify-between text-[11px]">
+            <div className="flex justify-between text-xs">
               <span className="text-fg-3">비교 위치</span>
               <span className="font-semibold tabular-nums text-fg-2">{splitPercent}%</span>
             </div>
@@ -338,7 +338,7 @@ export function StudioColorMatchPanel({
           className={buttonClass({
             size: "sm",
             variant: "ghost",
-            className: "h-7 gap-1 px-2 text-[11px] text-fg-3 hover:bg-raised hover:text-fg",
+            className: "h-7 gap-1 px-2 text-xs text-fg-3 hover:bg-raised hover:text-fg",
           })}
         >
           <RefreshCw size={11} />
@@ -353,7 +353,7 @@ export function StudioColorMatchPanel({
             size: "sm",
             variant: "solid",
             className: cn(
-              "h-7 px-3 text-[11px] font-medium gap-1.5",
+              "h-7 px-3 text-xs font-medium gap-1.5",
               matchResult
                 ? "bg-accent text-on-accent hover:bg-accent-2"
                 : "cursor-not-allowed bg-raised text-fg-3",
@@ -376,7 +376,7 @@ export function StudioColorMatchPanel({
               size: "sm",
               variant: "solid",
               className: cn(
-                "h-8 w-full gap-1.5 px-3 text-[11px] font-medium",
+                "h-8 w-full gap-1.5 px-3 text-xs font-medium",
                 episodePages && episodePages.length > 0
                   ? "bg-accent text-on-accent hover:bg-accent-2"
                   : "cursor-not-allowed bg-raised text-fg-3",
@@ -390,13 +390,13 @@ export function StudioColorMatchPanel({
             )}
           </button>
           {episodeSummary ? (
-            <p className="text-[11px] leading-relaxed text-fg-3" role="status">
+            <p className="text-xs leading-relaxed text-fg-3" role="status">
               {episodeSummary.appliedCount}컷에 색감을 적용했어요.
               {episodeSummary.refusedCount > 0 &&
                 r3c07StatusText("studio.panelStatus.r3c07.colorMatch.cutsNotApplied", { count: episodeSummary.refusedCount }, " {count}컷은 적용하지 못했어요.")}
             </p>
           ) : (
-            <p className="text-[11px] leading-relaxed text-fg-3">
+            <p className="text-xs leading-relaxed text-fg-3">
               위에서 고른 참고 색감을 이 회차의 모든 컷에 한 번에 적용해요.
             </p>
           )}

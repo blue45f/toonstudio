@@ -31,7 +31,7 @@ export function SubmissionCharacterPicker({ projectId, sheets, selectedIds, onTo
   return (
     <section aria-labelledby={titleId} className="space-y-3">
       <div>
-        <h3 id={titleId} className="text-base font-black text-fg">
+        <h3 id={titleId} className="text-base font-bold text-fg">
           {bt("캐릭터 시트", "Character sheets")}
         </h3>
         <p className="mt-1 text-sm leading-relaxed text-fg-2">

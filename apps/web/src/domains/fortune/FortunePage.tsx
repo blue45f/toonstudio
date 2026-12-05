@@ -565,7 +565,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
                     setActiveTab(nextKey);
                     document.getElementById(`fortune-tab-${nextKey}`)?.focus();
                   }}
-                  className={cn("min-h-11 min-w-fit shrink-0 whitespace-nowrap rounded-lg px-3.5 text-xs font-semibold transition-all", activeTab === key ? "bg-accent text-on-accent shadow" : "text-fg-3 hover:text-fg")}
+                  className={cn("min-h-11 min-w-fit shrink-0 whitespace-nowrap rounded-lg px-3.5 text-xs font-semibold transition-[background-color,border-color,color,transform,opacity]", activeTab === key ? "bg-accent text-on-accent shadow" : "text-fg-3 hover:text-fg")}
                 >
                   {FORTUNE_TAB_META[key].labelKo}
                 </button>
@@ -682,7 +682,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
               {activeTab === "zodiac" ? (
                 <details
                   data-testid="fortune-zodiac-source-disclosure"
-                  className="mt-6 rounded-2xl border border-line bg-panel p-4"
+                  className="mt-6 rounded-2xl bg-raised/65 p-4"
                   onToggle={(event) => {
                     if (event.currentTarget.open) setZodiacSourceOpen(true);
                   }}
@@ -717,7 +717,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
 
       {/* 법적 면책 조항 및 자체 캐릭터 안내문 (Disclaimer) */}
       <footer className="mt-16 border-t border-line/40 pt-6 text-center max-w-2xl mx-auto space-y-2">
-        <p className="text-[10px] text-fg-3 leading-relaxed">
+        <p className="text-xs text-fg-3 leading-relaxed">
           <strong>법적 고지</strong>: 이 운세 서비스는 가벼운 재미와 도서 추천을 위해 만들었어요.
           풀이와 행운 지수는 인공지능이 만든 가상의 결과라서 법적·과학적 효력이 없어요.
         </p>

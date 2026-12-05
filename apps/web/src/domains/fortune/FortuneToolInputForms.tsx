@@ -1,4 +1,4 @@
-import { ArrowRight, Calendar, Clock, Sparkles, User } from "lucide-react";
+import { ArrowRight, Calendar, Clock, Compass, User } from "lucide-react";
 import { motion } from "motion/react";
 
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
@@ -121,7 +121,7 @@ export function FortuneToolInputForms({
               생년월일만 입력하면 {selectedChar.name}가 내 별자리와 오늘의 별빛 흐름을 풀어 드려요. (월·일만 사용)
             </p>
           </div>
-          <div className="rounded-xl border border-line/50 bg-card/15 p-4 text-left space-y-2">
+          <div className="rounded-xl bg-raised/65 p-4 text-left space-y-2">
             <label htmlFor="zodiac-birth-date" className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
               <Calendar className="h-3.5 w-3.5 text-fg-3" /> 생년월일
             </label>
@@ -155,7 +155,7 @@ export function FortuneToolInputForms({
 
           <div className="space-y-2">
             <label htmlFor="prescription-query" className="text-xs font-semibold text-fg-2 flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-accent-soft" /> 어떤 이야기가 필요한가요?
+              <Compass className="h-3.5 w-3.5 text-accent-soft" /> 어떤 이야기가 필요한가요?
             </label>
             <textarea
               id="prescription-query"
@@ -187,11 +187,11 @@ export function FortuneToolInputForms({
           </div>
 
           {/* 본인 정보 */}
-          <div className="border border-line/40 rounded-xl p-4 bg-card/10 space-y-3">
+          <div className="rounded-xl bg-raised/65 p-4 space-y-3">
             <span className="text-xs font-bold text-accent uppercase tracking-wider">나의 생년월일시</span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label htmlFor="my-birth-date" className="text-[11px] font-semibold text-fg-2">{tx("생년월일")} *</label>
+                <label htmlFor="my-birth-date" className="text-xs font-semibold text-fg-2">{tx("생년월일")} *</label>
                 <input
                   id="my-birth-date"
                   type="date"
@@ -202,7 +202,7 @@ export function FortuneToolInputForms({
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="my-birth-time" className="text-[11px] font-semibold text-fg-2">{tx("태어난 시간")}</label>
+                <label htmlFor="my-birth-time" className="text-xs font-semibold text-fg-2">{tx("태어난 시간")}</label>
                 <input
                   id="my-birth-time"
                   type="time"
@@ -215,11 +215,11 @@ export function FortuneToolInputForms({
           </div>
 
           {/* 상대방 정보 */}
-          <div className="border border-line/40 rounded-xl p-4 bg-card/10 space-y-3">
+          <div className="rounded-xl bg-raised/65 p-4 space-y-3">
             <span className="text-xs font-bold text-accent uppercase tracking-wider">상대방의 생년월일시</span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label htmlFor="partner-birth-date" className="text-[11px] font-semibold text-fg-2">{tx("생년월일")} *</label>
+                <label htmlFor="partner-birth-date" className="text-xs font-semibold text-fg-2">{tx("생년월일")} *</label>
                 <input
                   id="partner-birth-date"
                   type="date"
@@ -230,7 +230,7 @@ export function FortuneToolInputForms({
                 />
               </div>
               <div className="space-y-1">
-                <label htmlFor="partner-birth-time" className="text-[11px] font-semibold text-fg-2">{tx("태어난 시간")}</label>
+                <label htmlFor="partner-birth-time" className="text-xs font-semibold text-fg-2">{tx("태어난 시간")}</label>
                 <input
                   id="partner-birth-time"
                   type="time"
@@ -258,7 +258,7 @@ export function FortuneToolInputForms({
           <div className="text-center mb-6">
             <h3 className="text-lg font-bold text-fg">{tx("사주팔자 분석 정보 입력")}</h3>
             <p className="text-xs text-fg-3 mt-1">정확한 연산을 위해 생년월일시를 입력하세요.</p>
-            <p className="text-[11px] leading-relaxed text-fg-3 mt-2">
+            <p className="text-xs leading-relaxed text-fg-3 mt-2">
               {tx("이 화면의 사주는 입력한 날짜를 양력으로 해석해요. 음력 생일이거나 윤달·자시(23:00) 경계로 계산하려면 ")}
               <button
                 type="button"
@@ -310,7 +310,7 @@ export function FortuneToolInputForms({
                   aria-pressed={gender === g}
                   onClick={() => onGenderChange(g)}
                   className={cn(
-                    "min-h-11 flex-1 rounded-lg border py-2 text-xs font-semibold transition-all",
+                    "min-h-11 flex-1 rounded-lg border py-2 text-xs font-semibold transition-[background-color,border-color,color,transform,opacity]",
                     gender === g ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-3 hover:text-fg"
                   )}
                 >
@@ -389,11 +389,11 @@ export function FortuneToolInputForms({
                     aria-label={`${idx + 1}번 카드 뒤집기`}
                     whileHover={{ y: -10, scale: 1.03 }}
                     onClick={() => onSelectTarotCard(idx)}
-                    className="w-28 cursor-pointer aspect-[2/3] rounded-xl border border-warn/20 bg-cover bg-center flex items-center justify-center relative overflow-hidden shadow-lg transition-all hover:border-warn focus-visible:border-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warn"
+                    className="w-28 cursor-pointer aspect-[2/3] rounded-xl border border-warn/20 bg-cover bg-center flex items-center justify-center relative overflow-hidden shadow-lg transition-[background-color,border-color,color,transform,opacity] hover:border-warn focus-visible:border-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warn"
                     style={{ backgroundImage: `url('${resolveAssetUrl("/images/tarot/tarot-back.jpg")}')` }}
                   >
                     {/* 카드 뒷면에 호버 시 미세한 골드 이펙트 오버레이 */}
-                    <div className="absolute inset-0 bg-black/10 hover:bg-transparent transition-colors" />
+                    <div className="absolute inset-0 bg-scrim/10 hover:bg-transparent transition-colors" />
                   </motion.button>
                 ))}
               </div>

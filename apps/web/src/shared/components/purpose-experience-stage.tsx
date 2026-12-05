@@ -41,7 +41,7 @@ export function FriendlyQuickGuide({
         <ol className="grid gap-2 sm:grid-cols-3">
           {steps.map((step, index) => (
             <li key={step} className="flex items-start gap-2 rounded-xl bg-card/65 p-3 text-xs leading-5 text-fg-2 [word-break:keep-all]">
-              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent text-[0.65rem] font-semibold text-on-accent tabular-nums">
+              <span className="grid size-5 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-on-accent tabular-nums">
                 {index + 1}
               </span>
               <span>{step}</span>

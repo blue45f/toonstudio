@@ -10,7 +10,7 @@ import {
   Palette,
   Search,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Trash2,
   X,
 } from "lucide-react";
@@ -128,40 +128,40 @@ function PackCard({
       <div className="flex items-start gap-2">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-accent/25 bg-accent-soft text-accent">
           {pack.metadata.kind === "brush" ? <Brush size={16} aria-hidden /> : null}
-          {pack.metadata.kind === "filter" ? <Sparkles size={16} aria-hidden /> : null}
+          {pack.metadata.kind === "filter" ? <Compass size={16} aria-hidden /> : null}
           {pack.metadata.kind === "palette" ? <Palette size={16} aria-hidden /> : null}
           {pack.metadata.kind === "template" ? <LayoutTemplate size={16} aria-hidden /> : null}
           {pack.metadata.kind === "3d-preset" ? <Box size={16} aria-hidden /> : null}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1">
-            <h4 className="text-[0.72rem] font-black text-fg">{pack.metadata.name}</h4>
-            <span className="rounded-full border border-good/35 bg-good/10 px-1.5 py-0.5 text-[0.52rem] font-black text-good">
+            <h4 className="text-xs font-bold text-fg">{pack.metadata.name}</h4>
+            <span className="rounded-full border border-good/35 bg-good/10 px-1.5 py-0.5 text-xs font-bold text-good">
               FREE
             </span>
-            <span className="rounded-full border border-line px-1.5 py-0.5 text-[0.52rem] font-semibold text-fg-3">
+            <span className="rounded-full border border-line px-1.5 py-0.5 text-xs font-semibold text-fg-3">
               {KIND_LABEL[pack.resourceKind]}
             </span>
           </div>
-          <p className="mt-0.5 text-[0.57rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             v{pack.metadata.version} · {pack.metadata.license.label} · {pack.entries.length}개
           </p>
         </div>
       </div>
-      <p className="mt-2 text-[0.61rem] leading-relaxed text-fg-2">
+      <p className="mt-2 text-xs leading-relaxed text-fg-2">
         {pack.metadata.summary}
       </p>
       <div className="mt-2 flex flex-wrap gap-1">
         {pack.entries.map((entry) => (
           <span
             key={entry.id}
-            className="rounded-md border border-line bg-panel px-1.5 py-1 text-[0.55rem] text-fg-2"
+            className="rounded-md border border-line bg-panel px-1.5 py-1 text-xs text-fg-2"
           >
             {entry.name}
           </span>
         ))}
       </div>
-      <div className="mt-2 rounded-md bg-panel px-2 py-1.5 text-[0.55rem] leading-relaxed text-fg-3">
+      <div className="mt-2 rounded-md bg-panel px-2 py-1.5 text-xs leading-relaxed text-fg-3">
         {studioCreatorPackRuntimeSummary(pack)}
       </div>
       <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-1.5">
@@ -181,7 +181,7 @@ function PackCard({
             }).finally(() => setPending(false));
           }}
           className={cx(
-            "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-[0.62rem] font-bold transition-colors",
+            "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors",
             FOCUS,
             bundled
               ? "border border-good/30 bg-good/10 text-good"
@@ -198,7 +198,7 @@ function PackCard({
             : <PackageCheck size={14} aria-hidden />}
           {pending ? r3c07StatusText("studio.panelStatus.r3c07.creatorPack.checkingSql", "로컬 SQL 확인 중…") : actionLabel}
         </button>
-        <span className="inline-flex min-h-11 items-center rounded-lg border border-line px-2 text-[0.54rem] font-semibold text-fg-3">
+        <span className="inline-flex min-h-11 items-center rounded-lg border border-line px-2 text-xs font-semibold text-fg-3">
           {bundled
             ? "도구에서 바로 사용"
             : usesSqlCatalog
@@ -252,11 +252,11 @@ export function StudioCreatorPackMarketplacePanel({
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-1.5">
               <strong className="text-xs text-fg">Creator Pack 통합 마켓</strong>
-              <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-[0.55rem] font-black text-good">
+              <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-xs font-bold text-good">
                 13 FREE
               </span>
             </span>
-            <span className="mt-0.5 block truncate text-[0.58rem] text-fg-3">
+            <span className="mt-0.5 block truncate text-xs text-fg-3">
               브러시·필터·팔레트·템플릿·3D
             </span>
           </span>
@@ -271,14 +271,14 @@ export function StudioCreatorPackMarketplacePanel({
           <div className="border-t border-line p-2.5">
             <div className="flex items-start gap-2 rounded-lg border border-good/25 bg-good/5 p-2.5">
               <ShieldCheck size={15} className="mt-0.5 shrink-0 text-good" aria-hidden />
-              <p className="text-[0.6rem] leading-relaxed text-fg-2">
+              <p className="text-xs leading-relaxed text-fg-2">
                 작은 JSON은 기존 Studio 라이브러리에 실제 설치돼요. 템플릿과 3D는 검증된 내장 ID와 성능 예산만 참조하고, 결제나 가짜 클라우드 설치는 하지 않아요.
               </p>
             </div>
             {localInfra ? (
               <div
                 data-studio-local-render-cache-status="ready"
-                className="mt-2 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.58rem] leading-relaxed text-fg-2 [word-break:keep-all]"
+                className="mt-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
               >
                 <p className="font-semibold text-fg">
                   로컬 실행 인프라 준비 완료 (클라우드 렌더 ₩{localInfra.zeroCloudCostKrw})
@@ -324,7 +324,7 @@ export function StudioCreatorPackMarketplacePanel({
                     onClick={() => setKind(option.id)}
                     aria-pressed={kind === option.id}
                     className={cx(
-                      "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[0.6rem] font-semibold",
+                      "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold",
                       FOCUS,
                       kind === option.id
                         ? "border-accent bg-accent-soft text-accent"
@@ -359,7 +359,7 @@ export function StudioCreatorPackMarketplacePanel({
               <p
                 role={status.status === "invalid" || status.status === "conflict" || status.status === "full" || status.status === "storage-error" ? "alert" : "status"}
                 className={cx(
-                  "mt-2 rounded-lg border px-2.5 py-2 text-[0.6rem] leading-relaxed",
+                  "mt-2 rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
                   status.status === "invalid" || status.status === "conflict" || status.status === "full" || status.status === "storage-error"
                     ? "border-bad/25 bg-bad/10 text-bad"
                     : "border-good/25 bg-good/10 text-good",

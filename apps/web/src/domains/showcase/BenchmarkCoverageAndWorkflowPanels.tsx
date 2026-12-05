@@ -483,7 +483,7 @@ export function BenchmarkCoverageAndWorkflowPanels(
             <div className="flex flex-wrap items-center gap-2">
               <span
                 data-testid="coverage-honesty-badge"
-                className="ts-hm-cell ts-hm-amber inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                className="ts-hm-cell ts-hm-amber inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold"
               >
                 <Info size={12} aria-hidden="true" />
                 {copy.chartHonestyBadge}
@@ -560,7 +560,7 @@ export function BenchmarkCoverageAndWorkflowPanels(
                   {studioAvgIndex}
                   <span className="text-xs font-normal text-fg-3"> / 100</span>
                 </p>
-                <p className="mt-0.5 text-[11px] text-fg-3">{copy.chartAvgLabel}</p>
+                <p className="mt-0.5 text-xs text-fg-3">{copy.chartAvgLabel}</p>
               </div>
               <div className="rounded-2xl border border-warn/40 bg-card px-4 py-3">
                 <p className="text-xs font-bold text-warn">■ {competitorTool.shortName}</p>
@@ -568,7 +568,7 @@ export function BenchmarkCoverageAndWorkflowPanels(
                   {competitorAvgIndex}
                   <span className="text-xs font-normal text-fg-3"> / 100</span>
                 </p>
-                <p className="mt-0.5 text-[11px] text-fg-3">{copy.chartAvgLabel}</p>
+                <p className="mt-0.5 text-xs text-fg-3">{copy.chartAvgLabel}</p>
               </div>
             </div>
 
@@ -581,7 +581,7 @@ export function BenchmarkCoverageAndWorkflowPanels(
                     <span className="font-medium text-fg-2">
                       {axis.order}. {pick(axis.shortLabel, locale)}
                     </span>
-                    <span className="shrink-0 font-display text-[11px] font-bold tabular-nums">
+                    <span className="shrink-0 font-display text-xs font-bold tabular-nums">
                       <span className="text-good">{tsScore}</span>
                       <span className="mx-1.5 text-fg-3">vs</span>
                       <span className="text-warn">{rvScore}</span>
@@ -591,7 +591,7 @@ export function BenchmarkCoverageAndWorkflowPanels(
               })}
             </ul>
 
-            <p className="text-[11px] leading-5 text-fg-3">{copy.chartScopeLegend}</p>
+            <p className="text-xs leading-5 text-fg-3">{copy.chartScopeLegend}</p>
           </div>
         </div>
       </section>
@@ -648,7 +648,7 @@ export function BenchmarkCoverageAndWorkflowPanels(
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3">
               <h3 className="text-sm font-bold text-fg">{copy.workflowLegacyHeading}</h3>
-              <span className="ts-hm-cell ts-hm-terracotta rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+              <span className="ts-hm-cell ts-hm-terracotta rounded-full px-2.5 py-0.5 text-xs font-bold">
                 {pick(workflow.legacyAppCountLabel, locale)}
               </span>
             </div>
@@ -662,7 +662,7 @@ export function BenchmarkCoverageAndWorkflowPanels(
                         {pick(step.toolLabel, locale)}
                       </span>
                       {step.frictionNote ? (
-                        <span className="text-[11px] font-semibold text-warn">
+                        <span className="text-xs font-semibold text-warn">
                           {pick(step.frictionNote, locale)}
                         </span>
                       ) : null}
@@ -687,7 +687,7 @@ export function BenchmarkCoverageAndWorkflowPanels(
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3">
                 <h3 className="text-sm font-bold text-good">{copy.workflowStudioHeading}</h3>
-                <span className="ts-hm-cell ts-hm-jade rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+                <span className="ts-hm-cell ts-hm-jade rounded-full px-2.5 py-0.5 text-xs font-bold">
                   {pick(workflow.toonstudioTabLabel, locale)}
                 </span>
               </div>

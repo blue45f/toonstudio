@@ -4,7 +4,7 @@ import {
   CloudRain,
   Moon,
   Snowflake,
-  Sparkles,
+  Compass,
   Sun,
   Sunrise,
   Sunset,
@@ -64,7 +64,7 @@ function AtmosphereIcon({
     case "snow":
       return <Snowflake size={15} className={baseClass} aria-hidden />;
     case "backlight":
-      return <Sparkles size={15} className={baseClass} aria-hidden />;
+      return <Compass size={15} className={baseClass} aria-hidden />;
   }
 }
 
@@ -109,7 +109,7 @@ export function StudioBg3dWebtoonAtmosphereStrip({
           className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg [word-break:keep-all] md:hidden"
         >
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles size={14} className="shrink-0 text-accent" aria-hidden />
+            <Compass size={14} className="shrink-0 text-accent" aria-hidden />
             <span>
               {activePreset
                 ? copy(`분위기 바꾸기 · 현재 ${activePreset.labelKo}`, `Mood · ${activePreset.labelEn}`)
@@ -125,8 +125,8 @@ export function StudioBg3dWebtoonAtmosphereStrip({
         <div
           className={`${mobileExpanded ? "flex flex-wrap" : "hidden md:flex"} items-center gap-1.5`}
         >
-        <span className="hidden shrink-0 items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-[0.6875rem] font-bold tracking-tight text-fg sm:inline-flex">
-          <Sparkles size={12} className="text-accent" aria-hidden />
+        <span className="hidden shrink-0 items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-bold tracking-tight text-fg sm:inline-flex">
+          <Compass size={12} className="text-accent" aria-hidden />
           {copy("분위기 7종", "7 Moods")}
         </span>
         {STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS.map((preset) => {
@@ -162,7 +162,7 @@ export function StudioBg3dWebtoonAtmosphereStrip({
               </span>
               <span>{label}</span>
               {selected ? (
-                <span className="hidden rounded-full border border-line/70 bg-panel px-1.5 py-0.5 font-mono text-[0.625rem] tabular-nums text-fg-2 lg:inline">
+                <span className="hidden rounded-full border border-line/70 bg-panel px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-2 lg:inline">
                   {`${preset.inkLineWeightPx.toFixed(1)}px`}
                 </span>
               ) : null}
@@ -172,7 +172,7 @@ export function StudioBg3dWebtoonAtmosphereStrip({
         {activePreset ? (
           <div
             data-testid="studio-bg3d-active-atmosphere-summary"
-            className="ml-auto hidden shrink-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-1.5 text-[0.6875rem] text-fg-2 xl:inline-flex"
+            className="ml-auto hidden shrink-0 items-center gap-2 rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs text-fg-2 xl:inline-flex"
           >
             <span className="font-semibold text-fg">
               {copy(activePreset.weather.badgeKo, activePreset.weather.badgeEn)}
@@ -207,17 +207,17 @@ export function StudioBg3dWebtoonAtmosphereStrip({
       <div className="mb-2 flex items-start justify-between gap-2 pt-0.5">
         <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-xs font-bold text-fg">
-            <Sparkles size={13} className="shrink-0 text-accent" aria-hidden />
+            <Compass size={13} className="shrink-0 text-accent" aria-hidden />
             {copy("웹툰 원클릭 분위기 7종", "7 Webtoon Atmosphere Presets")}
           </h3>
-          <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3 [word-break:keep-all]">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
             {copy(
               "조명·안개 밀도·외곽선 두께·날씨를 한 번에 바꿔 컷 분위기를 즉시 완성해요.",
               "Switch lighting, fog density, outline weight, and weather in one click.",
             )}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[0.625rem] font-bold text-accent">
+        <span className="shrink-0 rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
           {activePreset
             ? copy(activePreset.labelKo, activePreset.labelEn)
             : copy("7종 즉시 적용", "7 presets")}
@@ -267,7 +267,7 @@ export function StudioBg3dWebtoonAtmosphereStrip({
                   <Check size={13} className="shrink-0 text-accent" aria-hidden />
                 ) : null}
               </span>
-              <span className="flex items-center justify-between gap-1 text-[0.625rem] text-fg-3">
+              <span className="flex items-center justify-between gap-1 text-xs text-fg-3">
                 <span className="truncate">{copy(preset.weather.badgeKo, preset.weather.badgeEn)}</span>
                 <span className="shrink-0 font-mono tabular-nums">
                   {`${preset.inkLineWeightPx.toFixed(1)}px`}
@@ -281,7 +281,7 @@ export function StudioBg3dWebtoonAtmosphereStrip({
       {activePreset ? (
         <div
           aria-live="polite"
-          className="mt-2 flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-line/80 bg-card px-2.5 py-1.5 text-[0.65rem] text-fg-2"
+          className="mt-2 flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-line/80 bg-card px-2.5 py-1.5 text-xs text-fg-2"
         >
           <span className="font-semibold text-fg [word-break:keep-all]">
             {copy(activePreset.descriptionKo, activePreset.descriptionEn)}

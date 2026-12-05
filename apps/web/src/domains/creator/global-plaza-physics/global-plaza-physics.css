@@ -1,7 +1,7 @@
 /* 글로벌 MMORPG 외주 광장 · 가상 스튜디오 물리/회의실/다국어 음성 UI (OKLCH 의미 토큰 전용) */
 
 .gpp-shell {
-  --gpp-accent: var(--color-accent, oklch(0.62 0.18 272));
+  --gpp-accent: var(--color-accent, oklch(0.62 0.18 245));
   --gpp-cool: var(--color-cool, oklch(0.67 0.15 225));
   --gpp-good: var(--color-good, oklch(0.67 0.17 152));
   --gpp-warn: var(--color-warn, oklch(0.75 0.16 78));
@@ -328,14 +328,14 @@
 
 .gpp-svg-label {
   fill: var(--color-fg);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
   pointer-events: none;
 }
 
 .gpp-svg-sublabel {
   fill: var(--color-fg-2);
-  font-size: 9.5px;
+  font-size: 0.75rem;
   font-weight: 600;
   pointer-events: none;
 }

@@ -6,7 +6,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Sliders,
-  Sparkles,
+  Compass,
   Sun,
   Workflow,
 } from "lucide-react";
@@ -279,7 +279,7 @@ export function StudioVisualAi4SuitesPanel() {
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Sparkles className="size-4 shrink-0 text-accent" strokeWidth={1.6} aria-hidden="true" />
+          <Compass className="size-4 shrink-0 text-accent" strokeWidth={1.6} aria-hidden="true" />
           <div className="min-w-0">
             <h4 className="text-sm font-semibold text-fg">비주얼 AI 4대 스튜디오 랩</h4>
             <p className="text-xs text-fg-2">
@@ -399,7 +399,7 @@ export function StudioVisualAi4SuitesPanel() {
                 </p>
               ))}
               {fireflyResult.credentials && (
-                <p className="mt-1 rounded-md border border-line bg-panel p-2 font-mono text-[11px] text-fg-3">
+                <p className="mt-1 rounded-md border border-line bg-panel p-2 font-mono text-xs text-fg-3">
                   Rights BOM: {fireflyResult.credentials.rightsBomAssetId} · 무결성 다이제스트{" "}
                   {fireflyResult.credentials.pixelDigestHex.slice(0, 16)}…
                 </p>
@@ -565,7 +565,7 @@ export function StudioVisualAi4SuitesPanel() {
                 <button type="button" onClick={handleVerifyComfyRoundTrip} className={OUTLINE_BTN}>표준 JSON 왕복 검증</button>
               </div>
               {roundTripVerified && <p className="tabular-nums text-good">{roundTripVerified}</p>}
-              <pre className="max-h-36 overflow-auto rounded-md border border-line bg-panel p-2 font-mono text-[11px] text-fg-3">
+              <pre className="max-h-36 overflow-auto rounded-md border border-line bg-panel p-2 font-mono text-xs text-fg-3">
                 {exportedComfyJson}
               </pre>
             </div>

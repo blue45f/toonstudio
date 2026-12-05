@@ -12,7 +12,7 @@ import {
   LoaderCircle,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Trash2,
   X,
 } from "lucide-react";
@@ -151,16 +151,16 @@ function StatusIcon({ status }: { status: StudioAiOperationStatus }) {
 }
 
 function OperationKindIcon({ kind }: { kind: StudioAiOperationKind }) {
-  return kind === "image" ? <Image size={16} aria-hidden /> : <Sparkles size={16} aria-hidden />;
+  return kind === "image" ? <Image size={16} aria-hidden /> : <Compass size={16} aria-hidden />;
 }
 
 function UsageSummary({ operation }: { operation: StudioAiOperation }) {
   if (!operation.usage) {
-    return <span className="text-[0.68rem] text-fg-3">토큰 집계 없음</span>;
+    return <span className="text-xs text-fg-3">토큰 집계 없음</span>;
   }
 
   return (
-    <dl className="flex flex-wrap gap-x-3 gap-y-1 text-[0.68rem] tabular-nums">
+    <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums">
       {operation.usage.promptTokens !== undefined && (
         <div className="flex gap-1">
           <dt className="text-fg-3">입력</dt>
@@ -198,7 +198,7 @@ function SafeTechnicalDetails({ operation }: { operation: StudioAiOperation }) {
         <ChevronDown size={14} className="shrink-0 text-fg-3" aria-hidden />
       </summary>
       <div className="border-t border-line px-3 py-3">
-        <dl className="grid grid-cols-[minmax(7rem,auto)_minmax(0,1fr)] gap-x-3 gap-y-2 text-[0.68rem] leading-relaxed">
+        <dl className="grid grid-cols-[minmax(7rem,auto)_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs leading-relaxed">
           <dt className="text-fg-3">프롬프트 형식</dt>
           <dd className="font-semibold tabular-nums text-fg-2">버전 {formatCount(operation.promptVersion)}</dd>
           {operation.revisedPrompt && (
@@ -235,7 +235,7 @@ function SafeTechnicalDetails({ operation }: { operation: StudioAiOperation }) {
             </>
           )}
         </dl>
-        <p className="mt-3 text-[0.65rem] leading-relaxed text-fg-3">
+        <p className="mt-3 text-xs leading-relaxed text-fg-3">
           요청 식별자, 문서·소재 식별자, 시드, 프롬프트 해시는 기술 세부 정보에도 표시하지 않아요.
         </p>
       </div>
@@ -255,7 +255,7 @@ function OperationRow({ operation }: { operation: StudioAiOperation }) {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-bold text-fg">{TASK_LABELS[operation.task]}</h3>
             <span
-              className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-[0.65rem] font-semibold ${statusTone(operation.status)}`}
+              className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-xs font-semibold ${statusTone(operation.status)}`}
             >
               <StatusIcon status={operation.status} />
               {t(STATUS_LABEL_KEYS[operation.status], STATUS_LABELS[operation.status])}
@@ -266,7 +266,7 @@ function OperationRow({ operation }: { operation: StudioAiOperation }) {
             <span aria-hidden> · </span>
             {operation.model}
           </p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.68rem] text-fg-3">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
             <time dateTime={operation.createdAt}>{formatDateTime(operation.createdAt)}</time>
             <span>{TRANSPORT_LABELS[operation.transport]}</span>
             <span>{operation.kind === "image" ? "이미지 AI" : "텍스트 AI"}</span>
@@ -470,7 +470,7 @@ export function StudioAiProvenancePanel({
                   비공개 AI 작업 이력
                 </h2>
                 <StudioAiConnectionBadge kind="editor-only" />
-                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] tabular-nums text-fg-3">
+                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs tabular-nums text-fg-3">
                   {formatCount(safeDocument.operations.length)} / {formatCount(STUDIO_AI_PROVENANCE_LIMITS.maxOperations)}
                 </span>
               </div>
@@ -492,12 +492,12 @@ export function StudioAiProvenancePanel({
             <ShieldCheck size={17} className="mt-0.5 shrink-0 text-good" aria-hidden />
             <div className="min-w-0">
               <h3 className="text-xs font-bold text-fg">내용을 보여주지 않는 작업 기록</h3>
-              <p className="mt-1 max-w-[75ch] text-[0.68rem] leading-relaxed text-fg-2">
+              <p className="mt-1 max-w-[75ch] text-xs leading-relaxed text-fg-2">
                 프롬프트 원문·해시, 제공자 요청 ID, 문서, 컷, 소재 내부 ID, 시드는 이 화면에 표시하지 않아요. 공개용 요약도 작업 종류, 상태, 제공자, 모델, 토큰 같은 비식별 정보만 전달해요.
               </p>
               <p
                 id="studio-ai-provenance-trust-boundary"
-                className="mt-2 flex max-w-[75ch] items-start gap-1.5 border-t border-line/70 pt-2 text-[0.68rem] leading-relaxed text-warn"
+                className="mt-2 flex max-w-[75ch] items-start gap-1.5 border-t border-line/70 pt-2 text-xs leading-relaxed text-warn"
               >
                 <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />
                 <span>
@@ -539,12 +539,12 @@ export function StudioAiProvenancePanel({
               <Filter size={14} aria-hidden />
               세부 필터
               {hasActiveFilters && (
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.62rem] text-accent">적용 중</span>
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">적용 중</span>
               )}
               <ChevronDown size={14} className="ml-auto text-fg-3" aria-hidden />
             </summary>
             <div className="grid gap-3 border-t border-line/70 px-3 py-3 sm:grid-cols-2 sm:px-5 lg:grid-cols-5">
-              <label className="text-[0.68rem] font-semibold text-fg-2 lg:col-span-2">
+              <label className="text-xs font-semibold text-fg-2 lg:col-span-2">
                 제공자 또는 모델 찾기
                 <input
                   type="search"
@@ -555,7 +555,7 @@ export function StudioAiProvenancePanel({
                   className="mt-1 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-xs text-fg outline-none transition-colors placeholder:text-fg-3 hover:border-line-strong focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
               </label>
-              <label className="text-[0.68rem] font-semibold text-fg-2">
+              <label className="text-xs font-semibold text-fg-2">
                 미디어
                 <select
                   value={kindFilter}
@@ -567,7 +567,7 @@ export function StudioAiProvenancePanel({
                   <option value="image">이미지</option>
                 </select>
               </label>
-              <label className="text-[0.68rem] font-semibold text-fg-2">
+              <label className="text-xs font-semibold text-fg-2">
                 작업
                 <select
                   value={taskFilter}
@@ -580,7 +580,7 @@ export function StudioAiProvenancePanel({
                   ))}
                 </select>
               </label>
-              <label className="text-[0.68rem] font-semibold text-fg-2">
+              <label className="text-xs font-semibold text-fg-2">
                 연결 경로
                 <select
                   value={transportFilter}
@@ -593,7 +593,7 @@ export function StudioAiProvenancePanel({
                   ))}
                 </select>
               </label>
-              <label className="text-[0.68rem] font-semibold text-fg-2 lg:col-span-2">
+              <label className="text-xs font-semibold text-fg-2 lg:col-span-2">
                 제공자
                 <select
                   value={effectiveProviderFilter}
@@ -630,7 +630,7 @@ export function StudioAiProvenancePanel({
         )}
 
         <div className="flex min-h-0 flex-1 flex-col bg-canvas">
-          <div className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-line px-3 text-[0.68rem] text-fg-3 sm:px-5">
+          <div className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-line px-3 text-xs text-fg-3 sm:px-5">
             <span className="tabular-nums">
               표시 {formatCount(Math.min(visibleOperations.length, filteredOperations.length))} / {formatCount(filteredOperations.length)}건
             </span>
@@ -694,7 +694,7 @@ export function StudioAiProvenancePanel({
                 <AlertTriangle size={16} className="mt-0.5 shrink-0 text-bad" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <h3 id="studio-ai-clear-title" className="text-xs font-bold text-fg">이 문서의 AI 작업 이력을 비울까요?</h3>
-                  <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-2">
+                  <p className="mt-1 text-xs leading-relaxed text-fg-2">
                     {formatCount(safeDocument.operations.length)}건의 감사 기록이 삭제돼요. 이 작업은 패널에서 되돌릴 수 없어요.
                   </p>
                 </div>
@@ -717,7 +717,7 @@ export function StudioAiProvenancePanel({
           )}
           <p
             id="studio-ai-public-summary-trust-note"
-            className="mb-2 max-w-[75ch] text-[0.65rem] leading-relaxed text-fg-3"
+            className="mb-2 max-w-[75ch] text-xs leading-relaxed text-fg-3"
           >
             공개용 요약은 이 편집 가능한 로컬 기록을 비식별 형태로 변환한 파일이에요. 제공자 서명, C2PA, 서버 검증 증명을 포함하지 않아요.
           </p>

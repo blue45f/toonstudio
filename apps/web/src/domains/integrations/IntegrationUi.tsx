@@ -98,7 +98,7 @@ export function ProviderCard({ provider }: { provider: IntegrationProviderStatus
       <p className="mt-3 text-sm leading-6 text-fg-2">{provider.summary}</p>
       <div className="mt-4 flex flex-wrap gap-1.5">
         {provider.capabilities.slice(0, 5).map((capability) => (
-          <span key={capability} className="rounded-full border border-line px-2 py-1 text-[0.7rem] text-fg-3">
+          <span key={capability} className="rounded-full border border-line px-2 py-1 text-xs text-fg-3">
             {capability}
           </span>
         ))}

@@ -131,7 +131,7 @@ export function StudioWorkflowAccess({
         ref={dialogRef}
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
-        className="fixed inset-0 z-[100] m-auto max-h-[85dvh] w-[42rem] max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-0 text-fg shadow-2xl backdrop:bg-black/60"
+        className="fixed inset-0 z-[100] m-auto max-h-[85dvh] w-[42rem] max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-0 text-fg shadow-2xl backdrop:bg-scrim/60"
       >
         <div className="space-y-5 bg-gradient-to-br from-accent-soft/30 to-transparent p-5 sm:p-7">
           <header className="flex items-start justify-between gap-4">

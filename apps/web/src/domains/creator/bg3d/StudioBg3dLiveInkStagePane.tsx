@@ -1,4 +1,4 @@
-import { Camera, CheckCircle2, Layers, RefreshCw, Sparkles } from "lucide-react";
+import { Camera, CheckCircle2, Layers, RefreshCw, Compass } from "lucide-react";
 import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -101,14 +101,14 @@ export function StudioBg3dLiveInkStagePane({
               background: "color-mix(in oklch, var(--color-accent) 16%, var(--color-card))",
             }}
           >
-            <Sparkles size={20} aria-hidden />
+            <Compass size={20} aria-hidden />
           </span>
           <span className="text-sm font-bold text-fg">
             {isCapturing
               ? copy("3D 멀티패스 선화를 추출하는 중이에요…", "Extracting 3D multipass live ink…")
               : copy("실시간 라이브 선화 패스 대기 중", "Live Ink pass ready")}
           </span>
-          <span className="text-[0.6875rem] leading-relaxed text-fg-3">
+          <span className="text-xs leading-relaxed text-fg-3">
             {copy(
               "현재 3D 뷰포트에서 선화, 음영, 깊이, 접지 음영 패스를 즉시 캡처해 원고 컷과 1:1로 비교해요.",
               "Capture live line, shaded, depth, and AO passes directly from the 3D viewport.",
@@ -145,25 +145,25 @@ export function StudioBg3dLiveInkStagePane({
         }}
       >
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2 py-0.5 text-[0.6875rem] font-bold text-accent">
+          <span className="inline-flex items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
             <Layers size={12} aria-hidden />
             {passTitle}
           </span>
           {captureSnapshot ? (
             <span
               data-testid="studio-bg3d-live-ink-metrics"
-              className="font-mono text-[0.6875rem] tabular-nums text-fg-2"
+              className="font-mono text-xs tabular-nums text-fg-2"
             >
               {`${captureSnapshot.widthPx}×${captureSnapshot.heightPx} · 선폭 ${captureSnapshot.inkLineWeightPx}px`}
             </span>
           ) : (
-            <span className="font-mono text-[0.6875rem] tabular-nums text-fg-3">
+            <span className="font-mono text-xs tabular-nums text-fg-3">
               {copy("선화 추출 결과 대기 중", "Line-art pass ready")}
             </span>
           )}
           {atmospherePreset ? (
             <span
-              className="rounded-full border border-line px-2 py-0.5 text-[0.625rem] font-semibold text-fg"
+              className="rounded-full border border-line px-2 py-0.5 text-xs font-semibold text-fg"
               style={{
                 borderColor: atmospherePreset.spectrumToneVar,
                 background: atmospherePreset.spectrumGlowMix,
@@ -173,7 +173,7 @@ export function StudioBg3dLiveInkStagePane({
             </span>
           ) : null}
           {captureSnapshot?.inkAudit?.passesInkWeightInvariant ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-[0.625rem] font-semibold text-good">
+            <span className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-xs font-semibold text-good">
               <CheckCircle2 size={11} aria-hidden />
               {copy("컷 선굵기 일치", "Ink weight locked")}
             </span>

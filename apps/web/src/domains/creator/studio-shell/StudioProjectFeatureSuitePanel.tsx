@@ -115,8 +115,8 @@ function FeatureCard({
           <Icon size={18} aria-hidden="true" />
         </span>
         <div>
-          <p className="text-[0.62rem] font-black uppercase tracking-[0.16em] text-accent">{eyebrow}</p>
-          <h2 className="mt-1 text-xl font-black tracking-tight text-fg">{title}</h2>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">{eyebrow}</p>
+          <h2 className="mt-1 text-xl font-bold tracking-tight text-fg">{title}</h2>
           <p className="mt-1 text-sm leading-6 text-fg-2">{description}</p>
         </div>
       </div>
@@ -129,7 +129,7 @@ function Metric({ label, value }: { readonly label: string; readonly value: stri
   useBilingualI18nRevision();
   return (
     <div className="rounded-xl border border-line bg-panel p-3">
-      <p className="text-[0.65rem] font-semibold text-fg-3">{label}</p>
+      <p className="text-xs font-semibold text-fg-3">{label}</p>
       <b className="mt-1 block truncate text-lg text-fg">{value}</b>
     </div>
   );
@@ -317,7 +317,7 @@ function StorySuite({
           <div className="mt-4 space-y-2">
             {state.storyBeats.map((beat) => (
               <div key={beat.id} className="flex items-start gap-3 rounded-xl border border-line bg-panel p-3">
-                <span className="mt-0.5 rounded-full bg-accent-soft px-2 py-1 text-[0.62rem] font-black text-accent">{beat.order + 1}</span>
+                <span className="mt-0.5 rounded-full bg-accent-soft px-2 py-1 text-xs font-bold text-accent">{beat.order + 1}</span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-fg">{beat.summary}</p>
                   {beat.dialogue ? <p className="mt-1 truncate text-xs text-fg-3">“{beat.dialogue}”</p> : null}
@@ -424,7 +424,7 @@ function ProductionPipeline({ projectId, locale }: { readonly projectId: string;
         {workspaceState.productionTasks.map((task) => (
           <div key={task.id} className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-3 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1">
-              <p className="text-[0.62rem] font-black uppercase tracking-wide text-accent">{task.stage}</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">{task.stage}</p>
               <b className="mt-1 block truncate text-sm text-fg">{task.title}</b>
               <p className="mt-1 text-xs text-fg-3">{task.status} · {task.estimateHours}h</p>
             </div>
@@ -484,11 +484,11 @@ function QualityPanel({ projectId, locale }: { readonly projectId: string; reado
               <b className="block truncate text-sm text-fg">{balloon.text}</b>
               <p className="mt-1 text-xs text-fg-3">{balloon.cutId} · {balloon.kind}</p>
             </div>
-            <label className="text-[0.65rem] font-bold text-fg-3">
+            <label className="text-xs font-bold text-fg-3">
               {bt("글자 크기", "Font size")}
               <input type="number" min={8} max={72} value={balloon.fontSize} onChange={(event) => updateBalloon(balloon.id, "fontSize", Number(event.target.value))} className={`${FIELD_CLASS} mt-1`} />
             </label>
-            <label className="text-[0.65rem] font-bold text-fg-3">
+            <label className="text-xs font-bold text-fg-3">
               {bt("읽기 순서", "Reading order")}
               <input type="number" min={1} value={balloon.readingOrder ?? 1} onChange={(event) => updateBalloon(balloon.id, "readingOrder", Number(event.target.value))} className={`${FIELD_CLASS} mt-1`} />
             </label>

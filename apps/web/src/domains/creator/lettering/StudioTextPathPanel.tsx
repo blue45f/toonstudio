@@ -24,16 +24,16 @@ import "../studio-brush-canvas-status-i18n";
 
 // 프리셋 칩 — StudioLevelsPanel/StudioCurvePanel과 동일 idiom(활성 시 accent 보더 + raised 배경).
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 // 모양 셀렉터 버튼 — 칩과 같은 톤이지만 한 줄에 고르게 늘어서도록 살짝 넓힌다.
 const SHAPE_BTN_CLASS =
-  "rounded-md border border-line bg-card px-2 py-1 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-1 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 // 슬라이더 한 줄 — StudioLevelsPanel과 동일(라벨 좌측, 우측 슬라이더+readout 고정폭).
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer disabled:cursor-not-allowed disabled:opacity-40";
-const READOUT_CLASS = "w-8 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 
 // 모양이 "없음"이면 휘어짐이 의미가 없어 잠근다 — 잠긴 이유는 컨트롤이 직접 말해야 한다.
 
@@ -59,7 +59,7 @@ export function StudioTextPathPanel({
     <div className="space-y-2">
       {/* 헤더 + 직선 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">곡선 텍스트 (Path)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">곡선 텍스트 (Path)</p>
         <button
           type="button"
           onClick={onReset}

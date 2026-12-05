@@ -78,27 +78,27 @@ type Bilingual = (ko: string, en: string) => string;
 /** 핵심 액션 1개만 강조하는 기본 버튼. */
 const buttonBase = cn(
   "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium",
-  "bg-sky-600 text-white hover:bg-sky-700",
-  "dark:bg-sky-500 dark:hover:bg-sky-600",
+  "bg-info-soft text-on-scrim hover:bg-info-soft",
+  "dark:bg-info-soft dark:hover:bg-info-soft",
   "disabled:cursor-not-allowed disabled:opacity-50",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600",
 );
 
 /** idle 단계에서 단 하나만 강조되는 히어로 액션 버튼. */
 const heroButton = cn(
-  "inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold text-white",
-  "bg-gradient-to-r from-sky-500 to-indigo-600 shadow-lg shadow-sky-500/25",
-  "hover:from-sky-600 hover:to-indigo-700 hover:shadow-sky-500/40",
+  "inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold text-on-scrim",
+  "bg-gradient-to-r from-cool to-cool shadow-lg shadow-sky-500/25",
+  "hover:from-cool hover:to-cool hover:shadow-sky-500/40",
   "active:scale-[0.99] transition-[transform,box-shadow,background-color] motion-reduce:transition-none motion-reduce:transform-none",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600",
-  "dark:from-sky-500 dark:to-indigo-500 dark:hover:from-sky-400 dark:hover:to-indigo-600",
+  "dark:from-cool dark:to-cool dark:hover:from-cool dark:hover:to-cool",
 );
 
 /** 2차 액션은 눈에 띄지 않게 격하한다. */
 const ghostButton = cn(
   "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium",
-  "border border-neutral-300 text-neutral-700 hover:bg-neutral-100",
-  "dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800",
+  "border border-line text-fg hover:bg-raised",
+  "dark:border-line-strong dark:text-fg-3 dark:hover:bg-canvas",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600",
 );
 
@@ -142,12 +142,12 @@ function ShareErrorNotice({
     <div
       role="alert"
       className={cn(
-        "flex flex-col gap-2 rounded-xl border border-rose-300 bg-gradient-to-br from-rose-50 to-orange-50 p-3",
-        "dark:border-rose-800 dark:from-rose-950 dark:to-orange-950",
+        "flex flex-col gap-2 rounded-xl border border-bad bg-gradient-to-br from-bad to-accent p-3",
+        "dark:border-bad dark:from-bad dark:to-accent",
         "animate-fade-up motion-reduce:animate-none",
       )}
     >
-      <p className="flex items-start gap-2 text-sm font-semibold text-rose-900 dark:text-rose-100">
+      <p className="flex items-start gap-2 text-sm font-semibold text-bad dark:text-bad">
         <TriangleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
         <span>
           {bt(copy.titleKo, copy.titleEn)}
@@ -159,7 +159,7 @@ function ShareErrorNotice({
           ) : null}
         </span>
       </p>
-      <p className="pl-6 text-xs text-rose-700 dark:text-rose-300">
+      <p className="pl-6 text-xs text-bad dark:text-bad">
         {bt("해결 방법: ", "How to fix: ")}
         {bt(copy.fixKo, copy.fixEn)}
       </p>
@@ -194,12 +194,12 @@ function ActiveShareBanner({
       role="status"
       aria-label={bt("화면 공유 중", "Screen sharing")}
       className={cn(
-        "flex flex-col gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3",
-        "dark:border-sky-900 dark:bg-sky-950",
+        "flex flex-col gap-2 rounded-xl border border-cool bg-info-soft p-3",
+        "dark:border-cool dark:bg-info-soft",
         "sm:flex-row sm:items-center sm:justify-between",
       )}
     >
-      <p className="text-sm text-sky-900 dark:text-sky-100">
+      <p className="text-sm text-cool dark:text-cool">
         <span aria-hidden="true">🖥️ </span>
         <strong>{activeShare.sharerLabel}</strong>
         {bt("님이 ", " is sharing ")}
@@ -231,12 +231,12 @@ function IncomingRequestCard({
       role="alertdialog"
       aria-label={bt("화면 공유 요청", "Screen share request")}
       className={cn(
-        "flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3",
-        "dark:border-amber-900 dark:bg-amber-950",
+        "flex flex-col gap-2 rounded-xl border border-warn bg-warning-soft p-3",
+        "dark:border-warn dark:bg-warning-soft",
         "animate-fade-up motion-reduce:animate-none",
       )}
     >
-      <p className="text-sm text-amber-900 dark:text-amber-100">
+      <p className="text-sm text-warn dark:text-warn">
         <strong>{incomingRequest.requesterLabel}</strong>
         {bt("님이 ", " requested to share ")}
         <strong>‘{incomingRequest.screenLabel}’</strong>
@@ -269,12 +269,12 @@ function DenialCard({
     <div
       role="alert"
       className={cn(
-        "flex flex-col gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3",
-        "dark:border-rose-900 dark:bg-rose-950",
+        "flex flex-col gap-2 rounded-xl border border-bad bg-bad-soft p-3",
+        "dark:border-bad dark:bg-bad-soft",
         "sm:flex-row sm:items-center sm:justify-between",
       )}
     >
-      <p className="text-sm text-rose-900 dark:text-rose-100">
+      <p className="text-sm text-bad dark:text-bad">
         <strong>{denial.byLabel}</strong>
         {bt("님이 ", " declined your request for ")}
         <strong>‘{denial.screenLabel}’</strong>
@@ -308,27 +308,27 @@ function IdleHero({
         <MonitorUp size={20} aria-hidden="true" />
         {bt("화면 공유 요청하기", "Request screen share")}
       </button>
-      <ol className="flex items-center justify-center gap-1 text-xs text-neutral-500 dark:text-neutral-400" aria-label={bt("요청 순서", "Request steps")}>
+      <ol className="flex items-center justify-center gap-1 text-xs text-fg-2 dark:text-fg-3" aria-label={bt("요청 순서", "Request steps")}>
         {steps.map((step, index) => (
           <li key={step.en} className="flex items-center gap-1">
             <span
               aria-hidden="true"
               className={cn(
-                "inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold",
-                "bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-200",
+                "inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-semibold",
+                "bg-info-soft text-cool dark:bg-info-soft dark:text-cool",
               )}
             >
               {index + 1}
             </span>
             <span>{bt(step.ko, step.en)}</span>
             {index < steps.length - 1 ? (
-              <span aria-hidden="true" className="mx-1 text-neutral-300 dark:text-neutral-600">→</span>
+              <span aria-hidden="true" className="mx-1 text-fg-3 dark:text-fg">→</span>
             ) : null}
           </li>
         ))}
       </ol>
       {localPreviewStatus === "previewing" ? (
-        <p className="text-center text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="text-center text-xs text-fg-2 dark:text-fg-3">
           {bt("로컬 미리보기가 켜져 있어요.", "Local preview is on.")}
         </p>
       ) : null}
@@ -344,7 +344,7 @@ function NoScreensEmpty({ bt }: { readonly bt: Bilingual }) {
         <defs>
           <linearGradient id="share-empty-screen" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#38bdf8" stopOpacity="0.5" />
-            <stop offset="1" stopColor="#818cf8" stopOpacity="0.5" />
+            <stop offset="1" stopColor="#38bdf8" stopOpacity="0.5" />
           </linearGradient>
         </defs>
         <ellipse cx="60" cy="80" rx="36" ry="6" fill="#38bdf8" opacity="0.15" />
@@ -352,14 +352,14 @@ function NoScreensEmpty({ bt }: { readonly bt: Bilingual }) {
         <rect x="37" y="17" width="46" height="26" rx="5" fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeDasharray="5 4" opacity="0.8" />
         <rect x="56" y="52" width="8" height="14" rx="2" fill="#94a3b8" opacity="0.7" />
         <rect x="42" y="66" width="36" height="6" rx="3" fill="#94a3b8" opacity="0.7" />
-        <circle cx="88" cy="60" r="11" fill="none" stroke="#818cf8" strokeWidth="2.5" />
-        <line x1="96" y1="68" x2="103" y2="75" stroke="#818cf8" strokeWidth="2.5" strokeLinecap="round" />
-        <path d="M84 60h8M88 56v8" stroke="#818cf8" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="88" cy="60" r="11" fill="none" stroke="#38bdf8" strokeWidth="2.5" />
+        <line x1="96" y1="68" x2="103" y2="75" stroke="#38bdf8" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M84 60h8M88 56v8" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" />
       </svg>
-      <p className="text-sm font-medium text-neutral-700 dark:text-neutral-200">
+      <p className="text-sm font-medium text-fg dark:text-fg-3">
         {bt("선택할 수 있는 스크린이 없어요.", "No screens available.")}
       </p>
-      <p className="max-w-[260px] text-xs text-neutral-500 dark:text-neutral-400">
+      <p className="max-w-[260px] text-xs text-fg-2 dark:text-fg-3">
         {bt(
           "맵 편집에서 대형 스크린 오브젝트를 추가하면 여기서 선택할 수 있어요.",
           "Add a large screen object in the map editor to pick it here.",
@@ -387,9 +387,9 @@ function ScreenOption({
         "flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm",
         "transition-colors motion-reduce:transition-none",
         selected
-          ? "border-sky-500 bg-sky-50 shadow-sm shadow-sky-500/20 dark:border-sky-400 dark:bg-sky-950"
-          : "border-neutral-200 hover:border-sky-300 hover:bg-sky-50/50 dark:border-neutral-700 dark:hover:border-sky-800 dark:hover:bg-sky-950/40",
-        screen.occupied && "cursor-not-allowed opacity-60 hover:border-neutral-200 hover:bg-transparent dark:hover:border-neutral-700 dark:hover:bg-transparent",
+          ? "border-cool bg-info-soft shadow-sm shadow-sky-500/20 dark:border-cool dark:bg-info-soft"
+          : "border-line hover:border-cool hover:bg-cool/50 dark:border-line-strong dark:hover:border-cool dark:hover:bg-cool/40",
+        screen.occupied && "cursor-not-allowed opacity-60 hover:border-line hover:bg-transparent dark:hover:border-line-strong dark:hover:bg-transparent",
       )}
     >
       <input
@@ -401,9 +401,9 @@ function ScreenOption({
         onChange={onSelect}
         className="accent-sky-600"
       />
-      <span className="flex-1 text-neutral-800 dark:text-neutral-100">{label}</span>
+      <span className="flex-1 text-fg dark:text-fg-3">{label}</span>
       {screen.occupied ? (
-        <span className="text-xs text-neutral-500 dark:text-neutral-400">
+        <span className="text-xs text-fg-2 dark:text-fg-3">
           {bt("사용 중", "In use")}
           {screen.occupiedByLabel ? ` · ${screen.occupiedByLabel}` : ""}
         </span>
@@ -429,7 +429,7 @@ function ScreenPicker({
 }) {
   return (
     <div className="flex flex-col gap-3 animate-fade-up motion-reduce:animate-none">
-      <p className="text-sm font-medium text-neutral-800 dark:text-neutral-100">
+      <p className="text-sm font-medium text-fg dark:text-fg-3">
         {bt("공유할 대형 스크린을 선택하세요.", "Choose a large screen to share.")}
       </p>
       {screens.length === 0 ? (
@@ -470,10 +470,10 @@ function PendingState({
 }) {
   return (
     <div className="flex flex-col gap-2 animate-fade-up motion-reduce:animate-none">
-      <p className="text-sm text-neutral-800 dark:text-neutral-100">
+      <p className="text-sm text-fg dark:text-fg-3">
         <span
           aria-hidden="true"
-          className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-amber-500 motion-reduce:animate-none"
+          className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-warning-soft motion-reduce:animate-none"
         />
         {bt("요청을 보냈어요. 응답을 기다리는 중이에요.", "Request sent. Waiting for a response.")}
         {screenLabel ? (
@@ -559,8 +559,8 @@ export function StudioVirtualSpaceScreenShareRequest({
       <section
         aria-label={bt("화면 공유 요청", "Request screen share")}
         className={cn(
-          "rounded-xl border border-neutral-200 bg-white p-3",
-          "dark:border-neutral-800 dark:bg-neutral-900",
+          "rounded-xl border border-line bg-card p-3",
+          "dark:border-line-strong dark:bg-canvas",
         )}
       >
         {phase === "idle" ? (

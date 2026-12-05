@@ -63,14 +63,14 @@ export function StudioVirtualSpaceConversationPanel({ self, snapshot, currentCon
     <fieldset className="mt-3 space-y-1" disabled={!snapshot.available}>
       <legend className="text-xs font-semibold">{bt("제안할 명단 선택", "Choose the proposed roster")}</legend>
       {snapshot.readyPeers.length > 0 ? <div className="flex flex-wrap items-center gap-1.5 py-1" role="group" aria-label={bt("소회의실 빠른 배정·타이머", "Breakout quick assign & timer")}>
-        <button type="button" className="rounded-lg border border-line px-2.5 py-1 text-[11px] font-medium disabled:opacity-50"
+        <button type="button" className="rounded-lg border border-line px-2.5 py-1 text-xs font-medium disabled:opacity-50"
           disabled={!snapshot.available || activeLocked}
           aria-label={bt("무작위 소회의실 배정", "Random breakout assignment")}
           onClick={assignBreakoutGroup}>
           {bt("🎲 무작위 배정·섞기", "🎲 Random / Shuffle")}
         </button>
         {BREAKOUT_TIMER_OPTIONS.map((minutes) => <button key={String(minutes)} type="button"
-          className="rounded-lg border border-line px-2 py-1 text-[11px] disabled:opacity-50"
+          className="rounded-lg border border-line px-2 py-1 text-xs disabled:opacity-50"
           aria-pressed={timerMinutes === minutes}
           onClick={() => setTimerMinutes(minutes)}>
           {minutes === null ? bt("타이머 없음", "No timer") : bt(`${minutes}분`, `${minutes}m`)}

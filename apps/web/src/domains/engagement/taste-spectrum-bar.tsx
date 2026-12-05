@@ -25,7 +25,7 @@ export function TasteSpectrumBar({ genres }: { genres: readonly string[] }) {
           genres.map((genre) => (
             <span
               key={genre}
-              className="h-full flex-1 rounded-full transition-all duration-300"
+              className="h-full flex-1 rounded-full transition-[background-color,border-color,color,transform,opacity] duration-300"
               style={{ backgroundColor: genreColor(genre, 0.66) }}
             />
           ))
@@ -36,7 +36,7 @@ export function TasteSpectrumBar({ genres }: { genres: readonly string[] }) {
           {genres.map((genre) => (
             <li
               key={genre}
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1 text-[11px] font-bold"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold"
             >
               <span className="size-1.5 rounded-full" style={{ backgroundColor: genreColor(genre) }} aria-hidden="true" />
               <span style={{ color: genreTextColor(genre) }}>{genre}</span>

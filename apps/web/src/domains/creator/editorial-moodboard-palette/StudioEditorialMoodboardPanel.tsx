@@ -63,9 +63,9 @@ function MoodboardKpiCell(props: {
   const { label, value, subtext, testId, valueTone = "text-fg" } = props;
   return (
     <div className="rounded-xl bg-raised px-3.5 py-3">
-      <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{label}</div>
+      <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{label}</div>
       <div data-testid={testId} className={`mt-0.5 text-base font-bold tabular-nums ${valueTone}`}>{value}</div>
-      <div className="mt-0.5 text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
+      <div className="mt-0.5 text-xs text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
     </div>
   );
 }
@@ -335,20 +335,20 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("5안료 스펙트럼 · 85/10/5 디렉터", "5-Pigment Spectrum · 85/10/5 Director")}
             </span>
             <span
               data-testid="moodboard-violet-badge" data-violet-free={String(audit.isVioletFree)}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${audit.isVioletFree ? "border-good bg-raised text-good" : "border-bad bg-bad-soft text-bad"}`}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${audit.isVioletFree ? "border-good bg-raised text-good" : "border-bad bg-bad-soft text-bad"}`}
             >
               {audit.isVioletFree ? <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               {audit.isVioletFree ? pick("바이올렛 0% · AI 티 차단", "Violet 0% · Slop-Free") : pick(`바이올렛 ${audit.violetSlopPct}% 감지 (${audit.violetViolations.length}건)`, `Violet ${audit.violetSlopPct}% Detected`)}
             </span>
             <span
               data-testid="moodboard-contrast-badge" data-wcag-pass={String(audit.allPairsPassWcagAa)}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${audit.allPairsPassWcagAa ? "border-good bg-raised text-good" : "border-bad bg-bad-soft text-bad"}`}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${audit.allPairsPassWcagAa ? "border-good bg-raised text-good" : "border-bad bg-bad-soft text-bad"}`}
             >
               {audit.allPairsPassWcagAa ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               {audit.allPairsPassWcagAa ? pick(`대비 ${audit.minWcagRatio.toFixed(2)}:1 · WCAG 4.5:1 통과`, `Contrast ${audit.minWcagRatio.toFixed(2)}:1 · AA 4.5+`) : pick(`대비 ${audit.minWcagRatio.toFixed(2)}:1 · 4.5:1 미달`, `Contrast ${audit.minWcagRatio.toFixed(2)}:1 · Below 4.5`)}
@@ -417,7 +417,7 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
             <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
             {pick("1. 8대 탈-바이올렛 에디토리얼 아틀리에 프리셋", "1. 8 Violet-Free Editorial Atelier Presets")}
           </h3>
-          <span className="text-[11px] font-medium text-fg-3 tabular-nums">
+          <span className="text-xs font-medium text-fg-3 tabular-nums">
             {pick(`현재 선택: ${audit.preset.code} · ${audit.preset.nameKo}`, `Selected: ${audit.preset.code} · ${audit.preset.nameEn}`)}
           </span>
         </div>
@@ -432,8 +432,8 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
                 className={`flex min-h-11 cursor-pointer flex-col items-start gap-2 rounded-xl border p-3 text-left transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${isSelected ? "border-accent bg-accent-soft" : "border-line bg-canvas hover:border-line-strong hover:bg-raised"}`}
               >
                 <div className="flex w-full items-center justify-between gap-1.5">
-                  <span className="text-[10px] font-bold tracking-wider text-fg-3 tabular-nums">{preset.code}</span>
-                  <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-medium text-fg-2">
+                  <span className="text-xs font-bold tracking-wider text-fg-3 tabular-nums">{preset.code}</span>
+                  <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2">
                     {preset.polarity === "light" ? pick("라이트 지면", "Light Paper") : pick("다크 아틀리에", "Dark Atelier")}
                   </span>
                 </div>
@@ -445,7 +445,7 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {(isEn ? preset.genreTagsEn : preset.genreTagsKo).map((tag) => (
-                    <span key={tag} className="rounded bg-raised px-1.5 py-0.5 text-[10px] text-fg-2">{tag}</span>
+                    <span key={tag} className="rounded bg-raised px-1.5 py-0.5 text-xs text-fg-2">{tag}</span>
                   ))}
                 </div>
               </button>
@@ -483,7 +483,7 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
           <div className="space-y-3 rounded-xl bg-canvas p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("3. 5안료 OKLCH 스펙트럼 미세 조율", "3. 5-Pigment OKLCH Spectrum Tuner")}</h3>
-              <span className="text-[11px] font-medium text-fg-3 tabular-nums">{formatOklch(activePigment.color)}</span>
+              <span className="text-xs font-medium text-fg-3 tabular-nums">{formatOklch(activePigment.color)}</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
@@ -499,10 +499,10 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
                   >
                     <div className="flex w-full items-center justify-between gap-1">
                       <span className="inline-block h-4 w-4 shrink-0 rounded-full border border-line-strong" style={{ backgroundColor: formatOklch(spec.color) }} aria-hidden="true" />
-                      {isViolet ? <span className="text-[10px] font-bold text-bad">270–320°</span> : <span className="text-[10px] text-fg-3 tabular-nums">{`${Math.round(spec.color.h)}°`}</span>}
+                      {isViolet ? <span className="text-xs font-bold text-bad">270–320°</span> : <span className="text-xs text-fg-3 tabular-nums">{`${Math.round(spec.color.h)}°`}</span>}
                     </div>
-                    <div className="text-[11px] font-bold text-fg">{isEn ? spec.nameEn : spec.nameKo}</div>
-                    <div className="text-[10px] text-fg-3 tabular-nums">{formatOklchCompact(spec.color)}</div>
+                    <div className="text-xs font-bold text-fg">{isEn ? spec.nameEn : spec.nameKo}</div>
+                    <div className="text-xs text-fg-3 tabular-nums">{formatOklchCompact(spec.color)}</div>
                   </button>
                 );
               })}
@@ -521,13 +521,13 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
               {audit.contrastPairs.map((pair) => (
                 <div key={pair.pairId} data-testid={`moodboard-contrast-row-${pair.pairId}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex h-6 w-10 items-center justify-center rounded border border-line-strong text-[10px] font-bold" style={{ backgroundColor: formatOklch(pair.bg), color: formatOklch(pair.fg) }} aria-hidden="true">Aa</span>
+                    <span className="inline-flex h-6 w-10 items-center justify-center rounded border border-line-strong text-xs font-bold" style={{ backgroundColor: formatOklch(pair.bg), color: formatOklch(pair.fg) }} aria-hidden="true">Aa</span>
                     <span className="font-medium text-fg [word-break:keep-all]">{isEn ? pair.labelEn : pair.labelKo}</span>
                   </div>
                   <div className="flex items-center gap-2 tabular-nums">
                     <span className="font-bold text-fg">{`${pair.wcagRatio.toFixed(2)}:1`}</span>
                     <span className="text-fg-3">{`Lc ${pair.apcaAbsLc}`}</span>
-                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${pair.passesWcagAa ? "bg-raised text-good" : "bg-bad-soft text-bad"}`}>{pair.wcagGrade}</span>
+                    <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${pair.passesWcagAa ? "bg-raised text-good" : "bg-bad-soft text-bad"}`}>{pair.wcagGrade}</span>
                   </div>
                 </div>
               ))}
@@ -556,7 +556,7 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
           <div className="space-y-3 rounded-xl bg-canvas p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("5. 실시간 에디토리얼 매거진 포스터 프리뷰", "5. Live Editorial Magazine Poster Preview")}</h3>
-              <span className="text-[11px] font-medium text-fg-3 tabular-nums">oklch · currentColor</span>
+              <span className="text-xs font-medium text-fg-3 tabular-nums">oklch · currentColor</span>
             </div>
             <div className="space-y-1">
               <label htmlFor={`${uid}-headline`} className="text-xs font-medium text-fg-2">{pick("포스터 표제어 (실시간 반영)", "Poster Headline")}</label>
@@ -581,7 +581,7 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
               ))}
             </div>
             {exportTab !== "hidden" ? (
-              <pre data-testid="moodboard-export-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-[11px] leading-relaxed text-fg-2">
+              <pre data-testid="moodboard-export-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-xs leading-relaxed text-fg-2">
                 {activeExportContent}
               </pre>
             ) : null}
@@ -600,7 +600,7 @@ export function StudioEditorialMoodboardPanel(props: StudioEditorialMoodboardPan
                   <li key={domainId} className="flex items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs">
                     <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-line" style={{ backgroundColor: pigment.vivid.ink }} aria-hidden="true" />
                     <span className="font-semibold text-fg [word-break:keep-all]">{isEn ? pigment.nameEn : pigment.nameKo}</span>
-                    <span className="ml-auto font-mono text-[11px] text-fg-3 tabular-nums">{pigment.hue}°</span>
+                    <span className="ml-auto font-mono text-xs text-fg-3 tabular-nums">{pigment.hue}°</span>
                   </li>
                 );
               })}

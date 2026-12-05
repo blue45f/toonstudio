@@ -1,4 +1,4 @@
-import { ChevronRight, Flame, Trophy, WandSparkles } from "lucide-react";
+import { ChevronRight, Flame, Trophy, Compass } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { WorkCard, WorkGridSkeleton } from "./creator-community-ui";
@@ -197,7 +197,7 @@ export function CreateFeaturedSections() {
           title={bt("리믹스로 이어지는 창작", "Creations continued by remix")}
           action={
             <span className="inline-flex items-center gap-1 text-xs text-fg-2">
-              <WandSparkles size={13} aria-hidden className="text-accent" />
+              <Compass size={13} aria-hidden className="text-accent" />
               {bt("작품 상세에서 ‘리믹스’로 참여", "Join from a work's ‘Remix’ action")}
             </span>
           }

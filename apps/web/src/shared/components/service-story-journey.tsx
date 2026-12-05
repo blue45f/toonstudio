@@ -138,7 +138,7 @@ export function ServiceStoryJourney({
               >
                 <span
                   className={cx(
-                    "grid size-8 shrink-0 place-items-center rounded-xl text-xs font-black",
+                    "grid size-8 shrink-0 place-items-center rounded-xl text-xs font-bold",
                     active ? "bg-on-accent/15" : "bg-accent-soft text-accent",
                   )}
                   aria-hidden="true"
@@ -146,12 +146,12 @@ export function ServiceStoryJourney({
                   {active ? <Icon size={15} /> : index + 1}
                 </span>
                 <span className="min-w-0">
-                  <strong className="block text-xs font-black">
+                  <strong className="block text-xs font-bold">
                     {bi(item.ko, item.en)}
                   </strong>
                   <span
                     className={cx(
-                      "mt-1 block text-[0.66rem] leading-5",
+                      "mt-1 block text-xs leading-5",
                       active ? "text-on-accent/80" : "text-fg-3 group-hover:text-fg-2",
                     )}
                   >

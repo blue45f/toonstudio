@@ -26,7 +26,7 @@ export function StudioExportSection({
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <strong className="block text-xs font-semibold">{title}</strong>
-          {description ? <span className="mt-0.5 block text-[0.68rem] leading-snug text-fg-2">{description}</span> : null}
+          {description ? <span className="mt-0.5 block text-xs leading-snug text-fg-2">{description}</span> : null}
         </span>
         <ChevronDown size={15} aria-hidden className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
       </summary>

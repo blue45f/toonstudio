@@ -121,7 +121,7 @@ function Callout({ tone, children }: { tone: "info" | "warn"; children: ReactNod
 
 function SectionHeading({ children }: { children: ReactNode }) {
   return (
-    <h3 className="mb-1.5 mt-4 text-[0.7rem] font-semibold uppercase tracking-wider text-fg-3 first:mt-0">
+    <h3 className="mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wider text-fg-3 first:mt-0">
       {children}
     </h3>
   );
@@ -262,7 +262,7 @@ function CurrentToolPanel({ toolCommandId }: { toolCommandId: string | null }) {
             <span className="text-xs text-fg-3">{help.labelEn}</span>
           ) : null}
           {help.shortcut ? (
-            <kbd className="rounded border border-line bg-panel px-1.5 py-px text-[0.7rem] text-fg-3">
+            <kbd className="rounded border border-line bg-panel px-1.5 py-px text-xs text-fg-3">
               {help.shortcut}
             </kbd>
           ) : null}
@@ -274,7 +274,7 @@ function CurrentToolPanel({ toolCommandId }: { toolCommandId: string | null }) {
 
       <Callout tone="warn">
         이 도구는 <b>아직 설명 문서가 없어요</b>(도움말 노드{" "}
-        <code className="text-[0.7rem]">{help.helpNodeId}</code> 가 비어 있어요).
+        <code className="text-xs">{help.helpNodeId}</code> 가 비어 있어요).
         대신 카탈로그에 실제로 등록된 이름, 단축키, 별칭과 통합 검색이 이 이름으로
         찾아 주는 항목을 보여 드려요.
       </Callout>
@@ -286,7 +286,7 @@ function CurrentToolPanel({ toolCommandId }: { toolCommandId: string | null }) {
             {help.aliases.map((alias) => (
               <li
                 key={`${alias.vendor}:${alias.term}`}
-                className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.7rem] text-fg-3"
+                className="rounded-full border border-line bg-card px-2 py-0.5 text-xs text-fg-3"
               >
                 <span className="font-medium text-fg">{alias.term}</span>
                 {" · "}
@@ -309,12 +309,12 @@ function CurrentToolPanel({ toolCommandId }: { toolCommandId: string | null }) {
             >
               <span className="min-w-0">
                 <span className="block truncate text-xs text-fg">{item.label}</span>
-                <span className="block truncate text-[0.66rem] text-fg-3">
+                <span className="block truncate text-xs text-fg-3">
                   {item.location}
                 </span>
               </span>
               {item.shortcut ? (
-                <kbd className="shrink-0 rounded border border-line bg-panel px-1.5 py-px text-[0.66rem] text-fg-3">
+                <kbd className="shrink-0 rounded border border-line bg-panel px-1.5 py-px text-xs text-fg-3">
                   {item.shortcut}
                 </kbd>
               ) : null}
@@ -356,7 +356,7 @@ function TerminologyPanel() {
           className="min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         />
       </label>
-      <p className="text-[0.7rem] text-fg-3">
+      <p className="text-xs text-fg-3">
         {Object.entries(counts)
           .map(
             ([vendor, count]) =>
@@ -382,13 +382,13 @@ function TerminologyPanel() {
                       {row.ourLabel}
                     </span>
                   </span>
-                  <span className="block truncate text-[0.66rem] text-fg-3">
+                  <span className="block truncate text-xs text-fg-3">
                     {STUDIO_TERMINOLOGY_VENDOR_LABELS[row.vendor] ?? row.vendor} ·{" "}
                     {row.location}
                   </span>
                 </span>
                 {row.shortcut ? (
-                  <kbd className="shrink-0 rounded border border-line bg-panel px-1.5 py-px text-[0.66rem] text-fg-3">
+                  <kbd className="shrink-0 rounded border border-line bg-panel px-1.5 py-px text-xs text-fg-3">
                     {row.shortcut}
                   </kbd>
                 ) : null}
@@ -396,7 +396,7 @@ function TerminologyPanel() {
             ))}
           </ul>
           {rows.length > shown.length ? (
-            <p className="text-[0.7rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               {rows.length}건 중 {shown.length}건만 보여 드렸어요. 검색어를 좁혀
               보세요.
             </p>
@@ -416,13 +416,13 @@ function DiagnosticsReportView({ report }: { report: StudioDiagnosticsReport }) 
           <dl className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
             {group.fields.map((entry) => (
               <div key={entry.id} className="flex gap-3 px-2.5 py-1.5">
-                <dt className="w-36 shrink-0 text-[0.7rem] text-fg-3">{entry.label}</dt>
+                <dt className="w-36 shrink-0 text-xs text-fg-3">{entry.label}</dt>
                 <dd className="min-w-0 flex-1 text-xs text-fg">
                   <span className={entry.measured ? "" : "text-fg-3 italic"}>
                     {entry.value}
                   </span>
                   {entry.detail ? (
-                    <span className="mt-0.5 block text-[0.66rem] text-fg-3">
+                    <span className="mt-0.5 block text-xs text-fg-3">
                       {entry.detail}
                     </span>
                   ) : null}
@@ -479,13 +479,13 @@ function RecoveryPanel() {
       ) : (
         <dl className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
           <div className="flex gap-3 px-2.5 py-1.5">
-            <dt className="w-36 shrink-0 text-[0.7rem] text-fg-3">임시저장</dt>
+            <dt className="w-36 shrink-0 text-xs text-fg-3">임시저장</dt>
             <dd className="min-w-0 flex-1 text-xs text-fg">
               {scan.autosaves.length === 0
                 ? "없음"
                 : `${scan.autosaves.length}건`}
               {scan.autosaves.slice(0, 4).map((record) => (
-                <span key={record.key} className="mt-0.5 block text-[0.66rem] text-fg-3">
+                <span key={record.key} className="mt-0.5 block text-xs text-fg-3">
                   {record.documentLabel} · 페이지 {record.pageCount}개 ·{" "}
                   {record.savedAt
                     ? new Date(record.savedAt).toLocaleString("ko-KR")
@@ -496,7 +496,7 @@ function RecoveryPanel() {
             </dd>
           </div>
           <div className="flex gap-3 px-2.5 py-1.5">
-            <dt className="w-36 shrink-0 text-[0.7rem] text-fg-3">체크포인트</dt>
+            <dt className="w-36 shrink-0 text-xs text-fg-3">체크포인트</dt>
             <dd className="min-w-0 flex-1 text-xs text-fg">
               {checkpointCount === null
                 ? "확인 못 함"
@@ -504,20 +504,20 @@ function RecoveryPanel() {
             </dd>
           </div>
           <div className="flex gap-3 px-2.5 py-1.5">
-            <dt className="w-36 shrink-0 text-[0.7rem] text-fg-3">저장 권위</dt>
+            <dt className="w-36 shrink-0 text-xs text-fg-3">저장 권위</dt>
             <dd className="min-w-0 flex-1 text-xs text-fg">
               {reliability.save === null
                 ? frozenStatus3Text("studio.frozenStatus3.help.noSaveFailureReport", "최근 저장 실패·강등 보고 없음")
                 : `${reliability.save.level} · ${reliability.save.title}`}
               {reliability.save?.detail ? (
-                <span className="mt-0.5 block text-[0.66rem] text-fg-3">
+                <span className="mt-0.5 block text-xs text-fg-3">
                   {reliability.save.detail}
                 </span>
               ) : null}
             </dd>
           </div>
           <div className="flex gap-3 px-2.5 py-1.5">
-            <dt className="w-36 shrink-0 text-[0.7rem] text-fg-3">안전 모드</dt>
+            <dt className="w-36 shrink-0 text-xs text-fg-3">안전 모드</dt>
             <dd className="min-w-0 flex-1 text-xs text-fg">
               {reliability.safeMode.active ? "켜짐" : "꺼짐"}
             </dd>
@@ -537,7 +537,7 @@ function RecoveryPanel() {
             }
           >
             <p className="text-xs font-semibold text-fg">{action.title}</p>
-            <p className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {action.body}
             </p>
             {action.id === "reclaim-storage" ? (
@@ -588,7 +588,7 @@ function LicensePanel() {
         <p className="text-xs text-fg-3">고지 파일을 확인하고 있어요…</p>
       ) : notice.status === "absent" ? (
         <Callout tone="warn">
-          <code className="text-[0.7rem]">{notice.url}</code> 를 불러오지
+          <code className="text-xs">{notice.url}</code> 를 불러오지
           못했어요({notice.reason}). 잠시 뒤 다시 열어 보세요.
         </Callout>
       ) : (
@@ -596,7 +596,7 @@ function LicensePanel() {
           <dl className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
             {notice.summary.map((row) => (
               <div key={row.label} className="flex gap-3 px-2.5 py-1.5">
-                <dt className="w-48 shrink-0 text-[0.7rem] text-fg-3">{row.label}</dt>
+                <dt className="w-48 shrink-0 text-xs text-fg-3">{row.label}</dt>
                 <dd className="min-w-0 flex-1 break-all text-xs text-fg">{row.value}</dd>
               </div>
             ))}
@@ -605,7 +605,7 @@ function LicensePanel() {
             <summary className="cursor-pointer px-2.5 py-1.5 text-xs text-fg">
               전체 고지 원문 보기 ({notice.text.length.toLocaleString("ko-KR")}자)
             </summary>
-            <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-[0.66rem] leading-relaxed text-fg-3">
+            <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-xs leading-relaxed text-fg-3">
               {notice.text}
             </pre>
           </details>
@@ -623,7 +623,7 @@ function LicensePanel() {
       <SectionHeading>엔진 후보 라이선스 게이트</SectionHeading>
       <Callout tone="info">
         {table.rows.length}개 후보의 SPDX 표기를 실제{" "}
-        <code className="text-[0.7rem]">evaluateLicenseGate()</code> 정책에 넣어
+        <code className="text-xs">evaluateLicenseGate()</code> 정책에 넣어
         지금 계산한 판정이에요. 번들 허용 {table.bundleAllowed.length}종 · 격리
         허용 {table.isolatedAllowed.length}종.
       </Callout>
@@ -637,15 +637,15 @@ function LicensePanel() {
               <span className="block truncate text-xs text-fg">
                 {row.id} · {row.name}
               </span>
-              <span className="block truncate text-[0.66rem] text-fg-3">
+              <span className="block truncate text-xs text-fg-3">
                 {row.area} · {row.license}
               </span>
             </span>
             <span
               className={
                 row.gate === "bundle"
-                  ? "shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-[0.66rem] text-fg-3"
-                  : "shrink-0 rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-[0.66rem] text-fg"
+                  ? "shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-xs text-fg-3"
+                  : "shrink-0 rounded-full border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs text-fg"
               }
             >
               {row.gate === "bundle"
@@ -713,7 +713,7 @@ function BugReportPanel({
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="rounded-lg border border-line bg-card p-3">
           <p className="text-xs font-semibold text-fg">담기는 것</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[0.7rem] leading-relaxed text-fg-3">
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-fg-3">
             {STUDIO_BUG_REPORT_INCLUDED.map((row) => (
               <li key={row}>{row}</li>
             ))}
@@ -721,7 +721,7 @@ function BugReportPanel({
         </div>
         <div className="rounded-lg border border-line bg-card p-3">
           <p className="text-xs font-semibold text-fg">담기지 않는 것</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[0.7rem] leading-relaxed text-fg-3">
+          <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-fg-3">
             {STUDIO_BUG_REPORT_EXCLUDED.map((row) => (
               <li key={row}>{row}</li>
             ))}
@@ -758,7 +758,7 @@ function BugReportPanel({
               <Download size={13} aria-hidden />
               파일로 저장
             </button>
-            <span role="status" aria-live="polite" className="self-center text-[0.7rem] text-fg-3">
+            <span role="status" aria-live="polite" className="self-center text-xs text-fg-3">
               {copied === null
                 ? frozenStatus3Text("studio.frozenStatus3.help.bugReportSummary", { errors: packaged.errors.length, measured: packaged.diagnostics.measuredCount }, "오류 {errors}건 · 진단 {measured}항목 실측")
                 : frozenStatus3Text("studio.frozenStatus3.help.copiedToClipboard", "클립보드에 복사했어요.")}
@@ -768,7 +768,7 @@ function BugReportPanel({
             <summary className="cursor-pointer px-2.5 py-1.5 text-xs text-fg">
               보낼 내용 미리 보기
             </summary>
-            <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-[0.66rem] leading-relaxed text-fg-3">
+            <pre className="max-h-[40vh] overflow-auto whitespace-pre-wrap break-words border-t border-line px-2.5 py-2 text-xs leading-relaxed text-fg-3">
               {formatStudioBugReportMarkdown(packaged)}
             </pre>
           </details>
@@ -812,7 +812,7 @@ export function StudioHelpCenterDialog({
 
   return createPortal(
     <div
-      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-black/45 px-4 py-[6vh] backdrop-blur-sm`}
+      className={`fixed inset-0 ${STUDIO_Z_CLASS.help} flex items-center justify-center bg-scrim/45 px-4 py-[6vh] backdrop-blur-sm`}
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

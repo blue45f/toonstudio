@@ -129,7 +129,7 @@ export function WebtoonTensionCurve({
       <div className="flex gap-1">
         <div
           aria-hidden="true"
-          className="relative h-48 w-6 shrink-0 text-right text-[0.58rem] tabular-nums text-fg-3"
+          className="relative h-48 w-6 shrink-0 text-right text-xs tabular-nums text-fg-3"
         >
           {([1, 0.5, 0] as const).map((tick) => (
             <span
@@ -229,7 +229,7 @@ export function WebtoonTensionCurve({
                     <span className="relative block h-48 w-full">
                       <span
                         aria-hidden="true"
-                        className="absolute inset-x-0 top-1 flex justify-center gap-px text-[0.62rem] font-bold leading-none"
+                        className="absolute inset-x-0 top-1 flex justify-center gap-px text-xs font-bold leading-none"
                       >
                         {KIND_ORDER.filter((kind) => cut.flags.includes(kind)).map((kind) => (
                           <span key={kind} className={GLYPH_CLASS[kind]}>
@@ -249,7 +249,7 @@ export function WebtoonTensionCurve({
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "flex h-6 items-center justify-center text-[0.6rem] tabular-nums",
+                        "flex h-6 items-center justify-center text-xs tabular-nums",
                         isSelected ? "font-bold text-accent" : "text-fg-3",
                       )}
                     >
@@ -263,7 +263,7 @@ export function WebtoonTensionCurve({
         </div>
       </div>
 
-      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.62rem] text-fg-3">
+      <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
         {KIND_ORDER.map((kind) => (
           <li key={kind} className="inline-flex items-center gap-1">
             <span aria-hidden="true" className={cn("font-bold", GLYPH_CLASS[kind])}>
@@ -283,7 +283,7 @@ export function WebtoonTensionCurve({
           )}
         </li>
       </ul>
-      <p className="text-[0.62rem] text-fg-3">
+      <p className="text-xs text-fg-3">
         {bi(
           "← → 로 점을 옮기고 Enter 로 컷을 선택해요. Home/End 는 처음·끝 점으로 가요.",
           "Use ← → to move between points and Enter to pick a cut. Home/End jump to the first/last point.",

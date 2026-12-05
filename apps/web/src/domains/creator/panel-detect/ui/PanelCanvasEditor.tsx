@@ -285,7 +285,7 @@ export function PanelCanvasEditor(props: PanelCanvasEditorProps): ReactElement {
             aria-label={t("panelImport.canvas.undetectableRegion", { number: index + 1, width: region.width, height: region.height })}
             className={cn("absolute border-2 border-warn", PANEL_FOCUS_RING, tool !== "select" && "pointer-events-none")}
           >
-            <span className="absolute left-0 top-0 max-w-full truncate rounded-br-md bg-canvas/85 px-1.5 py-0.5 text-[0.65rem] font-bold text-warn">
+            <span className="absolute left-0 top-0 max-w-full truncate rounded-br-md bg-canvas/85 px-1.5 py-0.5 text-xs font-bold text-warn">
               {t("panelImport.canvas.undetectableBadge")}
             </span>
           </button>
@@ -317,7 +317,7 @@ export function PanelCanvasEditor(props: PanelCanvasEditorProps): ReactElement {
                 tool === "select" ? "cursor-move" : "pointer-events-none",
               )}
             >
-              <span className="absolute left-0 top-0 grid min-h-6 min-w-6 place-items-center rounded-br-md bg-canvas/85 px-1.5 text-xs font-black text-fg">
+              <span className="absolute left-0 top-0 grid min-h-6 min-w-6 place-items-center rounded-br-md bg-canvas/85 px-1.5 text-xs font-bold text-fg">
                 {index + 1}
               </span>
               {selected && tool === "select"

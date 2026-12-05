@@ -1,10 +1,21 @@
-import { BookOpen, Mail, MessageSquareText, PenLine, RefreshCw, UserCheck, UserPlus, BriefcaseBusiness, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  BriefcaseBusiness,
+  EyeOff,
+  Mail,
+  MessageSquareText,
+  PenLine,
+  RefreshCw,
+  Search,
+  Compass,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
 
 // account·settings·userProfile 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./account-i18n";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-
 
 import type { SeedReview, Title } from "@/shared/lib/types";
 
@@ -44,16 +55,13 @@ import {
 } from "@/platform/creator-client";
 import { useApiResource } from "@/platform/use-api-resource";
 import { buildCreatorProfileShowcase } from "./creator-profile-showcase";
-import { getActiveI18nLocale, useBilingualI18nRevision,
+import {
+  getActiveI18nLocale,
   translateCurrentStaticSourceText,
+  useBilingual,
+  useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 
-
-
-
-// 회원 공개 프로필 — 리뷰 카드의 작성자명을 누르면 오는 /u/:userId.
-// 리뷰는 기존 /api/reviews 응답(피드+통계)을 userId로 필터해 그대로 재사용하고,
-// 창작 활동(팔로우/작품/시리즈)은 /api/creator/users/:id/profile + 목록 API 를 사용한다.
 const SharePageButton = lazy(async () => {
   const module = await import("@/shared/components/share-page-button");
   return { default: module.SharePageButton };
@@ -76,31 +84,36 @@ function isTab(value: string | null): value is ProfileTab {
   return value === "reviews" || value === "works" || value === "series";
 }
 
-// ── 창작 작품 탭 ──────────────────────────────────────────────────────
-// 작품 목록은 페이지가 한 번만 불러와 커버 밴드(대표작 산출)와 이 탭이 함께 쓴다.
 function ProfileWorksTab({
   works,
   loading,
   error,
+  query,
+  onQueryChange,
   onRetry,
 }: {
   works: readonly WorkSummary[];
   loading: boolean;
   error: string | null;
+  query: string;
+  onQueryChange: (next: string) => void;
   onRetry: () => void;
 }) {
   useBilingualI18nRevision();
   const t = useT();
+  const bt = useBilingual("domains.account.UserProfilePage");
+
+  const filteredWorks = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return works;
+    return works.filter((work) =>
+      `${work.title} ${work.description} ${work.tags.join(" ")}`.toLowerCase().includes(needle),
+    );
+  }, [query, works]);
 
   if (loading) return <WorkGridSkeleton count={5} />;
   if (error) {
-    return (
-      <ErrorState
-        title={t("userProfile.fetchError")}
-        message={error}
-        onRetry={onRetry}
-      />
-    );
+    return <ErrorState title={t("userProfile.fetchError")} message={error} onRetry={onRetry} />;
   }
   if (works.length === 0) {
     return (
@@ -111,15 +124,46 @@ function ProfileWorksTab({
     );
   }
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      {works.map((work) => (
-        <WorkCard key={work.id} work={work} showAuthor={false} />
-      ))}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="relative min-w-0 flex-1 sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+          <input
+            type="search"
+            data-testid="user-profile-works-search"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder={bt("작품명·태그 검색", "Search title or tag")}
+            aria-label={bt("작품명·태그 검색", "Search title or tag")}
+            className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
+          />
+        </label>
+        <span className="text-xs text-fg-3">
+          {bt(`${filteredWorks.length} / ${works.length}편`, `${filteredWorks.length} of ${works.length} works`)}
+        </span>
+      </div>
+      {filteredWorks.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-line bg-card/40 p-8 text-center">
+          <p className="text-sm text-fg-2">{bt("검색어와 일치하는 작품이 없어요.", "No works match this search.")}</p>
+          <button
+            type="button"
+            onClick={() => onQueryChange("")}
+            className={buttonClass({ size: "sm", variant: "outline", className: "mt-3 min-h-11" })}
+          >
+            {bt("검색 초기화", "Clear search")}
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {filteredWorks.map((work) => (
+            <WorkCard key={work.id} work={work} showAuthor={false} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-// ── 시리즈 탭 ─────────────────────────────────────────────────────────
 function ProfileSeriesTab({ userId }: { userId: string }) {
   useBilingualI18nRevision();
   const t = useT();
@@ -196,20 +240,22 @@ function ProfileSeriesTab({ userId }: { userId: string }) {
 export function UserProfilePage() {
   useBilingualI18nRevision();
   const t = useT();
+  const bt = useBilingual("domains.account.UserProfilePage");
   const locale: CreatorRoleLocale = getActiveI18nLocale();
   const { userId = "" } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const tab: ProfileTab = isTab(tabParam) ? tabParam : "reviews";
+  const searchQuery = searchParams.get("q") ?? "";
+  const hideSpoilers = searchParams.get("noSpoiler") === "1";
   const viewerId = useApp((s) => s.userId);
   const isSelf = !!viewerId && viewerId === userId;
 
   const { data, loading, error, reload } = useApiResource<ReviewsResponse>(
     `/api/reviews?userId=${encodeURIComponent(userId)}`,
-    t("userProfile.fetchError")
+    t("userProfile.fetchError"),
   );
 
-  // 창작자 프로필(이름/아바타/소개 + 팔로우/작품/시리즈 수) — 리뷰가 없어도 동작.
   const [profile, setProfile] = useState<CreatorProfile | null>(null);
   const [followBusy, setFollowBusy] = useState(false);
   useEffect(() => {
@@ -229,7 +275,6 @@ export function UserProfilePage() {
     };
   }, [userId, viewerId]);
 
-  // 공개 작품 목록 — 커버 밴드의 대표작 산출과 작품 탭이 공유하므로 페이지에서 한 번만 부른다.
   const [works, setWorks] = useState<WorkSummary[]>([]);
   const [worksLoading, setWorksLoading] = useState(true);
   const [worksError, setWorksError] = useState<string | null>(null);
@@ -262,9 +307,20 @@ export function UserProfilePage() {
   const showcase = useMemo(() => buildCreatorProfileShowcase(works), [works]);
   const featuredWork = showcase.featured[0] ?? null;
 
-  const feed = data?.feed ?? [];
+  const feed = useMemo(() => data?.feed ?? [], [data]);
+  const filteredFeed = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    return feed.filter((review) => {
+      if (hideSpoilers && review.spoiler) return false;
+      if (!needle) return true;
+      return `${review.title?.title ?? ""} ${review.text} ${review.tags.join(" ")}`
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [feed, hideSpoilers, searchQuery]);
+
   const author = profile?.name ?? feed[0]?.author ?? t("userProfile.authorFallback");
-  const avatar = profile?.avatar ?? feed[0]?.avatar ?? "#7c5cfc";
+  const avatar = profile?.avatar ?? feed[0]?.avatar ?? "var(--accent)";
   const roleProfile = normalizePublicCreatorRoleProfile(profile?.creatorRoleProfile);
   const primaryRole = creatorRoleDefinition(roleProfile?.primaryRole);
   const secondaryRoles = (roleProfile?.secondaryRoles ?? [])
@@ -303,7 +359,6 @@ export function UserProfilePage() {
   async function onToggleFollow() {
     if (!profile || !viewerId || isSelf || followBusy) return;
     setFollowBusy(true);
-    // 낙관적 토글 — 실패 시 원복.
     const prev = { isFollowing: profile.isFollowing, followers: profile.followers };
     setProfile({
       ...profile,
@@ -313,7 +368,7 @@ export function UserProfilePage() {
     try {
       const result = await toggleFollow(profile.id);
       setProfile((current) =>
-        current ? { ...current, isFollowing: result.following, followers: result.followers } : current
+        current ? { ...current, isFollowing: result.following, followers: result.followers } : current,
       );
     } catch {
       setProfile((current) => (current ? { ...current, ...prev } : current));
@@ -321,6 +376,17 @@ export function UserProfilePage() {
       setFollowBusy(false);
     }
   }
+
+  const updateFilterParams = (patch: { q?: string; noSpoiler?: boolean }) => {
+    const params = new URLSearchParams(searchParams);
+    const nextQ = patch.q ?? searchQuery;
+    const nextNoSpoiler = patch.noSpoiler ?? hideSpoilers;
+    if (!nextQ.trim()) params.delete("q");
+    else params.set("q", nextQ);
+    if (!nextNoSpoiler) params.delete("noSpoiler");
+    else params.set("noSpoiler", "1");
+    setSearchParams(params, { replace: true });
+  };
 
   const setTab = (next: ProfileTab) => {
     const params = new URLSearchParams(searchParams);
@@ -345,8 +411,6 @@ export function UserProfilePage() {
   return (
     <div>
       <section className="relative overflow-hidden border-b border-line bg-ledger">
-        {/* 커버 밴드(160~192px): 장르 스펙트럼 기본값 위에 대표작 표지를 페이드로 얹는다.
-            대표작이 없으면 스펙트럼만으로 밴드가 성립한다. 밴드 아래쪽은 헤더 배경으로 녹아든다. */}
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-40 sm:h-48">
           <div
             className="absolute inset-0"
@@ -383,30 +447,30 @@ export function UserProfilePage() {
                 <div className="mt-3 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     {primaryRole ? (
-                      <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-accent/35 bg-accent-soft px-2.5 text-xs font-black text-accent">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
                         <BriefcaseBusiness size={12} aria-hidden="true" />
                         {creatorText(primaryRole.label, locale)}
                       </span>
                     ) : null}
                     {secondaryRoles.map((role) => (
-                      <span key={role.id} className="inline-flex min-h-7 items-center rounded-full border border-line bg-card px-2.5 text-xs font-semibold text-fg-2">
+                      <span key={role.id} className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2">
                         {creatorText(role.shortLabel, locale)}
                       </span>
                     ))}
                     {roleProfile.experienceLevel ? (
-                      <span className="text-[0.7rem] font-semibold text-fg-3">
+                      <span className="text-xs font-semibold text-fg-3">
                         {creatorText(CREATOR_EXPERIENCE_LABELS[roleProfile.experienceLevel], locale)}
                       </span>
                     ) : null}
                     {roleProfile.collaborationStatus ? (
-                      <span className="text-[0.7rem] font-semibold text-accent">
+                      <span className="text-xs font-semibold text-accent">
                         {creatorText(CREATOR_COLLABORATION_LABELS[roleProfile.collaborationStatus], locale)}
                       </span>
                     ) : null}
                   </div>
                   {specialtyLabels.length > 0 ? (
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.7rem] text-fg-3">
-                      <Sparkles size={12} className="text-accent" aria-hidden="true" />
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3">
+                      <Compass size={12} className="text-accent" aria-hidden="true" />
                       {specialtyLabels.slice(0, 8).map((specialty) => (
                         <span key={specialty.id}>{creatorText(specialty.label, locale)}</span>
                       ))}
@@ -425,11 +489,10 @@ export function UserProfilePage() {
                     imageUrl={shareImage}
                     label="프로필 공유"
                     actionLabel="프로필 보기"
-                    className={buttonClass({ size: "sm", variant: "outline", className: "gap-1.5" })}
+                    className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
                   />
                 </Suspense>
               )}
-              {/* 본인 프로필에서는 연락·팔로우 동작을 숨긴다. */}
               {profile && !isSelf && (
                 <>
                   {viewerId && (
@@ -441,11 +504,12 @@ export function UserProfilePage() {
                       className={buttonClass({
                         size: "sm",
                         variant: "outline",
-                        className: "gap-1.5",
+                        className: "min-h-11 gap-1.5",
                       })}
                     >
                       <Mail size={14} aria-hidden="true" />
-                      {translateCurrentStaticSourceText("domains.account.UserProfilePage", "ko", "메시지")}</Link>
+                      {translateCurrentStaticSourceText("domains.account.UserProfilePage", "ko", "메시지")}
+                    </Link>
                   )}
                   <button
                     type="button"
@@ -456,7 +520,7 @@ export function UserProfilePage() {
                     className={buttonClass({
                       size: "sm",
                       variant: profile.isFollowing ? "outline" : "solid",
-                      className: "gap-1.5",
+                      className: "min-h-11 gap-1.5",
                     })}
                   >
                     {profile.isFollowing ? <UserCheck size={14} /> : <UserPlus size={14} />}
@@ -468,116 +532,161 @@ export function UserProfilePage() {
           </div>
 
           <section aria-label={translateCurrentStaticSourceText("domains.account.UserProfilePage", "ko", "프로필 통계")}>
-          <h2 className="sr-only">{translateCurrentStaticSourceText("domains.account.UserProfilePage", "ko", "프로필 통계")}</h2>
-          <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 sm:flex sm:flex-wrap sm:items-end sm:gap-x-9">
-            <div className="flex flex-col gap-1">
-              <dt className="text-xs text-fg-2">{t("userProfile.stat.followers")}</dt>
-              <dd className="numeral tnum text-2xl text-fg">{formatCount(profile?.followers ?? 0)}</dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt className="text-xs text-fg-2">{t("userProfile.stat.totalReviews")}</dt>
-              <dd className="numeral tnum text-2xl text-fg">{total.toLocaleString("ko-KR")}</dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt className="text-xs text-fg-2">{t("userProfile.stat.avgRating")}</dt>
-              <dd className="flex items-center gap-2">
-                <Stars value={avg} size="sm" />
-                <span className="numeral tnum text-2xl text-fg">{avg.toFixed(2)}</span>
-              </dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt className="text-xs text-fg-2">{t("userProfile.stat.works")}</dt>
-              <dd className="numeral tnum text-2xl text-fg">{(profile?.works ?? 0).toLocaleString("ko-KR")}</dd>
-            </div>
-            <div className="flex flex-col gap-1">
-              <dt className="text-xs text-fg-2">{t("userProfile.stat.series")}</dt>
-              <dd className="numeral tnum text-2xl text-fg">{(profile?.series ?? 0).toLocaleString("ko-KR")}</dd>
-            </div>
-          </dl>
+            <h2 className="sr-only">{translateCurrentStaticSourceText("domains.account.UserProfilePage", "ko", "프로필 통계")}</h2>
+            <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 sm:flex sm:flex-wrap sm:items-end sm:gap-x-9">
+              <div className="flex flex-col gap-1">
+                <dt className="text-xs text-fg-2">{t("userProfile.stat.followers")}</dt>
+                <dd className="numeral tnum text-2xl text-fg">{formatCount(profile?.followers ?? 0)}</dd>
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="text-xs text-fg-2">{t("userProfile.stat.totalReviews")}</dt>
+                <dd className="numeral tnum text-2xl text-fg">{total.toLocaleString("ko-KR")}</dd>
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="text-xs text-fg-2">{t("userProfile.stat.avgRating")}</dt>
+                <dd className="flex items-center gap-2">
+                  <Stars value={avg} size="sm" />
+                  <span className="numeral tnum text-2xl text-fg">{avg.toFixed(2)}</span>
+                </dd>
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="text-xs text-fg-2">{t("userProfile.stat.works")}</dt>
+                <dd className="numeral tnum text-2xl text-fg">{(profile?.works ?? 0).toLocaleString("ko-KR")}</dd>
+              </div>
+              <div className="flex flex-col gap-1">
+                <dt className="text-xs text-fg-2">{t("userProfile.stat.series")}</dt>
+                <dd className="numeral tnum text-2xl text-fg">{(profile?.series ?? 0).toLocaleString("ko-KR")}</dd>
+              </div>
+            </dl>
           </section>
         </Container>
       </section>
 
       <Container size="wide" className="py-8 sm:py-10 lg:py-12">
         <section aria-label={t("userProfile.tabsLabel")}>
-        <h2 className="sr-only">{t("userProfile.tabsLabel")}</h2>
-        {/* 탭: 리뷰 / 창작 작품 / 시리즈 */}
-        <div className="mb-5 flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label={t("userProfile.tabsLabel")} className="flex flex-wrap gap-1.5">
-            {TABS.map((option, index) => {
-              const on = option.value === tab;
-              return (
+          <h2 className="sr-only">{t("userProfile.tabsLabel")}</h2>
+          <div className="mb-5 flex flex-wrap items-center gap-2">
+            <div role="tablist" aria-label={t("userProfile.tabsLabel")} className="flex flex-wrap gap-1.5">
+              {TABS.map((option, index) => {
+                const on = option.value === tab;
+                return (
+                  <button
+                    key={option.value}
+                    ref={(el) => {
+                      tabRefs.current[index] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    tabIndex={on ? 0 : -1}
+                    onClick={() => setTab(option.value)}
+                    onKeyDown={onTabKeyDown(index)}
+                    className={cn(
+                      "inline-flex min-h-11 items-center rounded-full border px-3.5 text-[0.8125rem] font-medium transition-colors",
+                      on
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-card text-fg-2 hover:bg-raised",
+                    )}
+                  >
+                    {t(option.labelKey)}
+                  </button>
+                );
+              })}
+            </div>
+            {tab === "reviews" && (
+              <button
+                type="button"
+                onClick={reload}
+                className={buttonClass({ size: "sm", variant: "quiet", className: "ml-auto min-h-11 gap-1.5" })}
+              >
+                <RefreshCw size={14} className={loading ? translateCurrentStaticSourceText("domains.account.UserProfilePage", "en", "animate-spin") : ""} />
+                {t("userProfile.refresh")}
+              </button>
+            )}
+          </div>
+
+          {tab === "works" ? (
+            <ProfileWorksTab
+              works={works}
+              loading={worksLoading}
+              error={worksError}
+              query={searchQuery}
+              onQueryChange={(next) => updateFilterParams({ q: next })}
+              onRetry={() => setWorksRetryNonce((nonce) => nonce + 1)}
+            />
+          ) : tab === "series" ? (
+            <ProfileSeriesTab userId={userId} />
+          ) : loading ? (
+            <div className="columns-1 gap-4 sm:columns-2 xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div key={index} className="rounded-2xl border border-line bg-card p-5">
+                  <span className="skeleton mb-2 block h-4 w-full" />
+                  <span className="skeleton mb-2 block h-4 w-5/6" />
+                  <span className="skeleton block h-4 w-2/3" />
+                </div>
+              ))}
+            </div>
+          ) : error ? (
+            <ErrorState title={t("userProfile.fetchError")} message={error} onRetry={reload} />
+          ) : feed.length === 0 ? (
+            <ActionableEmptyState
+              art="none"
+              icon={MessageSquareText}
+              title={t("userProfile.emptyReviews")}
+              description={t("userProfile.emptyReviewsHint")}
+              primary={{ href: "/community", label: t("userProfile.emptyReviewsCta") }}
+            />
+          ) : (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="relative min-w-0 flex-1 sm:max-w-xs">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+                  <input
+                    type="search"
+                    data-testid="user-profile-reviews-search"
+                    value={searchQuery}
+                    onChange={(event) => updateFilterParams({ q: event.target.value })}
+                    placeholder={bt("작품명·리뷰 내용 검색", "Search title or review")}
+                    aria-label={bt("작품명·리뷰 내용 검색", "Search title or review")}
+                    className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
+                  />
+                </label>
                 <button
-                  key={option.value}
-                  ref={(el) => {
-                    tabRefs.current[index] = el;
-                  }}
                   type="button"
-                  role="tab"
-                  aria-selected={on}
-                  tabIndex={on ? 0 : -1}
-                  onClick={() => setTab(option.value)}
-                  onKeyDown={onTabKeyDown(index)}
+                  data-testid="user-profile-hide-spoilers"
+                  aria-pressed={hideSpoilers}
+                  onClick={() => updateFilterParams({ noSpoiler: !hideSpoilers })}
                   className={cn(
-                    "inline-flex min-h-11 items-center rounded-full border px-3.5 text-[0.8125rem] font-medium transition-colors",
-                    on
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
+                    hideSpoilers
                       ? "border-accent bg-accent text-on-accent"
-                      : "border-line bg-card text-fg-2 hover:bg-raised"
+                      : "border-line bg-card text-fg-2 hover:border-accent/45",
                   )}
                 >
-                  {t(option.labelKey)}
+                  <EyeOff size={13} aria-hidden="true" />
+                  {bt("스포일러 제외", "Hide spoilers")}
                 </button>
-              );
-            })}
-          </div>
-          {tab === "reviews" && (
-            <button
-              type="button"
-              onClick={reload}
-              className={buttonClass({ size: "sm", variant: "quiet", className: "ml-auto gap-1.5" })}
-            >
-              <RefreshCw size={14} className={loading ? translateCurrentStaticSourceText("domains.account.UserProfilePage", "en", "animate-spin") : ""} />
-              {t("userProfile.refresh")}
-            </button>
-          )}
-        </div>
-
-        {tab === "works" ? (
-          <ProfileWorksTab
-            works={works}
-            loading={worksLoading}
-            error={worksError}
-            onRetry={() => setWorksRetryNonce((nonce) => nonce + 1)}
-          />
-        ) : tab === "series" ? (
-          <ProfileSeriesTab userId={userId} />
-        ) : loading ? (
-          <div className="columns-1 gap-4 sm:columns-2 xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <div key={index} className="rounded-2xl border border-line bg-card p-5">
-                <span className="skeleton mb-2 block h-4 w-full" />
-                <span className="skeleton mb-2 block h-4 w-5/6" />
-                <span className="skeleton block h-4 w-2/3" />
               </div>
-            ))}
-          </div>
-        ) : error ? (
-          <ErrorState title={t("userProfile.fetchError")} message={error} onRetry={reload} />
-        ) : feed.length === 0 ? (
-          <ActionableEmptyState
-            art="none"
-            icon={MessageSquareText}
-            title={t("userProfile.emptyReviews")}
-            description={t("userProfile.emptyReviewsHint")}
-            primary={{ href: "/community", label: t("userProfile.emptyReviewsCta") }}
-          />
-        ) : (
-          <div className="columns-1 gap-4 sm:columns-2 lg:columns-2 xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
-            {feed.map((review) => (
-              <ReviewCard key={review.id} review={review} title={review.title} showTitle />
-            ))}
-          </div>
-        )}
+              {filteredFeed.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-line bg-card/40 p-8 text-center">
+                  <p className="text-sm text-fg-2">{bt("선택한 조건에 맞는 리뷰가 없어요.", "No reviews match these filters.")}</p>
+                  <button
+                    type="button"
+                    onClick={() => updateFilterParams({ q: "", noSpoiler: false })}
+                    className={buttonClass({ size: "sm", variant: "outline", className: "mt-3 min-h-11" })}
+                  >
+                    {bt("필터 초기화", "Reset filters")}
+                  </button>
+                </div>
+              ) : (
+                <div className="columns-1 gap-4 sm:columns-2 lg:columns-2 xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
+                  {filteredFeed.map((review) => (
+                    <ReviewCard key={review.id} review={review} title={review.title} showTitle />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </Container>
     </div>

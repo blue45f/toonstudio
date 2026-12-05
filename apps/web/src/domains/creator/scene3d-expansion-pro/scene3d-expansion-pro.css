@@ -7,7 +7,7 @@
   --s3e-t3: oklch(0.61 0.17 346);
   --s3e-t4: oklch(0.62 0.15 168);
   --s3e-t5: oklch(0.64 0.15 138);
-  --s3e-t6: oklch(0.63 0.16 296);
+  --s3e-t6: oklch(0.63 0.16 198);
   --s3e-t7: oklch(0.65 0.15 74);
   --s3e-ink-outline: oklch(0.2 0.02 255);
   --s3e-ink-detail: oklch(0.38 0.04 255);
@@ -360,7 +360,7 @@
   border: 1px solid var(--color-line);
   border-radius: 0.5rem;
   background-color: var(--color-card);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--color-fg-2);
 }
 

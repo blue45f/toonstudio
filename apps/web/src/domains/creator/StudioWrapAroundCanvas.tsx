@@ -162,7 +162,7 @@ export function StudioWrapAroundCanvas({
   return (
     <div className="space-y-2 border-t border-line/40 pt-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.72rem] font-semibold text-fg-3 uppercase tracking-wider">라이브 랩 드로잉</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">라이브 랩 드로잉</p>
         <button
           type="button"
           disabled={pieces.length === 0 && draft.length === 0}
@@ -180,7 +180,7 @@ export function StudioWrapAroundCanvas({
         </button>
       </div>
 
-      <p className="text-[0.72rem] text-fg-3">
+      <p className="text-xs text-fg-3">
         가운데 타일에 그리세요. 가장자리를 넘어 그으면 반대편에 이어진 획이 흐리게(고스트) 보이고,
         손을 떼면 타일 안에 들어가는 조각으로 나뉘어 저장돼요.
       </p>
@@ -200,7 +200,7 @@ export function StudioWrapAroundCanvas({
         onPointerCancel={finishStroke}
       />
 
-      <p className="text-[0.62rem] tabular-nums text-fg-3" role="status" aria-live="polite">
+      <p className="text-xs tabular-nums text-fg-3" role="status" aria-live="polite">
         {pieces.length === 0
           ? r3c07StatusText("studio.panelStatus.r3c07.wrapAround.piecesEmpty", "아직 저장된 조각이 없어요.")
           : allInside

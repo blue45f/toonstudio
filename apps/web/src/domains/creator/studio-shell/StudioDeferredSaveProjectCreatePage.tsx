@@ -263,7 +263,7 @@ export function StudioDeferredSaveProjectCreatePage() {
                     aria-describedby={descriptionId}
                     onClick={() => selectKind(option)}
                     className={cn(
-                      "min-h-36 min-w-0 rounded-2xl border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+                      "min-h-36 min-w-0 rounded-2xl border p-4 text-left transition-[background-color,border-color,color,transform,opacity] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                       active
                         ? "border-accent bg-accent-soft/40 shadow-sm"
                         : "border-line bg-card hover:border-accent/40 hover:bg-raised",
@@ -325,7 +325,7 @@ export function StudioDeferredSaveProjectCreatePage() {
                   }}
                   className="mt-2 min-h-12 w-full min-w-0 rounded-xl border border-line bg-panel px-3 text-sm font-bold text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
                 />
-                <span id="studio-project-title-help" className={cn("mt-2 block break-words text-[0.6875rem] leading-5", titleReady ? "text-fg-3" : "text-danger")}>
+                <span id="studio-project-title-help" className={cn("mt-2 block break-words text-xs leading-5", titleReady ? "text-fg-3" : "text-danger")}>
                   {titleReady
                     ? (bt("작업용 이름이며 공개 전 언제든 바꿀 수 있어요.", "This is a working name and can change before publishing."))
                     : (bt("프로젝트 이름을 입력하면 시작할 수 있어요.", "Enter a project name to continue."))}

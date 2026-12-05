@@ -125,11 +125,11 @@ export function StudioMannequinCameraSection({
         </button>
 
         {webcamLoadingStage === "engine" ? (
-          <p role="status" className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">
+          <p role="status" className="mt-1 text-xs leading-relaxed text-fg-3">
             동작 인식 엔진을 준비하고 있어요. 처음 실행할 때는 모델을 내려받아 잠시 걸릴 수 있어요.
           </p>
         ) : webcamLoadingStage === "camera" ? (
-          <p role="status" className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">
+          <p role="status" className="mt-1 text-xs leading-relaxed text-fg-3">
             엔진 준비 완료. 브라우저의 카메라 권한을 허용해 주세요. 권한 창이 보이지 않으면 주소창의 카메라 아이콘을 확인하세요.
           </p>
         ) : null}
@@ -140,7 +140,7 @@ export function StudioMannequinCameraSection({
               type="button"
               onClick={onTogglePoseFreeze}
               aria-pressed={poseFrozen}
-              className={buttonClass({ size: "sm", variant: poseFrozen ? "solid" : "quiet", className: "justify-center gap-1 text-[0.7rem] pointer-coarse:min-h-11" })}
+              className={buttonClass({ size: "sm", variant: poseFrozen ? "solid" : "quiet", className: "justify-center gap-1 text-xs pointer-coarse:min-h-11" })}
             >
               {poseFrozen ? <Lock size={13} aria-hidden /> : <Unlock size={13} aria-hidden />}
               {poseFrozen ? "포즈 고정됨" : "포즈 고정"}
@@ -149,7 +149,7 @@ export function StudioMannequinCameraSection({
               type="button"
               onClick={onToggleMirrorMode}
               aria-pressed={mirrorMode}
-              className={buttonClass({ size: "sm", variant: mirrorMode ? "solid" : "quiet", className: "justify-center gap-1 text-[0.7rem] pointer-coarse:min-h-11" })}
+              className={buttonClass({ size: "sm", variant: mirrorMode ? "solid" : "quiet", className: "justify-center gap-1 text-xs pointer-coarse:min-h-11" })}
             >
               <FlipHorizontal2 size={13} aria-hidden />
               {mirrorMode ? "좌우 반전 ON" : "좌우 반전"}
@@ -160,7 +160,7 @@ export function StudioMannequinCameraSection({
               aria-pressed={handTracking}
               aria-busy={handTrackingLoading}
               title={frozenStatus2Text("studio.frozenStatus2.mannequin.handTrackingTitle", "웹캠에서 손을 인식해 손목 방향을 실시간으로 반영해요. 손 인식 엔진 준비에 실패해도 신체 동작 인식은 계속돼요.")}
-              className={buttonClass({ size: "sm", variant: handTracking ? "solid" : "quiet", className: "justify-center gap-1 text-[0.7rem] pointer-coarse:min-h-11" })}
+              className={buttonClass({ size: "sm", variant: handTracking ? "solid" : "quiet", className: "justify-center gap-1 text-xs pointer-coarse:min-h-11" })}
             >
               {handTrackingLoading ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Hand size={13} aria-hidden />}
               {handTrackingLoading
@@ -173,7 +173,7 @@ export function StudioMannequinCameraSection({
               type="button"
               onClick={onToggleFacialTracking}
               aria-pressed={facialTracking}
-              className={buttonClass({ size: "sm", variant: facialTracking ? "solid" : "quiet", className: "justify-center gap-1 text-[0.7rem] pointer-coarse:min-h-11" })}
+              className={buttonClass({ size: "sm", variant: facialTracking ? "solid" : "quiet", className: "justify-center gap-1 text-xs pointer-coarse:min-h-11" })}
             >
               <ScanFace size={13} aria-hidden />
               {facialTracking ? "표정 맵핑 ON" : "표정 맵핑"}
@@ -181,8 +181,8 @@ export function StudioMannequinCameraSection({
           </div>
         )}
 
-        {webcamError ? <p role="alert" className="mt-1 text-[0.7rem] leading-relaxed text-danger">{webcamError}</p> : null}
-        {handTrackingError ? <p role="alert" className="mt-1 text-[0.7rem] leading-relaxed text-danger">{handTrackingError}</p> : null}
+        {webcamError ? <p role="alert" className="mt-1 text-xs leading-relaxed text-danger">{webcamError}</p> : null}
+        {handTrackingError ? <p role="alert" className="mt-1 text-xs leading-relaxed text-danger">{handTrackingError}</p> : null}
       </div>
 
       <div className="space-y-1">

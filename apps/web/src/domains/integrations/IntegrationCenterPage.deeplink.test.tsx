@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { IntegrationCatalogResponse } from "./integration-platform-types";
+import {
+  IntegrationCenterPage,
+  buildIntegrationProvidersCsv,
+} from "./IntegrationCenterPage";
+
+const catalogState = vi.hoisted(() => ({
+  value: null as IntegrationCatalogResponse | null,
+}));
+
+vi.mock("./use-integration-catalog", () => ({
+  useIntegrationCatalog: () => ({
+    catalog: catalogState.value,
+    error: null,
+    loading: false,
+    refresh: vi.fn(),
+  }),
+}));
+
+vi.mock("./IntegrationRuntimeWorkbench", () => ({
+  IntegrationRuntimeWorkbench: () => <div>런타임 작업대</div>,
+}));
+
+const catalog: IntegrationCatalogResponse = {
+  generatedAt: "2026-11-01T00:00:00.000Z",
+  categories: ["storage", "publishing"],
+  providers: [
+    {
+      id: "r2-storage",
+      name: "클라우드 저장소",
+      category: "storage",
+      summary: "오브젝트 보관",
+      capabilities: ["업로드"],
+      connectionMode: "API",
+      activation: "manual",
+      configured: true,
+      executable: true,
+      status: "ready",
+      statusReason: "활성",
+    },
+    {
+      id: "pending-feed",
+      name: "외부 피드 승인대기",
+      category: "publishing",
+      summary: "승인 필요 채널",
+      capabilities: ["피드"],
+      connectionMode: "OAuth",
+      activation: "manual",
+      configured: false,
+      executable: false,
+      status: "approval-required",
+      statusReason: "대기",
+    },
+  ],
+};
+
+function LocationOut() {
+  return <output data-testid="integrations-url">{useLocation().search}</output>;
+}
+
+beforeEach(() => {
+  catalogState.value = catalog;
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("IntegrationCenterPage URL deep-linking, executable toggle & CSV inventory", () => {
+  it("hydrates execOnly/status from URL, copies filtered link, and exports UTF-8 BOM CSV", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    render(
+      <MemoryRouter initialEntries={["/settings/integrations?execOnly=1"]}>
+        <IntegrationCenterPage />
+        <LocationOut />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("클라우드 저장소")).toBeTruthy();
+    expect(screen.queryByText("외부 피드 승인대기")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("integration-copy-link"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(String(writeText.mock.calls[0]?.[0])).toContain("execOnly=1");
+
+    fireEvent.click(screen.getByTestId("integration-exec-only-toggle"));
+    expect(screen.getByText("외부 피드 승인대기")).toBeTruthy();
+    expect(screen.getByTestId("integrations-url").textContent).toBe("");
+
+    const csv = buildIntegrationProvidersCsv(catalog.providers, true);
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("r2-storage,클라우드 저장소,storage,ready,API,true");
+  });
+});

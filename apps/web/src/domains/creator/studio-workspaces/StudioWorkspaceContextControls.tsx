@@ -19,10 +19,10 @@ export function StudioWorkspaceContextControls({
     {ownerMatches ? (
       <StudioWorkspaceMenuGate key={`${currentOwnerScope}:${menuEpoch}`} {...props} />
     ) : (
-      <span role="status" className="inline-flex min-h-8 items-center text-[0.65rem] text-fg-3">전환 중…</span>
+      <span role="status" className="inline-flex min-h-8 items-center text-xs text-fg-3">전환 중…</span>
     )}
     {syncNotice && ownerMatches ? (
-      <span role="status" title={syncNotice} className="max-w-40 truncate text-[0.62rem] font-medium text-cool">
+      <span role="status" title={syncNotice} className="max-w-40 truncate text-xs font-medium text-cool">
         {syncNotice}
       </span>
     ) : null}

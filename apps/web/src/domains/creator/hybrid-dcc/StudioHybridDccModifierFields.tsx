@@ -48,10 +48,10 @@ export function ModifierNumberField({
             if (Number.isFinite(next)) onChange(next);
           }}
         />
-        {unit ? <span className="shrink-0 text-[0.6875rem] text-fg-3">{unit}</span> : null}
+        {unit ? <span className="shrink-0 text-xs text-fg-3">{unit}</span> : null}
       </span>
       {description ? (
-        <span className="mt-1.5 block break-words text-[0.6875rem] font-normal leading-relaxed text-fg-3 [overflow-wrap:anywhere]">
+        <span className="mt-1.5 block break-words text-xs font-normal leading-relaxed text-fg-3 [overflow-wrap:anywhere]">
           {description}
         </span>
       ) : null}
@@ -119,7 +119,7 @@ export function ModifierToggleField({
       description={description}
       className="min-h-11 rounded-lg bg-canvas/35 px-3 py-2 hover:bg-raised"
       labelClassName="text-xs font-semibold text-fg"
-      descriptionClassName="text-[0.6875rem] leading-relaxed text-fg-3"
+      descriptionClassName="text-xs leading-relaxed text-fg-3"
       onChange={onChange}
     />
   );

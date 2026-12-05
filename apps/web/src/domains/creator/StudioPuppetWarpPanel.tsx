@@ -4,7 +4,7 @@
  */
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { r44CreatorStatusText } from "./r44-cat1-status-i18n";
-import { Check, RotateCcw, Sparkles, Trash2, Waypoints, X } from "lucide-react";
+import { Check, RotateCcw, Compass, Trash2, Waypoints, X } from "lucide-react";
 import { useId, useState } from "react";
 
 import { StudioToggleChip } from "./studio-panel-ui";
@@ -80,7 +80,7 @@ export function StudioPuppetWarpPanel({
         <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
           <Waypoints size={14} className="text-accent" aria-hidden />
           <span>퍼펫 워프</span>
-          <span className="rounded-full bg-raised px-2 py-0.5 text-[0.64rem] font-semibold tabular-nums text-fg-2">
+          <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
             핀 {pins.length}/{MAX_PUPPET_PINS}
           </span>
         </p>
@@ -134,7 +134,7 @@ export function StudioPuppetWarpPanel({
       {active ? (
         <>
           {editorMode === "simple" ? (
-            <ol className="grid grid-cols-3 gap-1 rounded-xl bg-panel/60 p-2 text-center text-[0.66rem] text-fg-2">
+            <ol className="grid grid-cols-3 gap-1 rounded-xl bg-panel/60 p-2 text-center text-xs text-fg-2">
               <li className={cn("rounded-lg px-1 py-1", pins.length === 0 && "bg-accent-soft font-bold text-accent")}>
                 1. 관절 핀 찍기
               </li>
@@ -148,7 +148,7 @@ export function StudioPuppetWarpPanel({
           ) : null}
 
           {pins.length === 0 ? (
-            <p id={statusId} className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+            <p id={statusId} className="text-xs leading-relaxed text-fg-3" role="status">
               {statusText}
             </p>
           ) : (
@@ -161,12 +161,12 @@ export function StudioPuppetWarpPanel({
                     key={p.id}
                     className="flex items-center gap-1.5 rounded-lg border border-line/60 bg-panel/50 px-2 py-1"
                   >
-                    <span className="w-12 shrink-0 text-[0.68rem] font-semibold text-fg-2">
+                    <span className="w-12 shrink-0 text-xs font-semibold text-fg-2">
                       핀 {index + 1}
                     </span>
                     <span
                       className={cn(
-                        "flex-1 truncate text-[0.68rem] tabular-nums",
+                        "flex-1 truncate text-xs tabular-nums",
                         moved ? "font-semibold text-accent" : "text-fg-3",
                       )}
                     >
@@ -193,7 +193,7 @@ export function StudioPuppetWarpPanel({
           )}
 
           {pins.length > 0 ? (
-            <p id={statusId} className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+            <p id={statusId} className="text-xs leading-relaxed text-fg-3" role="status">
               {statusText}
               {!busy && canApply
                 ? " 팔다리를 굽히는 정도의 자연스러운 범위가 좋아요."
@@ -266,8 +266,8 @@ export function StudioPuppetWarpPanel({
           </div>
         </>
       ) : (
-        <div className="flex items-start gap-2 rounded-xl bg-panel/50 p-2.5 text-[0.72rem] leading-relaxed text-fg-2">
-          <Sparkles size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+        <div className="flex items-start gap-2 rounded-xl bg-panel/50 p-2.5 text-xs leading-relaxed text-fg-2">
+          <Compass size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
           <p>
             {editorMode === "simple"
               ? "시작을 누른 뒤 캐릭터 팔과 다리 관절에 핀을 찍어 포즈를 부드럽게 조정해 보세요. 적용하기 전까지 원본은 바뀌지 않아요."

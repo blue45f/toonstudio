@@ -117,7 +117,7 @@ export function StudioDialogueVoiceCadenceSection({
               {voiceReport.consistencyScore}점
             </strong>
           </span>
-          <span className="text-[0.7rem] text-fg-3">
+          <span className="text-xs text-fg-3">
             검사 대사 {voiceReport.totalUtterancesChecked}건 · 불일치{" "}
             <strong data-testid="voice-mismatch-count" className="tabular-nums">
               {voiceReport.mismatchCount}
@@ -130,7 +130,7 @@ export function StudioDialogueVoiceCadenceSection({
           {effectiveProfiles.map((profile) => (
             <span
               key={profile.characterId}
-              className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.68rem] text-fg-2"
+              className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs text-fg-2"
             >
               {profile.name} · {SPEECH_REGISTER_LABELS[profile.speechRegister]}
             </span>
@@ -292,7 +292,7 @@ export function StudioDialogueVoiceCadenceSection({
             {inlineSfxMatches.map((item, idx) => (
               <span
                 key={`${item.entry.id}-${idx}`}
-                className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-[0.7rem] text-fg-2"
+                className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs text-fg-2"
               >
                 {item.matchedKorean} → {item.english} / {item.japanese}
               </span>

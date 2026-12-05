@@ -8,11 +8,12 @@
  * - ⑤ 6관점 증분 원고 검수 드로어 (`StudioSixPerspectiveReviewDrawer`)
  * - ⑥ 컷 단위 승인 공유 상태 (승인 단계 & 읽기 전용 공유 링크 토글·영속화)
  */
-import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Layers, Link2, RefreshCw, ShieldCheck, Sparkles, Table2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, FileText, Layers, Link2, RefreshCw, ShieldCheck, Compass, Table2 } from "lucide-react";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { StudioAiProposalDiffGate } from "./StudioAiProposalDiffGate";
+import { StudioLivingSpecMeetingBriefPanel } from "./StudioLivingSpecMeetingBriefPanel";
 import { StudioSixPerspectiveReviewDrawer } from "./StudioSixPerspectiveReviewDrawer";
 import { StudioStoryThreeViewWorkspace } from "./StudioStoryThreeViewWorkspace";
 import type { StudioProjectPlanningState } from "./studio-planning-store";
@@ -46,6 +47,11 @@ import {
   type StoryLivingSpecState,
   type StoryNodeEdge,
 } from "./studio-story-living-spec-store";
+import {
+  enqueueFreshIdeasBatchIntoLivingSpecState,
+  ensureParentEdgesForStoryNodes,
+  type FreshIdeasLivingSpecProposalBatch,
+} from "./studio-fresh-ideas-living-spec-bridge";
 
 const LazyPlotrStoryAtelierWorkbench = lazy(() =>
   import("./plotr/PlotrStoryAtelierWorkbench").then((m) => ({
@@ -78,12 +84,14 @@ export interface StudioStoryLivingSpecWorkbenchProps {
   readonly characters?: readonly { readonly id: string; readonly name: string }[];
   readonly locations?: readonly { readonly id: string; readonly name: string }[];
   readonly selectedEpisodeId?: string | null;
+  readonly incomingProposalBatch?: FreshIdeasLivingSpecProposalBatch | null;
+  readonly onLivingSpecStateChange?: (state: StoryLivingSpecState) => void;
 }
 
-type WorkbenchTabId = "synced-3view" | "living-spec" | "proposal-gate" | "review-drawer" | "plotr-atelier";
+type WorkbenchTabId = "synced-3view" | "living-spec" | "proposal-gate" | "review-drawer" | "meeting-brief" | "plotr-atelier";
 
 const EXPANDED_TOOL_COMMIT_EVENT = "toonstudio:expanded-tool-commit";
-const LIVING_SPEC_UPDATED_EVENT = "toonstudio:story-living-spec-updated";
+export const LIVING_SPEC_UPDATED_EVENT = "toonstudio:story-living-spec-updated";
 const APPROVAL_LABEL_KO: Readonly<Record<CutApprovalStatus, string>> = Object.freeze({ draft: "초안", "review-requested": "검토 요청", approved: "승인 완료" });
 const APPROVAL_NEXT_STATUS: Readonly<Record<CutApprovalStatus, CutApprovalStatus>> = Object.freeze({ draft: "review-requested", "review-requested": "approved", approved: "draft" });
 const TAB_ITEMS: readonly { readonly id: WorkbenchTabId; readonly labelKo: string }[] = Object.freeze([
@@ -91,6 +99,7 @@ const TAB_ITEMS: readonly { readonly id: WorkbenchTabId; readonly labelKo: strin
   { id: "living-spec", labelKo: "리빙 스펙 뷰" },
   { id: "proposal-gate", labelKo: "AI 제안 Diff 게이트" },
   { id: "review-drawer", labelKo: "6관점 증분 검수" },
+  { id: "meeting-brief", labelKo: "30초 회의 브리프" },
   { id: "plotr-atelier", labelKo: "대본·컷 아틀리에" },
 ]);
 
@@ -219,9 +228,12 @@ export function StudioStoryLivingSpecWorkbench({
   planning,
   characters = EMPTY_ENTITIES,
   locations = EMPTY_ENTITIES,
+  incomingProposalBatch = null,
+  onLivingSpecStateChange,
 }: StudioStoryLivingSpecWorkbenchProps): ReactElement {
   const seedContextRef = useRef({ planning, characters, locations });
   seedContextRef.current = { planning, characters, locations };
+  const appliedBatchIdRef = useRef<string | null>(null);
   const [record, setRecord] = useState<PersistedStoryLivingSpecRecord>(() => readOrSeedLivingSpec(projectId, planning, characters, locations));
   const [activeTab, setActiveTab] = useState<WorkbenchTabId>("synced-3view");
   const [hoveredCutKey, setHoveredCutKey] = useState<string | null>(null);
@@ -229,8 +241,13 @@ export function StudioStoryLivingSpecWorkbench({
 
   useEffect(() => {
     const ctx = seedContextRef.current;
+    appliedBatchIdRef.current = null;
     setRecord(readOrSeedLivingSpec(projectId, ctx.planning, ctx.characters, ctx.locations));
   }, [projectId]);
+
+  useEffect(() => {
+    onLivingSpecStateChange?.(record.state);
+  }, [onLivingSpecStateChange, record.state]);
 
   const persistRecord = useCallback(
     (updater: (prev: PersistedStoryLivingSpecRecord, now: string) => PersistedStoryLivingSpecRecord) => {
@@ -250,6 +267,17 @@ export function StudioStoryLivingSpecWorkbench({
     },
     [projectId],
   );
+
+  useEffect(() => {
+    if (!incomingProposalBatch || appliedBatchIdRef.current === incomingProposalBatch.batchId) return;
+    appliedBatchIdRef.current = incomingProposalBatch.batchId;
+    persistRecord((prev, now) => {
+      const result = enqueueFreshIdeasBatchIntoLivingSpecState(prev.state, incomingProposalBatch, now);
+      return result.addedCount > 0 ? { ...prev, state: result.state } : prev;
+    });
+    setActiveTab("proposal-gate");
+    setNoticeKo(incomingProposalBatch.summaryKo);
+  }, [incomingProposalBatch, persistRecord]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -347,7 +375,7 @@ export function StudioStoryLivingSpecWorkbench({
         <div role="tablist" aria-label="스토리 리빙 스펙 영역 전환" className="flex flex-wrap gap-1.5">
           {TAB_ITEMS.map((tab) => {
             const active = activeTab === tab.id;
-            const badge = tab.id === "proposal-gate" ? pendingProposalCount : tab.id === "review-drawer" ? openReviewCount : tab.id === "synced-3view" ? cutNodes.length : null;
+            const badge = tab.id === "proposal-gate" ? pendingProposalCount : tab.id === "review-drawer" ? openReviewCount : tab.id === "meeting-brief" ? pendingProposalCount + staleCutCount + openReviewCount : tab.id === "synced-3view" ? cutNodes.length : null;
             return (
               <button
                 key={tab.id} type="button" role="tab" aria-selected={active} data-testid={`living-spec-tab-${tab.id}`}
@@ -392,7 +420,7 @@ export function StudioStoryLivingSpecWorkbench({
                   <FileText className="h-4 w-4 text-accent" aria-hidden />
                   스토리 텍스트
                 </h3>
-                {selectedCut ? <span className="rounded border border-line bg-card px-2 py-0.5 font-mono text-[11px] tabular-nums text-fg-2">{selectedCut.id.code}</span> : null}
+                {selectedCut ? <span className="rounded border border-line bg-card px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2">{selectedCut.id.code}</span> : null}
               </div>
 
               {selectedCut ? (
@@ -463,8 +491,8 @@ export function StudioStoryLivingSpecWorkbench({
                           <td className="whitespace-nowrap px-2.5 py-2 font-semibold tabular-nums text-accent">{readiness.label}</td>
                           <td className="whitespace-nowrap px-2.5 py-2">
                             <div className="flex flex-wrap items-center gap-1">
-                              {drift?.isStale ? <span data-testid={`scenario-drift-badge-${cut.key}`} className="rounded border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-[11px] font-semibold text-warn">컷 수정됨</span> : null}
-                              <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-[11px] font-medium text-fg-2">{APPROVAL_LABEL_KO[approval?.status ?? "draft"]}</span>
+                              {drift?.isStale ? <span data-testid={`scenario-drift-badge-${cut.key}`} className="rounded border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-xs font-semibold text-warn">컷 수정됨</span> : null}
+                              <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs font-medium text-fg-2">{APPROVAL_LABEL_KO[approval?.status ?? "draft"]}</span>
                             </div>
                           </td>
                         </tr>
@@ -503,17 +531,17 @@ export function StudioStoryLivingSpecWorkbench({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <button type="button" onClick={() => persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, cut.key) }))} className={`text-left ${FOCUS_RING}`}>
-                        <span className="font-mono text-[11px] font-semibold tabular-nums text-fg-3">{cut.id.code}</span>
+                        <span className="font-mono text-xs font-semibold tabular-nums text-fg-3">{cut.id.code}</span>
                         <h4 className="text-sm font-bold text-fg">{cut.title}</h4>
                       </button>
                       <div className="flex flex-wrap items-center gap-1.5">
                         {drift?.isStale ? (
-                          <span data-testid={`cut-card-drift-badge-${cut.key}`} className="inline-flex items-center gap-1 rounded-md border border-warn/40 bg-warn/10 px-2 py-0.5 text-[11px] font-bold text-warn">
+                          <span data-testid={`cut-card-drift-badge-${cut.key}`} className="inline-flex items-center gap-1 rounded-md border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs font-bold text-warn">
                             <AlertTriangle className="h-3 w-3" aria-hidden />
                             컷 수정됨
                           </span>
                         ) : null}
-                        <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold tabular-nums text-accent">준비 {readiness.label}</span>
+                        <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold tabular-nums text-accent">준비 {readiness.label}</span>
                       </div>
                     </div>
                     <p className="text-xs leading-relaxed text-fg-2">{cut.summary}</p>
@@ -543,7 +571,7 @@ export function StudioStoryLivingSpecWorkbench({
                       </button>
                     </div>
                     {approval.shareLinkEnabled ? (
-                      <p data-testid={`cut-share-url-${cut.key}`} className="truncate rounded-lg border border-accent/35 bg-panel px-2.5 py-1.5 font-mono text-[11px] text-fg-2">
+                      <p data-testid={`cut-share-url-${cut.key}`} className="truncate rounded-lg border border-accent/35 bg-panel px-2.5 py-1.5 font-mono text-xs text-fg-2">
                         {approval.shareUrl}
                       </p>
                     ) : null}
@@ -573,14 +601,14 @@ export function StudioStoryLivingSpecWorkbench({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-              <Sparkles className="h-4 w-4 text-accent" aria-hidden />
+              <Compass className="h-4 w-4 text-accent" aria-hidden />
               AI 제안 승인, 수정 후 승인, 거절 결과가 프로젝트 스펙에 즉시 반영돼요.
             </span>
           </div>
           <StudioAiProposalDiffGate
             state={state}
-            onApprove={(proposalId) => { persistRecord((prev, now) => ({ ...prev, state: approveAiProposal(prev.state, proposalId, now) })); setNoticeKo("AI 변경 제안을 승인해 프로젝트 스펙에 반영했어요."); }}
-            onEditAndApprove={(proposalId, edited) => { persistRecord((prev, now) => ({ ...prev, state: editAndApproveAiProposal(prev.state, proposalId, edited, now) })); setNoticeKo("제안 내용을 직접 다듬어 승인했어요."); }}
+            onApprove={(proposalId) => { persistRecord((prev, now) => ({ ...prev, state: ensureParentEdgesForStoryNodes(approveAiProposal(prev.state, proposalId, now)) })); setNoticeKo("AI 변경 제안을 승인해 프로젝트 스펙에 반영했어요."); }}
+            onEditAndApprove={(proposalId, edited) => { persistRecord((prev, now) => ({ ...prev, state: ensureParentEdgesForStoryNodes(editAndApproveAiProposal(prev.state, proposalId, edited, now)) })); setNoticeKo("제안 내용을 직접 다듬어 승인했어요."); }}
             onReject={(proposalId) => { persistRecord((prev, now) => ({ ...prev, state: rejectAiProposal(prev.state, proposalId, now) })); setNoticeKo("AI 변경 제안을 거절했어요."); }}
             onConvertMeetingDecisions={(decisions) => { persistRecord((prev, now) => ({ ...prev, state: convertConfirmedDecisionsToProposals(prev.state, decisions, now) })); setNoticeKo("회의록 확정 항목을 승인 대기 큐로 보냈어요."); }}
             onJumpToTarget={(targetEntityId) => { persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, targetEntityId) })); setActiveTab("synced-3view"); }}
@@ -604,6 +632,20 @@ export function StudioStoryLivingSpecWorkbench({
             onJumpToNode={(nodeKey) => { persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, nodeKey) })); setActiveTab("synced-3view"); }}
           />
         </div>
+      ) : null}
+
+      {activeTab === "meeting-brief" ? (
+        <StudioLivingSpecMeetingBriefPanel
+          state={state}
+          seasonTitleKo={planning.season.title}
+          onJumpToNode={(nodeKey) => { persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, nodeKey) })); setActiveTab("synced-3view"); }}
+          onSendDecisionsToProposalGate={(decisions) => {
+            persistRecord((prev, now) => ({ ...prev, state: convertConfirmedDecisionsToProposals(prev.state, decisions, now) }));
+            setActiveTab("proposal-gate");
+            setNoticeKo("30초 회의 브리프 확정 안건을 AI 제안 Diff 게이트에 등록했어요.");
+          }}
+          onNotify={setNoticeKo}
+        />
       ) : null}
 
       {activeTab === "plotr-atelier" ? (

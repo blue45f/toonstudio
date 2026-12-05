@@ -93,7 +93,7 @@ const DECK_POSITION_SOURCE: DeckPositionSource = { count: deckTrackSlideCount, i
 const TechSeminarShowcaseStudio = lazy(() => import("./seminar-showcase/TechSeminarShowcaseStudio"));
 
 const PRIMARY_BUTTON =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-black text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas";
 
 /* ── 페이지 ────────────────────────────────────────────────── */
 
@@ -428,7 +428,7 @@ export function EngineeringDeckPage() {
         </div>
         <Link
           href="/about/technology/deck/ppt"
-          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-black text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <span>{bi("10슬라이드 PPT 발표 모드 열기", "Open 10-slide PPT deck")}</span>
           <ArrowRight size={14} aria-hidden="true" />
@@ -496,7 +496,7 @@ export function EngineeringDeckPage() {
                       : "border-line bg-card text-fg-2 hover:border-accent/45 hover:text-fg",
                   )}
                 >
-                  <span className="text-sm font-black">{bi(meta.label.ko, meta.label.en)}</span>
+                  <span className="text-sm font-bold">{bi(meta.label.ko, meta.label.en)}</span>
                   {/* 좁은 화면에서도 "19장"이 쪼개지지 않도록 시간과 장수를 따로 줄바꿈한다. */}
                   <span className={cx("flex flex-wrap gap-x-1 text-xs font-bold", selected ? "text-on-accent/80" : "text-fg-3")}>
                     {trackTimed ? (
@@ -608,7 +608,7 @@ export function EngineeringDeckPage() {
               ) : null}
               {helpOpen ? (
                 <div className="rounded-3xl border border-line/70 bg-card/65 p-5" role="region" aria-label={bi("단축키 도움말", "Shortcut help")}>
-                  <p className="mb-3 text-sm font-black text-fg">{bi("발표 단축키 (입력 칸 밖에서 동작)", "Presentation shortcuts (outside text fields)")}</p>
+                  <p className="mb-3 text-sm font-bold text-fg">{bi("발표 단축키 (입력 칸 밖에서 동작)", "Presentation shortcuts (outside text fields)")}</p>
                   <DeckShortcutList />
                 </div>
               ) : null}
@@ -630,7 +630,7 @@ export function EngineeringDeckPage() {
         {overviewOpen && !presenting && !empty ? (
           <div ref={overviewRef} className="scroll-mt-28 rounded-3xl border border-line/70 bg-panel/60 p-4" role="region" aria-label={bi("슬라이드 개요", "Slide overview")}>
             <div className="mb-4 flex items-center justify-between gap-3">
-              <p className="text-sm font-black text-fg">{bi("슬라이드 개요 · 누르면 이동", "Slide overview · select to jump")}</p>
+              <p className="text-sm font-bold text-fg">{bi("슬라이드 개요 · 누르면 이동", "Slide overview · select to jump")}</p>
               <button type="button" className={CONTROL_BUTTON} onClick={() => setOverviewOpen(false)}>
                 <X size={15} aria-hidden="true" />
                 {bi("닫기", "Close")}

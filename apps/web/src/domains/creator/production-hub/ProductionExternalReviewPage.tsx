@@ -495,7 +495,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
                   aria-hidden="true"
                 >
                   <div className="text-4xl font-semibold tracking-wider text-fg-3">REVIEW</div>
-                  <div className="mt-0.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-fg-3">
+                  <div className="mt-0.5 font-mono text-xs font-semibold uppercase tracking-widest text-fg-3">
                     {(reviewerName.trim() || view.projectTitle)} · {view.review.id.slice(0, 8)}
                   </div>
                 </div>

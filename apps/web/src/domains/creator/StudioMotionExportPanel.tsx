@@ -129,13 +129,13 @@ export function StudioMotionExportPanel({ work }: { work: WorkDetail }) {
       >
         <Clapperboard size={13} className="text-accent" />
         모션툰 영상 내보내기 (WebM)
-        <span className="ml-auto text-[0.7rem] text-fg-3">
+        <span className="ml-auto text-xs text-fg-3">
           {work.pages.length > 0 ? `${work.pages.length}컷 · 약 ${formatSeconds(plan.durationSec)}` : "컷 없음"}
         </span>
       </button>
       {open && (
         <div className="flex flex-col gap-3 border-t border-line px-3.5 py-3">
-          <p className="rounded-lg border border-line bg-panel/40 px-2.5 py-2 text-[0.7rem] leading-relaxed text-fg-3">
+          <p className="rounded-lg border border-line bg-panel/40 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
             효과툰 설정(등장 {revealLabel} · 분위기 {ambientLabel} · BGM {bgmLabel})을 그대로 재생하며
             영상 한 편으로 인코딩해요. SNS·쇼츠 공유용으로 쓸 수 있어요. 녹화는 실시간이라 영상
             길이만큼 시간이 걸려요.
@@ -185,14 +185,14 @@ export function StudioMotionExportPanel({ work }: { work: WorkDetail }) {
               음소거로 내보내기 (배경음악 제외)
             </label>
           ) : (
-            <p className="text-[0.7rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               이 작품엔 배경음악 설정이 없어 무음 영상으로 내보내요. (효과툰 설정에서 BGM을 켤 수 있어요.)
             </p>
           )}
 
           {exporting && (
             <div className="rounded-lg border border-line bg-panel/40 px-2.5 py-2">
-              <div className="flex items-center justify-between text-[0.7rem] text-fg-2">
+              <div className="flex items-center justify-between text-xs text-fg-2">
                 <span aria-live="polite">{statusLabel}</span>
                 <span className="numeral">{progressPct}%</span>
               </div>

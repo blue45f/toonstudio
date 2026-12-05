@@ -52,7 +52,7 @@ export function StudioDrawingShortcutNoticeLayer({
         </span>
       ) : null}
       {quickShapeActive && tool === "draw" && drawMode === "pen" && !notice ? (
-        <span className="mx-3 inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-panel/95 px-3 py-1 text-center text-[0.68rem] font-semibold text-accent shadow-lg backdrop-blur">
+        <span className="mx-3 inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-panel/95 px-3 py-1 text-center text-xs font-semibold text-accent shadow-lg backdrop-blur">
           <Shapes size={12} aria-hidden />
           {localizeText(t, "스마트 도형: 선, 원, 네모 등을 그리고 손을 떼면 다듬어요. 잠시 멈추면 미리보기가 떠요.", "studio.quickShape.notice")}
         </span>

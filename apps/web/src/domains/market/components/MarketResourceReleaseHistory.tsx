@@ -213,7 +213,7 @@ export function MarketResourceReleaseHistory({ resourceId }: MarketResourceRelea
                         v{item.resourceVersion}
                       </Link>
                       {item.selected ? (
-                        <span className="rounded bg-accent px-2 py-0.5 text-[0.68rem] font-semibold text-on-accent">
+                        <span className="rounded bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">
                           선택한 릴리스
                         </span>
                       ) : null}
@@ -226,7 +226,7 @@ export function MarketResourceReleaseHistory({ resourceId }: MarketResourceRelea
                   <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-fg-2">
                     {item.releaseNotes ?? "릴리스 노트 없음"}
                   </p>
-                  <p className="mt-1 text-[0.68rem] text-fg-3">
+                  <p className="mt-1 text-xs text-fg-3">
                     최소 Studio v{item.minimumStudioVersion}
                   </p>
                 </li>

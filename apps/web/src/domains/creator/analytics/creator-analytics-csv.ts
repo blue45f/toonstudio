@@ -7,7 +7,7 @@ function escapeCsvCell(value: string | number | undefined): string {
 }
 
 export function buildAnalyticsCsv(payload: CreatorAnalyticsResponse): string {
-  const retentionByEp = new Map(payload.retention.map((pt) => [pt.episode, pt.retentionPct]));
+  const retentionByEp = new Map(payload.retention.map((point) => [point.episode, point.retentionPct]));
   const lines: string[] = [
     ["section", "episode_or_key", "title_or_label", "views_or_value", "likes", "comments", "retention_pct"]
       .map(escapeCsvCell)
@@ -20,17 +20,17 @@ export function buildAnalyticsCsv(payload: CreatorAnalyticsResponse): string {
         .join(","),
     );
   }
-  for (const ep of payload.episodes) {
-    const ret = retentionByEp.get(ep.episode);
+  for (const episode of payload.episodes) {
+    const retention = retentionByEp.get(episode.episode);
     lines.push(
       [
         "episode",
-        ep.episode,
-        ep.title,
-        ep.views,
-        ep.likes,
-        ep.comments,
-        ret !== undefined ? Math.round(ret * 1000) / 10 : "",
+        episode.episode,
+        episode.title,
+        episode.views,
+        episode.likes,
+        episode.comments,
+        retention !== undefined ? retention : "",
       ]
         .map(escapeCsvCell)
         .join(","),

@@ -8,9 +8,10 @@
  * 마운트해 이전 회차의 선택 상태가 새지 않게 한다.
  */
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, Compass } from "lucide-react";
 import { Suspense, useState } from "react";
 
+import { EpisodeStageHandoffBriefVoiceCard } from "./EpisodeStageHandoffBriefVoiceCard";
 import { episodeStageHandoffSource } from "./episode-stage-handoff-source";
 import type { EpisodeStageId } from "./production-project-surfaces";
 import { StageHandoffCard } from "./StageHandoffCard";
@@ -50,6 +51,12 @@ export function EpisodeStageHandoffSection({
         status="ready"
         projectId={aggregate.projectId}
       />
+      <EpisodeStageHandoffBriefVoiceCard
+        aggregate={aggregate}
+        episodeId={episodeId}
+        targetStage={targetStage}
+        source={source}
+      />
       <details
         data-testid="studio-osmu-ip-expansion-disclosure"
         className="group/osmu-ip rounded-2xl border border-line bg-panel"
@@ -61,7 +68,7 @@ export function EpisodeStageHandoffSection({
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
           <span className="flex min-w-0 items-center gap-2.5">
-            <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
+            <Compass className="size-4 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 [word-break:keep-all]">
               {bt(
                 "OSMU IP 확장: 웹소설 양방향 각색, 웹드라마·OTT 피칭, 애니메이션 24fps X-Sheet",

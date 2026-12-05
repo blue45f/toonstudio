@@ -88,14 +88,14 @@ export function StudioInspectorUnselectedImageTools({
                   >
                     이미지 편집 대상 준비
                   </p>
-                  <p className="mt-0.5 text-[0.68rem] leading-snug text-fg-3">
+                  <p className="mt-0.5 text-xs leading-snug text-fg-3">
                     이미지 레이어를 선택하거나 페이지 합성본을 만든 뒤 도구를 실행하세요.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setUnselectedImageToolsVisible(false)}
-                  className="min-h-9 shrink-0 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"
+                  className="min-h-9 shrink-0 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"
                 >
                   시작 안내
                 </button>

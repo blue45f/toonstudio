@@ -231,7 +231,7 @@ export function StudioReferenceStampsWidget({
               aria-pressed={active}
               onClick={() => setInkStyle(styleId)}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-[0.7rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                 active
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -251,7 +251,7 @@ export function StudioReferenceStampsWidget({
           aria-pressed={showJoints}
           onClick={() => setShowJoints((prev) => !prev)}
           className={cn(
-            "inline-flex min-h-11 items-center rounded-lg border px-2.5 text-[0.7rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+            "inline-flex min-h-11 items-center rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
             showJoints
               ? "border-accent/60 bg-accent-soft text-accent"
               : "border-line bg-card text-fg-3 hover:bg-raised",
@@ -264,7 +264,7 @@ export function StudioReferenceStampsWidget({
           aria-pressed={showLabels}
           onClick={() => setShowLabels((prev) => !prev)}
           className={cn(
-            "inline-flex min-h-11 items-center rounded-lg border px-2.5 text-[0.7rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+            "inline-flex min-h-11 items-center rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
             showLabels
               ? "border-accent/60 bg-accent-soft text-accent"
               : "border-line bg-card text-fg-3 hover:bg-raised",
@@ -278,7 +278,7 @@ export function StudioReferenceStampsWidget({
         <div role="tabpanel" aria-label="캐릭터 4방향 턴어라운드 시트" className="space-y-3">
           {/* 6~8등신 선택 */}
           <div className="space-y-1.5">
-            <span className="block text-[0.68rem] font-semibold text-fg-2">
+            <span className="block text-xs font-semibold text-fg-2">
               등신 비율 (6~8등신)
             </span>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="등신 비율 선택">
@@ -305,7 +305,7 @@ export function StudioReferenceStampsWidget({
           </div>
 
           {/* 4방향 + 핵심 기준선 요약 */}
-          <div className="flex flex-wrap gap-1 text-[0.64rem] text-fg-3">
+          <div className="flex flex-wrap gap-1 text-xs text-fg-3">
             {TURNAROUND_VIEWS.map((view) => (
               <span
                 key={view.id}
@@ -424,7 +424,7 @@ export function StudioReferenceStampsWidget({
                   aria-pressed={active}
                   onClick={() => setHandCategory(category)}
                   className={cn(
-                    "inline-flex min-h-11 items-center rounded-lg border px-2.5 text-[0.7rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                    "inline-flex min-h-11 items-center rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                     active
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -472,7 +472,7 @@ export function StudioReferenceStampsWidget({
                         className="size-12 rounded border border-line/50 object-contain"
                       />
                     ) : null}
-                    <span className="line-clamp-1 text-[0.65rem] font-semibold">
+                    <span className="line-clamp-1 text-xs font-semibold">
                       {stamp.nameKo}
                     </span>
                   </button>
@@ -495,11 +495,11 @@ export function StudioReferenceStampsWidget({
                     <strong className="text-xs font-bold text-fg">
                       {selectedHandStamp.nameKo}
                     </strong>
-                    <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.6rem] font-semibold text-fg-3">
+                    <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-3">
                       {HAND_POSE_STAMP_CATEGORY_LABELS[selectedHandStamp.category]}
                     </span>
                   </div>
-                  <p className="text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="text-xs leading-relaxed text-fg-3">
                     {selectedHandStamp.summaryKo}
                   </p>
                 </div>
@@ -554,7 +554,7 @@ export function StudioReferenceStampsWidget({
       )}
 
       {statusMessage ? (
-        <p role="status" aria-live="polite" className="text-[0.68rem] font-medium text-accent">
+        <p role="status" aria-live="polite" className="text-xs font-medium text-accent">
           {statusMessage}
         </p>
       ) : null}

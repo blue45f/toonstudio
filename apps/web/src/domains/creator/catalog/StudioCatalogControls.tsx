@@ -31,12 +31,12 @@ export function StudioCatalogControls({
       </div>
     </div>
     <div className={onOrientation ? "grid grid-cols-2 gap-2" : "grid"}>
-      <label className="grid min-w-0 gap-1 text-[0.65rem] text-fg-3">정렬
+      <label className="grid min-w-0 gap-1 text-xs text-fg-3">정렬
         <select aria-label="소재 정렬" value={sort} onChange={(event) => onSort(event.target.value as StudioCatalogSort)} className={STUDIO_CATALOG_CONTROL}>
           <option value="relevance">관련도순</option><option value="name">이름순</option><option value="recent">최근 사용순</option>
         </select>
       </label>
-      {onOrientation && <label className="grid min-w-0 gap-1 text-[0.65rem] text-fg-3">형태
+      {onOrientation && <label className="grid min-w-0 gap-1 text-xs text-fg-3">형태
         <select aria-label="소재 형태" value={orientation} onChange={(event) => onOrientation(event.target.value as StudioCatalogOrientation)} className={STUDIO_CATALOG_CONTROL}>
           <option value="all">모든 비율</option><option value="portrait">세로형</option><option value="landscape">가로형</option><option value="square">정사각형</option>
         </select>

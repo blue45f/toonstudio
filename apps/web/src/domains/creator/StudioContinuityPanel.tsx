@@ -596,11 +596,11 @@ export function StudioContinuityPanel({
             </p>
           </div>
           <div className="hidden shrink-0 items-center gap-2 lg:flex" aria-label="마감 검사 요약">
-            <span className="rounded-full border border-line bg-card px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2">
+            <span className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2">
               준비도 {report.readinessScore}
             </span>
             <span
-              className={`rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold ${
+              className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
                 ready
                   ? "border-good/40 bg-good/10 text-good"
                   : "border-warning/40 bg-warning-soft/20 text-warning"
@@ -650,7 +650,7 @@ export function StudioContinuityPanel({
               aria-live="polite"
             >
               <div
-                className={`grid size-14 shrink-0 place-items-center rounded-2xl border text-xl font-black ${
+                className={`grid size-14 shrink-0 place-items-center rounded-2xl border text-xl font-bold ${
                   ready
                     ? "border-good/35 bg-panel text-good"
                     : blockingReady
@@ -704,10 +704,10 @@ export function StudioContinuityPanel({
                         : "border-line bg-panel text-fg-2 hover:bg-raised"
                     }`}
                   >
-                    <span className="block text-[0.62rem] font-semibold">
+                    <span className="block text-xs font-semibold">
                       {SEVERITY_META[severity].label}
                     </span>
-                    <span className="mt-0.5 block text-sm font-black">
+                    <span className="mt-0.5 block text-sm font-bold">
                       {openCounts[severity]}
                     </span>
                   </button>
@@ -824,7 +824,7 @@ export function StudioContinuityPanel({
                   <h3 id="studio-quality-findings" className="text-sm font-bold text-fg">
                     발견 항목 {visibleIssues.length}
                   </h3>
-                  <p className="mt-0.5 text-[0.7rem] text-fg-3">
+                  <p className="mt-0.5 text-xs text-fg-3">
                     차단과 오류는 확인 처리할 수 없어요. 실제 원고를 고쳐야 해요.
                   </p>
                 </div>
@@ -840,7 +840,7 @@ export function StudioContinuityPanel({
                       setScope("all");
                       setQuery("");
                     }}
-                    className="text-[0.7rem] font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/65"
+                    className="text-xs font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/65"
                   >
                     필터 초기화
                   </button>
@@ -893,26 +893,26 @@ export function StudioContinuityPanel({
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
-                                className={`rounded-full border px-2 py-0.5 text-[0.62rem] font-bold ${meta.badgeClass}`}
+                                className={`rounded-full border px-2 py-0.5 text-xs font-bold ${meta.badgeClass}`}
                               >
                                 {meta.label}
                               </span>
-                              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.62rem] font-semibold text-fg-3">
+                              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-3">
                                 {CATEGORY_LABELS[issue.category]}
                               </span>
                               {location && (
-                                <span className="inline-flex max-w-44 items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-[0.62rem] font-semibold text-fg-3">
+                                <span className="inline-flex max-w-44 items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-3">
                                   <MapPin size={10} aria-hidden />
                                   <span className="truncate">{location}</span>
                                 </span>
                               )}
                               {issue.sceneId && (
-                                <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.62rem] font-semibold text-fg-3">
+                                <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-3">
                                   {resolveSceneLabel(issue.sceneId, sceneLabels, scenes)}
                                 </span>
                               )}
                               {acknowledged && (
-                                <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-[0.62rem] font-semibold text-good">
+                                <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-xs font-semibold text-good">
                                   확인됨
                                 </span>
                               )}
@@ -923,7 +923,7 @@ export function StudioContinuityPanel({
                             <p className="mt-1 text-xs leading-relaxed text-fg-2">
                               {issue.message}
                             </p>
-                            <p className="mt-1.5 rounded-lg border border-line bg-panel/70 px-2.5 py-2 text-[0.7rem] leading-relaxed text-fg-3">
+                            <p className="mt-1.5 rounded-lg border border-line bg-panel/70 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
                               <strong className="font-semibold text-fg-2">해결:</strong>{" "}
                               {issue.remediation}
                             </p>
@@ -932,7 +932,7 @@ export function StudioContinuityPanel({
                                 <button
                                   type="button"
                                   onClick={() => navigateToIssue(issue)}
-                                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-accent/35 bg-accent-soft px-2.5 text-[0.68rem] font-semibold text-accent transition-colors hover:border-accent/55 hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/65"
+                                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-accent/35 bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:border-accent/55 hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/65"
                                 >
                                   <MapPin size={12} aria-hidden />
                                   위치로 이동
@@ -951,7 +951,7 @@ export function StudioContinuityPanel({
                                     })
                                   }
                                   aria-pressed={acknowledged}
-                                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/65"
+                                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/65"
                                 >
                                   <CheckCircle2 size={12} aria-hidden />
                                   {acknowledged ? "확인 취소" : "의도된 상태로 확인"}
@@ -959,7 +959,7 @@ export function StudioContinuityPanel({
                               )}
                               {issue.relatedElementIds &&
                                 issue.relatedElementIds.length > 1 && (
-                                  <span className="text-[0.65rem] text-fg-3">
+                                  <span className="text-xs text-fg-3">
                                     관련 요소 {issue.relatedElementIds.length}개
                                   </span>
                                 )}
@@ -989,11 +989,11 @@ export function StudioContinuityPanel({
                   <h3 id="studio-quality-manual" className="text-sm font-bold text-fg">
                     최종 수동 확인
                   </h3>
-                  <p className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-3">
+                  <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                     픽셀, 연출, 게시 정책은 사람이 최종 판단해요.
                   </p>
                 </div>
-                <span className="rounded-full border border-line bg-panel px-2 py-1 text-[0.65rem] font-bold text-fg-2">
+                <span className="rounded-full border border-line bg-panel px-2 py-1 text-xs font-bold text-fg-2">
                   {manualCompletedCount}/{MANUAL_CHECKS.length}
                 </span>
               </div>
@@ -1034,7 +1034,7 @@ export function StudioContinuityPanel({
                         <span className="block text-xs font-bold text-fg">
                           {check.title}
                         </span>
-                        <span className="mt-0.5 block text-[0.68rem] leading-relaxed text-fg-3">
+                        <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                           {check.description}
                         </span>
                       </span>
@@ -1045,7 +1045,7 @@ export function StudioContinuityPanel({
 
               <div className="mt-3 rounded-xl border border-line bg-panel p-3">
                 <p className="text-xs font-bold text-fg">판정 원칙</p>
-                <ul className="mt-1.5 space-y-1 text-[0.68rem] leading-relaxed text-fg-3">
+                <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-fg-3">
                   <li>• 구조 손상, 원본 누락, 대사 잘림은 차단이나 오류로 봐요.</li>
                   <li>• 여백, 겹침, 복합 배경 대비는 자동으로 통과시키지 않아요.</li>
                   <li>• 경고와 확인은 의도한 연출일 때만 확인 처리해요.</li>
@@ -1057,7 +1057,7 @@ export function StudioContinuityPanel({
         </div>
 
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 py-3">
-          <p className="mr-auto max-w-[70ch] text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mr-auto max-w-[70ch] text-xs leading-relaxed text-fg-3">
             이 센터는 문서 상태와 구조화된 값을 검사하는 마감 보조 도구예요. 실제 합성 픽셀,
             창작 의도, 최신 게시처 정책은 수동 체크리스트와 Publish Pack 사전검사에서 최종 확인하세요.
           </p>

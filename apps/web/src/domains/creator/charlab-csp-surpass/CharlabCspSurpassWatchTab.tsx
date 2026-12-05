@@ -176,7 +176,7 @@ export function CharlabCspSurpassWatchTab(props: CharlabCspSurpassWatchTabProps)
             </h3>
             <span
               data-testid="wrist-fatigue-badge"
-              className={`rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+              className={`rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${
                 watchState.fatigueReport.fatigueScore >= 58
                   ? "border-bad/40 bg-bad-soft text-bad"
                   : "border-good/40 bg-good-soft text-good"
@@ -278,7 +278,7 @@ export function CharlabCspSurpassWatchTab(props: CharlabCspSurpassWatchTabProps)
                   <span className="truncate text-fg">
                     [{memo.inferredStyle}] {memo.cleanedDialogue}
                   </span>
-                  <span className="shrink-0 text-[11px] text-fg-3 tabular-nums">{memo.durationSec}s</span>
+                  <span className="shrink-0 text-xs text-fg-3 tabular-nums">{memo.durationSec}s</span>
                 </li>
               ))}
             </ul>

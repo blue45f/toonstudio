@@ -9,7 +9,7 @@
   --ipce-line: var(--color-line, oklch(0.36 0.018 264 / 0.55));
   --ipce-tone-a11y: var(--ts-spectrum-creation, oklch(0.76 0.145 18));
   --ipce-tone-reuse: var(--ts-spectrum-3d, oklch(0.80 0.132 194));
-  --ipce-tone-story: var(--ts-spectrum-collab, oklch(0.77 0.128 282));
+  --ipce-tone-story: var(--ts-spectrum-collab, oklch(0.77 0.128 245));
   --ipce-tone-media: var(--ts-spectrum-market, oklch(0.82 0.146 78));
   --ipce-tone-l10n: var(--ts-spectrum-support, oklch(0.79 0.142 156));
   --ipce-tone-clean: oklch(0.78 0.125 224);
@@ -309,7 +309,7 @@
 }
 
 .ipce-kpi-label {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   color: var(--ipce-fg-2);
 }
 
@@ -324,7 +324,7 @@
   align-items: center;
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   border: 1px solid var(--ipce-line);

@@ -280,7 +280,7 @@ export function ProductionJiraAgileWorkflowSuite() {
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded-md bg-cool/15 px-2 py-0.5 text-[11px] font-bold text-cool">
+            <span className="rounded-md bg-cool/15 px-2 py-0.5 text-xs font-bold text-cool">
               Atlassian Jira 내재화
             </span>
             <span className="text-xs text-fg-3">
@@ -326,7 +326,7 @@ export function ProductionJiraAgileWorkflowSuite() {
               <div className="flex items-center justify-between gap-1">
                 <span className="font-bold text-fg">{summary.assigneeName}</span>
                 <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                  className={`rounded px-1.5 py-0.5 text-xs font-bold ${
                     summary.isOverCapacity
                       ? "bg-bad text-canvas"
                       : "bg-good/15 text-good"
@@ -335,8 +335,8 @@ export function ProductionJiraAgileWorkflowSuite() {
                   {summary.utilizationPercent}% 가동
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] text-fg-3">{summary.roleLabel}</p>
-              <div className="mt-2 flex items-center justify-between text-[11px] text-fg-2">
+              <p className="mt-0.5 text-xs text-fg-3">{summary.roleLabel}</p>
+              <div className="mt-2 flex items-center justify-between text-xs text-fg-2">
                 <span>
                   할당: <strong>{summary.assignedActivePoints}pt</strong> / 상한 {summary.sprintCapacityPoints}pt
                 </span>
@@ -345,7 +345,7 @@ export function ProductionJiraAgileWorkflowSuite() {
                 </span>
               </div>
               {summary.isOverCapacity ? (
-                <p className="mt-1.5 text-[11px] font-semibold text-bad">
+                <p className="mt-1.5 text-xs font-semibold text-bad">
                   용량 초과 +{summary.overloadPoints}pt · 하위 일감 분산 권고
                 </p>
               ) : null}
@@ -462,17 +462,17 @@ export function ProductionJiraAgileWorkflowSuite() {
                   <span className="font-mono font-bold text-cool">
                     {issue.issueKey}
                   </span>
-                  <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-[10px] font-semibold uppercase text-fg-2">
+                  <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-semibold uppercase text-fg-2">
                     {issue.kind}
                   </span>
-                  <span className="rounded bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                  <span className="rounded bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
                     {getJiraProcessLabelKo(issue.processStep)}
                   </span>
                   <span className="font-semibold text-fg">{issue.summary}</span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-[11px] font-bold text-fg">
+                  <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs font-bold text-fg">
                     {issue.cutCount}컷 · {issue.effortPoints}pt
                   </span>
                   <select
@@ -493,7 +493,7 @@ export function ProductionJiraAgileWorkflowSuite() {
                 </div>
               </div>
 
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-2">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
                 <div className="flex flex-wrap items-center gap-3">
                   <span>
                     담당자: <strong className="text-fg">{issue.assigneeName}</strong>
@@ -563,7 +563,7 @@ export function ProductionJiraAgileWorkflowSuite() {
           </h4>
           <ul
             data-testid="jira-automation-audit-log"
-            className="space-y-1 rounded-lg border border-line bg-card p-3 font-mono text-[11px] text-fg-2"
+            className="space-y-1 rounded-lg border border-line bg-card p-3 font-mono text-xs text-fg-2"
           >
             {automationLogs.map((log, index) => (
               <li key={`${index}-${log}`} className="truncate">

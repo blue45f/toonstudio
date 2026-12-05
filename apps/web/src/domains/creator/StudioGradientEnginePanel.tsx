@@ -90,7 +90,7 @@ function PresetGrid({
               className="h-6 w-full rounded-md border border-line/60"
               style={{ background: gradientToCss(preset.spec) }}
             />
-            <span className={cn("truncate text-[0.6rem] text-fg-2 group-hover:text-fg", active && "text-fg")}>
+            <span className={cn("truncate text-xs text-fg-2 group-hover:text-fg", active && "text-fg")}>
               {preset.label}
             </span>
           </button>
@@ -124,7 +124,7 @@ export function StudioGradientEnginePanel({
     <div className="space-y-2">
       {/* 헤더 + 해제(단색 복귀) */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">{title}</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">{title}</p>
         {allowClear && (
           <button
             type="button"
@@ -142,7 +142,7 @@ export function StudioGradientEnginePanel({
       {current == null ? (
         <>
           {/* 미적용 — 프리셋에서 시작하거나 기본 스펙으로 직접 만들기 */}
-          <p className="text-[0.66rem] text-fg-3">프리셋을 고르거나 직접 만들어 적용해요.</p>
+          <p className="text-xs text-fg-3">프리셋을 고르거나 직접 만들어 적용해요.</p>
           <PresetGrid current={null} onChange={onChange} />
           <StudioPanelChip
             onClick={() => onChange(normalizeGradientSpec(DEFAULT_GRADIENT_SPEC))}
@@ -202,7 +202,7 @@ export function StudioGradientEnginePanel({
                     aria-label={`색 단계 ${i + 1} 색상`}
                     className="h-7 w-7 cursor-pointer rounded border border-line bg-card"
                   />
-                  <span className="text-[10px] tabular-nums text-fg-3">{i + 1}</span>
+                  <span className="text-xs tabular-nums text-fg-3">{i + 1}</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <input

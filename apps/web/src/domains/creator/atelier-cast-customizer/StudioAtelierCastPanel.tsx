@@ -325,17 +325,17 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span data-testid="atelier-cast-backend-badge" className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent tabular-nums [word-break:keep-all]">
+            <span data-testid="atelier-cast-backend-badge" className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent tabular-nums [word-break:keep-all]">
               <Cpu className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {isEn ? snapshot.backend.labelEn : snapshot.backend.labelKo}
             </span>
-            <span data-testid="atelier-cast-clipping-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums [word-break:keep-all] ${snapshot.anatomy.meshClippingCount === 0 ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}>
+            <span data-testid="atelier-cast-clipping-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums [word-break:keep-all] ${snapshot.anatomy.meshClippingCount === 0 ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}>
               {snapshot.anatomy.meshClippingCount === 0
                 ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 : <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               {pick(`메쉬 미검증 · 모형 관통 ${snapshot.anatomy.meshClippingCount}건 · 비율 예시 ${snapshot.anatomy.proportionBreakCount}건`, `Mesh unvalidated · Model ${snapshot.anatomy.meshClippingCount} clips / ${snapshot.anatomy.proportionBreakCount} breaks`)}
             </span>
-            <span data-testid="atelier-cast-violet-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg tabular-nums [word-break:keep-all]">
+            <span data-testid="atelier-cast-violet-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg tabular-nums [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               {pick(`OKLCH 5안료 · 바이올렛 ${snapshot.harmony.violetViolationCount}건`, `OKLCH 5-Pigment · ${snapshot.harmony.violetViolationCount} Violet`)}
             </span>
@@ -374,7 +374,7 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
             <User className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("5종 한국 웹툰 정밀 원형 프리셋", "5 Korean Webtoon Precision Archetypes")}
           </h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span className="font-mono text-xs text-fg-3 tabular-nums">
             {`${snapshot.archetype.id} · ${snapshot.params.headRatio.toFixed(1)}H`}
           </span>
         </div>
@@ -392,7 +392,7 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
                   <span className="text-xs font-bold">{isEn ? arch.labelEn : arch.labelKo}</span>
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: dotColor }} aria-hidden="true" />
                 </div>
-                <span className="text-[11px] text-fg-2">{isEn ? arch.genreTagEn : arch.genreTagKo}</span>
+                <span className="text-xs text-fg-2">{isEn ? arch.genreTagEn : arch.genreTagKo}</span>
               </button>
             );
           })}
@@ -455,7 +455,7 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
               <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("해부학 등신비 · Face-SDF 음영 · 3층 안구 · 케이지 프리뷰", "Anatomy Ratio · Face-SDF · 3-Layer Eye Model · Cage Preview")}
             </h3>
-            <span className="font-mono text-[11px] text-accent tabular-nums">
+            <span className="font-mono text-xs text-accent tabular-nums">
               {`GAP ${snapshot.anatomy.collarCageClearanceMm}mm`}
             </span>
           </div>
@@ -467,7 +467,7 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
               <Cpu className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("WebGPU 파이프라인 계획 & 4축 모형 점수", "WebGPU Pipeline Plan & 4-Axis Model Scores")}
             </h3>
-            <span className="font-mono text-[11px] text-good tabular-nums">
+            <span className="font-mono text-xs text-good tabular-nums">
               {`${snapshot.quality.overallScore}/100`}
             </span>
           </div>
@@ -482,7 +482,7 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
             <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("해부학 연동 · 의상 케이지 리핏 · 외곽선 정밀 조절", "Coupled Anatomy · Outfit Cage Refit · Outline Sliders")}
           </h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span className="font-mono text-xs text-fg-3 tabular-nums">
             {pick(`쇄골 ${snapshot.anatomy.clavicleSpanCm}cm · 갈비뼈 ${snapshot.anatomy.ribcageWidthCm}cm · 어깨 보정 ${snapshot.anatomy.shoulderJointTwistDeg}°`, `Clavicle ${snapshot.anatomy.clavicleSpanCm}cm · Rib ${snapshot.anatomy.ribcageWidthCm}cm · Twist ${snapshot.anatomy.shoulderJointTwistDeg}°`)}
           </span>
         </div>
@@ -515,25 +515,25 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
       {/* 핵심 KPI 4종 */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("모형 관통 · 비율 예시 (메쉬 미검증)", "Model Clips · Breaks (Mesh Unvalidated)")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("모형 관통 · 비율 예시 (메쉬 미검증)", "Model Clips · Breaks (Mesh Unvalidated)")}</div>
           <div data-testid="atelier-cast-kpi-clipping" className="mt-1 font-mono text-sm font-bold text-good tabular-nums">
             {pick(`${snapshot.anatomy.meshClippingCount}건 / ${snapshot.anatomy.proportionBreakCount}건`, `${snapshot.anatomy.meshClippingCount} / ${snapshot.anatomy.proportionBreakCount}`)}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("4축 해석 모형 점수 · 실측 아님", "4-Axis Analytical Model Score")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("4축 해석 모형 점수 · 실측 아님", "4-Axis Analytical Model Score")}</div>
           <div data-testid="atelier-cast-kpi-score" className="mt-1 font-mono text-sm font-bold text-accent tabular-nums">
             {`${snapshot.quality.overallScore}/100 (${snapshot.quality.improvementPoints >= 0 ? "+" : ""}${snapshot.quality.improvementPoints})`}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("현재 CPU/SVG 참조 경로", "Current CPU/SVG Reference Path")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("현재 CPU/SVG 참조 경로", "Current CPU/SVG Reference Path")}</div>
           <div data-testid="atelier-cast-kpi-backend" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
             {`${snapshot.backend.activeBackend.toUpperCase()} · ${snapshot.backend.activePassCount}P`}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("Face-SDF · 3층 안구 모형", "Face-SDF · 3-Layer Eye Model")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("Face-SDF · 3층 안구 모형", "Face-SDF · 3-Layer Eye Model")}</div>
           <div data-testid="atelier-cast-kpi-lookdev" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
             {`${snapshot.quality.faceSdfSmoothnessPct}% · ${snapshot.quality.eyeParallaxLayers}L`}
           </div>
@@ -560,15 +560,15 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
         </div>
         <div data-testid="atelier-cast-route-mapping-list" className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-5">
           {snapshot.integration.routeMappings.map((m) => (
-            <div key={m.id} className="rounded-lg border border-line bg-card px-2.5 py-2 text-[11px] [word-break:keep-all]">
-              <div className="font-mono text-[10px] font-bold text-accent">{m.studioRoute}</div>
+            <div key={m.id} className="rounded-lg border border-line bg-card px-2.5 py-2 text-xs [word-break:keep-all]">
+              <div className="font-mono text-xs font-bold text-accent">{m.studioRoute}</div>
               <div className="mt-0.5 text-fg">{isEn ? m.roleEn : m.roleKo}</div>
-              <div className="mt-1 font-mono text-[10px] text-fg-3">{m.migrationState === "contract-ready" ? pick("계약 완료", "Contract Ready") : pick("단계 이관 예정", "Planned Cutover")}</div>
+              <div className="mt-1 font-mono text-xs text-fg-3">{m.migrationState === "contract-ready" ? pick("계약 완료", "Contract Ready") : pick("단계 이관 예정", "Planned Cutover")}</div>
             </div>
           ))}
         </div>
         {drawerTab !== "closed" ? (
-          <pre data-testid="atelier-cast-code-preview" data-preview-kind={drawerTab} className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+          <pre data-testid="atelier-cast-code-preview" data-preview-kind={drawerTab} className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
             {drawerTab === "json" ? jsonOutput : ATELIER_CAST_WEBGPU_LOOKDEV_WGSL}
           </pre>
         ) : null}

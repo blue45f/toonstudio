@@ -62,7 +62,7 @@ export function TrafficMetricCard({
           {icon}
         </div>
         {live ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-good/30 px-2 py-0.5 text-[0.65rem] font-semibold text-good">
+          <span className="inline-flex items-center gap-1 rounded-full border border-good/30 px-2 py-0.5 text-xs font-semibold text-good">
             <span className="size-1.5 animate-pulse rounded-full bg-good" />
             LIVE
           </span>
@@ -72,7 +72,7 @@ export function TrafficMetricCard({
       <p className="numeral mt-1 text-2xl font-semibold tracking-tight text-fg">
         {value}
       </p>
-      {detail ? <p className="mt-1 text-[0.7rem] text-fg-3">{detail}</p> : null}
+      {detail ? <p className="mt-1 text-xs text-fg-3">{detail}</p> : null}
     </article>
   );
 }
@@ -153,7 +153,7 @@ export function TrafficTopPages({
                     {page.path}
                   </p>
                   {page.averageLoadTimeMs ? (
-                    <span className="shrink-0 text-[0.65rem] text-fg-3">
+                    <span className="shrink-0 text-xs text-fg-3">
                       {formatTrafficMilliseconds(page.averageLoadTimeMs)}
                     </span>
                   ) : null}
@@ -169,7 +169,7 @@ export function TrafficTopPages({
                 <p className="numeral text-xs font-semibold text-fg">
                   {formatNum(page.pageViews)}
                 </p>
-                <p className="text-[0.65rem] text-fg-3">
+                <p className="text-xs text-fg-3">
                   {formatNum(page.visitors)} {t("admin.traffic.visitors")}
                 </p>
               </div>
@@ -208,13 +208,13 @@ export function TrafficSourceList({
                   <p className="truncate font-medium text-fg-2">
                     {source.source}
                   </p>
-                  <p className="text-[0.65rem] text-fg-3">{source.medium}</p>
+                  <p className="text-xs text-fg-3">{source.medium}</p>
                 </div>
                 <div className="text-right">
                   <p className="numeral text-fg">
                     {formatNum(source.pageViews)}
                   </p>
-                  <p className="text-[0.65rem] text-fg-3">
+                  <p className="text-xs text-fg-3">
                     {formatNum(source.visitors)} {t("admin.traffic.visitors")}
                   </p>
                 </div>
@@ -263,7 +263,7 @@ export function TrafficRecentStream({
                 <p className="truncate text-xs font-medium text-fg">
                   {item.path}
                 </p>
-                <p className="mt-0.5 truncate text-[0.68rem] text-fg-3">
+                <p className="mt-0.5 truncate text-xs text-fg-3">
                   {item.source} · {item.deviceType} · {item.browser}
                   {item.countryCode ? ` · ${item.countryCode}` : ""}
                 </p>
@@ -271,7 +271,7 @@ export function TrafficRecentStream({
               <time
                 dateTime={item.occurredAt}
                 title={formatTrafficDateTime(item.occurredAt, locale)}
-                className="shrink-0 text-[0.68rem] text-fg-3"
+                className="shrink-0 text-xs text-fg-3"
               >
                 {formatTrafficRelativeTime(item.occurredAt, locale)}
               </time>

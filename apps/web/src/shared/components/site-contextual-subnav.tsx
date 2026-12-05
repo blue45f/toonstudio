@@ -110,7 +110,7 @@ export function SiteContextualSubNav({
       const activeBox = active.getBoundingClientRect();
       const inset = Math.min(10, Math.round(activeBox.width * 0.14));
       const width = Math.max(12, Math.round(activeBox.width - inset * 2));
-      const x = Math.round(activeBox.left - listBox.left + inset);
+      const x = Math.round(activeBox.left - listBox.left + list.scrollLeft + inset);
       const y = Math.round(activeBox.bottom - listBox.top - 3);
       setInkRect((prev) =>
         prev && prev.x === x && prev.y === y && prev.width === width
@@ -154,7 +154,7 @@ export function SiteContextualSubNav({
       <Link
         href={item.href}
         aria-current={item === currentItem ? "page" : undefined}
-        className="site-contextual-subnav__link"
+        className="site-contextual-subnav__link min-h-11"
       >
         <span>{isKo ? item.koLabel : item.enLabel}</span>
       </Link>
@@ -182,7 +182,7 @@ export function SiteContextualSubNav({
         </span>
         <ul
           ref={primaryListRef}
-          className="site-contextual-subnav__list site-contextual-subnav__list--primary"
+          className="site-contextual-subnav__list site-contextual-subnav__list--primary min-w-0 flex-1"
           data-ink-active={inkRect ? "true" : undefined}
         >
           {primaryItems.map(renderItem)}
@@ -201,8 +201,8 @@ export function SiteContextualSubNav({
             }
           />
         </ul>
-        <details key={`${pathname}${search.toString()}`} className="site-contextual-subnav__more">
-          <summary>
+        <details key={`${pathname}${search.toString()}`} className="site-contextual-subnav__more shrink-0">
+          <summary className="min-h-11">
             <span>{moreSummaryLabel}</span>
             <ChevronDown size={14} aria-hidden="true" />
           </summary>

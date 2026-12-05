@@ -62,7 +62,7 @@ export function StudioPublishContextBanner({
           <X size={14} />
         </button>
       )}
-      <span className="flex w-full items-center gap-1 text-[0.7rem] text-fg-3 sm:w-auto sm:ml-auto">
+      <span className="flex w-full items-center gap-1 text-xs text-fg-3 sm:w-auto sm:ml-auto">
         <BookOpen size={11} />
         게시 시 자동 연결 · 설정 변경은 게시 후에도 가능
       </span>

@@ -1,4 +1,4 @@
-import { Sparkles, X } from "lucide-react";
+import { Compass, X } from "lucide-react";
 import { memo } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -13,7 +13,7 @@ export const SpaceEventBanner = memo(function SpaceEventBanner({ banner, onDismi
   const bt = useBilingual("SpaceEventBanner");
   if (!banner) return null;
   return <div key={banner.key} className="space-banner" data-kind="event" data-space-interactive="true" role="status">
-    <Sparkles size={16} aria-hidden />
+    <Compass size={16} aria-hidden />
     <strong>{banner.title}</strong>
     {banner.body ? <span>{banner.body}</span> : null}
     <button type="button" className="space-icon-button" onClick={onDismiss} aria-label={bt("배너 닫기", "Dismiss banner")}>

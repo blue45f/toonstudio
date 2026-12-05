@@ -2,6 +2,7 @@ import { Check, Plus, Search, UserRound, UserRoundPlus } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { resolveVrmLibraryEntryDisplayName } from "../vrm/studio-vrm-display-name";
+import { useScrollClippedControls } from "../studio-shell/studio-scroll-clip-visibility";
 import { CharacterAssetLibraryControls, type CharacterAssetLibraryActions } from "./CharacterAssetLibraryControls";
 import { CharacterShaperSavedVariants } from "./CharacterShaperSavedVariants";
 import { discoverCharacterLibrary } from "./character-shaper-reference-model";
@@ -37,6 +38,8 @@ export function CharacterShaperLibrary({ h, binding, assets, onCreate }: {
   const [query, setQuery] = useState("");
   const [collection, setCollection] = useState<CharacterLibraryCollection>("all");
   const fileRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useScrollClippedControls(scrollRef, { axis: "y", mode: "partial", epsilonPx: 2 });
   const entries: readonly VrmLibraryEntry[] = Array.isArray(h.libraryEntries) ? h.libraryEntries : [];
   const visible = discoverCharacterLibrary(entries, query, collection);
   const hasAuthoredMatch = assets?.entries.some(asset => asset.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
@@ -58,7 +61,7 @@ export function CharacterShaperLibrary({ h, binding, assets, onCreate }: {
           onChange={(event) => setQuery(event.currentTarget.value)} />
       </label>
     </header>
-    <div className="character-library__scroll">
+    <div ref={scrollRef} className="character-library__scroll">
       {assets && <CharacterAssetLibraryControls assets={assets} disabled={locked || Boolean(binding.previewEntryId)} query={query} />}
       {collection === "mine" && <CharacterShaperSavedVariants h={h} disabled={locked || Boolean(binding.previewEntryId)} query={query} />}
       {visible.length ? <ul className="character-library__list">

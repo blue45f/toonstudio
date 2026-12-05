@@ -19,7 +19,7 @@ export function FanVoteAuthorSummary({ poll }: { poll: FanVotePoll }) {
       className="rounded-3xl border border-line bg-panel p-5 sm:p-6"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 text-sm font-black text-fg">
+        <span className="inline-flex items-center gap-1.5 text-sm font-bold text-fg">
           <BarChart3 size={15} aria-hidden="true" />
           {t("투표 집계 (작가 전용)", "Vote results (author only)")}
         </span>

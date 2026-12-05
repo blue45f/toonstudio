@@ -95,21 +95,21 @@ export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: stri
       </header>
 
       {!workId ? (
-        <div className="rounded-xl border border-dashed border-line p-5 text-sm text-fg-2">
+        <div className="rounded-xl bg-raised/65 p-5 text-sm text-fg-2">
           서버 버전은 저장된 작품의 <code>work:</code> 범위에서만 제공돼요. 초안과 리믹스 화면은 로컬 체크포인트만 사용해요.
         </div>
       ) : null}
 
       {workId && status === "loading" ? (
-        <p className="rounded-xl border border-line bg-panel p-4 text-sm text-fg-2" role="status">
+        <p className="rounded-xl bg-raised/65 p-4 text-sm text-fg-2" role="status">
           서버 revision을 확인하고 있어요…
         </p>
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-bad/30 bg-bad/10 p-4 text-sm text-fg" role="alert">
+        <div className="rounded-xl bg-bad/10 p-4 text-sm text-fg" role="alert">
           <p>{error}</p>
-          <button type="button" className="mt-3 font-semibold text-accent" onClick={() => void refresh()}>
+          <button type="button" className="mt-3 inline-flex min-h-11 items-center rounded-lg px-2.5 font-semibold text-accent hover:bg-raised" onClick={() => void refresh()}>
             다시 확인
           </button>
         </div>
@@ -117,24 +117,24 @@ export function StudioServerVersionsCard({ scopeKey }: { readonly scopeKey: stri
 
       {state ? (
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft p-3 text-xs">
             <span className="font-semibold">현재 서버 revision</span>
             <strong className="font-mono text-sm">r{state.currentRevision}</strong>
           </div>
           {studioServerRevisionRetentionReached(state.revisions) ? (
-            <p className="rounded-xl border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
+            <p className="rounded-xl bg-raised/65 p-3 text-xs leading-relaxed text-fg-2">
               보관 상한({STUDIO_SERVER_REVISION_RETENTION}개)에 도달했어요. 새 저장이 생기면 가장 오래된
               revision부터 자동 정리되니, 오래 보관할 상태는 체크포인트나 스냅샷으로도 남겨 주세요.
             </p>
           ) : null}
           {state.revisions.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-line p-5 text-sm text-fg-2">{r3c04StatusText("studio.r3c04Status.production.serverVersions.empty", "저장된 서버 revision 이력이 없어요.")}</div>
+            <div className="rounded-xl bg-raised/65 p-5 text-sm text-fg-2">{r3c04StatusText("studio.r3c04Status.production.serverVersions.empty", "저장된 서버 revision 이력이 없어요.")}</div>
           ) : state.revisions.map((revision) => {
             const current = revision.revision === state.currentRevision;
             return (
               <article
                 key={revision.revision}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised/65 p-3"
               >
                 <div>
                   <div className="flex items-center gap-2">

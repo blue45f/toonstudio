@@ -35,7 +35,7 @@ function groupLabel(id: StudioVrmHairSwayGroupId): string {
 }
 
 function chipClass(selected: boolean): string {
-  return `min-h-9 rounded-lg border px-2.5 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${
+  return `min-h-9 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${
     selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"
   }`;
 }
@@ -117,7 +117,7 @@ export function StudioVrmGenerateHairSwayControls({
 
   if (presentGroups.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-line bg-card/55 p-3 text-[0.62rem] text-fg-3" data-studio-vrm-hair-sway="empty">
+      <p className="rounded-xl border border-dashed border-line bg-card/55 p-3 text-xs text-fg-3" data-studio-vrm-hair-sway="empty">
         {previewState.hair.style === "none"
           ? vrmGenerateStatusText(
             "studio.vrmGenerateStatus.hairSwayNoHair",
@@ -146,13 +146,13 @@ export function StudioVrmGenerateHairSwayControls({
             onClick={() => emit(applyStudioVrmHairSwayPreset(authoring, preset.id))}
           >
             <span className="block">{preset.label}</span>
-            <span className="block truncate text-[0.55rem] font-semibold text-fg-3">{preset.hint}</span>
+            <span className="block truncate text-xs font-semibold text-fg-3">{preset.hint}</span>
           </button>
         ))}
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-[0.6rem] font-bold text-fg-3">
+        <p className="text-xs font-bold text-fg-3">
           조율 범위 {activePreset === null ? "· 직접 조정 중" : ""}
         </p>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="흔들림 조율 범위">
@@ -185,7 +185,7 @@ export function StudioVrmGenerateHairSwayControls({
             aria-label={`${groupLabel(activeGroup)} 가닥별 조율`}
             data-studio-vrm-hair-sway-chains=""
           >
-            <span className="text-[0.58rem] font-bold text-fg-3">가닥별(화면 왼쪽부터)</span>
+            <span className="text-xs font-bold text-fg-3">가닥별(화면 왼쪽부터)</span>
             <button
               type="button"
               disabled={disabled}
@@ -255,7 +255,7 @@ export function StudioVrmGenerateHairSwayControls({
             onChange={(value) => emit(setStudioVrmHairSwayBones(authoring, resolvedScope, value, scopeGroup))}
           />
         ) : (
-          <p role="note" className="rounded-xl border border-dashed border-line bg-card/55 p-2.5 text-[0.6rem] text-fg-3" data-studio-vrm-hair-sway-braid-bones="">
+          <p role="note" className="rounded-xl border border-dashed border-line bg-card/55 p-2.5 text-xs text-fg-3" data-studio-vrm-hair-sway-braid-bones="">
             {vrmGenerateStatusText(
               "studio.vrmGenerateStatus.hairSwayBraidBones",
               "땋은 머리는 구슬 하나에 본이 하나라 본 수를 바꿀 수 없어요. 구슬 수는 헤어 길이로 정해져요.",
@@ -265,7 +265,7 @@ export function StudioVrmGenerateHairSwayControls({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 flex-1 text-[0.58rem] leading-relaxed text-fg-3">
+        <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">
           {selectedChain
             ? `${scopeLabel} 배율은 전체·묶음 배율 위에 한 번 더 곱해져요.`
             : activeGroup

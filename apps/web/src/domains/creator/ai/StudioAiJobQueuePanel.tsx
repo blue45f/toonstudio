@@ -8,7 +8,7 @@ import {
   Play,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Compass,
   X,
 } from "lucide-react";
 
@@ -124,7 +124,7 @@ export function StudioAiJobQueuePanel({
     >
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line/60 pb-3">
         <div className="flex items-center gap-2">
-          <Sparkles size={16} className="shrink-0 text-accent" aria-hidden="true" />
+          <Compass size={16} className="shrink-0 text-accent" aria-hidden="true" />
           <h2 className="text-sm font-semibold tracking-tight text-fg [word-break:keep-all]">
             AI 생성 검토 대기열
           </h2>
@@ -204,7 +204,7 @@ export function StudioAiJobQueuePanel({
               onClick={onCreateFirstJob}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90"
             >
-              <Sparkles size={14} aria-hidden="true" />
+              <Compass size={14} aria-hidden="true" />
               첫 초안 요청 만들기
             </button>
           )}
@@ -231,7 +231,7 @@ export function StudioAiJobQueuePanel({
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold",
+                          "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
                           statusTone(job.status),
                         )}
                       >
@@ -241,7 +241,7 @@ export function StudioAiJobQueuePanel({
                       <span className="text-xs font-semibold text-fg">
                         {SKILL_LABELS_KO[job.skill]}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[0.7rem] text-fg-3">
+                      <span className="inline-flex items-center gap-1 text-xs text-fg-3">
                         {job.requiresExternalTransfer ? (
                           <ExternalLink size={11} aria-hidden="true" />
                         ) : (
@@ -250,7 +250,7 @@ export function StudioAiJobQueuePanel({
                         {PRIVACY_LABELS_KO[job.privacy]}
                       </span>
                       {job.estimatedCredits > 0 && (
-                        <span className="font-display text-[0.7rem] text-fg-3 tnum">
+                        <span className="font-display text-xs text-fg-3 tnum">
                           예상 {job.estimatedCredits} 크레딧
                         </span>
                       )}
@@ -263,7 +263,7 @@ export function StudioAiJobQueuePanel({
 
                 {job.status === "running" && (
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[0.7rem] text-fg-3">
+                    <div className="flex items-center justify-between text-xs text-fg-3">
                       <span>초안 생성 중</span>
                       <span className="font-display tnum">{percent}%</span>
                     </div>
@@ -290,12 +290,12 @@ export function StudioAiJobQueuePanel({
                         <Layers size={13} className="text-accent" aria-hidden="true" />
                         생성 후보 {job.preview.outputRefs.length}건 준비됨
                       </span>
-                      <span className="font-display text-[0.7rem] text-fg-3 tnum">
+                      <span className="font-display text-xs text-fg-3 tnum">
                         사용 {job.preview.estimatedCreditsUsed} 크레딧
                       </span>
                     </div>
                     {job.preview.warnings.length > 0 && (
-                      <ul className="space-y-0.5 text-[0.7rem] text-warn">
+                      <ul className="space-y-0.5 text-xs text-warn">
                         {job.preview.warnings.map((warning, idx) => (
                           <li key={idx} className="flex items-start gap-1.5">
                             <AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />

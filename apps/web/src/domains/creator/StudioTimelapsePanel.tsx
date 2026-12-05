@@ -284,7 +284,7 @@ export function StudioTimelapsePanel({
             />
           ) : (
             <>
-          <p className="mb-3 rounded-lg border border-line bg-card/60 px-2.5 py-2 text-[0.7rem] leading-relaxed text-fg-3">
+          <p className="mb-3 rounded-lg border border-line bg-card/60 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
             이 페이지를 그린 과정을 빠르게 재생하는 영상(WebM)으로 저장해요. 지금 이 브라우저 탭에서
             작업한 기록만 담겨요 — 새로고침하거나 다른 기기에서 이어작업했다면 그 이전 기록은
             포함되지 않아요.
@@ -334,7 +334,7 @@ export function StudioTimelapsePanel({
             </select>
           </label>
 
-          <p className="mb-3 text-[0.7rem] text-fg-3">
+          <p className="mb-3 text-xs text-fg-3">
             {hasContent ? `${steps.length}단계 · 약 ${formatSeconds(plan.durationSec)}` : "단계 없음"}
           </p>
 
@@ -349,7 +349,7 @@ export function StudioTimelapsePanel({
             <span>
               공유 클립에 툰스튜디오 워터마크 표시
               {!isAuthenticated && (
-                <span className="mt-0.5 block text-[0.68rem] leading-relaxed text-fg-3">
+                <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                   게스트 공유 클립에는 항상 워터마크가 표시돼요. 로그인하면 끌 수 있어요.
                 </span>
               )}
@@ -358,7 +358,7 @@ export function StudioTimelapsePanel({
 
           {exporting && (
             <div className="rounded-lg border border-line bg-card/40 px-2.5 py-2">
-              <div className="flex items-center justify-between text-[0.7rem] text-fg-2">
+              <div className="flex items-center justify-between text-xs text-fg-2">
                 <span aria-live="polite">{statusLabel}</span>
                 <span className="numeral">{progressPct}%</span>
               </div>
@@ -375,7 +375,7 @@ export function StudioTimelapsePanel({
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
-              <p className="mt-1.5 text-[0.68rem] text-fg-3">
+              <p className="mt-1.5 text-xs text-fg-3">
                 {panelStatusText("studio.panelStatus.timelapse.recordingLocked", "녹화 중에는 캔버스를 편집할 수 없어요. 완료될 때까지 잠시만 기다려주세요.")}
               </p>
             </div>

@@ -227,7 +227,7 @@ function CharacterFieldEditor({ entry, meta, onPatch }: CharacterFieldEditorProp
                 : [...entry.lockedFields, meta.field],
             })
           }
-          className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-[0.68rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+          className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
             locked
               ? "border-accent/45 bg-accent-soft text-accent hover:bg-accent-soft/70"
               : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
@@ -249,7 +249,7 @@ function CharacterFieldEditor({ entry, meta, onPatch }: CharacterFieldEditorProp
         />
       )}
       {meta.kind === "list" && (
-        <p id={hintId} className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+        <p id={hintId} className="mt-1 text-xs leading-relaxed text-fg-3">
           쉼표 또는 줄바꿈으로 구분 · 최대 {STUDIO_CHARACTER_BIBLE_MAX_LIST_ITEMS}개
         </p>
       )}
@@ -349,7 +349,7 @@ function RelationshipRowEditor({ bible, entry, draft, ...callbacks }: Relationsh
           <button
             type="button"
             onClick={() => callbacks.onSelectCharacter(draft.targetCharacterId as string)}
-            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             시트로 이동 <ArrowRight size={12} aria-hidden />
           </button>
@@ -429,7 +429,7 @@ function AddRelationshipForm({ bible, entry, ...callbacks }: AddRelationshipForm
 
   return (
     <div className="rounded-xl border border-dashed border-line px-3 py-2.5">
-      <p className="text-[0.68rem] font-semibold text-fg-2">관계 추가</p>
+      <p className="text-xs font-semibold text-fg-2">관계 추가</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <select
           aria-label="새 관계 대상"
@@ -582,7 +582,7 @@ function RelationshipMapView({ bible, selectedCharacterId, ...callbacks }: Relat
       </svg>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1" aria-label="관계 종류 범례">
         {STUDIO_CHARACTER_RELATIONSHIP_KINDS.map((kind) => (
-          <span key={kind} className="inline-flex items-center gap-1 text-[0.65rem] text-fg-3">
+          <span key={kind} className="inline-flex items-center gap-1 text-xs text-fg-3">
             <span
               aria-hidden
               className="inline-block h-0.5 w-4 rounded-full"
@@ -591,7 +591,7 @@ function RelationshipMapView({ bible, selectedCharacterId, ...callbacks }: Relat
             {STUDIO_CHARACTER_RELATIONSHIP_KIND_LABELS[kind]}
           </span>
         ))}
-        <span className="text-[0.65rem] text-fg-3">실선 = 서로 등록한 관계 · 점선 = 한쪽만 등록</span>
+        <span className="text-xs text-fg-3">실선 = 서로 등록한 관계 · 점선 = 한쪽만 등록</span>
       </div>
 
       {selectedEdge && (
@@ -632,7 +632,7 @@ function RelationshipMapView({ bible, selectedCharacterId, ...callbacks }: Relat
                 onClick={() =>
                   callbacks.onSelectCharacter(selectedEdge.targetCharacterId as string)
                 }
-                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 대상 시트로 이동 <ArrowRight size={12} aria-hidden />
               </button>
@@ -649,20 +649,20 @@ function RelationshipMapView({ bible, selectedCharacterId, ...callbacks }: Relat
                 );
                 setSelectedEdgeKey(null);
               }}
-              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-3 transition-colors hover:border-bad/45 hover:bg-bad/10 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bad"
+              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-3 transition-colors hover:border-bad/45 hover:bg-bad/10 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bad"
             >
               <Trash2 size={12} aria-hidden /> 관계 삭제
             </button>
             <button
               type="button"
               onClick={() => setSelectedEdgeKey(null)}
-              className="inline-flex min-h-8 items-center rounded-lg px-2 text-[0.68rem] font-semibold text-fg-3 transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-8 items-center rounded-lg px-2 text-xs font-semibold text-fg-3 transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               닫기
             </button>
           </div>
           {selectedEdge.memo && (
-            <p className="mt-1.5 text-[0.68rem] leading-relaxed text-fg-3">{selectedEdge.memo}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{selectedEdge.memo}</p>
           )}
         </div>
       )}
@@ -692,7 +692,7 @@ function CharacterRelationshipsSection({
           <h4 id="character-bible-relationships" className="flex items-center gap-1.5 text-sm font-bold text-fg">
             <Network size={14} aria-hidden className="text-accent" /> 관계 · 관계 맵
           </h4>
-          <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             자유롭게 적어 둔 관계도 대상, 종류, 메모로 나눠 보여 줘요. 맵이나 목록에서 바꾸면 이 시트에 바로 저장돼요.
           </p>
         </div>
@@ -708,7 +708,7 @@ function CharacterRelationshipsSection({
                 : [...entry.lockedFields, "relationships"],
             })
           }
-          className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-[0.68rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+          className={`inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
             locked
               ? "border-accent/45 bg-accent-soft text-accent hover:bg-accent-soft/70"
               : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
@@ -853,7 +853,7 @@ export function StudioCharacterBiblePanel({
               외형, 말투, 관계를 한곳에 정리해 컷과 장면이 바뀌어도 캐릭터가 흔들리지 않게 해요.
             </p>
           </div>
-          <span className="hidden rounded-full border border-line bg-card px-2.5 py-1 text-[0.68rem] tabular-nums text-fg-3 sm:inline-flex">
+          <span className="hidden rounded-full border border-line bg-card px-2.5 py-1 text-xs tabular-nums text-fg-3 sm:inline-flex">
             {bible.characters.length}/{STUDIO_CHARACTER_BIBLE_MAX_CHARACTERS}명
           </span>
           <button
@@ -877,7 +877,7 @@ export function StudioCharacterBiblePanel({
             <div className="flex shrink-0 items-center gap-2 px-3 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-semibold text-fg-2">등장인물</p>
-                <p className="mt-0.5 text-[0.65rem] tabular-nums text-fg-3">
+                <p className="mt-0.5 text-xs tabular-nums text-fg-3">
                   {bible.characters.length}명 · 선택해 편집
                 </p>
               </div>
@@ -919,7 +919,7 @@ export function StudioCharacterBiblePanel({
                           }`}
                         >
                           <span
-                            className={`grid size-7 shrink-0 place-items-center rounded-lg text-[0.65rem] font-bold tabular-nums ${
+                            className={`grid size-7 shrink-0 place-items-center rounded-lg text-xs font-bold tabular-nums ${
                               selected ? "bg-accent text-on-accent" : "bg-raised text-fg-3"
                             }`}
                             aria-hidden
@@ -930,13 +930,13 @@ export function StudioCharacterBiblePanel({
                             <span className="block truncate text-xs font-semibold text-fg">
                               {character.name || "이름 없는 캐릭터"}
                             </span>
-                            <span className="mt-0.5 block truncate text-[0.65rem] text-fg-3">
+                            <span className="mt-0.5 block truncate text-xs text-fg-3">
                               {character.role || "역할 미정"}
                             </span>
                           </span>
                           {character.lockedFields.length > 0 && (
                             <span
-                              className="inline-flex shrink-0 items-center gap-0.5 text-[0.6rem] tabular-nums text-accent"
+                              className="inline-flex shrink-0 items-center gap-0.5 text-xs tabular-nums text-accent"
                               aria-label={`${character.lockedFields.length}개 필드 잠김`}
                             >
                               <Lock size={10} aria-hidden /> {character.lockedFields.length}
@@ -979,7 +979,7 @@ export function StudioCharacterBiblePanel({
                       <h3 className="truncate text-base font-bold text-fg">
                         {selectedCharacter.name || "이름 없는 캐릭터"}
                       </h3>
-                      <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] tabular-nums text-fg-3">
+                      <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs tabular-nums text-fg-3">
                         잠금 {lockedCount}/9
                       </span>
                     </div>
@@ -1032,7 +1032,7 @@ export function StudioCharacterBiblePanel({
                         <h4 id={`character-bible-${group.title}`} className="text-sm font-bold text-fg">
                           {group.title}
                         </h4>
-                        <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">{group.description}</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{group.description}</p>
                       </div>
                       <div className="grid sm:grid-cols-2 sm:gap-x-4">
                         {group.fields.map((meta) => (
@@ -1063,7 +1063,7 @@ export function StudioCharacterBiblePanel({
           </div>
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-2 text-[0.65rem] leading-relaxed text-fg-3 sm:px-5">
+        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-2 text-xs leading-relaxed text-fg-3 sm:px-5">
           <span>바이블은 현재 작품 문서와 함께 저장돼요.</span>
           <span className="hidden sm:inline">Esc로 닫기</span>
         </footer>

@@ -1,5 +1,5 @@
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
-import { BadgeCheck, Loader2, Plus, Shapes, Sparkles, Star } from "lucide-react";
+import { BadgeCheck, Loader2, Plus, Shapes, Compass, Star } from "lucide-react";
 
 import {
   createStudioAssetFavoriteId,
@@ -71,13 +71,13 @@ export function StudioRasterAssetGrid({
     <section aria-labelledby="studio-raster-assets-heading" className="mt-2 border-t border-line pt-2">
       <div className="mb-2 flex items-start gap-2">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
-          <Sparkles size={15} aria-hidden />
+          <Compass size={15} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <h3 id="studio-raster-assets-heading" className="text-xs font-bold text-fg">
             고품질 장면 일러스트
           </h3>
-          <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             소품, 말풍선 장식, 효과, 질감을 원본 이미지 그대로 배치해요.
           </p>
         </div>
@@ -103,8 +103,8 @@ export function StudioRasterAssetGrid({
           className="rounded-xl border border-dashed border-line bg-card px-3 py-5 text-center"
         >
           <Star size={18} className="mx-auto text-fg-3" aria-hidden />
-          <p className="mt-2 text-[0.68rem] font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.rasterAssetGrid.favoritesEmpty", "아직 즐겨찾기한 소품이 없어요.")}</p>
-          <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
+          <p className="mt-2 text-xs font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.rasterAssetGrid.favoritesEmpty", "아직 즐겨찾기한 소품이 없어요.")}</p>
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             별 버튼을 눌러 자주 쓰는 소품을 이곳에 모아보세요.
           </p>
         </div>
@@ -130,7 +130,7 @@ export function StudioRasterAssetGrid({
                     decoding="async"
                     className="size-full object-contain transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none"
                   />
-                  <span className="absolute left-1.5 top-1.5 inline-flex min-h-6 items-center gap-1 rounded-md border border-line/70 bg-panel/90 px-1.5 text-[0.58rem] font-semibold text-fg-2 shadow-sm">
+                  <span className="absolute left-1.5 top-1.5 inline-flex min-h-6 items-center gap-1 rounded-md border border-line/70 bg-panel/90 px-1.5 text-xs font-semibold text-fg-2 shadow-sm">
                     <BadgeCheck size={11} className="text-good" aria-hidden /> 검수됨
                   </span>
                   <button
@@ -150,8 +150,8 @@ export function StudioRasterAssetGrid({
 
                 <div className="flex min-h-12 items-center gap-1 px-2 py-1.5">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[0.68rem] font-bold text-fg">{asset.label}</p>
-                    <p className="mt-0.5 text-[0.58rem] text-fg-3">
+                    <p className="truncate text-xs font-bold text-fg">{asset.label}</p>
+                    <p className="mt-0.5 text-xs text-fg-3">
                       {COLLECTION_LABEL[asset.collection]} · AI 생성
                     </p>
                   </div>

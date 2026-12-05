@@ -30,7 +30,7 @@ export function StepResultLine({ result, label }: { readonly result: CommandStep
   const reason = reasonText(result.reason);
   return (
     <li className="flex flex-wrap items-center gap-2 text-sm">
-      <span className={cn("rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold", STATUS_TONE[result.status])}>{t(STATUS_KEY[result.status])}</span>
+      <span className={cn("rounded-full border px-2 py-0.5 text-xs font-semibold", STATUS_TONE[result.status])}>{t(STATUS_KEY[result.status])}</span>
       <span className="font-bold text-fg">{label}</span>
       {reason ? <span className="text-xs text-fg-3">{reason}</span> : null}
     </li>
@@ -88,7 +88,7 @@ export function AssistCommandPlanResult({ outcome, stale, selected, onToggle, on
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="font-bold text-fg">{index + 1}. {step.label}</span>
-                        {shortcut ? <kbd className="rounded border border-line bg-card px-1.5 py-px text-[0.6875rem] font-sans text-fg-2">{shortcut}</kbd> : null}
+                        {shortcut ? <kbd className="rounded border border-line bg-card px-1.5 py-px text-xs font-sans text-fg-2">{shortcut}</kbd> : null}
                       </span>
                       {step.reason ? <span className="block text-xs text-fg-2">{step.reason}</span> : null}
                     </span>

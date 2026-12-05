@@ -234,10 +234,10 @@ export function StudioEnhancedExportMenuPanel(
           {exportMenuText(context.pageIndices.length === props.pageCount ? "pagesAll" : "pagesSelected", { count: context.pageIndices.length })}{" "}
           <span className="ml-2 font-normal text-fg-2">{exportFormatLabel(props.exportFormat)} · ZIP</span>
         </h3>
-        <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-2">{exportMenuText("pagesHelp")}</p>
+        <p className="mt-1 text-xs leading-relaxed text-fg-2">{exportMenuText("pagesHelp")}</p>
         {packageStatus ? (
           <div
-            className={`mt-2 rounded-lg border px-2 py-1.5 text-[0.61rem] leading-relaxed ${statusClass}`}
+            className={`mt-2 rounded-lg border px-2 py-1.5 text-xs leading-relaxed ${statusClass}`}
             role={packageStatus.tone === "warn" ? "alert" : "status"}
           >
             <div className="flex items-center justify-between gap-2">
@@ -250,7 +250,7 @@ export function StudioEnhancedExportMenuPanel(
             </div>
             {typeof packageStatus.percent === "number" ? (
               <div
-                className="mt-1 h-1.5 overflow-hidden rounded-full bg-black/20"
+                className="mt-1 h-1.5 overflow-hidden rounded-full bg-scrim/20"
                 role="progressbar"
                 aria-label="검증 다운로드 패키지 진행률"
                 aria-valuemin={0}
@@ -275,7 +275,7 @@ export function StudioEnhancedExportMenuPanel(
               context.busy ||
               !context.canExport
             }
-            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/30 bg-accent/15 px-2 text-[0.68rem] font-bold text-accent transition-colors hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+            className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg border border-accent/30 bg-accent/15 px-2 text-xs font-bold text-accent transition-colors hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
           >
             {packageStatus?.tone === "warn" && !packageBusy ? (
               <RotateCcw size={14} aria-hidden />
@@ -301,14 +301,14 @@ export function StudioEnhancedExportMenuPanel(
           ) : null}
         </div>
         <StudioExportSection id="zip-options" title={exportMenuText("zipOptions")} description={exportMenuText("zipOptionsHelp")}>
-          <p className="text-[0.68rem] leading-relaxed text-fg-2">
+          <p className="text-xs leading-relaxed text-fg-2">
             페이지별 이미지와 순서, 크기, SHA-256을 기록한 manifest.json을 하나의 ZIP으로 저장해요.
           </p>
-          <p className="mt-1 text-[0.68rem] tabular-nums text-fg-2">
+          <p className="mt-1 text-xs tabular-nums text-fg-2">
             {context.rangeLabel} · {exportFormatLabel(props.exportFormat)} · {props.exportScale}×
           </p>
         <label className="mt-2 block rounded-lg border border-line/70 bg-panel/70 px-2 py-1.5">
-          <span className="flex items-center justify-between gap-2 text-[0.61rem] font-semibold text-fg-2">
+          <span className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">
             <span>손실 압축 품질</span>
             <span className="tabular-nums text-fg-3">
               {lossless ? "무손실" : `${qualityPercent}%`}

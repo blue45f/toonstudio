@@ -70,9 +70,9 @@ function visemeSegmentClass(viseme: LipSyncViseme): string {
 function KpiCard(cardProps: { readonly label: string; readonly value: string; readonly sub: string; readonly testId: string; readonly toneClass?: string }): ReactElement {
   return (
     <div className="rounded-xl border border-line bg-raised px-3.5 py-2.5">
-      <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{cardProps.label}</div>
+      <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{cardProps.label}</div>
       <div data-testid={cardProps.testId} className={`mt-0.5 text-base font-bold tabular-nums ${cardProps.toneClass ?? "text-fg"}`}>{cardProps.value}</div>
-      <div className="mt-0.5 text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">{cardProps.sub}</div>
+      <div className="mt-0.5 text-xs text-fg-3 tabular-nums [word-break:keep-all]">{cardProps.sub}</div>
     </div>
   );
 }
@@ -121,14 +121,14 @@ function BgmDuckingMatrixTable(tableProps: {
           <Music2 className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
           <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("BGM 크로스페이드와 자동 덕킹, SFX 매트릭스", "BGM Crossfade, Auto-Ducking & SFX Matrix")}</h3>
         </div>
-        <span className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
+        <span className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
           {pick(`기준 ${cueSheet.targetLufs.toFixed(1)} LUFS · 대사 덕킹 ${cueSheet.dialogueDuckingDb.toFixed(1)} dB (${cueSheet.duckingAttackMs}/${cueSheet.duckingReleaseMs}ms)`, `Target ${cueSheet.targetLufs.toFixed(1)} LUFS · Duck ${cueSheet.dialogueDuckingDb.toFixed(1)} dB`)}
         </span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-line text-[11px] text-fg-3">
+            <tr className="border-b border-line text-xs text-fg-3">
               <th className="py-2 pr-2 font-semibold [word-break:keep-all]">{pick("컷 / 스크롤", "Cut / Scroll")}</th>
               <th className="px-2 py-2 font-semibold [word-break:keep-all]">{pick("BGM 무드 · 전환", "BGM Mood / Fade")}</th>
               <th className="px-2 py-2 font-semibold [word-break:keep-all]">{pick("목표 음압", "Target LUFS")}</th>
@@ -145,31 +145,31 @@ function BgmDuckingMatrixTable(tableProps: {
                   <td className="py-2 pr-2 align-top">
                     <button type="button" onClick={() => onSelectCut(cut.cutIndex)} className={`inline-flex min-h-11 flex-col items-start justify-center rounded-md px-2 py-1 text-left transition-colors motion-reduce:transition-none hover:bg-raised ${FOCUS_RING}`}>
                       <span className="font-semibold text-fg [word-break:keep-all]">{cut.label}</span>
-                      <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${cut.scrollStartPct.toFixed(1)}%–${cut.scrollEndPct.toFixed(1)}% · ${formatSmpteTimecode(cut.startTimeMs, cueSheet.fps)}`}</span>
+                      <span className="font-mono text-xs text-fg-3 tabular-nums">{`${cut.scrollStartPct.toFixed(1)}%–${cut.scrollEndPct.toFixed(1)}% · ${formatSmpteTimecode(cut.startTimeMs, cueSheet.fps)}`}</span>
                     </button>
                   </td>
                   <td className="px-2 py-2 align-top">
-                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold [word-break:keep-all] ${semanticBadgeClass(mood.semanticTone)}`}>{isEn ? mood.labelEn : mood.labelKo}</span>
-                    <div className="mt-1 text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
+                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all] ${semanticBadgeClass(mood.semanticTone)}`}>{isEn ? mood.labelEn : mood.labelKo}</span>
+                    <div className="mt-1 text-xs text-fg-3 tabular-nums [word-break:keep-all]">
                       {transition ? pick(`전환 · ${transition.crossfadeMs}ms (${transition.curve})`, `Shift · ${transition.crossfadeMs}ms`) : pick("이전 무드 유지", "Hold mood")}
                     </div>
                   </td>
                   <td className="px-2 py-2 align-top font-mono text-fg tabular-nums">{`${cut.bgmTargetLufs.toFixed(1)} LUFS`}</td>
                   <td className="px-2 py-2 align-top">
                     {cut.isDuckingActive ? (
-                      <span data-testid={`audio-cue-duck-badge-${cut.cutIndex}`} className="inline-flex flex-col rounded-lg border border-warn bg-warning-soft px-2 py-1 font-mono text-[11px] font-semibold text-warn tabular-nums">
+                      <span data-testid={`audio-cue-duck-badge-${cut.cutIndex}`} className="inline-flex flex-col rounded-lg border border-warn bg-warning-soft px-2 py-1 font-mono text-xs font-semibold text-warn tabular-nums">
                         <span>{`${cueSheet.dialogueDuckingDb.toFixed(1)} dB`}</span>
                         <span>{`→ ${cut.bgmDuckedLufs.toFixed(1)} LUFS`}</span>
                       </span>
                     ) : (
-                      <span data-testid={`audio-cue-duck-badge-${cut.cutIndex}`} className="inline-flex rounded-lg border border-line bg-raised px-2 py-1 text-[11px] text-fg-3 [word-break:keep-all]">{pick("덕킹 없음", "No duck")}</span>
+                      <span data-testid={`audio-cue-duck-badge-${cut.cutIndex}`} className="inline-flex rounded-lg border border-line bg-raised px-2 py-1 text-xs text-fg-3 [word-break:keep-all]">{pick("덕킹 없음", "No duck")}</span>
                     )}
                   </td>
                   <td className="py-2 pl-2 align-top">
-                    {cut.sfxEvents.length === 0 ? <span className="text-[11px] text-fg-3">—</span> : (
+                    {cut.sfxEvents.length === 0 ? <span className="text-xs text-fg-3">—</span> : (
                       <ul className="space-y-1">
                         {cut.sfxEvents.map((sfx) => (
-                          <li key={sfx.eventId} className="rounded-md border border-line bg-card px-2 py-1 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+                          <li key={sfx.eventId} className="rounded-md border border-line bg-card px-2 py-1 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
                             <span className="font-semibold text-fg">{sfx.label}</span>
                             <span className="ml-1.5 font-mono text-fg-3">{`${sfx.triggerScrollPct.toFixed(1)}% · ${sfx.gainDb}dB`}</span>
                           </li>
@@ -334,11 +334,11 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <AudioWaveform className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("웹툰 오디오 큐 디렉터", "Webtoon Audio Cue Director")}
             </span>
-            <span data-testid="audio-cue-estimate-badge" className="inline-flex items-center gap-1 rounded-full border border-warn bg-warning-soft px-2.5 py-0.5 text-[11px] font-semibold text-warn [word-break:keep-all]">
+            <span data-testid="audio-cue-estimate-badge" className="inline-flex items-center gap-1 rounded-full border border-warn bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warn [word-break:keep-all]">
               <Waves className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("추정 타이밍 · 규칙 기반", "Estimate · Rule-Based")}
             </span>
@@ -419,9 +419,9 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
                     >
                       <div className="flex w-full items-center justify-between gap-2">
                         <span className="text-xs font-bold text-fg [word-break:keep-all]">{cut.label}</span>
-                        <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${cut.scrollStartPct.toFixed(0)}–${cut.scrollEndPct.toFixed(0)}%`}</span>
+                        <span className="font-mono text-xs text-fg-3 tabular-nums">{`${cut.scrollStartPct.toFixed(0)}–${cut.scrollEndPct.toFixed(0)}%`}</span>
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                         <span className={`rounded-full border px-1.5 py-0.5 font-semibold ${semanticBadgeClass(toneMeta.semanticTone)}`}>{isEn ? toneMeta.labelEn : toneMeta.labelKo}</span>
                         <span className="text-fg-2 [word-break:keep-all]">
                           {cut.dialogue ? `${cut.speaker || pick("화자", "Voice")}: ${cut.dialogue.slice(0, 22)}${cut.dialogue.length > 22 ? "…" : ""}` : pick("무대사 정적 컷", "Silent beat cut")}
@@ -446,16 +446,16 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
                   <Mic className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                   <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick(`${selectedScheduledCut.cutIndex + 1}컷 대사 · 톤 · BGM 편집`, `Edit Cut ${selectedScheduledCut.cutIndex + 1}`)}</h3>
                 </div>
-                <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${selectedScheduledCut.scrollStartPct.toFixed(1)}%–${selectedScheduledCut.scrollEndPct.toFixed(1)}%`}</span>
+                <span className="font-mono text-xs text-fg-3 tabular-nums">{`${selectedScheduledCut.scrollStartPct.toFixed(1)}%–${selectedScheduledCut.scrollEndPct.toFixed(1)}%`}</span>
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor={`${uid}-speaker`} className="mb-1 block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("화자(캐릭터)", "Speaker")}</label>
+                  <label htmlFor={`${uid}-speaker`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("화자(캐릭터)", "Speaker")}</label>
                   <input id={`${uid}-speaker`} data-testid="audio-cue-speaker-input" type="text" maxLength={2048} value={selectedCutInput.speaker} onChange={(e) => handleUpdateSelectedCut({ speaker: e.target.value })} placeholder={pick("예: 서진", "e.g. Seojin")} className={INPUT_BASE} />
                 </div>
                 <div>
-                  <label htmlFor={`${uid}-bgm`} className="mb-1 block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("BGM 무드", "BGM Mood")}</label>
+                  <label htmlFor={`${uid}-bgm`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("BGM 무드", "BGM Mood")}</label>
                   <select id={`${uid}-bgm`} data-testid="audio-cue-bgm-select" value={selectedCutInput.bgmMood} onChange={(e) => handleUpdateSelectedCut({ bgmMood: e.target.value as BgmMoodId })} className={INPUT_BASE}>
                     {BGM_MOOD_IDS.map((moodId) => (
                       <option key={moodId} value={moodId}>{isEn ? `${BGM_MOOD_CATALOG[moodId].labelEn} (${BGM_MOOD_CATALOG[moodId].bpm} BPM)` : `${BGM_MOOD_CATALOG[moodId].labelKo} (${BGM_MOOD_CATALOG[moodId].bpm} BPM)`}</option>
@@ -465,12 +465,12 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
               </div>
 
               <div>
-                <label htmlFor={`${uid}-dialogue`} className="mb-1 block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("한국어 대사 (실시간 자모 분해 · 립싱크 갱신)", "Korean Dialogue (Live Jamo Lip-Sync)")}</label>
+                <label htmlFor={`${uid}-dialogue`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("한국어 대사 (실시간 자모 분해 · 립싱크 갱신)", "Korean Dialogue (Live Jamo Lip-Sync)")}</label>
                 <textarea id={`${uid}-dialogue`} data-testid="audio-cue-dialogue-input" maxLength={MAX_DIALOGUE_LENGTH} rows={2} value={selectedCutInput.dialogue} onChange={(e) => { handleUpdateSelectedCut({ dialogue: e.target.value }); setScrubFrameIndex(0); }} placeholder={pick("대사를 비우면 대사 없는 컷이 되고 BGM 덕킹이 꺼져요.", "Leave blank for a silent cut without ducking.")} className={INPUT_BASE} />
               </div>
 
               <div>
-                <div className="mb-1 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("감정 발화 톤 (속도·개구 폭 반영)", "Emotion Speech Tone")}</div>
+                <div className="mb-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("감정 발화 톤 (속도·개구 폭 반영)", "Emotion Speech Tone")}</div>
                 <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={pick("감정 발화 톤", "Emotion Speech Tone")}>
                   {SPEECH_EMOTION_TONES.map((tone) => (
                     <button key={tone} type="button" data-testid={`audio-cue-tone-${tone}`} onClick={() => handleUpdateSelectedCut({ emotionTone: tone })} className={selectedCutInput.emotionTone === tone ? BTN_ACTIVE : BTN_OUTLINE}>
@@ -482,15 +482,15 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <div>
-                  <label htmlFor={`${uid}-cf`} className="mb-1 block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("크로스페이드 (ms)", "Crossfade (ms)")}</label>
+                  <label htmlFor={`${uid}-cf`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("크로스페이드 (ms)", "Crossfade (ms)")}</label>
                   <input id={`${uid}-cf`} data-testid="audio-cue-crossfade-input" type="number" min={0} max={5000} step={50} value={selectedCutInput.crossfadeMs ?? BGM_MOOD_CATALOG[selectedCutInput.bgmMood].defaultCrossfadeMs} onChange={(e) => handleUpdateSelectedCut({ crossfadeMs: Number(e.target.value) })} className={`${INPUT_BASE} font-mono tabular-nums`} />
                 </div>
                 <div>
-                  <label htmlFor={`${uid}-lufs`} className="mb-1 block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("BGM 기준 (LUFS)", "BGM Target (LUFS)")}</label>
+                  <label htmlFor={`${uid}-lufs`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("BGM 기준 (LUFS)", "BGM Target (LUFS)")}</label>
                   <input id={`${uid}-lufs`} data-testid="audio-cue-lufs-input" type="number" min={-24} max={-8} step={1} value={targetLufs} onChange={(e) => setTargetLufs(Number(e.target.value))} className={`${INPUT_BASE} font-mono tabular-nums`} />
                 </div>
                 <div>
-                  <label htmlFor={`${uid}-duck`} className="mb-1 block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("대사 덕킹 (dB)", "Ducking (dB)")}</label>
+                  <label htmlFor={`${uid}-duck`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("대사 덕킹 (dB)", "Ducking (dB)")}</label>
                   <input id={`${uid}-duck`} data-testid="audio-cue-ducking-input" type="number" min={-24} max={-3} step={1} value={dialogueDuckingDb} onChange={(e) => setDialogueDuckingDb(Number(e.target.value))} className={`${INPUT_BASE} font-mono tabular-nums`} />
                 </div>
               </div>
@@ -498,7 +498,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
               <div className="space-y-2 border-t border-line pt-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-fg [word-break:keep-all]">{pick("SFX 히트 마커", "SFX Hit Markers")}</span>
-                  <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${(selectedCutInput.sfxMarkers ?? []).length} SFX`}</span>
+                  <span className="font-mono text-xs text-fg-3 tabular-nums">{`${(selectedCutInput.sfxMarkers ?? []).length} SFX`}</span>
                 </div>
                 {(selectedCutInput.sfxMarkers ?? []).length > 0 ? (
                   <ul className="space-y-1.5">
@@ -535,7 +535,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
                 <Volume2 className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                 <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("실시간 한국어 립싱크 비젬 타임라인", "Live Korean Lip-Sync Viseme Timeline")}</h3>
               </div>
-              <span data-testid="audio-cue-viseme-meta" className="font-mono text-[11px] text-fg-3 tabular-nums">
+              <span data-testid="audio-cue-viseme-meta" className="font-mono text-xs text-fg-3 tabular-nums">
                 {selectedScheduledCut ? `${selectedScheduledCut.lipSync.hangulSyllableCount}음절 · ${selectedScheduledCut.lipSync.totalFrames}f · ${selectedScheduledCut.lipSync.effectiveSyllablesPerSecond.toFixed(1)}/s · ${selectedScheduledCut.lipSync.dataSourceKind}` : "0f"}
               </span>
             </div>
@@ -550,16 +550,16 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
                         {activeFrame ? pick(`프레임 #${activeFrame.frameIndex + 1}/${activeFrames.length} · ${activeFrame.viseme} (${formatSmpteTimecode(activeFrame.timeMs, cueSheet.fps)})`, `Frame #${activeFrame.frameIndex + 1}/${activeFrames.length} · ${activeFrame.viseme} (${formatSmpteTimecode(activeFrame.timeMs, cueSheet.fps)})`) : "REST"}
                       </span>
                       {activeDecomposed ? (
-                        <span data-testid="audio-cue-jamo-breakdown" className="rounded-md border border-accent bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-accent">
+                        <span data-testid="audio-cue-jamo-breakdown" className="rounded-md border border-accent bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent">
                           {`${activeDecomposed.char} = ${activeDecomposed.choseong}+${activeDecomposed.jungseong}${activeDecomposed.jongseong ? `+${activeDecomposed.jongseong}` : ""}`}
                         </span>
                       ) : (
-                        <span data-testid="audio-cue-jamo-breakdown" className="rounded-md border border-line bg-raised px-2 py-0.5 text-[11px] text-fg-3 [word-break:keep-all]">{pick("휴지·비한글 구간", "Rest / Non-Hangul")}</span>
+                        <span data-testid="audio-cue-jamo-breakdown" className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs text-fg-3 [word-break:keep-all]">{pick("휴지·비한글 구간", "Rest / Non-Hangul")}</span>
                       )}
                     </div>
-                    <label htmlFor={`${uid}-scrub`} className="block text-[11px] text-fg-3 [word-break:keep-all]">{pick("프레임 스크러버 (입모양 개구·원순 확인)", "Frame scrubber")}</label>
+                    <label htmlFor={`${uid}-scrub`} className="block text-xs text-fg-3 [word-break:keep-all]">{pick("프레임 스크러버 (입모양 개구·원순 확인)", "Frame scrubber")}</label>
                     <input id={`${uid}-scrub`} data-testid="audio-cue-frame-scrubber" type="range" min={0} max={Math.max(0, activeFrames.length - 1)} step={1} value={safeFrameIndex} onChange={(e) => setScrubFrameIndex(Number(e.target.value))} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
-                    <div className="flex flex-wrap gap-3 font-mono text-[11px] text-fg-2 tabular-nums">
+                    <div className="flex flex-wrap gap-3 font-mono text-xs text-fg-2 tabular-nums">
                       <span>{`${pick("개구", "Open")} ${Math.round((activeFrame?.openness01 ?? 0) * 100)}%`}</span>
                       <span>{`${pick("너비", "Width")} ${Math.round((activeFrame?.width01 ?? 0) * 100)}%`}</span>
                       <span>{`${pick("원순", "Round")} ${Math.round((activeFrame?.roundness01 ?? 0) * 100)}%`}</span>
@@ -571,7 +571,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
                   {selectedScheduledCut.lipSync.segments.map((seg) => {
                     const ratioPct = selectedScheduledCut.lipSync.durationMs > 0 ? Math.max(3, (seg.durationMs / selectedScheduledCut.lipSync.durationMs) * 100) : 10;
                     return (
-                      <div key={seg.segmentIndex} data-testid={`audio-cue-viseme-seg-${seg.segmentIndex}`} data-viseme={seg.viseme} style={{ flexGrow: Math.max(1, Math.round(ratioPct * 10)) }} title={`${seg.sourceChar || "REST"} → ${seg.viseme} (${seg.durationMs}ms)`} className={`flex min-w-7 flex-col items-center justify-center rounded-md border px-1 py-1 text-[10px] font-bold leading-tight tabular-nums ${visemeSegmentClass(seg.viseme)}`}>
+                      <div key={seg.segmentIndex} data-testid={`audio-cue-viseme-seg-${seg.segmentIndex}`} data-viseme={seg.viseme} style={{ flexGrow: Math.max(1, Math.round(ratioPct * 10)) }} title={`${seg.sourceChar || "REST"} → ${seg.viseme} (${seg.durationMs}ms)`} className={`flex min-w-7 flex-col items-center justify-center rounded-md border px-1 py-1 text-xs font-bold leading-tight tabular-nums ${visemeSegmentClass(seg.viseme)}`}>
                         <span>{seg.viseme}</span>
                         <span className="font-normal opacity-80">{seg.sourceChar || "·"}</span>
                       </div>
@@ -581,7 +581,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
 
                 <div className="flex flex-wrap gap-1.5">
                   {LIP_SYNC_VISEMES.map((viseme) => (
-                    <span key={viseme} data-testid={`audio-cue-viseme-count-${viseme}`} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums [word-break:keep-all] ${visemeSegmentClass(viseme)}`}>
+                    <span key={viseme} data-testid={`audio-cue-viseme-count-${viseme}`} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums [word-break:keep-all] ${visemeSegmentClass(viseme)}`}>
                       <span>{isEn ? VISEME_PROFILES[viseme].labelEn : VISEME_PROFILES[viseme].labelKo}</span>
                       <span>{`${selectedScheduledCut.lipSync.visemeDistribution[viseme]}f`}</span>
                     </span>
@@ -612,7 +612,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
                 {exportFormat === "webvtt" ? pick("현재 WebVTT 복사", "Copy Current WebVTT") : pick("현재 JSON 복사", "Copy Current JSON")}
               </button>
             </div>
-            <pre data-testid="audio-cue-export-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg-2 tabular-nums">
+            <pre data-testid="audio-cue-export-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-fg-2 tabular-nums">
               {exportFormat === "webvtt" ? webVttOutput : jsonOutput}
             </pre>
           </div>

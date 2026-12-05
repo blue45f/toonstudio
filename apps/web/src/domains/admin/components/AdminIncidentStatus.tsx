@@ -313,7 +313,7 @@ export function AdminIncidentStatus({ uid }: { uid: string }) {
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-white"
+                    className="rounded-full px-2 py-0.5 text-xs font-semibold text-on-scrim"
                     style={{ backgroundColor: SEVERITY_COLOR[incident.severity] }}
                   >
                     {SEVERITY_LABEL[incident.severity]}

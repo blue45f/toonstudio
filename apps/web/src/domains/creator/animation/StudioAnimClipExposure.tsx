@@ -31,7 +31,7 @@ import { cn } from "@/shared/lib/utils";
 type ExposureDragMode = "move" | "start" | "end";
 
 const FIELD_LABEL =
-  "inline-flex items-center gap-1.5 text-[0.72rem] text-fg-2 pointer-coarse:text-[0.8125rem]";
+  "inline-flex items-center gap-1.5 text-xs text-fg-2 pointer-coarse:text-[0.8125rem]";
 const NUMBER_INPUT =
   "w-14 rounded-md border border-line bg-canvas px-2 py-1 text-right text-xs tabular-nums text-fg outline-none focus:border-accent/50 pointer-coarse:h-11";
 const HANDLE =
@@ -152,7 +152,7 @@ export function StudioAnimClipExposure({
           />
           프레임
         </label>
-        <p className="text-[0.62rem] tabular-nums text-fg-3">
+        <p className="text-xs tabular-nums text-fg-3">
           {`${summary} · ${clip.startFrame + 1}–${clip.endFrame + 1}f`}
         </p>
       </div>

@@ -268,10 +268,10 @@ function HandPresetCard({
         className="flex w-full flex-col rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <StudioHandPresetSilhouette preset={preset} />
-        <span className="mt-1 block truncate text-[0.7rem] font-bold text-fg" aria-hidden>
+        <span className="mt-1 block truncate text-xs font-bold text-fg" aria-hidden>
           {preset.name}
         </span>
-        <span className="block truncate text-[0.62rem] text-fg-3" aria-hidden>
+        <span className="block truncate text-xs text-fg-3" aria-hidden>
           {categoryLabel}
           {preset.twoHanded ? " · 양손 권장" : ""}
         </span>
@@ -629,7 +629,7 @@ export function StudioMagicPoserPanel({
           disabled={!historyDescription.canUndo}
           title={historyDescription.canUndo ? `이전 포즈로 되돌리기 (${historyDescription.undoCount}개)` : frozenStatus4Text("studio.frozenStatus4.magic.undoEmpty", "되돌릴 변경이 없어요")}
           aria-label={`포즈 되돌리기${historyDescription.canUndo ? ` (${historyDescription.undoCount}개 가능)` : ""}`}
-          className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[0.7rem] font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Undo2 size={13} aria-hidden /> 되돌리기
         </button>
@@ -639,11 +639,11 @@ export function StudioMagicPoserPanel({
           disabled={!historyDescription.canRedo}
           title={historyDescription.canRedo ? `다시 실행하기 (${historyDescription.redoCount}개)` : frozenStatus4Text("studio.frozenStatus4.magic.redoEmpty", "다시 실행할 변경이 없어요")}
           aria-label={`포즈 다시실행${historyDescription.canRedo ? ` (${historyDescription.redoCount}개 가능)` : ""}`}
-          className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-[0.7rem] font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-lg border border-line px-2 py-1 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Redo2 size={13} aria-hidden /> 다시실행
         </button>
-        <span role="status" className="text-[0.66rem] text-fg-3">
+        <span role="status" className="text-xs text-fg-3">
           되돌리기 {historyDescription.undoCount} · 다시실행 {historyDescription.redoCount}
         </span>
       </div>
@@ -724,11 +724,11 @@ export function StudioMagicPoserPanel({
           {isDefaultHandFilter && handRecentPresets.length > 0 ? (
             <div className="mb-2">
               <div className="mb-1 flex items-center justify-between">
-                <h4 className="text-[0.68rem] font-bold text-fg-2">최근 사용</h4>
+                <h4 className="text-xs font-bold text-fg-2">최근 사용</h4>
                 <button
                   type="button"
                   onClick={handleClearHandRecent}
-                  className="rounded px-1.5 py-0.5 text-[0.64rem] text-fg-3 hover:bg-raised hover:text-fg"
+                  className="rounded px-1.5 py-0.5 text-xs text-fg-3 hover:bg-raised hover:text-fg"
                   title="최근 사용 목록 비우기"
                 >
                   지우기
@@ -742,7 +742,7 @@ export function StudioMagicPoserPanel({
                     onClick={() => handleApplyHandPreset(preset)}
                     aria-label={`${preset.name} 손 프리셋 적용`}
                     title={`${preset.name}. 클릭하면 바로 적용돼요.`}
-                    className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-accent/40 bg-accent-soft/30 px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-accent-soft/60"
+                    className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-accent/40 bg-accent-soft/30 px-2.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft/60"
                   >
                     <span className="truncate">{preset.name}</span>
                   </button>
@@ -753,7 +753,7 @@ export function StudioMagicPoserPanel({
 
           {isDefaultHandFilter && handFavoritePresets.length > 0 ? (
             <div className="mb-2">
-              <h4 className="mb-1 flex items-center gap-1 text-[0.68rem] font-bold text-fg-2">
+              <h4 className="mb-1 flex items-center gap-1 text-xs font-bold text-fg-2">
                 <Pin size={11} aria-hidden className="text-accent" /> 즐겨찾기
               </h4>
               <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
@@ -784,7 +784,7 @@ export function StudioMagicPoserPanel({
           {filteredHandPresets.length === 0 && (
             <p className="mt-2 text-xs text-fg-3">{frozenStatus4Text("studio.frozenStatus4.magic.handSearchEmpty", "검색 결과가 없어요. 다른 단어로 검색해 보세요.")}</p>
           )}
-          <p role="status" className="mt-2 text-[0.66rem] text-fg-3">
+          <p role="status" className="mt-2 text-xs text-fg-3">
             {lastHand
               ? frozenStatus4Text("studio.frozenStatus4.magic.handApplied", { name: lastHand.name, side: [
                   lastHand.side === "both" ? frozenStatus4Text("studio.frozenStatus4.magic.sideBoth", "양손") : lastHand.side === "left" ? frozenStatus4Text("studio.frozenStatus4.magic.sideLeft", "왼손") : frozenStatus4Text("studio.frozenStatus4.magic.sideRight", "오른손"),
@@ -851,7 +851,7 @@ export function StudioMagicPoserPanel({
               <dd>주광 명암 {lightingReadout.contrastPercent}% · 그림자 {lightingReadout.shadowsEnabled ? "켬" : "끔"}</dd>
             </div>
           </dl>
-          <p role="status" className="mt-2 text-[0.66rem] text-fg-3">
+          <p role="status" className="mt-2 text-xs text-fg-3">
             {scene.setLightingRig
               ? frozenStatus4Text("studio.frozenStatus4.magic.lightingLive", "조명 변경이 3D 뷰포트 조명에 실시간으로 반영돼요.")
               : frozenStatus4Text("studio.frozenStatus4.magic.lightingHintOnly", "이 호스트는 조명을 뷰포트에 연결하지 않아 LT 명암 힌트만 갱신돼요.")}
@@ -886,7 +886,7 @@ export function StudioMagicPoserPanel({
             <button
               type="button"
               onClick={handleSaveBookmark}
-              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white"
+              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-scrim"
             >
               저장
             </button>
@@ -976,7 +976,7 @@ export function StudioMagicPoserPanel({
             <button
               type="button"
               onClick={handleCopyPose}
-              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white"
+              className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-on-scrim"
             >
               현재 포즈 복사
             </button>
@@ -1007,7 +1007,7 @@ export function StudioMagicPoserPanel({
               <li key={guide.id} className="rounded-lg border p-3">
                 <p className="text-sm font-semibold">{guide.label}</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{guide.tooltip}</p>
-                <p className="mt-1 text-[11px] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   대상 관절: {guide.targetJoint} · 연동: {guide.affectedJoints.join(", ")}
                 </p>
               </li>
@@ -1050,7 +1050,7 @@ export function StudioMagicPoserPanel({
                 )}
               >
                 <span className="block">{combo.label}</span>
-                <span className="mt-0.5 block text-[10px] leading-snug text-fg-3">
+                <span className="mt-0.5 block text-xs leading-snug text-fg-3">
                   {combo.description}
                 </span>
               </button>

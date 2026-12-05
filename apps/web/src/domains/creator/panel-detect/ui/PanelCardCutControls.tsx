@@ -48,7 +48,7 @@ export function PanelCardCutControls({ plan, cutIndex, disabled, onMove, onSnap 
       {bounds ? (
         <>
           <label className="grid gap-1">
-            <span className="text-[0.7rem] text-fg-3">{t("panelImport.cut.position", { row: formatPanelNumber(cut.y) })}</span>
+            <span className="text-xs text-fg-3">{t("panelImport.cut.position", { row: formatPanelNumber(cut.y) })}</span>
             <input
               type="range"
               min={bounds.min}

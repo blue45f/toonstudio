@@ -293,7 +293,7 @@ export function LearnPage() {
   return (
     <div className="learn-page" lang="ko">
       <a
-        className="learn-skip-link"
+        className="learn-skip-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
         href="#learn-main"
         onClick={(event) => {
           const mainEl = document.getElementById("learn-main");

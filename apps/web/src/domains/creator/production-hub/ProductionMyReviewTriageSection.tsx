@@ -12,6 +12,7 @@ import {
   type MyReviewTriageStatus,
   type MyReviewTriageStatusFilter,
 } from "./production-my-review-triage-model";
+import { ProductionMyReviewEnergyAndBriefCard } from "./ProductionMyReviewEnergyAndBriefCard";
 import { ProductionPill, type ProductionTone } from "./production-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -217,7 +218,7 @@ export function ProductionMyReviewTriageSection({
                 <span>{button.label}</span>
                 <span
                   className={cn(
-                    "rounded-full px-1.5 py-0.5 text-[0.6875rem] tabular-nums",
+                    "rounded-full px-1.5 py-0.5 text-xs tabular-nums",
                     active ? "bg-on-accent/20 text-on-accent" : "bg-raised text-fg-3",
                   )}
                 >
@@ -266,6 +267,14 @@ export function ProductionMyReviewTriageSection({
         </div>
       </div>
 
+      <ProductionMyReviewEnergyAndBriefCard
+        items={queue.filteredItems}
+        allCount={queue.countsByStatus.all}
+        myCount={queue.myCount}
+        filters={filters}
+        onItemClick={handleItemClick}
+      />
+
       {queue.filteredItems.length > 0 ? (
         <ul className="mt-4 grid gap-2.5 lg:grid-cols-2" data-triage-list="true">
           {queue.filteredItems.map((item) => {
@@ -290,7 +299,7 @@ export function ProductionMyReviewTriageSection({
                         {showProjectTitle ? (
                           <ProductionPill tone="neutral">{item.projectTitle}</ProductionPill>
                         ) : null}
-                        <span className="rounded-md bg-accent-soft px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums text-accent">
+                        <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-accent">
                           {item.cutId}
                         </span>
                       </div>

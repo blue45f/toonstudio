@@ -4,12 +4,13 @@
  */
 
 import { useMemo, useState } from "react";
-import { Clock, GitBranch, Sparkles, Timer, Zap } from "lucide-react";
+import { Clock, GitBranch, Compass, Timer, Zap } from "lucide-react";
 
 import {
   evaluateEpisodeCutDependencyCriticalPath,
 } from "./production-cut-dependency-time-estimator-model";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionCutDepPerspectivesBriefCard } from "./ProductionCutDepPerspectivesBriefCard";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -63,7 +64,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
       action={
         <div className="flex flex-wrap items-center gap-2">
           <ProductionPill tone="accent">
-            <Sparkles className="mr-1 inline size-3" aria-hidden="true" />
+            <Compass className="mr-1 inline size-3" aria-hidden="true" />
             {bt("ClickUp · Miro 역공학", "ClickUp · Miro Internalized")}
           </ProductionPill>
           <ProductionPill tone={toneForRisk}>
@@ -81,31 +82,31 @@ export function ProductionCutDependencyTimeEstimatorSuite({
         {/* 핵심 지표 요약 카드 */}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-line bg-panel p-3">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-fg-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-fg-3">
               {bt("직렬 진행 시 총 공수", "Sequential Total Effort")}
             </p>
             <p
               data-testid="dag-sequential-hours"
-              className="mt-1 text-2xl font-black text-fg"
+              className="mt-1 text-2xl font-bold text-fg"
             >
               {report.sequentialTotalHours}h
             </p>
-            <p className="text-[0.6875rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               {bt("1인 단독 순차 작업 기준", "Single-thread sequential baseline")}
             </p>
           </div>
 
           <div className="rounded-xl border border-accent/40 bg-accent-soft p-3">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-accent">
+            <p className="text-xs font-bold uppercase tracking-wider text-accent">
               {bt("병렬 분업 임계 경로 (Critical Path)", "Parallel Critical Path")}
             </p>
             <p
               data-testid="dag-critical-path-hours"
-              className="mt-1 text-2xl font-black text-fg"
+              className="mt-1 text-2xl font-bold text-fg"
             >
               {report.criticalPathHours}h
             </p>
-            <p className="text-[0.6875rem] text-fg-2">
+            <p className="text-xs text-fg-2">
               {bt(
                 `3D 배경 · 선화 동시 진행으로 ${report.parallelSavedHours}h 단축`,
                 `Saves ${report.parallelSavedHours}h via 3D BG + Inking concurrency`
@@ -114,13 +115,13 @@ export function ProductionCutDependencyTimeEstimatorSuite({
           </div>
 
           <div className="rounded-xl border border-line bg-panel p-3">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-fg-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-fg-3">
               {bt("주간 연재 가용 시간 예산", "Weekly Deadline Budget")}
             </p>
-            <p className="mt-1 text-2xl font-black text-fg">
+            <p className="mt-1 text-2xl font-bold text-fg">
               {weeklyDeadlineBudgetHours}h
             </p>
-            <p className="text-[0.6875rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               {bt(
                 `여유 시간: ${report.slackHours >= 0 ? `+${report.slackHours}h` : `${report.slackHours}h`}`,
                 `Net buffer: ${report.slackHours >= 0 ? `+${report.slackHours}h` : `${report.slackHours}h`}`
@@ -129,7 +130,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
           </div>
 
           <div className="rounded-xl border border-line bg-panel p-3">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-fg-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-fg-3">
               {bt("최대 병목 공정 (Bottleneck)", "Primary Bottleneck Stage")}
             </p>
             <p
@@ -138,11 +139,27 @@ export function ProductionCutDependencyTimeEstimatorSuite({
             >
               {report.bottleneckNodeId}
             </p>
-            <p className="mt-1 text-[0.6875rem] text-fg-3">
+            <p className="mt-1 text-xs text-fg-3">
               {bt("우선 분업 지원 대상", "Priority assistant allocation target")}
             </p>
           </div>
         </div>
+
+        <ProductionCutDepPerspectivesBriefCard
+          input={{
+            targetCutCount,
+            actionCutRatioPercent,
+            bg3dCutRatioPercent,
+            parallelInkingAssistants,
+            weeklyDeadlineBudgetHours,
+          }}
+          dagReport={report}
+          onApplyScheduleAdjustment={(adj) => {
+            setParallelInkingAssistants(adj.nextParallelInkingAssistants);
+            setTargetCutCount(adj.nextTargetCutCount);
+            setActionCutRatioPercent(adj.nextActionCutRatioPercent);
+          }}
+        />
 
         {/* 시뮬레이션 파라미터 조절 */}
         <div className="grid gap-3 rounded-xl border border-line bg-panel p-3.5 sm:grid-cols-2 lg:grid-cols-5">
@@ -222,7 +239,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
         <div className="overflow-x-auto rounded-xl border border-line bg-panel p-3">
           <table className="w-full min-w-[42rem] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[0.6875rem] text-fg-3">
+              <tr className="border-b border-line text-xs text-fg-3">
                 <th className="py-2 pr-3">{bt("웹툰 공정 노드", "DAG Stage Node")}</th>
                 <th className="px-2 py-2">{bt("담당 역할", "Owner Role")}</th>
                 <th className="px-2 py-2">{bt("선행 의존 공정", "Predecessors")}</th>
@@ -244,14 +261,14 @@ export function ProductionCutDependencyTimeEstimatorSuite({
                   <td className="px-2 py-2.5 text-fg-2">
                     {bt(node.ownerRoleKo, node.ownerRoleEn)}
                   </td>
-                  <td className="px-2 py-2.5 font-mono text-[0.6875rem] text-fg-3">
+                  <td className="px-2 py-2.5 font-mono text-xs text-fg-3">
                     {node.dependsOn.length > 0 ? node.dependsOn.join(" + ") : bt("시작점", "Root")}
                   </td>
                   <td className="px-2 py-2.5 text-right font-bold text-fg">
                     <Clock className="mr-1 inline size-3 text-fg-3" aria-hidden="true" />
                     {node.estimatedHours}h
                   </td>
-                  <td className="px-2 py-2.5 text-right font-mono text-[0.6875rem] text-fg-2">
+                  <td className="px-2 py-2.5 text-right font-mono text-xs text-fg-2">
                     T+{node.earliestStartHour}h → T+{node.earliestFinishHour}h
                   </td>
                   <td className="pl-2 py-2.5 text-right">
@@ -277,7 +294,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
             <GitBranch className="size-4 shrink-0 text-accent" aria-hidden="true" />
             {bt(report.recommendationKo, report.recommendationEn)}
           </span>
-          <span className="inline-flex items-center gap-1 font-mono text-[0.6875rem] text-accent">
+          <span className="inline-flex items-center gap-1 font-mono text-xs text-accent">
             <Zap className="size-3.5" aria-hidden="true" />
             <Timer className="size-3.5" aria-hidden="true" />
             {bt(

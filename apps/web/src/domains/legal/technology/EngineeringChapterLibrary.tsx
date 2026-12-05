@@ -89,14 +89,14 @@ function ChapterCard({
         className="group flex w-full flex-col overflow-hidden rounded-3xl border border-line/70 bg-panel/55 shadow-sm transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span aria-hidden="true" className="relative hidden h-24 shrink-0 border-b border-line/60 bg-panel sm:block" style={BLUEPRINT_GRID_STYLE}>
-          <span className="absolute bottom-1.5 left-4 font-display text-4xl font-black tracking-tight text-accent/40">{marker}</span>
-          <span className="absolute bottom-3 right-4 max-w-[55%] text-right font-display text-[0.62rem] font-black uppercase leading-4 tracking-[0.16em] text-accent-2">
+          <span className="absolute bottom-1.5 left-4 font-display text-4xl font-bold tracking-tight text-accent/40">{marker}</span>
+          <span className="absolute bottom-3 right-4 max-w-[55%] text-right font-display text-xs font-bold uppercase leading-4 tracking-[0.16em] text-accent-2">
             {stripOrder(chapter.eyebrow)}
           </span>
         </span>
         <span className="flex flex-1 flex-col p-5">
           {/* 좁은 화면에서는 40개 카드가 길게 이어지므로 표지 대신 번호와 분야를 한 줄로 줄여 보여준다. */}
-          <span aria-hidden="true" className="mb-2.5 block font-display text-[0.62rem] font-black uppercase leading-4 tracking-[0.16em] text-accent-2 sm:hidden">
+          <span aria-hidden="true" className="mb-2.5 block font-display text-xs font-bold uppercase leading-4 tracking-[0.16em] text-accent-2 sm:hidden">
             {marker} · {stripOrder(chapter.eyebrow)}
           </span>
           <span className="flex flex-wrap items-center justify-between gap-2">
@@ -106,18 +106,18 @@ function ChapterCard({
               {formatI18nTemplate(String(bi("읽기 약 {value0}분", "About {value0} min read")), { value0: readingMinutes })}
             </span>
           </span>
-          <span className="mt-3.5 text-balance break-keep text-lg font-black leading-snug tracking-tight text-fg group-hover:text-accent">
+          <span className="mt-3.5 text-balance break-keep text-lg font-bold leading-snug tracking-tight text-fg group-hover:text-accent">
             {bi(chapter.title.ko, chapter.title.en)}
           </span>
           <span className="mt-2 line-clamp-3 flex-1 text-sm leading-7 text-fg-2">{bi(chapter.thesis.ko, chapter.thesis.en)}</span>
           <span className="mt-4 flex flex-wrap gap-1.5">
             {chapter.technologies.slice(0, 3).map((technology) => (
-              <span key={technology} className="rounded-full border border-line bg-card px-2.5 py-1 text-[0.68rem] font-semibold text-fg-3">
+              <span key={technology} className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3">
                 {technology}
               </span>
             ))}
             {chapter.technologies.length > 3 ? (
-              <span className="rounded-full border border-line bg-card px-2.5 py-1 text-[0.68rem] font-semibold text-fg-3">
+              <span className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3">
                 {`+${chapter.technologies.length - 3}`}
               </span>
             ) : null}
@@ -143,7 +143,7 @@ export function EngineeringChapterLibrary() {
     <section className="pt-12 sm:pt-14" aria-labelledby="engineering-library-title">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div>
-          <h2 id="engineering-library-title" className="text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+          <h2 id="engineering-library-title" className="text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             {bi("기술 문서 도서관", "The engineering library")}
           </h2>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
@@ -164,7 +164,7 @@ export function EngineeringChapterLibrary() {
       {LIBRARY_SECTIONS.map(({ group, chapters }) => (
         <div key={group.id} className="mt-11">
           <header className="flex flex-wrap items-end justify-between gap-2 border-b border-line/70 pb-3">
-            <h3 className="text-xl font-black tracking-tight text-fg">{bi(group.title.ko, group.title.en)}</h3>
+            <h3 className="text-xl font-bold tracking-tight text-fg">{bi(group.title.ko, group.title.en)}</h3>
             <p className="text-sm text-fg-3">
               {bi(group.intro.ko, group.intro.en)}
               <span aria-hidden="true"> · </span>

@@ -54,10 +54,10 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
       >
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[0.68rem] font-bold text-fg">
+            <p className="text-xs font-bold text-fg">
               CC0 2K PBR 표면 재질 카탈로그 ({STUDIO_BG3D_CC0_SURFACE_MATERIAL_CATALOG.length}종)
             </p>
-            <p className="text-[0.6rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               Poly Haven 80 · ambientCG 2 · 2K 노멀/거칠기/AO/변위 320맵 연동
             </p>
           </div>
@@ -67,7 +67,7 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
             aria-expanded={expanded}
             data-testid="bg3d-cc0-surface-material-toggle"
             onClick={() => setExpanded((prev) => !prev)}
-            className="rounded-lg border border-line bg-panel px-2.5 py-1 text-[0.62rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
+            className="rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
           >
             {expanded ? "재질 카탈로그 접기" : `2K 표면 재질 ${STUDIO_BG3D_CC0_SURFACE_MATERIAL_CATALOG.length}종 열기`}
           </button>
@@ -77,7 +77,7 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
           <div className="mt-2.5 space-y-2.5 border-t border-line/70 pt-2.5">
             {/* 6 Architectural Room Surface Kits */}
             <div>
-              <p className="mb-1 text-[0.6rem] font-semibold text-fg-3">
+              <p className="mb-1 text-xs font-semibold text-fg-3">
                 공간별 추천 바닥, 벽, 포인트 재질 세트 (6종)
               </p>
               <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="공간별 표면 재질 세트">
@@ -92,7 +92,7 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
                       data-testid={`bg3d-cc0-room-kit-${kit.id}`}
                       title={kit.descriptionKo}
                       onClick={() => handleApplyMaterial(resolved.floor)}
-                      className="flex flex-col items-start gap-1 rounded-lg border border-line bg-panel p-1.5 text-left text-[0.62rem] transition-colors hover:border-accent/50 hover:bg-raised disabled:opacity-45"
+                      className="flex flex-col items-start gap-1 rounded-lg border border-line bg-panel p-1.5 text-left text-xs transition-colors hover:border-accent/50 hover:bg-raised disabled:opacity-45"
                     >
                       <span className="flex w-full items-center justify-between gap-1 font-bold text-fg">
                         <span className="truncate">{kit.labelKo}</span>
@@ -106,7 +106,7 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
                           ))}
                         </span>
                       </span>
-                      <span className="truncate text-[0.56rem] text-fg-3">
+                      <span className="truncate text-xs text-fg-3">
                         {resolved.floor.labelKo} · {resolved.wall.labelKo}
                       </span>
                     </button>
@@ -124,7 +124,7 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
                 data-testid="bg3d-cc0-surface-cat-all"
                 onClick={() => setCategory(null)}
                 className={cx(
-                  "rounded-full border px-2 py-0.5 text-[0.6rem] font-semibold transition-colors",
+                  "rounded-full border px-2 py-0.5 text-xs font-semibold transition-colors",
                   category === null
                     ? "border-accent/60 bg-accent-soft text-accent"
                     : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
@@ -143,7 +143,7 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
                     data-testid={`bg3d-cc0-surface-cat-${cat.id}`}
                     onClick={() => setCategory(cat.id)}
                     className={cx(
-                      "rounded-full border px-2 py-0.5 text-[0.6rem] font-semibold transition-colors",
+                      "rounded-full border px-2 py-0.5 text-xs font-semibold transition-colors",
                       category === cat.id
                         ? "border-accent/60 bg-accent-soft text-accent"
                         : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
@@ -185,10 +185,10 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
                       className="size-9 shrink-0 rounded border border-line/60 object-cover"
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[0.62rem] font-bold">
+                      <span className="block truncate text-xs font-bold">
                         {entry.labelKo}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-1 text-[0.55rem] text-fg-3">
+                      <span className="mt-0.5 flex items-center gap-1 text-xs text-fg-3">
                         <span>{entry.pbrMaps ? "2K PBR 4맵" : "2K 컬러"}</span>
                         <span>·</span>
                         <span>R {entry.roughness}</span>

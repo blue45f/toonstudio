@@ -100,7 +100,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
         {/* 코드베이스 실측 정본 KPI 4개 */}
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div data-testid="bf-kpi-free-brushes" className="rounded-2xl border border-line bg-card p-3.5">
-            <p className="text-[11px] font-semibold text-fg-3">
+            <p className="text-xs font-semibold text-fg-3">
               {locale === "ko" ? "선택 가능 무료 기본 브러시" : "Selectable Free Built-In Brushes"}
             </p>
             <p className="mt-1 flex items-baseline gap-2 font-display text-2xl font-bold tabular-nums text-fg">
@@ -111,14 +111,14 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
                   : `${BRUSH_FILTER_SUMMARY_STATS.totalRegisteredBrushes} registered · 100% free`}
               </span>
             </p>
-            <p className="text-[11px] text-fg-2">
+            <p className="text-xs text-fg-2">
               {locale === "ko"
                 ? `Core+Pro ${BRUSH_FILTER_SUMMARY_STATS.coreProBrushes} + MyPaint CC0 ${BRUSH_FILTER_SUMMARY_STATS.mypaintCc0Brushes} + 시그니처 ${BRUSH_FILTER_SUMMARY_STATS.globalSignatureFreeBrushes}`
                 : `Core+Pro ${BRUSH_FILTER_SUMMARY_STATS.coreProBrushes} + MyPaint CC0 ${BRUSH_FILTER_SUMMARY_STATS.mypaintCc0Brushes} + Signature ${BRUSH_FILTER_SUMMARY_STATS.globalSignatureFreeBrushes}`}
             </p>
           </div>
           <div data-testid="bf-kpi-free-filters" className="rounded-2xl border border-line bg-card p-3.5">
-            <p className="text-[11px] font-semibold text-fg-3">
+            <p className="text-xs font-semibold text-fg-3">
               {locale === "ko" ? "무료 기본 필터 정본" : "Free Built-In Filters"}
             </p>
             <p className="mt-1 flex items-baseline gap-2 font-display text-2xl font-bold tabular-nums text-fg">
@@ -129,31 +129,31 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
                   : `+ ${BRUSH_FILTER_SUMMARY_STATS.toonstudioSpectralPigmentFilters} KM7 · ${BRUSH_FILTER_SUMMARY_STATS.toonstudioCanonicalFilterNodes} RGBA16F`}
               </span>
             </p>
-            <p className="text-[11px] text-fg-2">
+            <p className="text-xs text-fg-2">
               {locale === "ko"
                 ? `스튜디오 ${BRUSH_FILTER_SUMMARY_STATS.studioCatalogFilters} + Photoshop-Web ${BRUSH_FILTER_SUMMARY_STATS.photoshopWebFilters} + LUT/웹툰 ${BRUSH_FILTER_SUMMARY_STATS.masterLutWebtoonFilters}`
                 : `Studio ${BRUSH_FILTER_SUMMARY_STATS.studioCatalogFilters} + Photoshop-Web ${BRUSH_FILTER_SUMMARY_STATS.photoshopWebFilters} + Master LUT ${BRUSH_FILTER_SUMMARY_STATS.masterLutWebtoonFilters}`}
             </p>
           </div>
           <div data-testid="bf-kpi-endurance-p95" className="rounded-2xl border border-line bg-card p-3.5">
-            <p className="text-[11px] font-semibold text-fg-3">
+            <p className="text-xs font-semibold text-fg-3">
               {locale === "ko" ? "10,000획 장시간 p95 실측" : "10,000-Stroke Endurance p95"}
             </p>
             <p className="mt-1 font-display text-2xl font-bold tabular-nums text-good">
               {BRUSH_FILTER_SUMMARY_STATS.measuredEnduranceP95Ms} ms
             </p>
-            <p className="text-[11px] text-fg-2">
+            <p className="text-xs text-fg-2">
               {locale === "ko" ? "60fps 예산(16.6ms) 여유 통과" : "Well inside 16.6ms 60fps budget"}
             </p>
           </div>
           <div data-testid="bf-kpi-endurance-heap" className="rounded-2xl border border-line bg-card p-3.5">
-            <p className="text-[11px] font-semibold text-fg-3">
+            <p className="text-xs font-semibold text-fg-3">
               {locale === "ko" ? "10,000획 누적 힙 메모리 변동" : "10,000-Stroke Heap Delta"}
             </p>
             <p className="mt-1 font-display text-2xl font-bold tabular-nums text-cool">
               +{BRUSH_FILTER_SUMMARY_STATS.measuredEnduranceHeapDeltaMb} MB
             </p>
-            <p className="text-[11px] text-fg-2">
+            <p className="text-xs text-fg-2">
               {locale === "ko" ? "128타일 LRU + OPFS Undo 스필" : "128-tile LRU + OPFS Undo spill"}
             </p>
           </div>
@@ -181,7 +181,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
                     {pick(row.toonstudioSpec, locale)}
                   </p>
                 </div>
-                <p className="font-mono text-[11px] text-fg-3">{row.repoEvidence}</p>
+                <p className="font-mono text-xs text-fg-3">{row.repoEvidence}</p>
               </div>
 
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
@@ -203,7 +203,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
                           {gradeLabel(cell.grade, locale)}
                         </span>
                       </div>
-                      <p className="mt-1.5 text-[11px] leading-4 text-fg-2">
+                      <p className="mt-1.5 text-xs leading-4 text-fg-2">
                         {pick(cell.note, locale)}
                       </p>
                     </div>
@@ -253,7 +253,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
                 <h3 className="text-sm font-bold leading-5 text-fg sm:text-base">
                   {pick(card.title, locale)}
                 </h3>
-                <p className="rounded-xl bg-raised px-3 py-2 font-mono text-[11px] font-semibold text-fg">
+                <p className="rounded-xl bg-raised px-3 py-2 font-mono text-xs font-semibold text-fg">
                   {pick(card.headlineMetric, locale)}
                 </p>
                 <p className="text-xs leading-5 text-fg-2">
@@ -263,7 +263,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
                   {pick(card.competitorEdge, locale)}
                 </p>
               </div>
-              <p className="font-mono text-[11px] text-cool">
+              <p className="font-mono text-xs text-cool">
                 {card.repoAnchor}
               </p>
             </article>
@@ -354,7 +354,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
                   {pick(pillar.breakthroughArchitecture, locale)}
                 </p>
               </div>
-              <p className="border-t border-line/60 pt-2 font-mono text-[11px] text-cool">
+              <p className="border-t border-line/60 pt-2 font-mono text-xs text-cool">
                 {pillar.repoAnchor}
               </p>
             </article>

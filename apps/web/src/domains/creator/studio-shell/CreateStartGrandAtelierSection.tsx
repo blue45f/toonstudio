@@ -32,7 +32,7 @@ interface CreateStartGrandAtelierSectionProps {
 }
 
 const PRESET_ACTION_CLASS =
-  "ink-arrow inline-flex min-h-12 w-full items-center justify-between gap-2 rounded-lg border border-line-strong bg-card px-3 py-2 text-xs font-medium text-fg transition-colors duration-150 hover:border-accent/60 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "ink-arrow inline-flex min-h-12 w-full items-center justify-between gap-2 rounded-lg bg-card px-3 py-2 text-xs font-medium text-fg transition-colors duration-150 hover:bg-panel hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /**
  * 규격 카드 중 설정 없이 바로 여는 카드(가로 스케치)의 행동. 누른 순간에만 작품을 만들고,
@@ -212,7 +212,7 @@ export function CreateStartGrandAtelierSection({
               <article
                 key={card.id}
                 style={{ "--ink-i": index } as CSSProperties}
-                className="create-start-preset-card ink-frame group flex min-w-0 w-full flex-col justify-between rounded-[14px] border border-line bg-panel p-4 transition-colors duration-150 hover:border-line-strong"
+                className="create-start-preset-card group flex min-w-0 w-full flex-col justify-between rounded-[14px] bg-raised/65 p-4 transition-colors duration-150 hover:bg-raised"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -294,7 +294,7 @@ export function CreateStartGrandAtelierSection({
                   <Link
                     key={lane.id}
                     href={lane.href}
-                    className="ink-frame flex min-h-12 items-start gap-3 rounded-lg border border-line bg-card p-3 transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="flex min-h-12 items-start gap-3 rounded-lg bg-raised/65 p-3 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <LaneIcon size={20} strokeWidth={1.6} aria-hidden="true" className="mt-0.5 shrink-0 text-fg-3" />
                     <span className="min-w-0 flex-1">

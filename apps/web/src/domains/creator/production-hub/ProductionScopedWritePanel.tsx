@@ -245,7 +245,7 @@ function ScopedWritePanel({ aggregate, actorId, authRevision }: {
                   `Recommended layer groups for ${roleTypeLabel(selectedRole.roleType, bt)}: ${profile.allowedLayerGroups.join(", ")}`,
                 )}
               </p>
-              <p className="mt-0.5 text-[0.7rem] text-fg-3">{profile.summaryKo}</p>
+              <p className="mt-0.5 text-xs text-fg-3">{profile.summaryKo}</p>
             </div>
           );
         })()}

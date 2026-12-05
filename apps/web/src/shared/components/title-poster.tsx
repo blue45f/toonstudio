@@ -11,10 +11,10 @@ import type { Title } from "@/shared/lib/types";
 import { cx } from "@/shared/lib/cx";
 
 const SIZE = {
-  sm: { pad: "p-2.5", title: "text-sm leading-[1.15]", type: "text-[0.58rem]", wm: "text-[3.8rem]" },
-  md: { pad: "p-3", title: "text-base leading-[1.12]", type: "text-[0.62rem]", wm: "text-[5.3rem]" },
+  sm: { pad: "p-2.5", title: "text-sm leading-[1.15]", type: "text-xs", wm: "text-[3.8rem]" },
+  md: { pad: "p-3", title: "text-base leading-[1.12]", type: "text-xs", wm: "text-[5.3rem]" },
   lg: { pad: "p-4", title: "text-xl leading-[1.1]", type: "text-xs", wm: "text-[7.4rem]" },
-  hero: { pad: "p-2 sm:p-3 lg:p-5", title: "text-sm leading-[1.1] sm:text-xl lg:text-3xl", type: "text-[0.58rem] sm:text-xs lg:text-sm", wm: "text-[3.8rem] sm:text-[7.4rem] lg:text-[10.5rem]" },
+  hero: { pad: "p-2 sm:p-3 lg:p-5", title: "text-sm leading-[1.1] sm:text-xl lg:text-3xl", type: "text-xs sm:text-xs lg:text-sm", wm: "text-[3.8rem] sm:text-[7.4rem] lg:text-[10.5rem]" },
 } as const;
 
 // 타이포그래픽 커버 — 실제 이미지 대신 장르 그라디언트 + 활자 포스터.

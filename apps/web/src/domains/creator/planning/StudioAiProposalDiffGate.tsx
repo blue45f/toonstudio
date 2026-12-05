@@ -220,19 +220,19 @@ export function StudioAiProposalDiffGate({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className={cn("rounded border px-2 py-0.5 text-[0.7rem] font-bold", opClass)}>
+                    <span className={cn("rounded border px-2 py-0.5 text-xs font-bold", opClass)}>
                       {OP_LABEL_KO[proposal.op]}
                     </span>
-                    <span className="rounded border border-line bg-raised px-2 py-0.5 text-[0.7rem] text-fg-2">
+                    <span className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg-2">
                       {SOURCE_LABEL_KO[proposal.source]}
                     </span>
-                    <span className="rounded border border-line bg-panel px-2 py-0.5 text-[0.7rem] text-fg-2">
+                    <span className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg-2">
                       {STATUS_LABEL_KO[proposal.status]}
                     </span>
                     {proposal.userEdited ? (
                       <span
                         data-testid={`proposal-user-edited-${proposal.id}`}
-                        className="rounded border border-accent/40 bg-accent-soft px-2 py-0.5 text-[0.7rem] font-bold text-accent"
+                        className="rounded border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
                       >
                         내가 고친 내용
                       </span>
@@ -243,12 +243,12 @@ export function StudioAiProposalDiffGate({
                     <button
                       type="button"
                       onClick={() => onJumpToTarget(proposal.targetEntityId)}
-                      className="inline-flex min-h-11 items-center rounded-lg border border-line bg-raised px-2.5 text-[0.7rem] font-semibold text-fg-2 tabular-nums hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+                      className="inline-flex min-h-11 items-center rounded-lg border border-line bg-raised px-2.5 text-xs font-semibold text-fg-2 tabular-nums hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
                     >
                       대상: {proposal.targetEntityId}
                     </button>
                   ) : (
-                    <span className="text-[0.7rem] font-semibold text-fg-3 tabular-nums">
+                    <span className="text-xs font-semibold text-fg-3 tabular-nums">
                       {proposal.targetEntityId}
                     </span>
                   )}
@@ -263,13 +263,13 @@ export function StudioAiProposalDiffGate({
                   {diffRows.map((row) => (
                     <div key={`${proposal.id}-${row.labelKo}`} className="grid gap-2 sm:grid-cols-2">
                       <div className="rounded-md border border-bad/25 bg-bad/10 p-2">
-                        <span className="block text-[0.65rem] font-semibold text-bad">
+                        <span className="block text-xs font-semibold text-bad">
                           기존 · {row.labelKo}
                         </span>
                         <p className="mt-0.5 text-fg-2">{row.before}</p>
                       </div>
                       <div className="rounded-md border border-good/30 bg-good/10 p-2">
-                        <span className="block text-[0.65rem] font-semibold text-good">
+                        <span className="block text-xs font-semibold text-good">
                           제안 · {row.labelKo}
                         </span>
                         <p className="mt-0.5 font-medium text-fg">{row.after}</p>
@@ -279,7 +279,7 @@ export function StudioAiProposalDiffGate({
                 </div>
 
                 {proposal.evidenceCitations.length > 0 ? (
-                  <div className="flex flex-col gap-1 rounded-lg border border-line bg-raised/60 px-2.5 py-2 text-[0.72rem] text-fg-2">
+                  <div className="flex flex-col gap-1 rounded-lg border border-line bg-raised/60 px-2.5 py-2 text-xs text-fg-2">
                     {proposal.evidenceCitations.map((citation, idx) => (
                       <p key={`${proposal.id}-cit-${idx}`} className="flex items-start gap-1.5">
                         <Quote className="mt-0.5 size-3.5 shrink-0 text-fg-3" aria-hidden="true" />
@@ -377,7 +377,7 @@ export function StudioAiProposalDiffGate({
               <FileText className="size-4 text-accent" aria-hidden="true" />
               PD·어시 회의록 결정 추출 (확정 · 미정 · 기각)
             </span>
-            <span className="text-[0.7rem] text-fg-2 tabular-nums">
+            <span className="text-xs text-fg-2 tabular-nums">
               추출 {extractedDecisions.length}건
             </span>
           </summary>
@@ -421,7 +421,7 @@ export function StudioAiProposalDiffGate({
                     <span className="font-semibold text-fg">
                       [{MEETING_DECISION_LABELS_KO[item.status]}] {item.summary}
                     </span>
-                    <span className="text-[0.7rem] text-fg-3">원문: {item.quote}</span>
+                    <span className="text-xs text-fg-3">원문: {item.quote}</span>
                   </li>
                 ))}
               </ul>

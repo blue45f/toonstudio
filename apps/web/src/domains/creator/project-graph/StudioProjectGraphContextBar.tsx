@@ -123,13 +123,13 @@ export function StudioProjectGraphContextBar({
                 </span>
               ) : null}
               {artifact?.approvedRevisionId ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[0.65rem] font-bold text-success">
+                <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-xs font-bold text-success">
                   <ShieldCheck size={12} aria-hidden="true" />
                   {copyLocale === "ko" ? "승인본 고정" : "Approved revision"}
                 </span>
               ) : null}
               {syncedAt ? (
-                <span className="text-[0.68rem] text-fg-3">
+                <span className="text-xs text-fg-3">
                   {copyLocale === "ko" ? `업데이트 ${syncedAt}` : `Updated ${syncedAt}`}
                 </span>
               ) : null}

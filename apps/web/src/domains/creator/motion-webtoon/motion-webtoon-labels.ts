@@ -103,13 +103,13 @@ export const MOTION_WEBTOON_UI_LABELS = {
   emptyEpisode: label("컷을 추가해 모션 웹툰을 만들어 보세요.", "Add cuts to create your motion webtoon."),
   endedMessage: label("끝까지 감상해 주셔서 감사합니다.", "Thanks for watching to the end."),
   // 히어로
-  heroBadge: label("MOTION WEBTOON", "MOTION WEBTOON"),
+  heroBadge: label("모션 웹툰", "Motion Webtoon"),
   heroTitle: label("컷이, 영상이 되는 순간", "The moment cuts become cinema"),
   heroSubtitle: label(
     "컷 이미지를 올리면 AI가 카메라, BGM, 대사 음성을 입혀 줘요. 클릭 한 번으로 완성하세요.",
     "Upload your cuts and AI adds camera work, BGM, and dialogue voices. Finish it in one click.",
   ),
-  heroCta: label("✨ AI 자동 연출로 완성하기", "✨ Finish with AI auto-direction"),
+  heroCta: label("AI 자동 연출로 완성하기", "Finish with AI auto-direction"),
   heroCtaHint: label(
     "컷이 없어도 괜찮아요. 샘플 컷으로 바로 시작해요.",
     "No cuts yet? We'll start you with sample cuts.",
@@ -125,7 +125,7 @@ export const MOTION_WEBTOON_UI_LABELS = {
   // 빈 상태 · 다음 행동
   emptyEpisodeTitle: label("아직 컷이 없어요", "No cuts yet"),
   emptyEpisodeAction: label("첫 컷 추가하기", "Add your first cut"),
-  emptyEpisodeAlt: label("또는 위의 ✨ AI 자동 연출 버튼을 눌러 샘플로 시작하세요.", "Or press the ✨ AI auto-direct button above to start with samples."),
+  emptyEpisodeAlt: label("또는 위의 AI 자동 연출 버튼을 눌러 샘플로 시작하세요.", "Or press the AI auto-direct button above to start with samples."),
   emptyDialogueTitle: label("대사가 없어요", "No dialogue yet"),
   emptyDialogueAction: label("첫 대사 추가하기", "Add the first line"),
   noCharacterHint: label("캐릭터를 먼저 등록하면 대사에 음성이 입혀져요.", "Register a character first to give dialogue a voice."),
@@ -252,7 +252,7 @@ export const CAPTION_UI_LABELS = {  captionTitle: label("자막", "Captions"),
 
 /** 애니툰 원클릭 변환 라벨. */
 export const ANIME_TOON_UI_LABELS = {
-  entryCta: label("🎬 웹툰을 애니툰으로 만들기", "🎬 Turn a webtoon into an AnimeToon"),
+  entryCta: label("웹툰을 애니툰으로 만들기", "Turn a webtoon into an AnimeToon"),
   wizardTitle: label("웹툰을 애니툰으로 만들기", "Turn a webtoon into an AnimeToon"),
   wizardDesc: label(
     "이 브라우저에 저장된 회차를 고르면, AI 자동 연출이 카메라, BGM, 음성, 자막을 입힌 애니툰 초안을 만들어 드려요. 원본 회차는 그대로 남아요.",
@@ -271,7 +271,7 @@ export const ANIME_TOON_UI_LABELS = {
   ),
   selectThis: label("이 회차로 변환", "Convert this episode"),
   cutMeta: label("컷 {cuts}개 · 대사 {lines}개", "{cuts} cuts · {lines} lines"),
-  generateCta: label("✨ 애니툰 자동 생성", "✨ Generate AnimeToon"),
+  generateCta: label("애니툰 자동 생성", "Generate AnimeToon"),
   noCutsFailure: label(
     "선택한 회차에 컷이 없어 변환할 수 없어요. 컷이 있는 회차를 골라 주세요.",
     "The selected episode has no cuts, so it can't be converted. Please pick an episode with cuts.",

@@ -4,7 +4,7 @@
  * 복잡한 슬라이더를 건드리지 않아도 웹툰 장르 대표 프리셋(얼굴 비율·헤어·눈동자·음영 스타일)을
  * 한 번 눌러 즉시 세팅하고, 마음에 드는 부분만 이어서 다듬을 수 있다.
  */
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, Compass } from "lucide-react";
 import { useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -56,7 +56,7 @@ export function CharacterShaperGenreStarters({
         )}
       >
         <span className="inline-flex items-center gap-1.5">
-          <Sparkles size={14} aria-hidden className="text-accent" />
+          <Compass size={14} aria-hidden className="text-accent" />
           <span>장르별 바로 시작</span>
         </span>
         <ChevronDown
@@ -67,7 +67,7 @@ export function CharacterShaperGenreStarters({
       </button>
       {open ? (
         <div className="mt-1.5 space-y-1.5">
-          <p className="px-1 text-[0.66rem] leading-relaxed text-fg-3 [word-break:keep-all]">
+          <p className="px-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
             하나를 누르면 얼굴, 헤어, 피부, 음영이 한 번에 맞춰져요.
           </p>
           <div role="group" aria-label="장르 프리셋 선택" className="grid grid-cols-2 gap-1.5">
@@ -92,7 +92,7 @@ export function CharacterShaperGenreStarters({
                   )}
                 >
                   <span className="text-xs font-bold leading-tight">{starter.labelKo}</span>
-                  <span className="mt-0.5 line-clamp-1 text-[0.62rem] font-normal text-fg-3">{starter.summaryKo}</span>
+                  <span className="mt-0.5 line-clamp-1 text-xs font-normal text-fg-3">{starter.summaryKo}</span>
                 </button>
               );
             })}

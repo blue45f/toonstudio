@@ -6,7 +6,7 @@
  */
 
 import { BookmarkCheck, CalendarCheck2 } from "lucide-react";
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useRef, type CSSProperties, type KeyboardEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -40,6 +40,7 @@ export function CalendarTodayPulseRibbon({
   onToggleSavedOnly,
 }: CalendarTodayPulseRibbonProps) {
   const bt = useBilingual("CalendarTodayPulseRibbon");
+  const dayBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const pulse = useMemo(
     () =>
@@ -53,6 +54,22 @@ export function CalendarTodayPulseRibbon({
       }),
     [days, rawDays, todayIdx, selectedDayIdx, savedIds, savedOnly],
   );
+
+  const handleDayKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const total = pulse.daySlots.length;
+    if (total === 0) return;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIdx = (idx + 1) % total;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIdx = (idx - 1 + total) % total;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = total - 1;
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const slot = pulse.daySlots[nextIdx];
+    if (!slot) return;
+    onSelectDay(slot.index);
+    dayBtnRefs.current[nextIdx]?.focus();
+  };
 
   const summaryTextKo =
     pulse.savedTodayCount > 0
@@ -68,7 +85,7 @@ export function CalendarTodayPulseRibbon({
       aria-labelledby="calendar-today-pulse-heading"
       data-testid="calendar-today-pulse-ribbon"
       style={{ "--w4-spectrum": pulse.spectrumCss } as CSSProperties}
-      className="catalog-w4-card mb-4 p-3.5 sm:p-4"
+      className="relative overflow-hidden rounded-xl bg-raised/65 p-3.5 sm:p-4"
     >
       <span aria-hidden="true" className="catalog-w4-spectrum-strip" />
 
@@ -127,7 +144,7 @@ export function CalendarTodayPulseRibbon({
           data-testid="calendar-weekday-rhythm-rail"
           className="catalog-w4-day-rail"
         >
-          {pulse.daySlots.map((slot) => {
+          {pulse.daySlots.map((slot, idx) => {
             const ariaDayLabel = slot.isToday
               ? bt(`${slot.labelKo} 오늘 연재 ${slot.count}편`, `${slot.labelEn} today, ${slot.count} releases`)
               : bt(`${slot.labelKo} 연재 ${slot.count}편`, `${slot.labelEn}, ${slot.count} releases`);
@@ -136,12 +153,16 @@ export function CalendarTodayPulseRibbon({
             return (
               <button
                 key={slot.day}
+                ref={(el) => {
+                  dayBtnRefs.current[idx] = el;
+                }}
                 type="button"
                 data-testid={`calendar-rhythm-day-${slot.index}`}
                 data-today={slot.isToday ? "true" : "false"}
                 aria-pressed={slot.isSelected}
                 aria-label={ariaDayLabel}
                 onClick={() => onSelectDay(slot.index)}
+                onKeyDown={(event) => handleDayKeyDown(event, idx)}
                 style={{ "--w4-day-tone": slot.toneOklch } as CSSProperties}
                 className="catalog-w4-day-pill"
               >

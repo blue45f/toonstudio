@@ -182,7 +182,7 @@ export function AssistAltTextResult({ run, short, long, onShort, onLong }: Assis
             </button>
           ) : null}
         </div>
-        <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-lg border border-line/60 bg-card/80 p-2 font-mono text-[0.68rem] text-fg-2">
+        <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-lg border border-line/60 bg-card/80 p-2 font-mono text-xs text-fg-2">
           {audioToonScript}
         </pre>
       </div>

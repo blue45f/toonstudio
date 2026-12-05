@@ -19,10 +19,10 @@ export type StudioVrmThumbnailMode = "auto" | "file" | "none";
 export type StudioVrmExportProfileStatus = "loading" | "remembered" | "none" | "memory-only";
 
 const INPUT_CLASS =
-  "min-h-10 w-full min-w-0 rounded-lg border border-line bg-panel px-2.5 text-[0.66rem] text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 aria-[invalid=true]:border-danger";
+  "min-h-10 w-full min-w-0 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 aria-[invalid=true]:border-danger";
 
 function chipClass(selected: boolean): string {
-  return `min-h-9 rounded-lg border px-2.5 text-left text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${
+  return `min-h-9 rounded-lg border px-2.5 text-left text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${
     selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"
   }`;
 }
@@ -95,7 +95,7 @@ export function StudioVrmGenerateExportInfoForm({
     };
     return (
       <div className="min-w-0 space-y-1">
-        <label htmlFor={inputId} className="block text-[0.6rem] font-bold text-fg-2">
+        <label htmlFor={inputId} className="block text-xs font-bold text-fg-2">
           {label}
           {options.required ? <span className="text-danger"> *</span> : null}
         </label>
@@ -114,7 +114,7 @@ export function StudioVrmGenerateExportInfoForm({
           />
         )}
         {issue ? (
-          <p id={errorId} className="text-[0.58rem] font-bold text-danger">
+          <p id={errorId} className="text-xs font-bold text-danger">
             {issue.message}
           </p>
         ) : null}
@@ -128,7 +128,7 @@ export function StudioVrmGenerateExportInfoForm({
     options: readonly { readonly id: T; readonly label: string }[],
   ) => (
     <label className="min-w-0 space-y-1">
-      <span className="block text-[0.6rem] font-bold text-fg-2">{label}</span>
+      <span className="block text-xs font-bold text-fg-2">{label}</span>
       <select
         value={draft[field]}
         disabled={disabled}
@@ -146,7 +146,7 @@ export function StudioVrmGenerateExportInfoForm({
 
   return (
     <div className="space-y-3" data-studio-vrm-export-info="">
-      <p className="rounded-lg border border-line/70 bg-card/55 px-2.5 py-2 text-[0.6rem] leading-relaxed text-fg-3">
+      <p className="rounded-lg border border-line/70 bg-card/55 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
         {profileStatus === "memory-only"
           ? vrmGenerateStatusText(
             "studio.vrmGenerateStatus.profileMemoryOnly",
@@ -184,7 +184,7 @@ export function StudioVrmGenerateExportInfoForm({
       {textField("references", "참조(원작·참고 자료, 한 줄에 하나)", { multiline: true })}
 
       <fieldset className="space-y-2">
-        <legend className="text-[0.62rem] font-extrabold text-fg-2">이용 조건</legend>
+        <legend className="text-xs font-extrabold text-fg-2">이용 조건</legend>
         <div className="grid grid-cols-2 gap-1.5">
           {STUDIO_VRM_USAGE_PRESETS.map((preset) => (
             <button
@@ -197,7 +197,7 @@ export function StudioVrmGenerateExportInfoForm({
               onClick={() => onDraftChange(applyStudioVrmUsagePreset(draft, preset.id))}
             >
               <span className="block">{preset.label}</span>
-              <span className="block truncate text-[0.55rem] font-semibold text-fg-3">{preset.hint}</span>
+              <span className="block truncate text-xs font-semibold text-fg-3">{preset.hint}</span>
             </button>
           ))}
         </div>
@@ -206,7 +206,7 @@ export function StudioVrmGenerateExportInfoForm({
           {selectField("commercialUsage", "상업 이용", STUDIO_VRM_COMMERCIAL_USAGE_OPTIONS)}
           {selectField("modification", "개변", STUDIO_VRM_MODIFICATION_OPTIONS)}
         </div>
-        <label className="flex min-h-9 items-center gap-2 text-[0.62rem] font-bold text-fg-2">
+        <label className="flex min-h-9 items-center gap-2 text-xs font-bold text-fg-2">
           <input
             type="checkbox"
             checked={draft.creditNotation === "required"}
@@ -218,7 +218,7 @@ export function StudioVrmGenerateExportInfoForm({
         </label>
         <div className="grid gap-1 sm:grid-cols-2">
           {STUDIO_VRM_USAGE_FLAG_OPTIONS.map((option) => (
-            <label key={option.id} className="flex min-h-9 items-center gap-2 text-[0.62rem] font-bold text-fg-2">
+            <label key={option.id} className="flex min-h-9 items-center gap-2 text-xs font-bold text-fg-2">
               <input
                 type="checkbox"
                 checked={draft[option.id]}
@@ -233,7 +233,7 @@ export function StudioVrmGenerateExportInfoForm({
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="text-[0.62rem] font-extrabold text-fg-2">썸네일</legend>
+        <legend className="text-xs font-extrabold text-fg-2">썸네일</legend>
         <div className="flex flex-wrap gap-1.5">
           {([
             ["auto", "3D 로 찍어 자동"],
@@ -253,7 +253,7 @@ export function StudioVrmGenerateExportInfoForm({
           ))}
         </div>
         {thumbnailMode === "file" ? (
-          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line bg-card/55 px-2.5 text-[0.62rem] font-bold text-fg-2">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-line bg-card/55 px-2.5 text-xs font-bold text-fg-2">
             <ImagePlus size={14} aria-hidden />
             <span className="min-w-0 flex-1 truncate">{thumbnailFileName ?? "PNG·JPEG 이미지 고르기(정사각형이 아니면 가운데를 잘라요)"}</span>
             <input
@@ -270,10 +270,10 @@ export function StudioVrmGenerateExportInfoForm({
           </label>
         ) : null}
         {thumbnailMode === "auto" ? autoThumbnail : null}
-        {thumbnailError ? <p className="text-[0.58rem] font-bold text-danger">{thumbnailError}</p> : null}
+        {thumbnailError ? <p className="text-xs font-bold text-danger">{thumbnailError}</p> : null}
       </fieldset>
 
-      <label className="flex min-h-9 items-center gap-2 text-[0.62rem] font-bold text-fg-2">
+      <label className="flex min-h-9 items-center gap-2 text-xs font-bold text-fg-2">
         <input
           type="checkbox"
           checked={rememberProfile}

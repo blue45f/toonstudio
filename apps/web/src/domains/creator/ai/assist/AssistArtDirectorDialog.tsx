@@ -10,7 +10,7 @@
  */
 import "@/shared/ai/assist/ai-assist-i18n";
 
-import { LoaderCircle, RefreshCw, Sparkles, Square } from "lucide-react";
+import { LoaderCircle, RefreshCw, Compass, Square } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useState, type ClipboardEvent } from "react";
 
 import { ASSIST_BUTTON, ASSIST_PRIMARY_BUTTON } from "@/shared/ai/assist/assist-ui";
@@ -170,7 +170,7 @@ export function AssistArtDirectorDialog({ onClose }: AssistArtDirectorDialogProp
         aria-describedby={needHint ? hintId : undefined}
         onClick={() => void run()}
       >
-        {running ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : result ? <RefreshCw size={16} aria-hidden /> : <Sparkles size={16} aria-hidden />}
+        {running ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : result ? <RefreshCw size={16} aria-hidden /> : <Compass size={16} aria-hidden />}
         {route.managed
           ? (result && !running ? t("aiAssist.managed.artRerun") : t("aiAssist.managed.artRun"))
           : (result && !running ? t("aiAssist.art.rerun") : t("aiAssist.art.run"))}
@@ -193,7 +193,7 @@ export function AssistArtDirectorDialog({ onClose }: AssistArtDirectorDialogProp
     <AssistDialogFrame
       activeKey="claude-art-director"
       rootAttribute="data-claude-art-director-root"
-      icon={Sparkles}
+      icon={Compass}
       title={t("aiAssist.art.title")}
       description={t("aiAssist.art.description")}
       onClose={close}

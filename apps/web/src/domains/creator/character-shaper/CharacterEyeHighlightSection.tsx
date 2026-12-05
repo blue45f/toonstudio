@@ -79,7 +79,7 @@ function ShapePicker({ value, disabled, onSelect }: {
         return (
           <button key={spec.id} type="button" aria-pressed={active} disabled={disabled} title={`${spec.labelKo} · ${spec.hintKo}`}
             onClick={() => onSelect(spec.id)} data-eye-highlight-shape={spec.id}
-            className={cn("flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border px-2 py-1 text-left text-[0.68rem] font-semibold [word-break:keep-all]",
+            className={cn("flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border px-2 py-1 text-left text-xs font-semibold [word-break:keep-all]",
               "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none", STUDIO_FOCUS_RING,
               active ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg")}>
             <svg viewBox="0 0 100 100" aria-hidden className="size-7 shrink-0 rounded-full bg-fg text-panel">
@@ -138,13 +138,13 @@ export function CharacterEyeHighlightSection({ h, binding, locked }: {
         <ToggleRow label="하이라이트 그리기" hint={look.enabled ? "켜져 있어요. 끄면 설정은 그대로 두고 그리지 않아요." : "켜면 기본 모양을 화면 기준으로 그려요."}
           checked={look.enabled} disabled={blocked || (!support.supported && !look.enabled)}
           onToggle={() => commit(stored ? { ...look, enabled: !look.enabled } : DEFAULT_CHARACTER_EYE_HIGHLIGHT, look.enabled ? "끄기" : "켜기")} />
-        <p className="text-[0.66rem] font-bold text-fg-2">위치 기준</p>
+        <p className="text-xs font-bold text-fg-2">위치 기준</p>
         <CharacterChipGroup label="위치 기준" value={look.mode} columns={2} disabled={editsLocked}
           options={MODE_OPTIONS} onSelect={(id) => editLook({ mode: id as CharacterEyeHighlightMode }, "위치 기준")} />
-        <p className="text-[0.62rem] leading-relaxed text-fg-3 [word-break:keep-all]">
+        <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
           {MODE_OPTIONS.find((option) => option.id === look.mode)?.hint}. 가로 · 세로 위치는 그 기준에서 더 옮기는 양이에요.
         </p>
-        <p className="text-[0.66rem] font-bold text-fg-2">모양</p>
+        <p className="text-xs font-bold text-fg-2">모양</p>
         <ShapePicker value={spot.shape} disabled={editsLocked} onSelect={(shape) => editSpot({ shape }, "모양")} />
         <ToggleRow label="두 눈 함께 편집" hint="켜면 오른눈(캐릭터 기준)을 고치고 왼눈을 같은 값으로 맞춰요."
           checked={look.linked} disabled={editsLocked} onToggle={() => editLook({ linked: !look.linked }, "두 눈 함께 편집")} />
@@ -153,10 +153,10 @@ export function CharacterEyeHighlightSection({ h, binding, locked }: {
             checked={look.mirror} disabled={editsLocked} onToggle={() => editLook({ mirror: !look.mirror }, "좌우 대칭")} />
         ) : (
           <div className="space-y-1">
-            <p className="text-[0.66rem] font-bold text-fg-2">편집할 눈</p>
+            <p className="text-xs font-bold text-fg-2">편집할 눈</p>
             <CharacterChipGroup label="편집할 눈" value={editSide} columns={2} disabled={editsLocked}
               options={SIDE_OPTIONS} onSelect={(id) => setEditSide(id === "left" ? "left" : "right")} />
-            <p className="text-[0.62rem] leading-relaxed text-fg-3 [word-break:keep-all]">캐릭터 자신의 오른쪽 · 왼쪽이에요.</p>
+            <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">캐릭터 자신의 오른쪽 · 왼쪽이에요.</p>
           </div>
         )}
         <CharacterRangeControl label="크기" value={spot.size} min={size.min} max={size.max} step={size.step} defaultValue={1}

@@ -37,7 +37,7 @@ export function StudioOutlinePanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">테두리 (Outline)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">테두리 (Outline)</p>
         <button
           type="button"
           onClick={onReset}
@@ -98,7 +98,7 @@ export function StudioOutlinePanel({
       />
 
       {/* 안내 — 테두리는 실루엣 바깥으로 자라므로 투명 배경에서 효과가 또렷하다. */}
-      <p className="text-[0.6rem] leading-relaxed text-fg-3">투명 배경 이미지(캐릭터·스티커)에서 잘 보여요.</p>
+      <p className="text-xs leading-relaxed text-fg-3">투명 배경 이미지(캐릭터·스티커)에서 잘 보여요.</p>
     </div>
   );
 }

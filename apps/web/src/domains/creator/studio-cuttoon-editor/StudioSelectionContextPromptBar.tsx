@@ -20,7 +20,7 @@ import {
   Palette,
   PaintBucket,
   Scissors,
-  Sparkles,
+  Compass,
   SquareDashed,
   Wand2,
   Waves,
@@ -340,7 +340,7 @@ export function StudioSelectionContextPromptBar({
                 {tool.shortcut ? (
                   <kbd
                     className={cn(
-                      "rounded border px-1 py-px text-[10px] font-bold tabular-nums",
+                      "rounded border px-1 py-px text-xs font-bold tabular-nums",
                       isActive
                         ? "border-on-accent/40 bg-on-accent/15 text-on-accent"
                         : "border-line bg-raised text-fg-2",
@@ -384,7 +384,7 @@ export function StudioSelectionContextPromptBar({
                   FOCUS_RING,
                 )}
               >
-                <span className="rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-on-accent">
+                <span className="rounded-md bg-accent px-1.5 py-0.5 text-xs font-bold tabular-nums text-on-accent">
                   #{index + 1}
                 </span>
                 <span className="max-w-32 truncate">{item.label}</span>
@@ -446,7 +446,7 @@ export function StudioSelectionContextPromptBar({
             aria-live="polite"
             className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold tabular-nums text-fg-2"
           >
-            <Sparkles size={13} aria-hidden className="text-accent" />
+            <Compass size={13} aria-hidden className="text-accent" />
             {modeBadgeText(mode, selectedItems.length)}
           </span>
 
@@ -593,7 +593,7 @@ export function StudioSelectionContextPromptBar({
             FOCUS_RING,
           )}
         >
-          <Sparkles size={15} aria-hidden />
+          <Compass size={15} aria-hidden />
           {primaryCtaLabel}
         </button>
       </form>

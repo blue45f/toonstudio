@@ -85,7 +85,7 @@ export function StudioBg3dMatCapStudioPanel({
             type="button"
             disabled={disabled}
             onClick={() => setActiveCategory(cat.id)}
-            className={`rounded-md py-1 text-[0.65rem] font-bold transition-all ${
+            className={`rounded-md py-1 text-xs font-bold transition-[background-color,border-color,color,transform,opacity] ${
               activeCategory === cat.id
                 ? "bg-raised text-fg shadow-sm border border-line"
                 : "text-fg-3 hover:text-fg"
@@ -106,20 +106,20 @@ export function StudioBg3dMatCapStudioPanel({
               type="button"
               disabled={disabled}
               onClick={() => handleSelect(preset)}
-              className={`flex flex-col gap-1 rounded-lg border p-2 text-left transition-all ${
+              className={`flex flex-col gap-1 rounded-lg border p-2 text-left transition-[background-color,border-color,color,transform,opacity] ${
                 isSelected
                   ? "border-accent bg-accent/15 text-accent shadow-sm"
                   : "border-line bg-card text-fg hover:bg-raised"
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="truncate text-[0.68rem] font-bold">{preset.name.split(" ")[0]}</span>
+                <span className="truncate text-xs font-bold">{preset.name.split(" ")[0]}</span>
                 <span
                   className="size-3 rounded-full border border-line"
                   style={{ backgroundColor: preset.baseColor }}
                 />
               </div>
-              <span className="truncate text-[0.6rem] text-fg-3">{preset.description}</span>
+              <span className="truncate text-xs text-fg-3">{preset.description}</span>
             </button>
           );
         })}
@@ -129,13 +129,13 @@ export function StudioBg3dMatCapStudioPanel({
       {selectedPreset && (
         <div className="flex flex-col gap-2 rounded-lg border border-line/70 bg-card p-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] font-bold text-fg">{selectedPreset.name}</span>
-            <span className="rounded bg-accent/20 px-1.5 py-0.5 text-[0.6rem] font-semibold text-accent">
+            <span className="text-xs font-bold text-fg">{selectedPreset.name}</span>
+            <span className="rounded bg-accent/20 px-1.5 py-0.5 text-xs font-semibold text-accent">
               {selectedPreset.category.toUpperCase()}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 border-t border-line/50 pt-2 text-[0.65rem]">
+          <div className="grid grid-cols-2 gap-2 border-t border-line/50 pt-2 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-fg-3">음영 단계:</span>
               <span className="font-mono font-bold text-fg">{selectedPreset.shadowSteps}단 Step</span>
@@ -166,10 +166,10 @@ export function StudioBg3dMatCapStudioPanel({
         data-testid="bg3d-mtoon-lt-preset-section"
       >
         <div className="flex items-center justify-between">
-          <span className="text-[0.68rem] font-bold text-fg">
+          <span className="text-xs font-bold text-fg">
             LT 선화에 맞춘 MToon 프리셋 ({STUDIO_VRM_MTOON_PRESETS.length}종) & 샷 재질 오버라이드
           </span>
-          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[0.6rem] font-semibold text-accent">
+          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-semibold text-accent">
             {isStudioVrmMtoonLineArtPreset(selectedMtoonPreset) ? "LT 선화 적합" : "연출용 림"}
           </span>
         </div>
@@ -184,7 +184,7 @@ export function StudioBg3dMatCapStudioPanel({
                 setSelectedMtoonPresetId(preset.id);
                 onApplyMtoonPreset?.(preset);
               }}
-              className={`rounded border px-2 py-0.5 text-[0.64rem] transition-all ${
+              className={`rounded border px-2 py-0.5 text-xs transition-[background-color,border-color,color,transform,opacity] ${
                 selectedMtoonPresetId === preset.id
                   ? "border-accent bg-accent/15 font-bold text-accent"
                   : "border-line bg-raised/60 text-fg-2 hover:text-fg"
@@ -194,10 +194,10 @@ export function StudioBg3dMatCapStudioPanel({
             </button>
           ))}
         </div>
-        <p className="text-[0.62rem] leading-relaxed text-fg-3" data-testid="bg3d-mtoon-lt-note">
+        <p className="text-xs leading-relaxed text-fg-3" data-testid="bg3d-mtoon-lt-note">
           {selectedMtoonPreset.ltNote}
         </p>
-        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-line/50 pt-1.5 text-[0.62rem] text-fg-3">
+        <div className="flex flex-wrap items-center justify-between gap-1 border-t border-line/50 pt-1.5 text-xs text-fg-3">
           <span>
             샷 오버라이드 ({toonMaterialPresets.length}종):{" "}
             <strong className="text-fg">{shotMaterialPreview?.type}</strong>
@@ -209,7 +209,7 @@ export function StudioBg3dMatCapStudioPanel({
                 type="button"
                 disabled={disabled}
                 onClick={() => setSelectedShotMaterialType(matType)}
-                className={`rounded border px-1.5 py-0.5 font-mono text-[0.6rem] ${
+                className={`rounded border px-1.5 py-0.5 font-mono text-xs ${
                   selectedShotMaterialType === matType
                     ? "border-accent bg-accent/15 font-bold text-accent"
                     : "border-line bg-raised text-fg-3"

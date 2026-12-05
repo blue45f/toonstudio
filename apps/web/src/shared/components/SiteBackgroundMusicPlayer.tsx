@@ -360,12 +360,12 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
         <div ref={panelRef} data-site-ost-panel="true" className={cn("flex w-[min(26rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 shadow-2xl backdrop-blur-xl", dock ? "md:absolute md:right-0 md:top-14" : "mb-2")}>
           <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3">
             <div className="min-w-0">
-              <p className="flex flex-wrap items-center gap-2 text-xs font-black uppercase tracking-[0.06em] text-accent [word-break:keep-all]">
+              <p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.06em] text-accent [word-break:keep-all]">
                 <Music2 className="size-3.5 shrink-0" aria-hidden="true" />
                 <span className="whitespace-nowrap">TOONSTUDIO</span>
                 <span>ORIGINAL OST</span>
               </p>
-              <p className="mt-1 truncate text-sm font-black text-fg">{themeLabel}</p>
+              <p className="mt-1 truncate text-sm font-bold text-fg">{themeLabel}</p>
               <p className="mt-1 text-xs leading-5 text-fg-2">{themeDescription}</p>
             </div>
             <button ref={panelClose} type="button" onClick={() => changeExpanded(false, "entry")} className="grid size-11 shrink-0 place-items-center rounded-full border border-line text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label={korean ? "OST 플레이어 접기" : "Collapse OST player"}>
@@ -375,7 +375,7 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
 
           <div className="min-h-0 max-h-[min(65dvh,38rem,calc(100dvh-var(--service-status-overlay-clearance,0px)-12rem))] space-y-4 overflow-y-auto overscroll-contain p-4">
             <div className="rounded-xl border border-accent/25 bg-accent/5 px-3 py-2 text-xs leading-5 text-fg-2">
-              <span className="font-black text-accent">{korean ? "오리지널 전용" : "Original only"}</span>
+              <span className="font-bold text-accent">{korean ? "오리지널 전용" : "Original only"}</span>
               <span>{korean ? " · 레퍼런스/스톡/브라우저 합성 BGM으로 자동 대체하지 않아요." : " · No automatic fallback to reference, stock, or browser-synthesized music."}</span>
             </div>
 
@@ -385,19 +385,19 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
             </label>
 
             <div className="grid grid-cols-3 gap-2">
-              <label className="text-[0.6875rem] font-semibold text-fg-2">
+              <label className="text-xs font-semibold text-fg-2">
                 {korean ? "스타일" : "Style"}
                 <select aria-label={korean ? "OST 스타일" : "OST style"} className="mt-1 min-h-10 w-full rounded-xl border border-line bg-card px-2 text-xs text-fg outline-none focus:border-accent" value={style} onChange={(event) => chooseStyle(event.target.value as SiteOstStylePreference)}>
                   {STYLE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{korean ? option.ko : option.en}</option>)}
                 </select>
               </label>
-              <label className="text-[0.6875rem] font-semibold text-fg-2">
+              <label className="text-xs font-semibold text-fg-2">
                 {korean ? "강도" : "Intensity"}
                 <select aria-label={korean ? "OST 강도" : "OST intensity"} className="mt-1 min-h-10 w-full rounded-xl border border-line bg-card px-2 text-xs text-fg outline-none focus:border-accent" value={intensity} onChange={(event) => chooseIntensity(event.target.value as SiteOstIntensity)}>
                   {INTENSITY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{korean ? option.ko : option.en}</option>)}
                 </select>
               </label>
-              <label className="text-[0.6875rem] font-semibold text-fg-2">
+              <label className="text-xs font-semibold text-fg-2">
                 {korean ? "보컬" : "Vocal"}
                 <select aria-label={korean ? "OST 보컬" : "OST vocal"} className="mt-1 min-h-10 w-full rounded-xl border border-line bg-card px-2 text-xs text-fg outline-none focus:border-accent" value={vocals} onChange={(event) => chooseVocals(event.target.value as SiteOstVocalPreference)}>
                   {VOCAL_OPTIONS.map((option) => <option key={option.value} value={option.value}>{korean ? option.ko : option.en}</option>)}
@@ -415,13 +415,13 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
             <label className="block text-xs font-semibold text-fg-2">
               <span className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5"><Volume2 className="size-3.5" aria-hidden="true" />{korean ? "OST 음량" : "OST volume"}</span>
-                <span className="font-black text-fg">{Math.round(bgmVolume * 100)}%</span>
+                <span className="font-bold text-fg">{Math.round(bgmVolume * 100)}%</span>
               </span>
               <input aria-label={korean ? "OST 음량" : "OST volume"} type="range" min={0} max={1} step={0.05} value={bgmVolume} onChange={(event) => setBgmVolume(Number(event.target.value))} className="mt-2 w-full accent-[var(--color-accent)]" disabled={!hasPublishedOst} />
             </label>
 
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => void togglePlayback()} disabled={!hasPublishedOst} className={cn("inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", hasPublishedOst ? "bg-accent text-on-accent hover:opacity-90" : "cursor-not-allowed bg-raised text-fg-3")}>
+              <button type="button" onClick={() => void togglePlayback()} disabled={!hasPublishedOst} className={cn("inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent", hasPublishedOst ? "bg-accent text-on-accent hover:opacity-90" : "cursor-not-allowed bg-raised text-fg-3")}>
                 {playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
                 {playing ? (korean ? "잠시 멈춤" : "Pause") : hasPublishedOst ? (korean ? "음악 재생" : "Play music") : (korean ? "OST 제작 중" : "OST in production")}
               </button>
@@ -433,8 +433,8 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
             <div className="rounded-xl border border-line bg-card px-3 py-3 text-xs leading-5 text-fg-2" aria-live="polite">
               {activeOstTrack ? (
                 <div className="mb-2 flex flex-wrap gap-1.5">
-                  <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-black text-accent">{roleLabel(activeOstTrack.role, korean)}</span>
-                  <span className="rounded-full border border-good/30 bg-good/10 px-2 py-0.5 font-black text-good">오리지널</span>
+                  <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-bold text-accent">{roleLabel(activeOstTrack.role, korean)}</span>
+                  <span className="rounded-full border border-good/30 bg-good/10 px-2 py-0.5 font-bold text-good">오리지널</span>
                   <span className="rounded-full border border-line px-2 py-0.5 text-fg-3">{activeOstTrack.vocalMode === "vocal" ? (korean ? "보컬" : "Vocal") : (korean ? "인스트루멘털" : "Instrumental")}</span>
                   <span className="rounded-full border border-line px-2 py-0.5 text-fg-3">{activeOstTrack.bpm} BPM</span>
                 </div>
@@ -467,8 +467,8 @@ export function SiteBackgroundMusicPlayer({ suspended: externallySuspended = fal
           <Music2 className={compactPill ? "size-4 shrink-0 text-fg-2" : "hidden size-4 shrink-0 text-fg-2 max-md:block"} aria-hidden="true" />
           <span className={cn("size-2 shrink-0 rounded-full", compactPill ? "hidden" : "max-md:hidden", playing ? "bg-good" : hasPublishedOst ? "bg-fg-3" : "bg-warn")} aria-hidden="true" />
           <span className={compactPill ? "sr-only" : "min-w-0 flex-1 max-md:sr-only"}>
-            <span className="block truncate text-[0.6875rem] font-bold text-fg-3">{korean ? "오리지널 애니·웹툰 OST" : "Original animation · webtoon OST"}</span>
-            <span className="block truncate text-xs font-black text-fg">{activeLabel}</span>
+            <span className="block truncate text-xs font-bold text-fg-3">{korean ? "오리지널 애니·웹툰 OST" : "Original animation · webtoon OST"}</span>
+            <span className="block truncate text-xs font-bold text-fg">{activeLabel}</span>
           </span>
           {expanded ? <ChevronDown className={cn("size-4 shrink-0 text-fg-3 max-md:hidden", compactPill && "hidden")} aria-hidden="true" /> : <ChevronUp className={cn("size-4 shrink-0 text-fg-3 max-md:hidden", compactPill && "hidden")} aria-hidden="true" />}
         </button>

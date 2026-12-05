@@ -357,7 +357,7 @@ export function SettingsSearchAndRelatedPanel({
         title={
           <>
             {bi("다른 설정 화면", "More settings pages")}
-            <span className="ml-1.5 rounded-full bg-raised px-1.5 py-0.5 text-[0.68rem] font-bold tabular-nums text-fg-3">{RELATED_SETTINGS.length}</span>
+            <span className="ml-1.5 rounded-full bg-raised px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg-3">{RELATED_SETTINGS.length}</span>
           </>
         }
         description={bi(

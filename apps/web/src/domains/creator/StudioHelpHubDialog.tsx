@@ -188,7 +188,7 @@ function SectionTitle({ children, action }: { children: ReactNode; action?: Reac
   useBilingualI18nRevision();
   return (
     <div className="mb-2 flex items-center justify-between gap-3">
-      <h3 className="text-[0.72rem] font-semibold uppercase tracking-wide text-fg-3">{children}</h3>
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-fg-3">{children}</h3>
       {action}
     </div>
   );
@@ -213,7 +213,7 @@ function ArticleCard({
   return (
     <article className="group relative rounded-xl border border-line bg-card p-3 transition hover:border-accent/40 hover:bg-raised/60">
       <button type="button" className="block w-full pr-9 text-left" onClick={onOpen}>
-        <span className="text-[0.66rem] font-medium text-accent">
+        <span className="text-xs font-medium text-accent">
           {studioHelpText(STUDIO_HELP_CATEGORY_LABELS[article.category], locale)}
         </span>
         <span className="mt-1 block text-sm font-semibold text-fg">
@@ -222,7 +222,7 @@ function ArticleCard({
         <span className="mt-1 block text-xs leading-relaxed text-fg-3">
           {studioHelpText(article.summary, locale)}
         </span>
-        <span className="mt-2 inline-flex items-center gap-1 text-[0.66rem] text-fg-3">
+        <span className="mt-2 inline-flex items-center gap-1 text-xs text-fg-3">
           <Clock3 className="size-3" aria-hidden />
           {copy.readMinutes(article.readMinutes)}
         </span>
@@ -443,7 +443,7 @@ export function StudioHelpHubDialog({
       <div className="rounded-2xl border border-line bg-card p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[0.68rem] font-semibold text-accent">
+            <p className="text-xs font-semibold text-accent">
               {studioHelpText(STUDIO_HELP_CATEGORY_LABELS[article.category], locale)}
               <span className="mx-1.5 text-fg-3">·</span>
               {copy.readMinutes(article.readMinutes)}
@@ -528,7 +528,7 @@ export function StudioHelpHubDialog({
             {bi("아니요", "No")}
           </button>
         </div>
-        {feedback[article.id] ? <p className="mt-2 text-[0.68rem] text-fg-3">{copy.helpfulThanks}</p> : null}
+        {feedback[article.id] ? <p className="mt-2 text-xs text-fg-3">{copy.helpfulThanks}</p> : null}
       </div>
     </article>
   );
@@ -574,7 +574,7 @@ export function StudioHelpHubDialog({
               className="flex min-h-16 items-center justify-between gap-3 rounded-xl border border-line bg-card px-3 text-left hover:border-accent/40 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <span>
-                <span className="block text-[0.66rem] font-medium text-accent">{bi("단축키", "Shortcut")}</span>
+                <span className="block text-xs font-medium text-accent">{bi("단축키", "Shortcut")}</span>
                 <span className="mt-0.5 block text-sm font-semibold text-fg">{t(action.labelKey)}</span>
               </span>
               <kbd className="shrink-0 rounded-lg border border-line bg-panel px-2 py-1 font-mono text-xs text-fg-2">
@@ -607,7 +607,7 @@ export function StudioHelpHubDialog({
               <span className="text-base font-bold text-fg">{currentTool.label}</span>
               {currentTool.labelEn ? <span className="text-xs text-fg-3">{currentTool.labelEn}</span> : null}
               {currentTool.shortcut ? (
-                <kbd className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[0.68rem] text-fg-2">
+                <kbd className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg-2">
                   {currentTool.shortcut}
                 </kbd>
               ) : null}
@@ -618,7 +618,7 @@ export function StudioHelpHubDialog({
             {currentTool.aliases.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1">
                 {currentTool.aliases.slice(0, 4).map((alias) => (
-                  <span key={`${alias.vendor}:${alias.term}`} className="rounded-full border border-line bg-panel/80 px-2 py-0.5 text-[0.62rem] text-fg-3">
+                  <span key={`${alias.vendor}:${alias.term}`} className="rounded-full border border-line bg-panel/80 px-2 py-0.5 text-xs text-fg-3">
                     {alias.term}
                   </span>
                 ))}
@@ -730,7 +730,7 @@ export function StudioHelpHubDialog({
           <section key={guide.id} className="rounded-2xl border border-line bg-card p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2 text-[0.68rem] text-fg-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-fg-3">
                   <span>{copy.readMinutes(guide.minutes)}</span>
                   <span aria-hidden>·</span>
                   <span>{copy.progress(completed.length, guide.steps.length)}</span>
@@ -739,7 +739,7 @@ export function StudioHelpHubDialog({
                 <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-3">{studioHelpText(guide.summary, locale)}</p>
               </div>
               <div className="min-w-36 rounded-xl bg-panel px-3 py-2 text-xs text-fg-2">
-                <span className="block text-[0.62rem] font-semibold uppercase tracking-wide text-fg-3">{copy.outcome}</span>
+                <span className="block text-xs font-semibold uppercase tracking-wide text-fg-3">{copy.outcome}</span>
                 <span className="mt-1 block leading-relaxed">{studioHelpText(guide.outcome, locale)}</span>
               </div>
             </div>
@@ -802,7 +802,7 @@ export function StudioHelpHubDialog({
           {shortcutResults.map((action) => (
             <div key={action.id} className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line bg-card px-3">
               <span className="text-xs font-medium text-fg-2">{t(action.labelKey)}</span>
-              <kbd className="shrink-0 rounded-lg border border-line bg-panel px-2 py-1 font-mono text-[0.68rem] text-fg">
+              <kbd className="shrink-0 rounded-lg border border-line bg-panel px-2 py-1 font-mono text-xs text-fg">
                 {formatStudioShortcutChord(action.defaultKeys)}
               </kbd>
             </div>
@@ -840,7 +840,7 @@ export function StudioHelpHubDialog({
           return (
             <button key={item.section} type="button" onClick={() => onOpenLegacySection(item.section)} className="flex min-h-28 items-start gap-3 rounded-2xl border border-line bg-card p-4 text-left hover:border-accent/40 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon className="size-5" aria-hidden /></span>
-              <span className="min-w-0"><b className="block text-sm text-fg">{item.title}</b><span className="mt-1 block text-xs leading-relaxed text-fg-3">{item.body}</span><span className="mt-2 inline-flex items-center gap-1 text-[0.68rem] font-semibold text-accent">{bi("열기", "Open")}<ChevronRight className="size-3.5" aria-hidden /></span></span>
+              <span className="min-w-0"><b className="block text-sm text-fg">{item.title}</b><span className="mt-1 block text-xs leading-relaxed text-fg-3">{item.body}</span><span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent">{bi("열기", "Open")}<ChevronRight className="size-3.5" aria-hidden /></span></span>
             </button>
           );
         })}
@@ -877,7 +877,7 @@ export function StudioHelpHubDialog({
       </div>
       {STUDIO_HELP_UPDATES.map((update) => (
         <article key={update.id} className="rounded-2xl border border-line bg-card p-4">
-          <div className="flex flex-wrap items-center gap-2 text-[0.66rem] text-fg-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-fg-3">
             <time dateTime={update.date}>{update.date}</time>
             {update.tags.map((tag) => <span key={tag.en} className="rounded-full bg-accent-soft px-2 py-0.5 text-accent">{studioHelpText(tag, locale)}</span>)}
           </div>
@@ -906,7 +906,7 @@ export function StudioHelpHubDialog({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h1 id="studio-help-hub-title" className="text-base font-bold text-fg">{copy.title}</h1>
-              <p className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-3">{copy.subtitle}</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{copy.subtitle}</p>
             </div>
             <button type="button" onClick={onClose} aria-label={copy.close} className="grid size-10 shrink-0 place-items-center rounded-xl border border-line text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
               <X className="size-4" aria-hidden />
@@ -940,11 +940,11 @@ export function StudioHelpHubDialog({
                 <X className="size-3.5" aria-hidden />
               </button>
             ) : (
-              <kbd className="hidden rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[0.65rem] text-fg-3 sm:inline">F1</kbd>
+              <kbd className="hidden rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg-3 sm:inline">F1</kbd>
             )}
           </form>
           {!searching && recentSearches.length > 0 ? (
-            <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[0.66rem]">
+            <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs">
               <span className="shrink-0 text-fg-3">{copy.recentSearches}</span>
               {recentSearches.map((item) => (
                 <button key={item} type="button" onClick={() => setQuery(item)} className="shrink-0 rounded-full border border-line bg-card px-2 py-1 text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{item}</button>
@@ -979,7 +979,7 @@ export function StudioHelpHubDialog({
               })}
             </div>
             <div className="mt-3 hidden border-t border-line/60 pt-3 sm:block">
-              <button type="button" onClick={openManual} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[0.68rem] text-fg-3 hover:bg-raised hover:text-fg-2"><ExternalLink className="size-3.5" aria-hidden />{bi("전체 매뉴얼", "Full manual")}</button>
+              <button type="button" onClick={openManual} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-fg-3 hover:bg-raised hover:text-fg-2"><ExternalLink className="size-3.5" aria-hidden />{bi("전체 매뉴얼", "Full manual")}</button>
             </div>
           </nav>
 

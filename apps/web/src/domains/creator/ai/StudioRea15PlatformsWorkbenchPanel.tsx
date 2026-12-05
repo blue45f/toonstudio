@@ -3,7 +3,7 @@
  * Phase 7 글로벌·국내 100대 웹툰·스토리보드·3D·드로잉·오디오·무빙툰·출판·식자·애니메이션 AI 보조 플랫폼 전수 REA 역공학 및 16대 창의적 AI 워크벤치
  */
 
-import { Activity, Box, GraduationCap, Layers, Palette, Sparkles, Wand2 } from "lucide-react";
+import { Activity, Box, GraduationCap, Layers, Palette, Compass, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { formatI18nTemplate, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
@@ -244,7 +244,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
   return (
     <div
       data-testid="studio-rea15-platforms-workbench-panel"
-      className="mt-2 flex flex-col gap-2 rounded-md border border-accent/35 bg-card/95 p-2.5 text-[0.62rem]"
+      className="mt-2 flex flex-col gap-2 rounded-md border border-accent/35 bg-card/95 p-2.5 text-xs"
     >
       {/* 헤더 */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-line pb-1.5">
@@ -253,7 +253,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
           <span className="font-bold text-fg">
             Phase 7 · 100대 웹툰, 스토리보드, 3D, 드로잉, 오디오, 무빙툰, 출판, 식자, 애니메이션 AI 플랫폼 전수 REA UI/UX 디자인 토큰 & 16대 AI 워크벤치
           </span>
-          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[0.54rem] font-semibold text-accent">
+          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-semibold text-accent">
             100개 플랫폼 · 102 브라우저 캡처 · 205만+ AST 노드 검증
           </span>
         </div>
@@ -264,7 +264,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
           disabled={isRunning}
           onClick={() => void handleRunActiveTab()}
           className={cn(
-            "inline-flex items-center gap-1 rounded bg-accent px-2 py-1 text-[0.58rem] font-semibold text-on-accent",
+            "inline-flex items-center gap-1 rounded bg-accent px-2 py-1 text-xs font-semibold text-on-accent",
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
             isRunning && "opacity-60",
@@ -293,7 +293,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
               )
             }
             className={cn(
-              "rounded border border-accent/40 bg-accent/10 px-2 py-0.5 text-[0.55rem] font-semibold text-accent hover:bg-accent/20",
+              "rounded border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent hover:bg-accent/20",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
@@ -310,9 +310,9 @@ export function StudioRea15PlatformsWorkbenchPanel({
             placeholder={translateCurrentStaticSourceText(REA15_I18N_SCOPE, "ko", "플랫폼 이름으로 찾기")}
             value={platformSearch.query}
             onChange={(event) => platformSearch.setQuery(event.target.value)}
-            className={cn("min-w-0 flex-1 rounded border border-line bg-card px-1.5 py-0.5 text-[0.56rem] text-fg", STUDIO_FOCUS_RING)}
+            className={cn("min-w-0 flex-1 rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg", STUDIO_FOCUS_RING)}
           />
-          <span data-testid="rea15-platform-match-note" className="text-[0.54rem] text-fg-3">
+          <span data-testid="rea15-platform-match-note" className="text-xs text-fg-3">
             {formatI18nTemplate(translateCurrentStaticSourceText(REA15_I18N_SCOPE, "ko", "{v0}종 중 {v1}개 표시"), { v0: String(platformSearch.matchedThemes.length), v1: String(platformSearch.shownMatchCount) })}
           </span>
         </div>
@@ -327,7 +327,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
                 data-testid={`rea15-platform-chip-${theme.platformId}`}
                 onClick={() => setSelectedPlatformId(theme.platformId)}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[0.54rem]",
+                  "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   isSelected
@@ -348,14 +348,14 @@ export function StudioRea15PlatformsWorkbenchPanel({
         <div className="grid grid-cols-1 gap-1.5 rounded border border-line bg-card p-2 sm:grid-cols-3">
           <div className="flex flex-col gap-0.5">
             <span className="font-bold text-fg">{activePlatformTheme.nameKo}</span>
-            <span className="text-[0.54rem] text-fg-3">{activePlatformTheme.originUrl}</span>
-            <span className="text-[0.52rem] text-fg-3">
+            <span className="text-xs text-fg-3">{activePlatformTheme.originUrl}</span>
+            <span className="text-xs text-fg-3">
               REA ID: <code>{activePlatformTheme.reaEvidenceId.slice(0, 18)}…</code>
             </span>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-[0.54rem] font-semibold text-fg-2">추출 컬러 토큰 & 곡률</span>
-            <div className="flex flex-wrap items-center gap-1 text-[0.52rem]">
+            <span className="text-xs font-semibold text-fg-2">추출 컬러 토큰 & 곡률</span>
+            <div className="flex flex-wrap items-center gap-1 text-xs">
               <span className="rounded border border-line px-1 py-0.5">
                 Surface {activePlatformTheme.surfaceHex}
               </span>
@@ -370,7 +370,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
               </span>
             </div>
           </div>
-          <div className="flex flex-col gap-0.5 text-[0.54rem]">
+          <div className="flex flex-col gap-0.5 text-xs">
             <span className="font-semibold text-fg-2">{activePlatformTheme.coreWorkflowKo}</span>
             <span className="text-fg-3">
               주요 라우트: {activePlatformTheme.keyRoutes.slice(0, 4).join(" · ")}
@@ -401,8 +401,8 @@ export function StudioRea15PlatformsWorkbenchPanel({
               )}
             >
               <div className="flex w-full items-center justify-between gap-1">
-                <span className="text-[0.52rem] font-semibold text-accent">{tab.badgeKo}</span>
-                <span className="rounded bg-card px-1 py-0.2 text-[0.48rem] text-fg-3">
+                <span className="text-xs font-semibold text-accent">{tab.badgeKo}</span>
+                <span className="rounded bg-card px-1 py-0.5 text-xs text-fg-3">
                   {tab.tierBadgeKo}
                 </span>
               </div>
@@ -416,7 +416,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
       {activeEnvelope ? (
         <div
           data-testid="rea15-execution-meta-banner"
-          className="flex flex-wrap items-center justify-between gap-2 rounded bg-raised px-2 py-1 text-[0.55rem] text-fg-2"
+          className="flex flex-wrap items-center justify-between gap-2 rounded bg-raised px-2 py-1 text-xs text-fg-2"
         >
           <span>
             실행 소스:{" "}
@@ -454,7 +454,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
             {currentGlimnavi.separatedColorLayers.map((layer) => (
               <div
                 key={layer.layerId}
-                className="flex items-center justify-between rounded border border-line bg-card px-2 py-1 text-[0.55rem]"
+                className="flex items-center justify-between rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center gap-1.5">
                   <span
@@ -469,7 +469,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
               </div>
             ))}
           </div>
-          <div className="rounded border border-line bg-card px-2 py-1 text-[0.55rem] text-fg-2">
+          <div className="rounded border border-line bg-card px-2 py-1 text-xs text-fg-2">
             <strong>Relight 패스:</strong> 광원 {currentGlimnavi.relightPass.aiShadowDirectionDeg}° ·
             색온도 {currentGlimnavi.relightPass.lightingKelvin}K · 림라이트{" "}
             {currentGlimnavi.relightPass.rimLightHex} —{" "}
@@ -499,7 +499,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
             {currentKaistory.subdomainStages.map((stage) => (
               <div
                 key={stage.subdomain}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.55rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>{stage.stageNameKo}</span>
@@ -517,11 +517,11 @@ export function StudioRea15PlatformsWorkbenchPanel({
                 <div
                   key={card.cardId}
                   data-testid={`kaion-learning-card-${card.cardId}`}
-                  className="flex flex-col gap-1 rounded border border-accent/30 bg-card p-2 text-[0.55rem]"
+                  className="flex flex-col gap-1 rounded border border-accent/30 bg-card p-2 text-xs"
                 >
                   <div className="flex items-center justify-between font-bold text-fg">
                     <span>{card.titleKo}</span>
-                    <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[0.5rem] text-accent">
+                    <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs text-accent">
                       {card.rewardBadgeNameKo}
                     </span>
                   </div>
@@ -535,7 +535,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
                           setSelectedQuizChoice((prev) => ({ ...prev, [card.cardId]: idx }))
                         }
                         className={cn(
-                          "rounded border px-1.5 py-0.5 text-left text-[0.53rem]",
+                          "rounded border px-1.5 py-0.5 text-left text-xs",
                           chosen === idx
                             ? idx === card.correctChoiceIndex
                               ? "border-good/60 bg-good/15 font-bold text-fg"
@@ -548,7 +548,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
                     ))}
                   </div>
                   {chosen !== undefined ? (
-                    <div className="text-[0.52rem] text-accent">해설: {card.explanationKo}</div>
+                    <div className="text-xs text-accent">해설: {card.explanationKo}</div>
                   ) : null}
                 </div>
               );
@@ -575,7 +575,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
           </div>
           <p className="text-fg-2">{currentSnaptoon3d.directorSummaryKo}</p>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Snaptoon → Snapboard AI</div>
               <div className="text-fg-2">
                 {currentSnaptoon3d.snaptoonBridge.warehouseScenePresetNameKo}
@@ -585,7 +585,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
                 {currentSnaptoon3d.snaptoonBridge.snapboardAiTransformStrengthPct}%
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">Frameo 스포트라이트 콘 셰이더</div>
               <div className="text-fg-2">
                 --cursor-angle: {currentSnaptoon3d.frameoSpotlightShader.cursorAngleDeg}deg ·
@@ -596,7 +596,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
                 {currentSnaptoon3d.frameoSpotlightShader.glowSecondaryHex}
               </div>
             </div>
-            <div className="rounded border border-line bg-card p-1.5 text-[0.55rem]">
+            <div className="rounded border border-line bg-card p-1.5 text-xs">
               <div className="font-bold text-fg">SHAPER & Plask / Posemaniacs</div>
               <div className="text-fg-2">{currentSnaptoon3d.shaperAndPoseRig.shaperPresetComboKo}</div>
               <div className="text-fg-3">
@@ -616,7 +616,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
         >
           <div className="flex items-center justify-between font-bold text-fg">
             <span className="inline-flex items-center gap-1">
-              <Sparkles className="size-3 text-accent" aria-hidden="true" />
+              <Compass className="size-3 text-accent" aria-hidden="true" />
               ManhwaAI 6화풍/5톤 · Komiko 레이어 분리/인비트윈 · Anifusion 노드 플로우
             </span>
             <span className="text-accent">
@@ -629,7 +629,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
             {currentManhwaFlow.activeToneOverlays.map((tone) => (
               <div
                 key={`${tone.toneType}-${tone.targetCutNumber}`}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.55rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>
@@ -647,7 +647,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
             {currentManhwaFlow.anifusionNodeFlowGraph.map((node) => (
               <span
                 key={node.nodeId}
-                className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.53rem] text-fg-2"
+                className="rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg-2"
               >
                 <strong>{node.nodeType}</strong>: {node.outputSummaryKo}
               </span>
@@ -679,7 +679,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
             {currentDopamineUx.cutScrollHeatmap.map((cut) => (
               <div
                 key={cut.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.55rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>컷 #{cut.cutNumber}</span>
@@ -693,7 +693,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
             ))}
           </div>
 
-          <div className="rounded border border-accent/35 bg-card p-2 text-[0.55rem]">
+          <div className="rounded border border-accent/35 bg-card p-2 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-1 font-bold text-fg">
               <span>
                 합성 테마: {currentDopamineUx.synthesizedUiUxTheme.themeTitleKo} (

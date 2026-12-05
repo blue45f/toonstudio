@@ -406,4 +406,14 @@ describe("단일 창작 헤더", () => {
       vi.useRealTimers();
     }
   });
+
+  it("홈 다크 헤더 워드마크·탐색 링크는 라이트 테마에서도 밝은 전경(--color-on-scrim)을 유지하고 BETA 배지는 12px 미만으로 내려가지 않는다", () => {
+    const publicShellCss = readFileSync(`${process.cwd()}/apps/web/src/shared/components/public-site-shell.css`, "utf8");
+    expect(publicShellCss).toContain(".site-header[data-site-home]:not([data-scrolled]) .toonstudio-wordmark");
+    expect(publicShellCss).toContain(".site-header[data-site-home]:not([data-scrolled]) .site-header__brand-wordmark");
+    expect(publicShellCss).toContain(".site-header[data-site-home]:not([data-scrolled]) .site-header__tagline");
+    expect(publicShellCss).toContain("var(--color-on-scrim");
+    expect(publicShellCss).not.toMatch(/\.site-header__beta\s*\{[^}]*font-size:\s*(?:9|10|11)px/u);
+    expect(publicShellCss).not.toMatch(/font-size:\s*0\.625rem/u);
+  });
 });

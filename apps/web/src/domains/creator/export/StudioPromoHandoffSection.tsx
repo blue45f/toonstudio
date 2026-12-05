@@ -58,9 +58,9 @@ function releaseCanvas(canvas: HTMLCanvasElement): void {
   canvas.height = 1;
 }
 
-const NOTE = "text-[0.6rem] leading-relaxed text-fg-3";
+const NOTE = "text-xs leading-relaxed text-fg-3";
 const ACTION_BUTTON =
-  "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/30 bg-accent/15 px-2 text-[0.68rem] font-bold text-accent transition-colors hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none";
+  "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/30 bg-accent/15 px-2 text-xs font-bold text-accent transition-colors hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none";
 
 /**
  * Studio 문서를 홍보 쇼츠 편집기로 넘기는 파일을 내보낸다 — 컷 묶음(컷 이미지 + 컷 안 말풍선 글)과 번역 초안.
@@ -272,10 +272,10 @@ export function StudioPromoHandoffSection({
           <Clapperboard size={16} aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span id="studio-promo-handoff-title" className="block text-[0.72rem] font-bold text-fg">
+          <span id="studio-promo-handoff-title" className="block text-xs font-bold text-fg">
             홍보 쇼츠로 보내기
           </span>
-          <span className="mt-0.5 block text-[0.61rem] leading-relaxed text-fg-3">
+          <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
             문서에 그린 컷(프레임)과 컷 안 말풍선 글을 홍보 영상 편집기가 읽는 JSON으로 저장해요. 이미지에서 컷을 찾지는
             않아요.
           </span>
@@ -289,9 +289,9 @@ export function StudioPromoHandoffSection({
       ) : (
         <>
           <div className="mt-2 rounded-lg border border-line/70 bg-panel/70 p-2">
-            <p className="text-[0.66rem] font-semibold text-fg-2">홍보 쇼츠용 컷 묶음</p>
+            <p className="text-xs font-semibold text-fg-2">홍보 쇼츠용 컷 묶음</p>
             {cuts && cuts.frames.length > 0 ? (
-              <p className="mt-0.5 text-[0.61rem] tabular-nums text-fg-3">
+              <p className="mt-0.5 text-xs tabular-nums text-fg-3">
                 {context.rangeLabel} · 컷 {cuts.frames.length.toLocaleString("ko-KR")}개 · 말풍선{" "}
                 {cuts.dialogueCount.toLocaleString("ko-KR")}개
               </p>
@@ -301,7 +301,7 @@ export function StudioPromoHandoffSection({
               </p>
             )}
             {tooManyCuts && cuts ? (
-              <p role="alert" className="mt-1 text-[0.61rem] leading-relaxed text-warn">
+              <p role="alert" className="mt-1 text-xs leading-relaxed text-warn">
                 컷이 {cuts.frames.length}개예요. 한 묶음은 {PROMO_DOCUMENT_CUTS_MAX}컷까지 담을 수 있어요. 페이지 범위를 줄여 주세요.
               </p>
             ) : null}
@@ -321,7 +321,7 @@ export function StudioPromoHandoffSection({
             ) : null}
             {visibleStatus?.action === "cuts" && visibleStatus.percent !== undefined && busy === "cuts" ? (
               <div
-                className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-black/20"
+                className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-scrim/20"
                 role="progressbar"
                 aria-label="홍보 쇼츠용 컷 묶음 진행률"
                 aria-valuemin={0}
@@ -367,11 +367,11 @@ export function StudioPromoHandoffSection({
           </div>
 
           <div className="mt-2 rounded-lg border border-line/70 bg-panel/70 p-2">
-            <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-2">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
               <Languages size={13} aria-hidden /> 번역 초안 JSON
             </p>
             {translations && translations.locales.length > 0 ? (
-              <ul className="mt-0.5 space-y-0.5 text-[0.61rem] tabular-nums text-fg-3" aria-label="로케일별 번역 현황">
+              <ul className="mt-0.5 space-y-0.5 text-xs tabular-nums text-fg-3" aria-label="로케일별 번역 현황">
                 {translations.locales.map((locale) => (
                   <li key={locale.code}>
                     {locale.code} · 번역 {locale.total}건 · 승인 {locale.approved}건
@@ -384,7 +384,7 @@ export function StudioPromoHandoffSection({
               </p>
             )}
             {tooManyTranslations ? (
-              <p role="alert" className="mt-1 text-[0.61rem] leading-relaxed text-warn">
+              <p role="alert" className="mt-1 text-xs leading-relaxed text-warn">
                 번역 초안이 너무 많아요. 페이지 범위를 줄여 주세요.
               </p>
             ) : null}
@@ -412,13 +412,13 @@ export function StudioPromoHandoffSection({
 
       {visibleStatus ? (
         warnTone ? (
-          <p role="alert" className="mt-2 rounded-lg border border-warn/40 bg-warn/10 px-2 py-1.5 text-[0.61rem] leading-relaxed text-warn">
+          <p role="alert" className="mt-2 rounded-lg border border-warn/40 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn">
             {visibleStatus.text}
           </p>
         ) : (
           <p
             role="status"
-            className={`mt-2 rounded-lg border px-2 py-1.5 text-[0.61rem] leading-relaxed ${visibleStatus.tone === "good" ? "border-good/40 bg-good/10 text-good" : "border-line bg-card text-fg-3"}`}
+            className={`mt-2 rounded-lg border px-2 py-1.5 text-xs leading-relaxed ${visibleStatus.tone === "good" ? "border-good/40 bg-good/10 text-good" : "border-line bg-card text-fg-3"}`}
           >
             {visibleStatus.text}
           </p>
@@ -429,7 +429,7 @@ export function StudioPromoHandoffSection({
         href={SHOWCASE_PROMO_PATH}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-[0.64rem] font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-xs font-semibold text-accent underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
       >
         홍보 영상 편집기 열기 <ExternalLink size={12} aria-hidden />
         <span className="sr-only">(새 탭)</span>

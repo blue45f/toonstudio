@@ -228,7 +228,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
       {hudSafeOffset.joystickAvoidanceActive ? (
         <div
           data-testid="spatial-hud-mobile-safezone-banner"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[11px] text-fg-2"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2"
         >
           <span>
             좁은 화면 미니맵 세이프존 적용 · 하단 이동 조이스틱과 겹치지 않도록{" "}
@@ -253,7 +253,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
           </span>
           <span
             data-testid="spatial-hud-status-badge"
-            className="rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] text-fg-2"
+            className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs text-fg-2"
           >
             {reducedMotion
               ? bt("작업실 실시간 동기화 · 모션 줄이기 적용", "Studio live sync · Reduced motion on")
@@ -269,7 +269,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
               );
               setHudToastKo("실무 원고 마감 워크벤치 & 가상 스튜디오로 이동했어요.");
             }}
-            className="rounded-md border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent hover:opacity-90"
+            className="rounded-md border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent hover:opacity-90"
           >
             🎨 실무 원고 마감 워크벤치 · 가상 스튜디오 열기
           </button>
@@ -358,7 +358,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
         className="relative overflow-hidden rounded-xl border border-line p-2"
         style={{ background: activePreset.canvasGradientCss }}
       >
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-fg-2">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-fg-2">
           <span aria-live="polite" data-testid="spatial-hud-toast">
             {hudToastKo}
           </span>
@@ -683,7 +683,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
                         : "기본 작업 아바타 포즈로 복귀했어요.",
                     );
                   }}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] transition ${
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs transition ${
                     active
                       ? "border-accent bg-accent-soft font-semibold text-accent"
                       : "border-line bg-card text-fg-2 hover:text-fg"
@@ -739,7 +739,7 @@ export function StudioVirtualOfficeSpatialCanvasHud({
               }
               className="flex-1 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs"
             />
-            <span className="text-[11px] text-fg-2 tabular-nums">
+            <span className="text-xs text-fg-2 tabular-nums">
               검색 결과 {filteredCommands.length}건
             </span>
           </div>
@@ -761,9 +761,9 @@ export function StudioVirtualOfficeSpatialCanvasHud({
               >
                 <div>
                   <div className="font-semibold">{cmd.titleKo}</div>
-                  <div className="text-[10px] text-fg-2">{cmd.categoryKo}</div>
+                  <div className="text-xs text-fg-2">{cmd.categoryKo}</div>
                 </div>
-                <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px]">
+                <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs">
                   {cmd.shortcutLabel}
                 </kbd>
               </button>

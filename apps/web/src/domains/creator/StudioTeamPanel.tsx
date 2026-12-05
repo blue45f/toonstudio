@@ -261,7 +261,7 @@ function DraftCollaborationReadinessCard({
                   ? frozenStatus2Text("studio.frozenStatus2.team.roomPreparing", "임시 협업 작업실을 준비하고 있어요")
                   : frozenStatus2Text("studio.frozenStatus2.team.roomBeforeSave", "저장 전 협업을 준비할 수 있어요")}
             </h3>
-            <span className="inline-flex min-h-6 items-center rounded-full border border-accent/30 bg-accent-soft px-2 font-mono text-[10px] font-semibold text-accent">
+            <span className="inline-flex min-h-6 items-center rounded-full border border-accent/30 bg-accent-soft px-2 font-mono text-xs font-semibold text-accent">
               초안 {suffix}
             </span>
           </div>
@@ -271,7 +271,7 @@ function DraftCollaborationReadinessCard({
               : "작업실을 열기만 해서는 서버 리소스를 만들지 않아요. 처음 링크를 공유하거나 팀원을 초대할 때만 임시 작업실을 요청해요."}
           </p>
           {readiness.status === "ready" ? (
-            <p className="mt-2 text-[11px] leading-relaxed text-fg-3">
+            <p className="mt-2 text-xs leading-relaxed text-fg-3">
               임시 작업실 만료 예정 · {formatTeamDate(readiness.room.expiresAt)}
             </p>
           ) : readiness.status === "error" ? (
@@ -279,11 +279,11 @@ function DraftCollaborationReadinessCard({
               {readiness.message}
             </p>
           ) : identity.persistence === "memory-only" ? (
-            <p className="mt-2 text-[11px] leading-relaxed text-warn">
+            <p className="mt-2 text-xs leading-relaxed text-warn">
               브라우저 저장소를 쓸 수 없어서 이 탭을 닫으면 초안 협업 ID가 바뀔 수 있어요.
             </p>
           ) : (
-            <p className="mt-2 text-[11px] leading-relaxed text-fg-3">
+            <p className="mt-2 text-xs leading-relaxed text-fg-3">
               초안 ID는 이 브라우저와 현재 계정에만 저장되고, 서버 작업실과 초대는 아직 만들어지지
               않았어요.
             </p>

@@ -5,7 +5,7 @@
 
 import {
   Activity, AlertTriangle, CheckCircle2, Fingerprint, GitBranch,
-  Globe2, Music2, Scissors, ShieldAlert, ShieldCheck, Sparkles,
+  Globe2, Music2, Scissors, ShieldAlert, ShieldCheck, Compass,
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
@@ -173,7 +173,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-fg">
               {pick("스토리 인과 감사관 · 5개국 리플로우 · 로컬 무결성 예제 · 스크롤 히트맵", "Story Causality · 5-Locale Reflow · Local Integrity Demo · Scroll Heatmap")}
             </h2>
@@ -218,21 +218,21 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("인과 정합도", "Causality Score")}</div>
+              <div className="text-xs text-fg-3">{pick("인과 정합도", "Causality Score")}</div>
               <div data-testid="causality-integrity-score" className="mt-1 text-lg font-bold text-fg tabular-nums">
                 {causalityReport.integrityScore} / 100 ({causalityReport.grade})
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("체호프 복선 회수율", "Payoff Rate")}</div>
+              <div className="text-xs text-fg-3">{pick("체호프 복선 회수율", "Payoff Rate")}</div>
               <div className="mt-1 text-lg font-bold text-fg tabular-nums">{causalityReport.chekhovSummary.payoffRatePct}%</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("치명 모순", "Critical Issues")}</div>
+              <div className="text-xs text-fg-3">{pick("치명 모순", "Critical Issues")}</div>
               <div data-testid="causality-critical-count" className="mt-1 text-lg font-bold text-bad tabular-nums">{causalityReport.criticalCount}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("외형·소품·계절 오류", "Continuity Errors")}</div>
+              <div className="text-xs text-fg-3">{pick("외형·소품·계절 오류", "Continuity Errors")}</div>
               <div className="mt-1 text-lg font-bold text-warn tabular-nums">
                 {causalityReport.continuitySummary.scarInjuryMismatches + causalityReport.continuitySummary.propMismatches + causalityReport.continuitySummary.seasonMismatches}
               </div>
@@ -246,11 +246,11 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
                 <li key={node.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-raised px-2.5 py-2 text-xs">
                   <div>
                     <span className="font-semibold text-fg">{isKo ? node.titleKo : node.titleEn}</span>
-                    <span className="ml-2 text-[11px] text-fg-2 tabular-nums">
+                    <span className="ml-2 text-xs text-fg-2 tabular-nums">
                       EP.{node.plantEpisode}#{node.plantCut} → {node.payoffEpisode !== null ? `EP.${node.payoffEpisode}#${node.payoffCut ?? 1}` : pick("미회수", "Unresolved")}
                     </span>
                   </div>
-                  <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${dagStatusTone(node.status)}`}>
+                  <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${dagStatusTone(node.status)}`}>
                     {node.status === "resolved" ? pick("회수 완료", "Resolved") : node.status === "unresolved" ? pick(`미회수 (+${node.episodesElapsed}화)`, `Open (+${node.episodesElapsed}ep)`) : node.status === "inverted" ? pick("시간선 역전", "Inverted") : pick("순환 모순", "Cyclic")}
                   </span>
                 </li>
@@ -273,12 +273,12 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
                   <li key={w.warningId} data-testid={`warning-${w.kind}`} className="space-y-1 rounded-md border border-line bg-raised p-2.5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-fg">{isKo ? w.titleKo : w.titleEn}</span>
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${severityBadgeTone(w.severity)}`}>
+                      <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${severityBadgeTone(w.severity)}`}>
                         EP.{w.episode} #{w.cut} · {w.severity}
                       </span>
                     </div>
                     <p className="text-fg-2">{isKo ? w.detailKo : w.detailEn}</p>
-                    <p className="text-[11px] font-medium text-accent">{pick("수정 제안: ", "Fix: ")}{isKo ? w.suggestionKo : w.suggestionEn}</p>
+                    <p className="text-xs font-medium text-accent">{pick("수정 제안: ", "Fix: ")}{isKo ? w.suggestionKo : w.suggestionEn}</p>
                   </li>
                 ))}
               </ul>
@@ -292,7 +292,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
           <div className="space-y-2.5 rounded-lg border border-line bg-card p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-semibold text-fg">{pick("5개국 동시 연재 말풍선 자동 리플로우", "5-Locale Speech Balloon Reflow")}</h3>
-              <span data-testid="simulpub-face-overlap-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good tabular-nums">
+              <span data-testid="simulpub-face-overlap-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good tabular-nums">
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {pick(`얼굴·눈 겹침 ${activeLocaleSummary.maxFaceOverlapAreaPx}px (5개국 전원 0px)`, `Face Overlap ${activeLocaleSummary.maxFaceOverlapAreaPx}px (0px all 5)`)}
               </span>
@@ -320,7 +320,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
                       width: `${(face.width / DEFAULT_SIMULPUB_PANEL_INPUT.canvasWidth) * 100}%`,
                       height: `${(face.height / DEFAULT_SIMULPUB_PANEL_INPUT.canvasHeight) * 100}%`,
                     }}
-                    className="absolute flex items-center justify-center rounded-md border border-dashed border-bad bg-bad-soft p-1 text-center text-[10px] font-semibold text-bad"
+                    className="absolute flex items-center justify-center rounded-md border border-dashed border-bad bg-bad-soft p-1 text-center text-xs font-semibold text-bad"
                   >
                     {face.characterName}
                   </div>
@@ -335,7 +335,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
                       height: `${(b.reflowedBox.height / DEFAULT_SIMULPUB_PANEL_INPUT.canvasHeight) * 100}%`,
                       writingMode: b.writingMode,
                     }}
-                    className="absolute overflow-hidden rounded-md border border-accent bg-panel p-1 text-[9px] leading-tight text-fg shadow-sm"
+                    className="absolute overflow-hidden rounded-md border border-accent bg-panel p-1 text-xs leading-tight text-fg shadow-sm"
                   >
                     {b.text}
                   </div>
@@ -345,11 +345,11 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
               <div className="space-y-2 text-xs">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-md border border-line bg-raised p-2">
-                    <div className="text-[11px] text-fg-3">{pick("팽창 계수", "Expansion")}</div>
+                    <div className="text-xs text-fg-3">{pick("팽창 계수", "Expansion")}</div>
                     <div data-testid="simulpub-expansion-factor" className="font-bold text-fg tabular-nums">×{activeLocaleProfile.expansionFactor.toFixed(2)}</div>
                   </div>
                   <div className="rounded-md border border-line bg-raised p-2">
-                    <div className="text-[11px] text-fg-3">{pick("조판 방향", "Writing Mode")}</div>
+                    <div className="text-xs text-fg-3">{pick("조판 방향", "Writing Mode")}</div>
                     <div data-testid="simulpub-writing-mode" className="font-bold text-accent">
                       {activeLocaleProfile.writingMode === "vertical-rl" ? pick("세로쓰기 (tategaki)", "Vertical (tategaki)") : pick("가로쓰기 (horizontal)", "Horizontal")}
                     </div>
@@ -360,9 +360,9 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
                     <li key={b.balloonId} className="rounded-md border border-line bg-raised px-2.5 py-1.5">
                       <div className="flex items-center justify-between gap-2 font-semibold text-fg">
                         <span>{b.balloonId} · {b.speaker}</span>
-                        <span className="text-[11px] text-good tabular-nums">{pick("얼굴 겹침", "Face")} {b.faceOverlapAreaPx}px</span>
+                        <span className="text-xs text-good tabular-nums">{pick("얼굴 겹침", "Face")} {b.faceOverlapAreaPx}px</span>
                       </div>
-                      <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums">
+                      <div className="mt-0.5 text-xs text-fg-2 tabular-nums">
                         {b.reflowedBox.width}×{b.reflowedBox.height}px · {b.effectiveFontSizePx}px · {pick("이동", "Shift")} {b.displacementPx}px
                         {b.textOverflow ? pick(" · 텍스트 넘침: 재조판 필요", " · Text overflow: reflow required") : pick(" · 추정 수용량 내", " · Within estimated capacity")}
                       </div>
@@ -382,7 +382,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
               </div>
               <span
                 data-testid="integrity-verify-status"
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${provenanceState.integrityCheck.integrityMatches ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${provenanceState.integrityCheck.integrityMatches ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}
               >
                 {provenanceState.integrityCheck.integrityMatches ? <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
                 {provenanceState.integrityCheck.integrityMatches ? pick("합성 이미지·JSON·HMAC 일치 (C2PA 미지원)", "Synthetic Image, JSON & HMAC Match (No C2PA)") : pick("합성 이미지 무결성 불일치", "Synthetic Image Integrity Mismatch")}
@@ -391,14 +391,14 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-2">
-                <label htmlFor={`${uid}-creator-handle`} className="block text-[11px] font-medium text-fg-2">{pick("예시 식별자 핸들", "Example Identity Handle")}</label>
+                <label htmlFor={`${uid}-creator-handle`} className="block text-xs font-medium text-fg-2">{pick("예시 식별자 핸들", "Example Identity Handle")}</label>
                 <input
                   id={`${uid}-creator-handle`} type="text" value={creatorHandle}
                   onChange={(e) => setCreatorHandle(e.target.value)}
                   className={`min-h-11 w-full rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg ${FOCUS_RING}`}
                 />
-                <p className="text-[11px] text-fg-3">{pick("96×96 합성 이미지의 획수 1482, AI 비율 4%, 생성일은 고정 예시예요.", "Synthetic 96x96 image; 1482 strokes, 4% AI ratio and creation date are fixed examples.")}</p>
-                <div className="space-y-1 rounded-md border border-line bg-raised p-2 text-[11px] text-fg-2">
+                <p className="text-xs text-fg-3">{pick("96×96 합성 이미지의 획수 1482, AI 비율 4%, 생성일은 고정 예시예요.", "Synthetic 96x96 image; 1482 strokes, 4% AI ratio and creation date are fixed examples.")}</p>
+                <div className="space-y-1 rounded-md border border-line bg-raised p-2 text-xs text-fg-2">
                   <div className="truncate font-mono text-fg" data-testid="creator-did-web">{provenanceState.did.didWeb}</div>
                   <div className="truncate font-mono text-fg-3">SHA-256: {provenanceState.manifest.claim.assetSha256.slice(0, 32)}...</div>
                 </div>
@@ -412,7 +412,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
               </div>
 
               <div className="space-y-2">
-                <div className="text-[11px] font-medium text-fg-2">{pick("비가시 워터마크 크롭·보정 내성 검증", "Invisible Watermark Crop & Shift Test")}</div>
+                <div className="text-xs font-medium text-fg-2">{pick("비가시 워터마크 크롭·보정 내성 검증", "Invisible Watermark Crop & Shift Test")}</div>
                 <div className="flex flex-wrap gap-1.5">
                   <button type="button" data-testid="btn-wm-full" onClick={() => setWatermarkMode("full")} className={`${PILL_BTN} ${watermarkMode === "full" ? ACTIVE_TONE : IDLE_TONE}`}>
                     {pick("원본 96×96", "Full 96x96")}
@@ -426,7 +426,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
                   </button>
                 </div>
 
-                <div data-testid="watermark-verify-summary" className="space-y-1 rounded-md border border-line bg-raised p-2.5 text-[11px] tabular-nums">
+                <div data-testid="watermark-verify-summary" className="space-y-1 rounded-md border border-line bg-raised p-2.5 text-xs tabular-nums">
                   <div className="flex items-center justify-between">
                     <span className="text-fg-2">{pick("워터마크 복원", "Watermark Recovery")}</span>
                     <span className={provenanceState.encoded.embeddingStatus === "embedded" && provenanceState.wmCheck.detected && provenanceState.wmCheck.crcValid && provenanceState.wmCheck.creatorTagMatched === true && provenanceState.wmCheck.assetTagMatched === true ? "font-semibold text-good" : "font-semibold text-bad"}>
@@ -465,19 +465,19 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("평균 이탈 위험", "Avg Drop-Off Risk")}</div>
+              <div className="text-xs text-fg-3">{pick("평균 이탈 위험", "Avg Drop-Off Risk")}</div>
               <div data-testid="heatmap-avg-risk" className="mt-1 text-lg font-bold text-fg tabular-nums">{heatmapReport.averageDropOffRisk} / 100</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("대사 텍스트 벽", "Word-Wall Cuts")}</div>
+              <div className="text-xs text-fg-3">{pick("대사 텍스트 벽", "Word-Wall Cuts")}</div>
               <div data-testid="heatmap-wordwall-count" className="mt-1 text-lg font-bold text-bad tabular-nums">{heatmapReport.wordWallPanelCount} {pick("컷", "cuts")}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("클리프행어 훅", "Cliffhanger Hook")}</div>
+              <div className="text-xs text-fg-3">{pick("클리프행어 훅", "Cliffhanger Hook")}</div>
               <div data-testid="heatmap-cliffhanger-score" className="mt-1 text-lg font-bold text-accent tabular-nums">{heatmapReport.cliffhangerHookScore} / 100</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("규칙 모델 잔존율 (실측 아님)", "Rule-Model Retention (Not Measured)")}</div>
+              <div className="text-xs text-fg-3">{pick("규칙 모델 잔존율 (실측 아님)", "Rule-Model Retention (Not Measured)")}</div>
               <div className="mt-1 text-lg font-bold text-good tabular-nums">{heatmapReport.estimatedCompletionRetentionPct}%</div>
             </div>
           </div>
@@ -490,14 +490,14 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold text-fg">#{seg.panelIndex} {isKo ? seg.labelKo : seg.labelEn}</span>
                     <div className="flex items-center gap-1.5 tabular-nums">
-                      {seg.isWordWall && <span className="rounded-full border border-bad bg-bad-soft px-2 py-0.5 text-[10px] font-semibold text-bad">{pick("대사 벽", "Word-Wall")}</span>}
-                      <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${riskBandTone(seg.riskBand)}`}>{pick("위험", "Risk")} {seg.dropOffRisk}</span>
+                      {seg.isWordWall && <span className="rounded-full border border-bad bg-bad-soft px-2 py-0.5 text-xs font-semibold text-bad">{pick("대사 벽", "Word-Wall")}</span>}
+                      <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${riskBandTone(seg.riskBand)}`}>{pick("위험", "Risk")} {seg.dropOffRisk}</span>
                     </div>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-canvas">
-                    <div style={{ width: `${seg.dropOffRisk}%` }} className={`h-full rounded-full transition-all motion-reduce:transition-none ${riskBarFillTone(seg.riskBand)}`} />
+                    <div style={{ width: `${seg.dropOffRisk}%` }} className={`h-full rounded-full transition-[background-color,border-color,color,transform,opacity] motion-reduce:transition-none ${riskBarFillTone(seg.riskBand)}`} />
                   </div>
-                  <div className="flex flex-wrap justify-between gap-2 text-[11px] text-fg-2 tabular-nums">
+                  <div className="flex flex-wrap justify-between gap-2 text-xs text-fg-2 tabular-nums">
                     <span>{pick("밀도", "Density")} {seg.panelsPerScreen} · {pick("여백 호흡", "Gutter")} {seg.gutterBreathScore}</span>
                     <span>{pick("누적 피로", "Fatigue")} {seg.cumulativeFatigue} · {pick("잔존", "Ret.")} {seg.estimatedRetentionPct}%</span>
                   </div>
@@ -512,11 +512,11 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
                 <Music2 className="h-4 w-4 text-accent" aria-hidden="true" />
                 <h3 className="text-xs font-semibold text-fg">{pick("스크롤 비트 동기화 BGM/SFX 큐 시트", "Scroll-Beat Synchronized BGM/SFX Cue Sheet")}</h3>
               </div>
-              <span className="text-[11px] text-fg-2 tabular-nums">BGM {heatmapReport.cueSheet.bgmRegions.length} · SFX {heatmapReport.cueSheet.sfxBeats.length}</span>
+              <span className="text-xs text-fg-2 tabular-nums">BGM {heatmapReport.cueSheet.bgmRegions.length} · SFX {heatmapReport.cueSheet.sfxBeats.length}</span>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor={`${uid}-scroll-scrub`} className="flex items-center justify-between text-[11px] font-medium text-fg-2 tabular-nums">
+              <label htmlFor={`${uid}-scroll-scrub`} className="flex items-center justify-between text-xs font-medium text-fg-2 tabular-nums">
                 <span>{pick("독자 스크롤 위치 시뮬레이션", "Simulated Scroll Position")}</span>
                 <span data-testid="scroll-beat-position">scrollY {beatSnapshot.scrollY}px ({beatSnapshot.scrollPct}%)</span>
               </label>
@@ -530,7 +530,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
 
             <div data-testid="scroll-beat-readout" className="grid grid-cols-1 gap-2 rounded-md border border-line bg-raised p-2.5 text-xs sm:grid-cols-2">
               <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-fg-3">{pick("활성 BGM 트랙", "Active BGM Track(s)")}</div>
+                <div className="text-xs font-semibold text-fg-3">{pick("활성 BGM 트랙", "Active BGM Track(s)")}</div>
                 {beatSnapshot.activeBgmCues.length === 0 ? (
                   <div className="text-fg-2">{pick("대기 중", "Idle")}</div>
                 ) : (
@@ -542,7 +542,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
                 )}
               </div>
               <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-fg-3">{pick("동기화 SFX 비트 · 덕킹", "Synced SFX Beats & Ducking")}</div>
+                <div className="text-xs font-semibold text-fg-3">{pick("동기화 SFX 비트 · 덕킹", "Synced SFX Beats & Ducking")}</div>
                 {beatSnapshot.triggeredSfxBeats.length === 0 ? (
                   <div className="text-fg-2">{pick("트리거 없음 (덕킹 0dB)", "No beat (0dB duck)")}</div>
                 ) : (
@@ -564,7 +564,7 @@ export function StudioStorySimulpubPanel(props: StudioStorySimulpubPanelProps): 
                   <li key={sug.suggestionId} className="rounded-md border border-line bg-raised px-2.5 py-2 text-xs">
                     <div className="flex items-center justify-between gap-2 font-semibold text-fg">
                       <span>{isKo ? sug.titleKo : sug.titleEn}</span>
-                      <span className="text-[11px] text-good tabular-nums">-{sug.expectedRiskReduction} {pick("위험", "risk")}</span>
+                      <span className="text-xs text-good tabular-nums">-{sug.expectedRiskReduction} {pick("위험", "risk")}</span>
                     </div>
                     <p className="mt-0.5 text-fg-2">{isKo ? sug.detailKo : sug.detailEn}</p>
                   </li>

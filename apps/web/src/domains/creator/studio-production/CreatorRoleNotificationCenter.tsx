@@ -33,16 +33,16 @@ export function CreatorRoleNotificationCenter({
         <div>
           <div className="flex items-center gap-2 text-accent">
             <BellRing size={16} aria-hidden="true" />
-            <p className="text-[0.68rem] font-black uppercase tracking-[0.14em]">ROLE ALERTS</p>
+            <p className="text-xs font-bold uppercase tracking-[0.14em]">ROLE ALERTS</p>
           </div>
-          <h2 id="role-notification-title" className="mt-1 text-sm font-black text-fg">
+          <h2 id="role-notification-title" className="mt-1 text-sm font-bold text-fg">
             내 직무 알림
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             담당 작업, 마감, 차단과 인계 상태를 현재 프로젝트 알림 강도에 맞춰 모았어요.
           </p>
         </div>
-        <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[0.68rem] font-bold text-fg-2">
+        <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-2">
           {notifications.length}건
         </span>
       </header>
@@ -50,7 +50,7 @@ export function CreatorRoleNotificationCenter({
         <div className="mt-4 rounded-xl border border-dashed border-line bg-panel/45 px-4 py-5 text-center">
           <Info className="mx-auto size-5 text-good" aria-hidden="true" />
           <p className="mt-2 text-xs font-bold text-fg">{r3c04StatusText("studio.r3c04Status.production.notificationCenter.empty", "지금 바로 확인할 직무 알림이 없어요")}</p>
-          <p className="mt-1 text-[0.7rem] leading-5 text-fg-3">
+          <p className="mt-1 text-xs leading-5 text-fg-3">
             새 담당 작업이나 인계 요청이 생기면 여기에 표시돼요.
           </p>
         </div>
@@ -88,8 +88,8 @@ export function CreatorRoleNotificationCenter({
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <p className="break-words text-xs font-black text-fg">{notification.title}</p>
-                    <p className="mt-1 break-words text-[0.7rem] leading-5 text-fg-2">
+                    <p className="break-words text-xs font-bold text-fg">{notification.title}</p>
+                    <p className="mt-1 break-words text-xs leading-5 text-fg-2">
                       {notification.detail}
                     </p>
                   </div>

@@ -393,7 +393,7 @@ export function CreatorMarketplaceModerationBoard() {
               <li key={item.reportId} className="rounded-2xl border border-line bg-card/60 p-4 sm:p-5">
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2 text-[0.68rem] text-fg-3">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-fg-3">
                       <span className="rounded-full bg-bad/10 px-2 py-0.5 font-semibold text-bad">
                         {t(REASON_KEYS[item.reason])}
                       </span>
@@ -401,12 +401,12 @@ export function CreatorMarketplaceModerationBoard() {
                       <time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time>
                     </div>
                     <h3 className="mt-2 break-words text-base font-bold text-fg">{item.evidence.name}</h3>
-                    <p className="mt-1 break-all font-mono text-[0.68rem] text-fg-3">
+                    <p className="mt-1 break-all font-mono text-xs text-fg-3">
                       {item.evidence.packageId} · v{item.evidence.resourceVersion}
                     </p>
                   </div>
                   <span className={cn(
-                    "inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 py-1 text-[0.68rem] font-semibold",
+                    "inline-flex min-h-7 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
                     state.tone === "bad" && "bg-bad/10 text-bad",
                     state.tone === "warn" && "bg-warn/10 text-warn",
                     state.tone === "good" && "bg-good/10 text-good",
@@ -445,7 +445,7 @@ export function CreatorMarketplaceModerationBoard() {
                         <time dateTime={item.evidence.releaseCreatedAt}>{formatDate(item.evidence.releaseCreatedAt)}</time>
                       </dd>
                       <dt className="text-fg-3">Manifest SHA-256</dt>
-                      <dd className="break-all font-mono text-[0.68rem] text-fg-2">{item.evidence.manifestHash}</dd>
+                      <dd className="break-all font-mono text-xs text-fg-2">{item.evidence.manifestHash}</dd>
                     </dl>
                   </section>
                 </div>
@@ -467,7 +467,7 @@ export function CreatorMarketplaceModerationBoard() {
                   <label htmlFor={`market-moderation-note-${item.reportId}`} className="text-xs font-semibold text-fg-2">
                     {t("admin.moderation.noteLabel")}
                   </label>
-                  <div className="mt-1 flex items-center justify-between gap-3 text-[0.68rem] text-fg-3">
+                  <div className="mt-1 flex items-center justify-between gap-3 text-xs text-fg-3">
                     <span>{t("admin.moderation.noteHint")}</span>
                     <span className="tabular-nums" aria-hidden>
                       {note.length}/{CREATOR_MARKETPLACE_RESOURCE_MODERATION_NOTE_MAX_CHARACTERS}

@@ -1,8 +1,9 @@
-import { AlertCircle, ArrowRight, Check, ClipboardCheck, Clock, Copy, Flame, MapPin, MessageSquare, Pin, Search, Send, Sparkles, Trash2 } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, ClipboardCheck, Clock, Copy, Flame, MapPin, MessageSquare, Pin, Search, Send, Compass, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
 
+import { StudioVirtualSpaceEnergyAndBriefCard } from "./StudioVirtualSpaceEnergyAndBriefCard";
 import type { SpaceCutReviewPin } from "./crdt/studio-virtual-space-yjs-doc";
 import {
   SPACE_CUT_BOTTLENECK_THRESHOLD,
@@ -242,7 +243,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
                 className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors [word-break:keep-all] ${selected ? "border-accent bg-accent text-accent-contrast" : isHot ? "border-warn bg-card text-fg" : "border-line bg-card text-fg-2 hover:text-fg"}`}
               >
                 <span>{label}</span>
-                <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${selected ? "bg-accent-hover text-accent-contrast" : "bg-raised text-fg"}`}>{count}</span>
+                <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums ${selected ? "bg-accent-hover text-accent-contrast" : "bg-raised text-fg"}`}>{count}</span>
               </button>
             );
           })}
@@ -280,10 +281,24 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
         </div>
       </div>
 
+      <StudioVirtualSpaceEnergyAndBriefCard
+        cutHandoffs={cutHandoffs}
+        reviewPins={reviewPins}
+        selfDisplayName={selfDisplayName}
+        lang={lang}
+        nowMs={resolvedNow}
+        canEdit={canEdit}
+        onAcceptHandoff={onAcceptHandoff}
+        onAdvanceHandoff={onAdvanceHandoff}
+        onToggleReviewPin={onToggleReviewPin}
+        onMoveToRoom={onMoveToRoom}
+        onShareToChat={onShareToChat}
+      />
+
       <form onSubmit={handleFormSubmit} aria-label={en ? "Quick cut handoff form" : "빠른 컷 인계 등록 폼"} className="grid grid-cols-1 gap-2 rounded-lg border border-line bg-raised p-2.5 sm:grid-cols-6">
         <div className="flex flex-wrap items-center gap-1.5 sm:col-span-6" role="group" aria-label={en ? "Quick handoff presets" : "빠른 인계 프리셋"}>
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-fg-2">
-            <Sparkles className="h-3 w-3" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2">
+            <Compass className="h-3 w-3" aria-hidden="true" />
             <span>{en ? "Presets" : "원클릭 문구"}</span>
           </span>
           {SPACE_CUT_HANDOFF_PRESETS.map((preset) => (
@@ -294,7 +309,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
               data-testid={`handoff-preset-${preset.id}`}
               onClick={() => applyPreset(preset)}
               aria-label={en ? preset.labelEn : preset.labelKo}
-              className="min-h-11 rounded-full border border-line bg-card px-2.5 text-[11px] font-medium text-fg-2 hover:border-accent hover:text-fg disabled:opacity-50"
+              className="min-h-11 rounded-full border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:border-accent hover:text-fg disabled:opacity-50"
             >
               {en ? preset.labelEn : preset.labelKo}
             </button>
@@ -431,7 +446,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
                 <li key={pin.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card p-2.5 text-xs">
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-2 font-semibold">
-                      <span className={`rounded px-1.5 py-0.5 text-[11px] ${pin.status === "open" ? "bg-raised text-warn" : "bg-raised text-good"}`}>{pin.status === "open" ? (en ? "Open" : "미해결") : (en ? "Resolved" : "해결됨")}</span>
+                      <span className={`rounded px-1.5 py-0.5 text-xs ${pin.status === "open" ? "bg-raised text-warn" : "bg-raised text-good"}`}>{pin.status === "open" ? (en ? "Open" : "미해결") : (en ? "Resolved" : "해결됨")}</span>
                       <span>{pin.cutId}</span>
                       <span className="text-fg-3 tabular-nums">({Math.round(pin.x * 100)}%, {Math.round(pin.y * 100)}%) · {pin.authorName}</span>
                     </div>
@@ -482,7 +497,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
               <li key={item.id} className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5 font-semibold">
-                    {item.urgent ? <span className="rounded bg-bad-soft px-1.5 py-0.5 text-[11px] font-bold text-bad">{en ? "URGENT" : "긴급"}</span> : null}
+                    {item.urgent ? <span className="rounded bg-bad-soft px-1.5 py-0.5 text-xs font-bold text-bad">{en ? "URGENT" : "긴급"}</span> : null}
                     <span>{item.episodeLabel} · {item.cutLabel}</span>
                     <span className="text-accent">{spaceCutHandoffStageLabel(item.fromStage, lang)} → {spaceCutHandoffStageLabel(item.toStage, lang)}</span>
                   </div>
@@ -490,15 +505,15 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
                     {item.status !== "done" ? (
                       <span
                         data-testid={`cut-elapsed-${item.id}`}
-                        className={`rounded-full bg-raised px-2 py-0.5 text-[11px] tabular-nums ${resolvedNow - item.updatedAt >= SPACE_CUT_STALE_THRESHOLD_MS ? "font-semibold text-warn" : "text-fg-3"}`}
+                        className={`rounded-full bg-raised px-2 py-0.5 text-xs tabular-nums ${resolvedNow - item.updatedAt >= SPACE_CUT_STALE_THRESHOLD_MS ? "font-semibold text-warn" : "text-fg-3"}`}
                       >
                         {formatSpaceCutElapsedBadge(item.updatedAt, resolvedNow, lang)}
                       </span>
                     ) : null}
-                    <span className="rounded-full bg-raised px-2 py-0.5 text-[11px] font-semibold text-fg-2">{statusText}</span>
+                    <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2">{statusText}</span>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-3 text-[11px] text-fg-3">
+                <div className="flex flex-wrap gap-3 text-xs text-fg-3">
                   <span>{en ? "Author" : "작성자"}: {item.authorName}</span>
                   <span>{en ? "Assignee" : "담당자"}: {item.assigneeName.trim() ? item.assigneeName : (en ? "Unassigned" : "미지정")}</span>
                 </div>

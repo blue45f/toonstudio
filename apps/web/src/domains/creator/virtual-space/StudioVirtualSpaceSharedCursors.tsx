@@ -125,8 +125,8 @@ function SharedCursorMark({
       <span
         className={cn(
           "relative ml-4 -mt-1 inline-block max-w-[120px] truncate rounded-full px-2 py-0.5",
-          "text-[11px] font-medium leading-4 text-white shadow-sm",
-          "dark:text-neutral-950",
+          "text-xs font-medium leading-4 text-on-scrim shadow-sm",
+          "dark:text-fg",
         )}
         style={{ backgroundColor: cursor.color }}
       >

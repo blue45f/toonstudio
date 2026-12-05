@@ -14,7 +14,7 @@ import {
   Plus,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Upload,
   Wand2,
 } from "lucide-react";
@@ -59,7 +59,7 @@ const FOCUS_RING =
 const BTN_PRIMARY = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-accent bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
 const BTN_OUTLINE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
 const BTN_DANGER = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-bad bg-bad-soft px-3 py-2 text-xs font-semibold text-bad transition-colors motion-reduce:transition-none hover:bg-raised ${FOCUS_RING}`;
-const BTN_CHIP = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING}`;
+const BTN_CHIP = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING}`;
 const CHIP_ACTIVE = "border-accent bg-accent-soft text-accent";
 const CHIP_IDLE = "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg";
 
@@ -274,12 +274,12 @@ export function StudioLocalCreatorCopilotPanel({
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-fg">
-              <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+              <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
               {pick("로컬 크리에이터 보조 비서", "Local Creator Copilot")}
             </h2>
             <span
               data-testid="local-only-privacy-badge"
-              className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-bold text-good"
+              className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-bold text-good"
             >
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               {pick(LOCAL_COPILOT_PRIVACY_CONTRACT.badgeTextKo, LOCAL_COPILOT_PRIVACY_CONTRACT.badgeTextEn)}
@@ -323,11 +323,11 @@ export function StudioLocalCreatorCopilotPanel({
         className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
       >
         <div className="rounded-xl border border-line bg-card p-3 tabular-nums">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("로컬 관측 이벤트", "Local Observations")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("로컬 관측 이벤트", "Local Observations")}</div>
           <div data-testid="summary-observation-count" className="mt-1 text-base font-bold text-fg">
             {pick(`${insights.totalObservations}건`, `${insights.totalObservations} events`)}
           </div>
-          <div className="mt-0.5 text-[11px] text-fg-2">
+          <div className="mt-0.5 text-xs text-fg-2">
             {pick(
               `제안 적용 ${habitState.appliedSuggestionCount}회 · 매크로 ${habitState.executedMacroCount}회`,
               `Applied ${habitState.appliedSuggestionCount} · Macros ${habitState.executedMacroCount}`,
@@ -336,11 +336,11 @@ export function StudioLocalCreatorCopilotPanel({
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3 tabular-nums">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("OKLCH 팔레트 군집", "OKLCH Palette Clusters")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("OKLCH 팔레트 군집", "OKLCH Palette Clusters")}</div>
           <div data-testid="summary-palette-count" className="mt-1 text-base font-bold text-fg">
             {pick(`${insights.signaturePalette.swatches.length} / 5색`, `${insights.signaturePalette.swatches.length} / 5 swatches`)}
           </div>
-          <div className="mt-0.5 text-[11px] text-fg-2">
+          <div className="mt-0.5 text-xs text-fg-2">
             {pick(
               `신뢰도 ${insights.signaturePalette.evidence.confidencePercent}% · 표본 ${insights.signaturePalette.evidence.observationCount}건`,
               `Confidence ${insights.signaturePalette.evidence.confidencePercent}% · ${insights.signaturePalette.evidence.observationCount} samples`,
@@ -349,13 +349,13 @@ export function StudioLocalCreatorCopilotPanel({
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3 tabular-nums">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("선호 컷 비율 · 배치", "Preferred Panel Framing")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("선호 컷 비율 · 배치", "Preferred Panel Framing")}</div>
           <div data-testid="summary-panel-layout" className="mt-1 text-base font-bold text-fg">
             {insights.panelLayout
               ? `${insights.panelLayout.aspectRatio} · ${pick(insights.panelLayout.anchorLabelKo, insights.panelLayout.anchorLabelEn)}`
               : pick("학습 대기 중", "Waiting for data")}
           </div>
-          <div className="mt-0.5 text-[11px] text-fg-2">
+          <div className="mt-0.5 text-xs text-fg-2">
             {insights.panelLayout
               ? pick(
                   `신뢰도 ${insights.panelLayout.evidence.confidencePercent}% · ${insights.panelLayout.evidence.observationCount}건 기준`,
@@ -366,11 +366,11 @@ export function StudioLocalCreatorCopilotPanel({
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3 tabular-nums">
-          <div className="text-[11px] font-semibold text-fg-3">{pick("외부 네트워크 전송", "External Transmission")}</div>
+          <div className="text-xs font-semibold text-fg-3">{pick("외부 네트워크 전송", "External Transmission")}</div>
           <div data-testid="summary-external-bytes" className="mt-1 text-base font-bold text-good">
             {pick("0바이트 · 0건", "0 B · 0 calls")}
           </div>
-          <div className="mt-0.5 text-[11px] text-fg-2">
+          <div className="mt-0.5 text-xs text-fg-2">
             {pick("OPFS 스냅샷 · 메모리 전용", "OPFS Snapshot · On-Device")}
           </div>
         </div>
@@ -408,7 +408,7 @@ export function StudioLocalCreatorCopilotPanel({
               </h3>
               <span
                 data-testid="palette-confidence-badge"
-                className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tabular-nums ${confidenceBadgeClass(insights.signaturePalette.evidence.confidencePercent)}`}
+                className={`rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${confidenceBadgeClass(insights.signaturePalette.evidence.confidencePercent)}`}
               >
                 {pick(
                   `신뢰도 ${insights.signaturePalette.evidence.confidencePercent}%`,
@@ -416,7 +416,7 @@ export function StudioLocalCreatorCopilotPanel({
                 )}
               </span>
             </div>
-            <p className="text-[11px] text-fg-2">
+            <p className="text-xs text-fg-2">
               {pick(insights.signaturePalette.evidence.rationaleKo, insights.signaturePalette.evidence.rationaleEn)}
             </p>
 
@@ -435,17 +435,17 @@ export function StudioLocalCreatorCopilotPanel({
                       />
                       <div className="min-w-0">
                         <div className="truncate font-semibold text-fg">{pick(swatch.labelKo, swatch.labelEn)}</div>
-                        <div className="truncate text-[10px] text-fg-3">{swatch.cssOklch}</div>
+                        <div className="truncate text-xs text-fg-3">{swatch.cssOklch}</div>
                       </div>
                     </div>
-                    <span className="shrink-0 text-[11px] font-semibold text-fg-2">
+                    <span className="shrink-0 text-xs font-semibold text-fg-2">
                       {swatch.sharePercent}% · {pick(`${swatch.observationCount}회`, `${swatch.observationCount}x`)}
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p data-testid="signature-palette-empty" className="rounded-lg border border-line bg-canvas p-3 text-[11px] text-fg-3">
+              <p data-testid="signature-palette-empty" className="rounded-lg border border-line bg-canvas p-3 text-xs text-fg-3">
                 {pick("로컬 색상 기록이 쌓이면 OKLCH 5색 팔레트를 자동으로 묶어 드려요.", "Color samples will be clustered into 5 OKLCH swatches locally.")}
               </p>
             )}
@@ -474,7 +474,7 @@ export function StudioLocalCreatorCopilotPanel({
               {insights.nextBrush ? (
                 <span
                   data-testid="brush-confidence-badge"
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tabular-nums ${confidenceBadgeClass(insights.nextBrush.evidence.confidencePercent)}`}
+                  className={`rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${confidenceBadgeClass(insights.nextBrush.evidence.confidencePercent)}`}
                 >
                   {pick(
                     `신뢰도 ${insights.nextBrush.evidence.confidencePercent}%`,
@@ -486,7 +486,7 @@ export function StudioLocalCreatorCopilotPanel({
 
             {knownBrushes.length > 0 ? (
               <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold text-fg-3">{pick("현재 사용 브러시 기준:", "Current active brush:")}</div>
+                <div className="text-xs font-semibold text-fg-3">{pick("현재 사용 브러시 기준:", "Current active brush:")}</div>
                 <div className="flex flex-wrap gap-1.5">
                   {knownBrushes.slice(0, 5).map((brush) => (
                     <button
@@ -510,10 +510,10 @@ export function StudioLocalCreatorCopilotPanel({
                   <ArrowRight className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                   <span className="text-accent">{pick(insights.nextBrush.recommendedBrush.labelKo, insights.nextBrush.recommendedBrush.labelEn)}</span>
                 </div>
-                <p className="text-[11px] text-fg-2">
+                <p className="text-xs text-fg-2">
                   {pick(insights.nextBrush.evidence.rationaleKo, insights.nextBrush.evidence.rationaleEn)}
                 </p>
-                <div className="flex flex-wrap gap-1.5 tabular-nums text-[10px] text-fg-3">
+                <div className="flex flex-wrap gap-1.5 tabular-nums text-xs text-fg-3">
                   {insights.nextBrush.candidates.map((cand) => (
                     <span key={cand.brush.id} className="rounded-md border border-line bg-card px-2 py-0.5">
                       {pick(cand.brush.labelKo, cand.brush.labelEn)} · {cand.probabilityPercent}% ({cand.transitionCount})
@@ -522,7 +522,7 @@ export function StudioLocalCreatorCopilotPanel({
                 </div>
               </div>
             ) : (
-              <p data-testid="next-brush-empty" className="rounded-lg border border-line bg-canvas p-3 text-[11px] text-fg-3">
+              <p data-testid="next-brush-empty" className="rounded-lg border border-line bg-canvas p-3 text-xs text-fg-3">
                 {pick("브러시 전환 이력이 쌓이면 마르코프 체인으로 다음 공정 브러시를 예측해요.", "Brush transitions build a local Markov chain for next-step predictions.")}
               </p>
             )}
@@ -550,7 +550,7 @@ export function StudioLocalCreatorCopilotPanel({
                 <Wand2 className="h-4 w-4 text-accent" aria-hidden="true" />
                 {pick("③ 반복 컷·레이어 매크로", "3. Repeated Panel/Layer Macros")}
               </h3>
-              <span className="rounded-full border border-line bg-canvas px-2 py-0.5 text-[10px] font-bold tabular-nums text-fg-2">
+              <span className="rounded-full border border-line bg-canvas px-2 py-0.5 text-xs font-bold tabular-nums text-fg-2">
                 {pick(`${insights.macros.length}개 감지`, `${insights.macros.length} detected`)}
               </span>
             </div>
@@ -562,15 +562,15 @@ export function StudioLocalCreatorCopilotPanel({
                     <div className="flex items-start justify-between gap-2">
                       <div className="font-bold text-fg">{pick(macro.titleKo, macro.titleEn)}</div>
                       <span
-                        className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold tabular-nums ${confidenceBadgeClass(macro.evidence.confidencePercent)}`}
+                        className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${confidenceBadgeClass(macro.evidence.confidencePercent)}`}
                       >
                         {pick(`${macro.occurrences}회 · ${macro.evidence.confidencePercent}%`, `${macro.occurrences}x · ${macro.evidence.confidencePercent}%`)}
                       </span>
                     </div>
-                    <p className="text-[11px] text-fg-2">
+                    <p className="text-xs text-fg-2">
                       {pick(macro.evidence.rationaleKo, macro.evidence.rationaleEn)}
                     </p>
-                    <div className="flex flex-wrap items-center gap-1 text-[10px] text-fg-2">
+                    <div className="flex flex-wrap items-center gap-1 text-xs text-fg-2">
                       {macro.steps.map((step, sIdx) => (
                         <span key={`${macro.macroId}-${step.id}-${sIdx}`} className="inline-flex items-center gap-1 rounded bg-card px-1.5 py-0.5 border border-line">
                           <Layers className="h-2.5 w-2.5 text-accent" aria-hidden="true" />
@@ -579,7 +579,7 @@ export function StudioLocalCreatorCopilotPanel({
                       ))}
                     </div>
                     {macro.preferredPanelSpec ? (
-                      <div className="text-[10px] font-semibold text-accent tabular-nums">
+                      <div className="text-xs font-semibold text-accent tabular-nums">
                         {pick(
                           `자동 적용 컷 설정: ${macro.preferredPanelSpec.aspectRatio} · ${macro.preferredPanelSpec.anchorLabelKo}`,
                           `Auto panel spec: ${macro.preferredPanelSpec.aspectRatio} · ${macro.preferredPanelSpec.anchorLabelEn}`,
@@ -599,14 +599,14 @@ export function StudioLocalCreatorCopilotPanel({
                 ))}
               </ul>
             ) : (
-              <p data-testid="macro-list-empty" className="rounded-lg border border-line bg-canvas p-3 text-[11px] text-fg-3">
+              <p data-testid="macro-list-empty" className="rounded-lg border border-line bg-canvas p-3 text-xs text-fg-3">
                 {pick("같은 컷·레이어 순서를 2회 이상 반복하면 1클릭 매크로로 자동 제안해요.", "Repeat a panel/layer action sequence 2+ times to unlock 1-click macros.")}
               </p>
             )}
           </div>
 
           {lastMacroReceipt ? (
-            <div data-testid="macro-execution-receipt" className="rounded-lg border border-good bg-good-soft px-2.5 py-2 text-[11px] font-semibold text-good tabular-nums">
+            <div data-testid="macro-execution-receipt" className="rounded-lg border border-good bg-good-soft px-2.5 py-2 text-xs font-semibold text-good tabular-nums">
               {pick(
                 `최근 실행: ${lastMacroReceipt.titleKo} (${lastMacroReceipt.stepsExecuted.length}단계 완료)`,
                 `Last run: ${lastMacroReceipt.titleEn} (${lastMacroReceipt.stepsExecuted.length} steps)`,
@@ -642,7 +642,7 @@ export function StudioLocalCreatorCopilotPanel({
 
         {jsonOpen ? (
           <div className="mt-3 space-y-2 border-t border-line pt-3">
-            <label htmlFor={`${uid}-json-input`} className="block text-[11px] font-semibold text-fg-2">
+            <label htmlFor={`${uid}-json-input`} className="block text-xs font-semibold text-fg-2">
               {pick("로컬 습관 JSON 스냅샷 (v1)", "Local Habit JSON Snapshot (v1)")}
             </label>
             <textarea
@@ -655,10 +655,10 @@ export function StudioLocalCreatorCopilotPanel({
                 if (jsonError) setJsonError(null);
               }}
               placeholder={pick("내보낸 로컬 습관 JSON을 붙여넣어 복원하세요.", "Paste exported local habit JSON to restore.")}
-              className={`w-full rounded-lg border border-line bg-canvas p-2.5 font-mono text-[11px] text-fg ${FOCUS_RING}`}
+              className={`w-full rounded-lg border border-line bg-canvas p-2.5 font-mono text-xs text-fg ${FOCUS_RING}`}
             />
             {jsonError ? (
-              <p role="alert" data-testid="copilot-json-error" className="text-[11px] font-semibold text-bad">
+              <p role="alert" data-testid="copilot-json-error" className="text-xs font-semibold text-bad">
                 {jsonError}
               </p>
             ) : null}

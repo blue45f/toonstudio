@@ -27,7 +27,7 @@ export function MarketScene3dPreview({ recipe, className }: MarketScene3dPreview
           </h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex min-h-6 min-w-0 max-w-full items-center break-all rounded bg-raised px-2 text-[0.65rem] text-fg-3">
+          <span className="inline-flex min-h-6 min-w-0 max-w-full items-center break-all rounded bg-raised px-2 text-xs text-fg-3">
             레시피: {recipe.recipeId}
           </span>
           <div role="radiogroup" aria-label="조명 프리셋" className="flex rounded-lg border border-line bg-raised/80 p-0.5">
@@ -36,7 +36,7 @@ export function MarketScene3dPreview({ recipe, className }: MarketScene3dPreview
               role="radio"
               aria-checked={lightPreset === "day"}
               onClick={() => setLightPreset("day")}
-              className={`rounded-md px-2 py-1 text-[0.68rem] font-medium transition-colors ${
+              className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
                 lightPreset === "day"
                   ? "bg-accent text-on-accent shadow-sm"
                   : "text-fg-3 hover:text-fg"
@@ -49,7 +49,7 @@ export function MarketScene3dPreview({ recipe, className }: MarketScene3dPreview
               role="radio"
               aria-checked={lightPreset === "sunset"}
               onClick={() => setLightPreset("sunset")}
-              className={`rounded-md px-2 py-1 text-[0.68rem] font-medium transition-colors ${
+              className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
                 lightPreset === "sunset"
                   ? "bg-accent text-on-accent shadow-sm"
                   : "text-fg-3 hover:text-fg"
@@ -62,7 +62,7 @@ export function MarketScene3dPreview({ recipe, className }: MarketScene3dPreview
               role="radio"
               aria-checked={lightPreset === "night"}
               onClick={() => setLightPreset("night")}
-              className={`rounded-md px-2 py-1 text-[0.68rem] font-medium transition-colors ${
+              className={`rounded-md px-2 py-1 text-xs font-medium transition-colors ${
                 lightPreset === "night"
                   ? "bg-accent text-on-accent shadow-sm"
                   : "text-fg-3 hover:text-fg"
@@ -135,24 +135,24 @@ export function MarketScene3dPreview({ recipe, className }: MarketScene3dPreview
           <polygon points="80,250 160,180 210,210" fill="#3b82f6" opacity="0.15" stroke="#60a5fa" strokeWidth="1" strokeDasharray="3,3" />
         </svg>
 
-        <div className="absolute bottom-3 left-3 flex min-h-6 items-center gap-2 rounded bg-canvas/90 px-2 py-0.5 text-[0.65rem] text-fg shadow-sm backdrop-blur-sm">
+        <div className="absolute bottom-3 left-3 flex min-h-6 items-center gap-2 rounded bg-canvas/90 px-2 py-0.5 text-xs text-fg shadow-sm backdrop-blur-sm">
           <Camera className="h-3 w-3 text-accent" aria-hidden="true" />
           <span>자유 카메라 시점</span>
         </div>
-        <div className="absolute bottom-3 right-3 flex min-h-6 items-center gap-2 rounded bg-canvas/90 px-2 py-0.5 text-[0.65rem] text-fg shadow-sm backdrop-blur-sm">
+        <div className="absolute bottom-3 right-3 flex min-h-6 items-center gap-2 rounded bg-canvas/90 px-2 py-0.5 text-xs text-fg shadow-sm backdrop-blur-sm">
           <Sun className="h-3 w-3 text-warn" aria-hidden="true" />
           <span>{lightPreset === "day" ? "주간 햇살 조명" : lightPreset === "sunset" ? "노을빛 골든아워" : "네온 야간 조명"}</span>
         </div>
 
         {recipe.parameters ? (
-          <div className="absolute right-3 top-3 flex min-h-6 items-center gap-1.5 rounded-md bg-canvas/90 px-2.5 py-1 text-[0.68rem] font-medium text-fg shadow-sm backdrop-blur-sm">
+          <div className="absolute right-3 top-3 flex min-h-6 items-center gap-1.5 rounded-md bg-canvas/90 px-2.5 py-1 text-xs font-medium text-fg shadow-sm backdrop-blur-sm">
             <Layers className="h-3 w-3 text-accent" aria-hidden="true" />
             <span>{Object.keys(recipe.parameters).length}개 씬 환경변수</span>
           </div>
         ) : null}
       </div>
 
-      <p id="market-3d-preview-note" className="border-t border-line bg-panel/30 px-4 py-2 text-[0.68rem] leading-relaxed text-fg-3">
+      <p id="market-3d-preview-note" className="border-t border-line bg-panel/30 px-4 py-2 text-xs leading-relaxed text-fg-3">
         레시피 메타데이터를 설명하기 위한 단순화된 일러스트이며 실제 Studio 렌더 결과가 아니에요.
       </p>
     </div>

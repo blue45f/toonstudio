@@ -520,7 +520,7 @@ function LegacySubsection({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-[0.72rem] font-medium text-fg-2 hover:bg-raised/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="flex w-full items-center justify-between gap-2 rounded-md px-1.5 py-1 text-left text-xs font-medium text-fg-2 hover:bg-raised/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <span>{title}</span>
         <ChevronDown
@@ -623,7 +623,7 @@ export function StudioLegacyFilterCompatibilityDrawer({
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate">개별 레거시 필터 · 기존 문서 호환 (21종)</span>
           {activeLegacyCount > 0 ? (
-            <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-[0.62rem] font-bold text-accent">
+            <span className="shrink-0 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">
               적용 중 {activeLegacyCount}
             </span>
           ) : null}
@@ -634,7 +634,7 @@ export function StudioLegacyFilterCompatibilityDrawer({
           className={open ? "shrink-0 rotate-180 transition-transform" : "shrink-0 transition-transform"}
         />
       </button>
-      <p className="mt-1 px-1.5 text-[0.65rem] leading-relaxed text-fg-3">
+      <p className="mt-1 px-1.5 text-xs leading-relaxed text-fg-3">
         신규 보정은 위 스마트 필터(비파괴 86종)를 권장해요. 기존 문서에 저장된 개별 필터 값만 여기서 이어서 수정할 수 있어요.
       </p>
       {open ? (

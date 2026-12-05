@@ -23,7 +23,7 @@ import type { CharacterShaperInspectorProps } from "./character-shaper-ui-contra
 import { cn } from "@/shared/lib/utils";
 
 const ROW_BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.7rem] font-semibold text-fg-2 [word-break:keep-all]",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 [word-break:keep-all]",
   "transition-colors duration-150 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
@@ -165,11 +165,11 @@ export function CharacterShaperPoseSection({
             T-포즈 맞추기
           </button>
         </div>
-        <p data-testid="shaper-pose-body-height" className="rounded-lg bg-raised/70 px-2.5 py-1.5 text-[0.68rem] font-semibold tabular-nums text-fg-2">
+        <p data-testid="shaper-pose-body-height" className="rounded-lg bg-raised/70 px-2.5 py-1.5 text-xs font-semibold tabular-nums text-fg-2">
           현재 체격 기준: {bodyMetrics.summaryKo}
         </p>
 
-        <label className="flex items-center gap-2 rounded-xl border border-line/80 bg-card/70 p-2.5 text-[0.72rem] font-bold text-fg-2">
+        <label className="flex items-center gap-2 rounded-xl border border-line/80 bg-card/70 p-2.5 text-xs font-bold text-fg-2">
           <span className="w-16 shrink-0">몸 방향</span>
           <input
             type="range"
@@ -188,7 +188,7 @@ export function CharacterShaperPoseSection({
 
         <label
           data-testid="shaper-motion-scrubber"
-          className="flex items-center gap-2 rounded-xl border border-line/80 bg-card/70 p-2.5 text-[0.72rem] font-bold text-fg-2"
+          className="flex items-center gap-2 rounded-xl border border-line/80 bg-card/70 p-2.5 text-xs font-bold text-fg-2"
         >
           <span className="w-16 shrink-0">동작 정지</span>
           <input
@@ -279,7 +279,7 @@ export function CharacterShaperPoseSection({
                   )}
                 >
                   <span className="truncate text-xs font-semibold">{pack.labelKo}</span>
-                  <span className="text-[0.68rem] text-fg-3">{pack.actors.length}인 · {pack.genre}</span>
+                  <span className="text-xs text-fg-3">{pack.actors.length}인 · {pack.genre}</span>
                 </button>
               );
             })}

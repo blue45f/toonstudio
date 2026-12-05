@@ -138,10 +138,10 @@ export function ProductionRiskEpisodeView({
         <section key={group.id} className="rounded-2xl border border-line bg-panel p-3">
           <header className="flex items-center justify-between gap-3 border-b border-line pb-2">
             <div>
-              <h3 className="text-xs font-black text-fg">{group.label}</h3>
-              <p className="mt-0.5 text-[0.6875rem] text-fg-3">영향 위험 {group.risks.length}건</p>
+              <h3 className="text-xs font-bold text-fg">{group.label}</h3>
+              <p className="mt-0.5 text-xs text-fg-3">영향 위험 {group.risks.length}건</p>
             </div>
-            <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.6875rem] font-black text-fg-2">
+            <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2">
               최고 {Math.max(...group.risks.map((risk) => Math.round(risk.priorityScore)))}점
             </span>
           </header>
@@ -161,12 +161,12 @@ export function ProductionRiskEpisodeView({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-black text-fg">{risk.title}</p>
-                    <p className="mt-1 truncate text-[0.6875rem] text-fg-3">
+                    <p className="truncate text-xs font-bold text-fg">{risk.title}</p>
+                    <p className="mt-1 truncate text-xs text-fg-3">
                       {SEVERITY_LABELS[risk.severity]} · {assignmentLabel(aggregate, risk.ownerAssignmentId)}
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs font-black text-fg">{Math.round(risk.priorityScore)}</span>
+                  <span className="shrink-0 text-xs font-bold text-fg">{Math.round(risk.priorityScore)}</span>
                 </div>
               </button>
             ))}
@@ -247,12 +247,12 @@ export function ProductionRiskMatrixView({
       <div className="min-w-[46rem]">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h3 className="text-sm font-black text-fg">확률 × 영향도 매트릭스</h3>
+            <h3 className="text-sm font-bold text-fg">확률 × 영향도 매트릭스</h3>
             <p className="mt-1 text-xs leading-5 text-fg-3">
               셀을 선택하면 해당 조합만 상세 목록에 반영돼요. 방향키로 셀을 이동할 수 있어요.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[0.6875rem] font-bold text-fg-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-fg-3">
             {selectedCell ? (
               <>
                 <span>P{selectedCell.probability} × I{selectedCell.impact} · {selectedCellRisks.length}건 선택</span>
@@ -278,7 +278,7 @@ export function ProductionRiskMatrixView({
             role="columnheader"
             aria-rowindex={1}
             aria-colindex={1}
-            className="flex items-center justify-center rounded-xl border border-line bg-raised p-2 text-center text-[0.6875rem] font-black text-fg-2"
+            className="flex items-center justify-center rounded-xl border border-line bg-raised p-2 text-center text-xs font-bold text-fg-2"
           >
             영향 / 가능성
           </div>
@@ -288,7 +288,7 @@ export function ProductionRiskMatrixView({
               role="columnheader"
               aria-rowindex={1}
               aria-colindex={probability + 1}
-              className="rounded-xl border border-line bg-raised p-2 text-center text-[0.6875rem] font-black text-fg-2"
+              className="rounded-xl border border-line bg-raised p-2 text-center text-xs font-bold text-fg-2"
             >
               P{probability}
             </div>
@@ -301,7 +301,7 @@ export function ProductionRiskMatrixView({
                 role="rowheader"
                 aria-rowindex={row + 2}
                 aria-colindex={1}
-                className="flex items-center justify-center rounded-xl border border-line bg-raised p-2 text-center text-[0.6875rem] font-black text-fg-2"
+                className="flex items-center justify-center rounded-xl border border-line bg-raised p-2 text-center text-xs font-bold text-fg-2"
               >
                 I{impact}<span className="ml-1 font-medium text-fg-3">영향</span>
               </div>
@@ -334,9 +334,9 @@ export function ProductionRiskMatrixView({
                     onKeyDown={(event) => onCellKeyDown(event, row, column)}
                     className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-1.5 text-left outline-none hover:bg-card/70 focus-visible:ring-2 focus-visible:ring-accent"
                   >
-                    <span className="text-[0.625rem] font-bold text-fg-3">P{probability} × I{impact}</span>
+                    <span className="text-xs font-bold text-fg-3">P{probability} × I{impact}</span>
                     <span className={cn(
-                      "rounded-full border px-1.5 py-0.5 text-[0.625rem] font-black",
+                      "rounded-full border px-1.5 py-0.5 text-xs font-bold",
                       selected ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg",
                     )}>
                       {cellRisks.length}
@@ -350,7 +350,7 @@ export function ProductionRiskMatrixView({
                         aria-pressed={selectedRiskId === risk.id}
                         onClick={() => onSelect(risk.id)}
                         className={cn(
-                          "w-full rounded-lg border px-2 py-1.5 text-left text-[0.6875rem] font-bold leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                          "w-full rounded-lg border px-2 py-1.5 text-left text-xs font-bold leading-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                           selectedRiskId === risk.id
                             ? "border-accent bg-accent text-on-accent"
                             : "border-line bg-card text-fg hover:border-accent/40",
@@ -361,7 +361,7 @@ export function ProductionRiskMatrixView({
                       </button>
                     ))}
                     {cellRisks.length > 3 ? (
-                      <p className="text-center text-[0.625rem] font-bold text-fg-3">
+                      <p className="text-center text-xs font-bold text-fg-3">
                         외 {cellRisks.length - 3}건
                       </p>
                     ) : null}

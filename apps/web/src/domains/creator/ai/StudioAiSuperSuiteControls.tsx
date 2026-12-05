@@ -55,7 +55,7 @@ export function StudioCopyTextButton({
       onClick={() => onCopy(copyKey, text)}
       aria-label={`${label} 복사`}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[0.62rem] font-bold",
+        "inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 text-xs font-bold",
         STUDIO_EASE,
         STUDIO_FOCUS_RING,
         STUDIO_TOUCH_TARGET,

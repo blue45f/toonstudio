@@ -1,4 +1,4 @@
-import { Settings, Star, Sliders, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, Languages, MonitorSmartphone, Database, LayoutGrid } from "lucide-react";
+import { Settings, Star, Sliders, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, Languages, MonitorSmartphone, Database, LayoutGrid, Link2, FileSpreadsheet } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -12,26 +12,13 @@ import { AccountMergeSettings } from "./AccountMergeSettings";
 import { ConnectedAccountsSettings } from "./ConnectedAccountsSettings";
 import { SettingsOverview } from "./SettingsOverview";
 import { SettingsAdvancedGroup } from "./SettingsAdvancedGroup";
-import {
-  Choice,
-  Row,
-  SETTINGS_HASH_TABS,
-  SETTINGS_TAB_PREFIX,
-  SETTINGS_TABS,
-  SavedToast,
-  SettingsSearchAndRelatedPanel,
-  useStateOnceHydrated,
-} from "./SettingsPageSubSections";
-import {
-  initialSettingsAdvancedOpen,
-  saveSettingsAdvancedOpen,
-  settingsAdvancedGroup,
-  toggleSettingsAdvancedGroup,
-} from "./settings-surface-tiers";
+import { Choice, Row, SETTINGS_HASH_TABS, SETTINGS_TAB_PREFIX, SETTINGS_TABS, SavedToast, SettingsSearchAndRelatedPanel, useStateOnceHydrated } from "./SettingsPageSubSections";
+import { initialSettingsAdvancedOpen, saveSettingsAdvancedOpen, settingsAdvancedGroup, toggleSettingsAdvancedGroup } from "./settings-surface-tiers";
 import { DeleteAccountSection } from "./DeleteAccountSection";
 import { NextgenLabSettingsSection } from "./NextgenLabSettingsSection";
 import { LibraryBackupImport } from "./LibraryBackupImport";
 import { AccountDataPortabilityPanel } from "./AccountDataPortabilityPanel";
+import { buildSettingsLibrarySummaryCsv } from "./settings-library-csv";
 import { useRegionSettingsSync } from "./use-region-settings-sync";
 
 import { AppearanceSettings } from "@/shared/components/appearance/AppearanceSettings";
@@ -49,17 +36,9 @@ import { AmbientSettingsSection } from "@/shared/ambient";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 import { formatCount } from "@/shared/lib/utils";
 import { useApp, useHydrated, type RatingScale } from "@/shared/lib/store";
-import {
-  getRememberFlag,
-  setRememberFlag,
-  clearAllRememberedFilters,
-} from "@/shared/lib/use-remembered-filters";
+import { getRememberFlag, setRememberFlag, clearAllRememberedFilters } from "@/shared/lib/use-remembered-filters";
 
-const ChromeWasm64PerformancePanel = lazy(() =>
-  import("@/domains/creator/public/chrome-wasm64-performance-panel").then((m) =>
-    m.loadChromeWasm64PerformancePanel(),
-  ),
-);
+const ChromeWasm64PerformancePanel = lazy(() => import("@/domains/creator/public/chrome-wasm64-performance-panel").then((m) => m.loadChromeWasm64PerformancePanel()));
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("SettingsPage", ko, en);
@@ -88,14 +67,10 @@ export function SettingsPage() {
   const [searchesCleared, setSearchesCleared] = useState(false);
   const [dataReset, setDataReset] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const linkCopiedTimer = useRef<number | undefined>(undefined);
   const t = useT();
-  const {
-    regionPreferences,
-    regionStatus,
-    regionMessage,
-    retryRegionSync,
-    changeRegionPreference,
-  } = useRegionSettingsSync({ lang, setLang, userId });
+  const { regionPreferences, regionStatus, regionMessage, retryRegionSync, changeRegionPreference } = useRegionSettingsSync({ lang, setLang, userId });
   const [saveNotice, setSaveNotice] = useState(false);
   const saveNoticeTimer = useRef<number | undefined>(undefined);
   const scaleOptions: { id: RatingScale; label: string }[] = [
@@ -110,7 +85,13 @@ export function SettingsPage() {
     window.clearTimeout(saveNoticeTimer.current);
     saveNoticeTimer.current = window.setTimeout(() => setSaveNotice(false), 2600);
   }, []);
-  useEffect(() => () => window.clearTimeout(saveNoticeTimer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(saveNoticeTimer.current);
+      window.clearTimeout(linkCopiedTimer.current);
+    },
+    [],
+  );
 
   const { value: activeTab, select: selectTab, isMounted } = useSiteTabs({ ids: SETTINGS_TABS, fallback: "display", param: "view", serializeFallback: true });
   const { openAnchor } = useSiteTabAnchors(SETTINGS_HASH_TABS, activeTab, selectTab);
@@ -137,6 +118,14 @@ export function SettingsPage() {
     },
     [openAnchor],
   );
+
+  const copyCurrentSectionLink = useCallback(() => {
+    const shareUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
+    void navigator.clipboard?.writeText?.(shareUrl);
+    setLinkCopied(true);
+    window.clearTimeout(linkCopiedTimer.current);
+    linkCopiedTimer.current = window.setTimeout(() => setLinkCopied(false), 2200);
+  }, [location.hash, location.pathname, location.search]);
 
   const previousOverview = useRef(overview);
   useEffect(() => {
@@ -224,6 +213,32 @@ export function SettingsPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const doExportCsv = () => {
+    const s = useApp.getState();
+    const nowIso = new Date().toISOString();
+    const csv = buildSettingsLibrarySummaryCsv({
+      exportedAt: nowIso,
+      ratingScale: s.ratingScale,
+      experienceMode: experience.mode,
+      ratings: s.ratings,
+      reads: s.reads,
+      subscriptions: s.subscriptions,
+      collections: s.collections,
+      recentlyViewedCount: s.recentlyViewed.length,
+      recentSearchesCount: s.recentSearches.length,
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `toonstudio-library-summary-${nowIso.slice(0, 10)}.csv`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    flashSaved();
+  };
+
   // 클라이언트에서만 localStorage 기반 선호값 반영.
   useStateOnceHydrated(hydrated, () => setRemember(getRememberFlag()));
 
@@ -254,7 +269,7 @@ export function SettingsPage() {
         surface="plain"
         className="mb-6"
         icon={Settings}
-        eyebrow={t("settings.eyebrow")}
+        eyebrow={bi("환경 설정", "Settings")}
         title={t("settings.title")}
         titleId="settings-page-title"
         description={overview ? bi("바꾸려는 항목을 고르세요.", "Choose what you want to change.") : t("settings.subtitle")}
@@ -297,6 +312,15 @@ export function SettingsPage() {
           <LayoutGrid size={15} strokeWidth={1.6} aria-hidden="true" />
           {showAll ? bi("탭으로 보기", "Switch to tabs") : bi("전체 보기", "View all")}
         </button>
+        <button
+          type="button"
+          data-testid="settings-copy-section-link"
+          onClick={copyCurrentSectionLink}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card/70 px-4 text-sm font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg [word-break:keep-all] motion-reduce:transition-none"
+        >
+          {linkCopied ? <Check size={15} className="text-good" aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
+          {linkCopied ? bi("탭 주소 복사됨", "Tab link copied") : bi("현재 탭 주소 복사", "Copy tab link")}
+        </button>
       </div>
       {/* 직접 주소·검색·앵커가 선택한 설정 영역만 연다. 전체 보기를 켜면 다섯 영역을 한 화면에 모아 본다. */}
       <div className="md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:items-start md:gap-5 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-6">
@@ -314,7 +338,11 @@ export function SettingsPage() {
       <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="display" active={showAll || activeTab === "display"} mounted={showAll || isMounted("display")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
       <RevealOnScroll variant="fade">
       <div id="settings-display" className="scroll-mt-28">
-        <section className="mb-5 rounded-2xl border border-line bg-panel/40 p-5" aria-labelledby="appearance-heading">
+        <section className="relative mb-5 overflow-hidden rounded-2xl bg-raised/55 p-5" aria-labelledby="appearance-heading">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--spectrum-pigment-draw)] via-[var(--spectrum-pigment-character)] to-[var(--spectrum-pigment-3d)] opacity-85"
+          />
           <h2 id="appearance-heading" className="mb-4 text-base font-semibold [word-break:keep-all]">
             {lang.startsWith("ko") ? "디자인 테마" : "Design themes"}
           </h2>
@@ -510,13 +538,24 @@ export function SettingsPage() {
         <h2 className="mb-2 text-sm font-semibold text-fg-2">{t("settings.section.data")}</h2>
         <section className="rounded-2xl border border-line bg-panel/40 px-5" aria-label={t("settings.section.data")}>
           <Row icon={Download} title={t("settings.data.export")} desc={t("settings.data.exportDesc")}>
-            <button
-              type="button"
-              onClick={doExport}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised"
-            >
-              <Download size={14} /> {t("settings.data.export")}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={doExport}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised [word-break:keep-all]"
+              >
+                <Download size={14} /> {t("settings.data.export")}
+              </button>
+              <button
+                type="button"
+                data-testid="settings-export-library-csv"
+                onClick={doExportCsv}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised [word-break:keep-all]"
+              >
+                <FileSpreadsheet size={14} aria-hidden="true" />
+                {bi("서재 요약 CSV", "Library summary CSV")}
+              </button>
+            </div>
           </Row>
           <AccountDataPortabilityPanel
             userId={typeof userId === "string" && userId ? userId : null}

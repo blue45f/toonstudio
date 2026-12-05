@@ -56,7 +56,7 @@ export function StudioAiColorizePanel({
         {translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "AI 자동 채색")} <StudioAiConnectionBadge configured={ready} /></div>
 
       {freeImage ? (
-        <p data-testid="ai-colorize-free-notice" className="rounded-lg border border-accent/30 bg-accent/5 p-2 text-[0.62rem] leading-relaxed text-fg-2">
+        <p data-testid="ai-colorize-free-notice" className="rounded-lg border border-accent/30 bg-accent/5 p-2 text-xs leading-relaxed text-fg-2">
           {aiStatusText("studio.aiStatus.freeImageColorizeNotice", { count: freeImage.userDailyLimit }, "개인 이미지 키 없이 무료 이미지 AI로 채색해요. 로그인이 필요하고, 선택한 선화가 ToonStudio 서버를 거쳐 Cloudflare Workers AI로 전송돼요. 한국어 지시는 먼저 AI 설정의 텍스트 경로(ToonStudio AI 또는 내 텍스트 키)로 영어로 옮기며, 그 번역에는 해당 텍스트 AI의 데이터 약관이 적용돼요. 색은 1024×1024 안에서 칠해 원래 크기로 늘린 뒤 선화의 원래 선을 그 위에 다시 얹고(이미 색이 있는 그림은 새로 칠해요), 한 번에 하루 무료 장수({count}장) 중 1장을 써요.")}
           {freeImageDataTermsSuffix(freeImage)}
         </p>
@@ -78,7 +78,7 @@ export function StudioAiColorizePanel({
             disabled={busy}
             onClick={() => onPromptChange(preset.prompt)}
             className={cn(
-              "rounded-full border border-line bg-card px-2 py-0.5 text-[0.6rem] font-semibold text-fg-3",
+              "rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3",
               STUDIO_FOCUS_RING,
               "hover:border-accent/40 hover:text-fg disabled:opacity-50"
             )}
@@ -89,10 +89,10 @@ export function StudioAiColorizePanel({
       </div>
 
       <div className="space-y-1">
-        <p className="text-[0.62rem] font-semibold text-fg-2">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "색 힌트: 고르면 채색 지시에 덧붙어요")}</p>
+        <p className="text-xs font-semibold text-fg-2">{translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "색 힌트: 고르면 채색 지시에 덧붙어요")}</p>
         {STUDIO_AI_COLORIZE_HINT_GROUPS.map((group) => (
           <div key={group.id} className="flex flex-wrap items-center gap-1">
-            <span className="w-10 shrink-0 text-[0.62rem] font-semibold text-fg-3">
+            <span className="w-10 shrink-0 text-xs font-semibold text-fg-3">
               {translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", group.label)}
             </span>
             {group.options.map((option) => (
@@ -102,7 +102,7 @@ export function StudioAiColorizePanel({
                 disabled={busy}
                 onClick={() => onPromptChange(compileColorizeHintPrompt(prompt, { [group.id]: option.id }))}
                 className={cn(
-                  "rounded-full border border-line bg-card px-2 py-0.5 text-[0.6rem] font-semibold text-fg-3",
+                  "rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3",
                   STUDIO_FOCUS_RING,
                   "hover:border-accent/40 hover:text-fg disabled:opacity-50"
                 )}
@@ -113,7 +113,7 @@ export function StudioAiColorizePanel({
           </div>
         ))}
         <div className="flex flex-wrap items-center gap-1">
-          <span className="w-10 shrink-0 text-[0.62rem] font-semibold text-fg-3">
+          <span className="w-10 shrink-0 text-xs font-semibold text-fg-3">
             {translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "팔레트")}
           </span>
           {STUDIO_AI_COLORIZE_PALETTES.map((palette) => (
@@ -123,7 +123,7 @@ export function StudioAiColorizePanel({
               disabled={busy}
               onClick={() => onPromptChange(applyColorizePalettePrompt(prompt, palette.id))}
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-0.5 text-[0.6rem] font-semibold text-fg-3",
+                "inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3",
                 STUDIO_FOCUS_RING,
                 "hover:border-accent/40 hover:text-fg disabled:opacity-50"
               )}
@@ -148,7 +148,7 @@ export function StudioAiColorizePanel({
         }}
         placeholder={translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "예: 파스텔톤 웹툰 셀 채색, 부드러운 그림자")}
         disabled={busy}
-        className="w-full rounded-lg border border-line bg-panel px-2.5 py-2 text-[0.68rem] text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent disabled:opacity-60"
+        className="w-full rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent disabled:opacity-60"
       />
 
       <div className="flex items-center gap-1.5">

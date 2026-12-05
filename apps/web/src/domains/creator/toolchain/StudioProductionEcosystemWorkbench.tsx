@@ -4,7 +4,7 @@
  * (`check:studio-eager-graph`) 증가 없이 필요한 탭만 즉시 불러온다.
  */
 
-import { CalendarClock, FileSpreadsheet, Film, Globe2, Loader2, ScanEye, ShieldCheck, Sparkles } from "lucide-react";
+import { CalendarClock, FileSpreadsheet, Film, Globe2, Loader2, ScanEye, ShieldCheck, Compass } from "lucide-react";
 import { Suspense, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -143,7 +143,7 @@ function WorkbenchTabIcon({ icon }: { readonly icon: WorkbenchTabSpec["icon"] })
     case "film":
       return <Film size={15} aria-hidden="true" />;
     case "sparkles":
-      return <Sparkles size={15} aria-hidden="true" />;
+      return <Compass size={15} aria-hidden="true" />;
     case "shield":
       return <ShieldCheck size={15} aria-hidden="true" />;
     case "globe":

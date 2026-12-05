@@ -37,7 +37,7 @@ export function CompetitorTrademarkDisclaimer({
               ? `이 페이지에 언급된 모든 제3자 제품명·서비스명·로고·상표는 각 권리자(해당 법인)의 자산이며, ToonStudio는 이들 기업과 공식 제휴·후원·보증 관계가 없습니다. 비교 표와 점수는 ${snapshotDate} 기준 각 서비스의 공개 문서·요금표·기능 설명을 바탕으로 작성한 자체 내부 평가이며, 공인 제3자 벤치마크 인증 결과가 아닙니다.`
               : `All third-party product names, service names, logos, and trademarks mentioned on this page are the property of their respective owners. ToonStudio is not affiliated with, sponsored by, or endorsed by any listed vendor. Comparison matrices and scores reflect internal self-evaluations based on public documentation as of ${snapshotDate} and are not third-party certified benchmarks.`}
           </p>
-          <p className="text-[11px] text-fg-3">
+          <p className="text-xs text-fg-3">
             {isKo
               ? "타사 가격·기능·약관은 예고 없이 변경될 수 있으므로 도입 전 공식 안내를 확인해 주세요. 오류 정정 요청은 legal@toonstudio.cloud로 접수할 수 있습니다."
               : "Third-party pricing, features, and terms may change without notice; please verify on official vendor sites. Send factual correction requests to legal@toonstudio.cloud."}

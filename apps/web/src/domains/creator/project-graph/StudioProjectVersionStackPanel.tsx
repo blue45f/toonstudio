@@ -285,7 +285,7 @@ export function StudioProjectVersionStackPanel({
   if (!artifact) {
     return (
       <section className="rounded-3xl border border-line bg-card p-5 shadow-sm">
-        <h2 className="text-xl font-black text-fg">
+        <h2 className="text-xl font-bold text-fg">
           {copyLocale === "ko" ? "버전 이력" : "Version history"}
         </h2>
         <p className="mt-2 text-sm text-fg-2">
@@ -304,10 +304,10 @@ export function StudioProjectVersionStackPanel({
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">
             VERSION STACK
           </p>
-          <h2 id="studio-version-stack-title" className="mt-2 text-2xl font-black tracking-tight text-fg">
+          <h2 id="studio-version-stack-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {copyLocale === "ko" ? "작업본·검수본·승인본·게시본" : "Working, review, approved and release versions"}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -358,17 +358,17 @@ export function StudioProjectVersionStackPanel({
               <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.64rem] font-bold text-fg-2">
+                    <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2">
                       {KIND_LABELS[revision.kind][copyLocale]}
                     </span>
                     {isHead ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-1 text-[0.64rem] font-bold text-on-accent">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-1 text-xs font-bold text-on-accent">
                         <CheckCircle2 size={12} aria-hidden="true" />
                         {copyLocale === "ko" ? "현재 작업본" : "Current head"}
                       </span>
                     ) : null}
                     {isApproved ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[0.64rem] font-bold text-success">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-xs font-bold text-success">
                         <ShieldCheck size={12} aria-hidden="true" />
                         {copyLocale === "ko" ? "승인 이력" : "Approval history"}
                       </span>

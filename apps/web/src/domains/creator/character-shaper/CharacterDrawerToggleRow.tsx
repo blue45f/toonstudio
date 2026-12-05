@@ -23,7 +23,7 @@ export function ToggleRow({
       disabled={disabled}
       onClick={() => onToggle(!checked)}
       className={cn(
-        "flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border px-3 text-left text-[0.72rem] font-semibold",
+        "flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border px-3 text-left text-xs font-semibold",
         "transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
         STUDIO_FOCUS_RING,
         checked ? "border-accent/55 bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised",

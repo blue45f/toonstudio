@@ -306,7 +306,7 @@ export function StudioSmartwatchCompanionView({
             style={watchFrameStyle}
             className="mde-watch-face"
           >
-            <div className="flex w-full items-center justify-between px-2 text-[0.68rem] font-bold text-fg-2">
+            <div className="flex w-full items-center justify-between px-2 text-xs font-bold text-fg-2">
               <span className="mde-num">
                 {crownTarget === "brush" ? `펜 ${brushSizePx}px` : `줌 ${zoomPercent}%`}
               </span>

@@ -71,7 +71,7 @@ function Field({
     <label className="block">
       <span className="mb-1 block text-xs font-bold text-fg-2">{label}</span>
       {children}
-      {hint ? <span className="mt-1 block text-[0.65rem] leading-relaxed text-fg-3">{hint}</span> : null}
+      {hint ? <span className="mt-1 block text-xs leading-relaxed text-fg-3">{hint}</span> : null}
     </label>
   );
 }
@@ -109,14 +109,14 @@ function ProfileCard({
             <strong className="text-sm text-fg">{profile.characterName}</strong>
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 text-[0.62rem] font-bold",
+                "rounded-full px-2 py-0.5 text-xs font-bold",
                 profile.chatEnabled ? "bg-good/10 text-good" : "bg-fg-3/10 text-fg-3",
               )}
             >
               {profile.chatEnabled ? t("챗 공개 중", "Chat open") : t("비공개", "Private")}
             </span>
             {profile.isDemo ? (
-              <span className="rounded-full bg-fg-3/10 px-2 py-0.5 text-[0.62rem] font-bold text-fg-3">
+              <span className="rounded-full bg-fg-3/10 px-2 py-0.5 text-xs font-bold text-fg-3">
                 {t("파일럿 데모", "Pilot demo")}
               </span>
             ) : null}
@@ -125,7 +125,7 @@ function ProfileCard({
             {profile.workTitle} · {profile.authorName || t("작가 이름 없음", "No author name")}
           </p>
           <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-2">{profile.description}</p>
-          <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.68rem] text-fg-3">
+          <dl className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-3">
             <div className="flex gap-1">
               <dt>{t("대화", "Chats")}</dt>
               <dd className="font-bold text-fg-2">{summary.sessionCount}</dd>
@@ -346,7 +346,7 @@ export function CharacterChatManagePage() {
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-black tracking-tight text-fg">
+          <h1 className="text-3xl font-bold tracking-tight text-fg">
             {t("캐릭터 챗 관리", "Manage Character Chats")}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-fg-2">
@@ -396,7 +396,7 @@ export function CharacterChatManagePage() {
           className="mb-6 rounded-2xl border border-line bg-card p-5"
         >
           <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="text-base font-black text-fg">
+            <h2 className="text-base font-bold text-fg">
               {editingId ? t("승인 캐논 수정", "Edit approved canon") : t("새 캐릭터 챗 만들기", "New character chat")}
             </h2>
             <button
@@ -598,7 +598,7 @@ export function CharacterChatManagePage() {
       ) : null}
 
       <section aria-label={t("내 캐릭터 챗", "My character chats")}>
-        <h2 className="mb-3 text-base font-black text-fg">{t("내 캐릭터 챗", "My character chats")}</h2>
+        <h2 className="mb-3 text-base font-bold text-fg">{t("내 캐릭터 챗", "My character chats")}</h2>
         {!hydrated ? (
           <p role="status" className="text-sm text-fg-2">
             {t("캐릭터 챗을 불러오는 중이에요…", "Loading your character chats…")}
@@ -621,7 +621,7 @@ export function CharacterChatManagePage() {
 
       {demoProfiles.length > 0 ? (
         <section aria-label={t("파일럿 데모 캐릭터", "Pilot demo characters")} className="mt-8">
-          <h2 className="mb-1 text-base font-black text-fg">{t("파일럿 데모 캐릭터", "Pilot demo characters")}</h2>
+          <h2 className="mb-1 text-base font-bold text-fg">{t("파일럿 데모 캐릭터", "Pilot demo characters")}</h2>
           <p className="mb-3 text-xs leading-relaxed text-fg-3">
             {t(
               "파일럿 확인용으로 넣어 둔 가상의 캐릭터예요. 감을 잡는 데 쓰고, 지워도 돼요.",

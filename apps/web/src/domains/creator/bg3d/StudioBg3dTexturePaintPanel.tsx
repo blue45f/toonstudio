@@ -135,7 +135,7 @@ export function StudioBg3dTexturePaintPanel({
         <Brush size={13} aria-hidden />
         {paintActive ? "표면에 그리는 중 — 끄기" : "표면에 직접 그리기"}
       </button>
-      <p className="text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {disabledReason
           ?? (paintActive
             ? "상자·원기둥 같은 도형 표면을 드래그하면 그 자리에 그림이 그려져요. 그린 획은 저장하면 다시 열어도 유지돼요."
@@ -169,7 +169,7 @@ export function StudioBg3dTexturePaintPanel({
       </div>
 
       <label className="flex flex-col gap-1">
-        <span className="text-[0.68rem] font-bold text-fg-2">
+        <span className="text-xs font-bold text-fg-2">
           브러시 크기 {(brush.size * 100).toFixed(0)}%
         </span>
         <input
@@ -183,7 +183,7 @@ export function StudioBg3dTexturePaintPanel({
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-[0.68rem] font-bold text-fg-2">
+        <span className="text-xs font-bold text-fg-2">
           불투명도 {Math.round(brush.opacity * 100)}%
         </span>
         <input
@@ -232,7 +232,7 @@ export function StudioBg3dTexturePaintPanel({
         </button>
       </div>
 
-      <p className="text-[0.68rem] text-fg-3" role="status">
+      <p className="text-xs text-fg-3" role="status">
         획 {strokeCount}/{STUDIO_BG3D_TEXTURE_PAINT_MAX_STROKES}개 · 점 {pointCount}개
         {notice ? ` — ${notice}` : ""}
       </p>

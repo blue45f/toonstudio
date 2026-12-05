@@ -29,7 +29,7 @@ export function PriceCompare({ availability }: { availability: Availability[] })
         <Coins size={15} className="text-accent" />
         <h3 className="text-sm font-semibold text-fg">플랫폼별 가격 비교</h3>
       </div>
-      <p className="mb-3 text-[0.72rem] leading-relaxed text-fg-2">
+      <p className="mb-3 text-xs leading-relaxed text-fg-2">
         {multi ? "같은 작품도 플랫폼마다 보는·소장 비용이 달라요. " : ""}
         회차당 <b className="font-semibold text-fg">보기(대여)</b>·
         <b className="font-semibold text-fg">소장(영구)</b> 추정가 — 모델은 실데이터, 금액은 추정·예시예요.
@@ -46,7 +46,7 @@ export function PriceCompare({ availability }: { availability: Availability[] })
       <div className="hidden overflow-hidden rounded-xl border border-line sm:block">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-line bg-card/60 text-[0.68rem] text-fg-2">
+            <tr className="border-b border-line bg-card/60 text-xs text-fg-2">
               <th className="px-3 py-2 font-medium">플랫폼</th>
               <th className="px-2 py-2 font-medium">모델</th>
               <th className="whitespace-nowrap px-2 py-2 text-right font-medium">
@@ -76,13 +76,13 @@ export function PriceCompare({ availability }: { availability: Availability[] })
                   <span className={cn("numeral tabular-nums", r.cheapestRead ? "font-semibold text-good" : "text-fg-2")}>
                     {r.monthlyWon > 0 ? "구독" : formatHonestEstimateWon(r.readPerEpWon)}
                   </span>
-                  {r.cheapestRead && multi && <span className="ml-1 text-[0.6rem] text-good">최저</span>}
+                  {r.cheapestRead && multi && <span className="ml-1 text-xs text-good">최저</span>}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-right">
                   <span className={cn("numeral tabular-nums", r.cheapestOwn ? "font-semibold text-good" : "text-fg-2")}>
                     {r.ownPerEpWon > 0 ? formatHonestEstimateWon(r.ownPerEpWon) : "—"}
                   </span>
-                  {r.cheapestOwn && multi && <span className="ml-1 text-[0.6rem] text-good">최저</span>}
+                  {r.cheapestOwn && multi && <span className="ml-1 text-xs text-good">최저</span>}
                 </td>
               </tr>
             ))}
@@ -90,7 +90,7 @@ export function PriceCompare({ availability }: { availability: Availability[] })
         </table>
       </div>
 
-      <p className="mt-2.5 text-[0.66rem] leading-relaxed text-fg-3">
+      <p className="mt-2.5 text-xs leading-relaxed text-fg-3">
         ※ 회차당 추정 단가예요. 실제 비용은 작품 길이·프로모션·미리보기 정책에 따라 달라져요.
         무료/기다무는 기다리면 0원, 빨리보기 시 과금돼요.
       </p>
@@ -114,7 +114,7 @@ function PriceCard({ row: r, multi }: { row: PlatformCost; multi: boolean }) {
           <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.color }} />
           <span className="truncate text-sm font-semibold">{r.name}</span>
         </span>
-        <span className="shrink-0 rounded-full border border-line bg-raised px-2 py-0.5 text-[0.68rem] font-medium text-fg-2">
+        <span className="shrink-0 rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-medium text-fg-2">
           {r.modelLabel}
         </span>
       </a>
@@ -144,13 +144,13 @@ function PriceCell({
         cheapest ? "border-good/40 bg-good/10" : "border-line bg-canvas/40"
       )}
     >
-      <span className="inline-flex items-center gap-1 text-[0.66rem] text-fg-3">
+      <span className="inline-flex items-center gap-1 text-xs text-fg-3">
         {icon}
         {label}
       </span>
       <span className="inline-flex items-center gap-1">
         <span className={cn("numeral text-sm", cheapest ? "font-semibold text-good" : "text-fg-2")}>{value}</span>
-        {cheapest && <span className="text-[0.58rem] font-medium text-good">최저</span>}
+        {cheapest && <span className="text-xs font-medium text-good">최저</span>}
       </span>
     </div>
   );

@@ -92,7 +92,7 @@ export function StudioProjectArchiveSettingsPanel({ projectId }: { readonly proj
     <section className="min-w-0 rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby={titleId}>
       <div className="flex flex-wrap items-center gap-2 text-fg">
         <Archive size={22} className="shrink-0 text-accent" aria-hidden="true" />
-        <h2 id={titleId} className="text-2xl font-black tracking-tight">{bt("프로젝트 보관 및 복구", "Archive and recover project")}</h2>
+        <h2 id={titleId} className="text-2xl font-bold tracking-tight">{bt("프로젝트 보관 및 복구", "Archive and recover project")}</h2>
       </div>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
         {bt("작업 목록에서 프로젝트의 위치를 바꿔요. 원고와 에셋은 기존 위치에 남아요. 파일 백업이 필요하면 원고를 따로 내보내 주세요.", "Change where the project appears in the work list. Manuscripts and assets stay in place. Export the manuscript separately for a file backup.")}

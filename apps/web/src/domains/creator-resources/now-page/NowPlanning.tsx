@@ -53,7 +53,7 @@ function SessionPlanner({
                     active ? "border-accent bg-accent-soft" : "border-line bg-canvas/60 hover:border-accent/45",
                   )}
                 >
-                  <span className="font-display text-2xl font-black tabular-nums text-fg sm:text-3xl">{preset.minutes}</span>
+                  <span className="font-display text-2xl font-bold tabular-nums text-fg sm:text-3xl">{preset.minutes}</span>
                   <span className="ml-1 text-xs font-bold text-fg-2">MIN</span>
                   <strong className="mt-2 block break-keep text-sm text-fg">{preset.label}</strong>
                   <span className="mt-1 block break-keep text-xs leading-5 text-fg-2 sm:text-sm">{preset.tagline}</span>

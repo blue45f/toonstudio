@@ -418,7 +418,7 @@ export function PlotrDualSubwayTimelineView({
               <div
                 key={pin.id}
                 style={{ left: `${Math.round(pin.u * 100)}%`, top: `${Math.round(pin.v * 100)}%` }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-accent/60 bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg"
+                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-accent/60 bg-panel px-2 py-0.5 text-xs font-semibold text-fg"
               >
                 {pin.label}
               </div>
@@ -493,7 +493,7 @@ export function PlotrDualSubwayTimelineView({
               value={exportedJson}
               onChange={(e) => setExportedJson(e.target.value)}
               aria-label="JSON Canvas 데이터"
-              className="w-full rounded-lg border border-line bg-panel p-2 font-mono text-[11px] text-fg"
+              className="w-full rounded-lg border border-line bg-panel p-2 font-mono text-xs text-fg"
             />
           ) : null}
         </div>

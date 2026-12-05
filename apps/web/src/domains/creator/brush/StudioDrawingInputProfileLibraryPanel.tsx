@@ -219,7 +219,7 @@ export function StudioDrawingInputProfileLibraryPanel({
           <h2 id="studio-drawing-input-profile-library-title" className="text-sm font-extrabold text-fg">
             내 입력 프로필
           </h2>
-          <p className="mt-0.5 text-[0.6rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             브러시 자체가 아니라 안정화·후처리·필압 응답만 기기에 저장해요.
           </p>
         </div>
@@ -240,7 +240,7 @@ export function StudioDrawingInputProfileLibraryPanel({
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 overscroll-contain">
         <section className="rounded-xl border border-line/70 bg-raised/45 p-2.5">
-          <div className="flex flex-wrap gap-1 text-[0.54rem] font-semibold text-fg-3">
+          <div className="flex flex-wrap gap-1 text-xs font-semibold text-fg-3">
             <span className="rounded bg-card px-1.5 py-1">{modeLabel(currentSnapshot.stabilizerMode)} {currentSnapshot.stabilizer}</span>
             <span className="rounded bg-card px-1.5 py-1">후처리 {currentSnapshot.postCorrection}</span>
             <span className="rounded bg-card px-1.5 py-1">필압 {currentSnapshot.pressureCurveId}</span>
@@ -269,7 +269,7 @@ export function StudioDrawingInputProfileLibraryPanel({
               disabled={busy || normalizeStudioDrawingInputProfileName(name).length === 0}
               onClick={() => void saveCurrent()}
               className={cn(
-                "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 text-[0.6rem] font-extrabold text-accent hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-45",
+                "inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 text-xs font-extrabold text-accent hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-45",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
@@ -278,14 +278,14 @@ export function StudioDrawingInputProfileLibraryPanel({
               저장
             </button>
           </div>
-          <p className="mt-1.5 text-[0.52rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             같은 이름으로 다시 저장하면 갱신해요 · 최대 {STUDIO_DRAWING_INPUT_CUSTOM_PROFILE_LIMIT}개
           </p>
         </section>
 
         <section aria-label="저장된 입력 프로필" className="space-y-1.5">
           {profiles.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-line px-3 py-5 text-center text-[0.58rem] leading-relaxed text-fg-3">
+            <p className="rounded-xl border border-dashed border-line px-3 py-5 text-center text-xs leading-relaxed text-fg-3">
               {t("studio.brushCanvasStatus.brush.profileEmpty", "저장된 프로필이 없어요. 현재 잘 맞는 입력감을 저장해 두면 캔버스나 문서가 바뀌어도 다시 적용할 수 있어요.")}
             </p>
           ) : profiles.map((profile) => {
@@ -310,11 +310,11 @@ export function StudioDrawingInputProfileLibraryPanel({
                     STUDIO_FOCUS_RING,
                   )}
                 >
-                  <span className="flex items-center gap-1.5 text-[0.66rem] font-extrabold text-fg">
+                  <span className="flex items-center gap-1.5 text-xs font-extrabold text-fg">
                     {active ? <Check size={13} className="shrink-0 text-good" aria-hidden="true" /> : null}
                     <span className="truncate">{profile.name}</span>
                   </span>
-                  <span className="mt-0.5 block truncate text-[0.52rem] font-semibold text-fg-3">
+                  <span className="mt-0.5 block truncate text-xs font-semibold text-fg-3">
                     {modeLabel(profile.snapshot.stabilizerMode)} {profile.snapshot.stabilizer} · 후처리 {profile.snapshot.postCorrection} · {profile.snapshot.pressureCurveId}
                   </span>
                 </button>
@@ -338,7 +338,7 @@ export function StudioDrawingInputProfileLibraryPanel({
       </div>
 
       <footer className="shrink-0 border-t border-line/70 bg-raised/60 px-3 py-2.5">
-        <p className="text-[0.53rem] leading-relaxed text-fg-3" role="status" aria-live="polite">
+        <p className="text-xs leading-relaxed text-fg-3" role="status" aria-live="polite">
           {notice}
         </p>
       </footer>

@@ -73,7 +73,7 @@ import type { ReaderScrollSpeedProfile } from "./webtoon-scroll-pacing-simulator
 import { cn } from "@/shared/lib/utils";
 
 const CHIP_CLASS = cn(
-  "inline-flex items-center justify-center rounded-lg border px-2.5 text-[0.65rem] font-bold",
+  "inline-flex items-center justify-center rounded-lg border px-2.5 text-xs font-bold",
   STUDIO_EASE,
   STUDIO_FOCUS_RING,
   STUDIO_TOUCH_TARGET,
@@ -136,7 +136,7 @@ export function StudioAssistantSkillRouterBar({
             }}
             title={match.reason}
             className={cn(
-              "inline-flex min-h-9 items-center gap-1 rounded-lg border px-2 text-[0.65rem] font-bold",
+              "inline-flex min-h-9 items-center gap-1 rounded-lg border px-2 text-xs font-bold",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               activeTab === match.tabId
@@ -302,13 +302,13 @@ export function StudioWorkflowPacksPanel({
           </div>
           <span
             data-testid="workflow-pack-telemetry-badge"
-            className="rounded bg-raised px-2 py-0.5 font-mono text-[0.6rem] font-bold text-fg-3"
+            className="rounded bg-raised px-2 py-0.5 font-mono text-xs font-bold text-fg-3"
           >
             적용 {telemetry.counts["pack-applied"]} · 공유 {telemetry.counts["pack-shared-deeplink"]} · 증명서{" "}
             {telemetry.counts["rights-receipt-copied"]}
           </span>
         </div>
-        <p className="text-[0.65rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           플랫폼 규격, 피부톤 팔레트, 투시 구도, 3D 조명·브러시 프리셋을 하나의 팩으로 저장·협업 동기화하고 상업 연재용 rights-bom-receipt.json을 발급해요.
         </p>
 
@@ -317,7 +317,7 @@ export function StudioWorkflowPacksPanel({
             data-testid="workflow-pack-deeplink-banner"
             className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-2"
           >
-            <span className="text-[0.66rem] font-bold text-accent">
+            <span className="text-xs font-bold text-accent">
               공유 링크에서 워크플로우 팩 감지됨: {deepLinkPack.name}
             </span>
             <button
@@ -334,7 +334,7 @@ export function StudioWorkflowPacksPanel({
           <p
             role="status"
             data-testid="workflow-pack-remediation-banner"
-            className="mt-1 rounded-lg border border-good/40 bg-good/10 px-2.5 py-1.5 text-[0.65rem] font-bold text-good"
+            className="mt-1 rounded-lg border border-good/40 bg-good/10 px-2.5 py-1.5 text-xs font-bold text-good"
           >
             {remediationFeedback}
           </p>
@@ -352,7 +352,7 @@ export function StudioWorkflowPacksPanel({
               STUDIO_FOCUS_RING,
             )}
           />
-          <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.64rem] font-semibold text-fg-2">
+          <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2">
             <input
               type="checkbox"
               checked={lockTeamPolicy}
@@ -372,7 +372,7 @@ export function StudioWorkflowPacksPanel({
         </div>
 
         <details className="mt-1 rounded-lg border border-line bg-card px-2.5 py-1.5">
-          <summary className="cursor-pointer text-[0.66rem] font-bold text-fg-2">
+          <summary className="cursor-pointer text-xs font-bold text-fg-2">
             JSON으로 외부 팩 가져오기
           </summary>
           <div className="mt-2 flex flex-col gap-1.5">
@@ -386,12 +386,12 @@ export function StudioWorkflowPacksPanel({
               aria-label="가져올 워크플로우 팩 JSON"
               placeholder='{"schemaVersion": 2, "id": "...", ...}'
               className={cn(
-                "w-full rounded-lg border border-line bg-raised p-2 font-mono text-[0.65rem] text-fg",
+                "w-full rounded-lg border border-line bg-raised p-2 font-mono text-xs text-fg",
                 STUDIO_FOCUS_RING,
               )}
             />
             {importError ? (
-              <p role="alert" className="text-[0.62rem] font-semibold text-bad">
+              <p role="alert" className="text-xs font-semibold text-bad">
                 {importError}
               </p>
             ) : null}
@@ -408,7 +408,7 @@ export function StudioWorkflowPacksPanel({
         </details>
 
         <details className="mt-1 rounded-lg border border-line bg-card px-2.5 py-1.5">
-          <summary className="cursor-pointer text-[0.66rem] font-bold text-fg-2">
+          <summary className="cursor-pointer text-xs font-bold text-fg-2">
             저작권 증명서(rights-bom-receipt.json) 무결성 검증
           </summary>
           <div className="mt-2 flex flex-col gap-1.5">
@@ -419,7 +419,7 @@ export function StudioWorkflowPacksPanel({
               aria-label="검증할 저작권 증명서 JSON"
               placeholder='{"receiptSchemaVersion": 1, "integrityHash": "fnv1a-...", ...}'
               className={cn(
-                "w-full rounded-lg border border-line bg-raised p-2 font-mono text-[0.65rem] text-fg",
+                "w-full rounded-lg border border-line bg-raised p-2 font-mono text-xs text-fg",
                 STUDIO_FOCUS_RING,
               )}
             />
@@ -428,7 +428,7 @@ export function StudioWorkflowPacksPanel({
                 role="status"
                 data-testid="rights-receipt-verification-result"
                 className={cn(
-                  "rounded px-2 py-1 text-[0.64rem] font-bold",
+                  "rounded px-2 py-1 text-xs font-bold",
                   receiptVerification.clearedForCommercialExport
                     ? "bg-good/10 text-good"
                     : "bg-warn/10 text-warn",
@@ -441,7 +441,7 @@ export function StudioWorkflowPacksPanel({
         </details>
 
         <details className="mt-1 rounded-lg border border-line bg-card px-2.5 py-1.5">
-          <summary className="cursor-pointer text-[0.66rem] font-bold text-fg-2">
+          <summary className="cursor-pointer text-xs font-bold text-fg-2">
             상업 정산 · MG 선정산 · 10단계 글로벌, 무빙툰, 독자 트러스트 배지 ({activePackForSimulation.name})
           </summary>
           <div className="mt-2 flex flex-col gap-2">
@@ -503,12 +503,12 @@ export function StudioWorkflowPacksPanel({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[0.78rem] font-bold text-fg">{pack.name}</span>
-                  <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[0.6rem] font-bold text-fg-3">
+                  <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-3">
                     {isCustom ? `커스텀 · ${pack.genre}` : pack.genre}
                   </span>
                 </div>
-                <p className="text-[0.66rem] leading-relaxed text-fg-2">{pack.summary}</p>
-                <div className="flex flex-wrap gap-1 text-[0.6rem] text-fg-3">
+                <p className="text-xs leading-relaxed text-fg-2">{pack.summary}</p>
+                <div className="flex flex-wrap gap-1 text-xs text-fg-3">
                   <span className="rounded border border-line bg-raised px-1.5 py-0.5">
                     {WEBTOON_PLATFORM_SPECS[pack.platformId].name}
                   </span>
@@ -529,7 +529,7 @@ export function StudioWorkflowPacksPanel({
                 <div className="flex flex-wrap gap-1">
                   <p
                     className={cn(
-                      "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.6rem] font-bold",
+                      "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-bold",
                       clearance.clearedForCommercialExport
                         ? "bg-good/10 text-good"
                         : "bg-warn/10 text-warn",
@@ -541,7 +541,7 @@ export function StudioWorkflowPacksPanel({
                   {policyAudit.enforced ? (
                     <p
                       className={cn(
-                        "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.6rem] font-bold",
+                        "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-bold",
                         policyAudit.compliant ? "bg-good/10 text-good" : "bg-warn/10 text-warn",
                       )}
                     >

@@ -188,7 +188,7 @@ export function WebtoonStrip({ panels, characters, selectedCharacterId, playback
 
             {/* 컷 번호 */}
             <span
-              className="absolute right-3 top-3 z-20 select-none rounded-md px-2 py-0.5 font-display text-[10px] font-extrabold tracking-widest"
+              className="absolute right-3 top-3 z-20 select-none rounded-md px-2 py-0.5 font-display text-xs font-extrabold tracking-widest"
               style={{ background: "oklch(0.12 0.01 60 / 0.7)", color: nameColor(hue), border: `1px solid ${frameColor(hue)}66` }}
             >
               CUT {panelIndex + 1}
@@ -201,7 +201,7 @@ export function WebtoonStrip({ panels, characters, selectedCharacterId, playback
                   <motion.span
                     key={`${playback.active ? playback.activePanel : "s"}-${i}-${sfx}`}
                     aria-hidden
-                    className="pointer-events-none absolute z-20 select-none font-display text-3xl font-black uppercase italic tracking-tight sm:text-4xl"
+                    className="pointer-events-none absolute z-20 select-none font-display text-3xl font-bold uppercase italic tracking-tight sm:text-4xl"
                     style={{
                       top: `${20 + i * 34}%`,
                       [i % 2 === 0 ? "right" : "left"]: "5%",
@@ -314,7 +314,7 @@ export function WebtoonStrip({ panels, characters, selectedCharacterId, playback
                             <img src={resolveAssetUrl(character.avatarUrl)} alt={line.speaker} className="h-full w-full object-cover" />
                           ) : (
                             <span
-                              className="flex h-full w-full items-center justify-center font-display text-xl font-black"
+                              className="flex h-full w-full items-center justify-center font-display text-xl font-bold"
                               style={{ background: panelBg(lineHue), color: nameColor(lineHue) }}
                             >
                               {line.speaker[0]}

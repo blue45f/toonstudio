@@ -88,35 +88,35 @@ export function SparseTileKalmanTab(): ReactElement {
 
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">희소 타일 메모리 절감률</div>
+          <div className="text-xs text-fg-3">희소 타일 메모리 절감률</div>
           <div className="mt-1 text-sm font-bold tabular-nums text-good">
             {sparseTileSummary.stats.memorySavingPercent.toFixed(2)}%
           </div>
-          <div className="text-[11px] tabular-nums text-fg-3">
+          <div className="text-xs tabular-nums text-fg-3">
             실할당 {formatBytesKo(sparseTileSummary.stats.allocatedBytes)} / 밀집{" "}
             {formatBytesKo(sparseTileSummary.stats.denseEquivalentBytes)}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">활성 256×256 타일</div>
+          <div className="text-xs text-fg-3">활성 256×256 타일</div>
           <div className="mt-1 text-sm font-bold tabular-nums text-fg">
             {sparseTileSummary.stats.allocatedTileCount} / {sparseTileSummary.stats.maxCachedTiles}개
           </div>
-          <div className="text-[11px] text-fg-3">화면 밖 타일 할당: 0개 (0 B)</div>
+          <div className="text-xs text-fg-3">화면 밖 타일 할당: 0개 (0 B)</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">최대 베지어 화면 오차</div>
+          <div className="text-xs text-fg-3">최대 베지어 화면 오차</div>
           <div className="mt-1 text-sm font-bold tabular-nums text-accent">
             {sparseTileSummary.pass.maxScreenErrorPx.toFixed(3)} px
           </div>
-          <div className="text-[11px] text-fg-3">800% 확대에도 0.25px 이하 선명도</div>
+          <div className="text-xs text-fg-3">800% 확대에도 0.25px 이하 선명도</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">칼만 급회전 클램핑</div>
+          <div className="text-xs text-fg-3">칼만 급회전 클램핑</div>
           <div className="mt-1 text-sm font-bold tabular-nums text-fg">
             {kalmanBenchmark.clampedCornerCount}회 작동
           </div>
-          <div className="text-[11px] tabular-nums text-fg-3">
+          <div className="text-xs tabular-nums text-fg-3">
             RMS 추종 오차 {kalmanBenchmark.rmsTrackingErrorPx} px
           </div>
         </div>

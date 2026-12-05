@@ -82,10 +82,10 @@ const QUICK_ACTION_ICONS = Object.freeze({
 
 const REPORT_TIER_CLASS: Readonly<Record<StudioFileCompatibilityTier, string>> =
   Object.freeze({
-    native: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    native: "border-good/30 bg-good/10 text-good dark:text-good",
     structured: "border-accent/30 bg-accent/10 text-accent",
-    bridge: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-    blocked: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400",
+    bridge: "border-warn/30 bg-warn/10 text-warn dark:text-warn",
+    blocked: "border-bad/30 bg-bad/10 text-bad dark:text-bad",
     unsupported: "border-line bg-raised text-fg-2",
   });
 
@@ -275,39 +275,39 @@ function FileReport({
           <p className="truncate text-[0.76rem] font-bold text-fg" title={report.name}>
             {report.name}
           </p>
-          <p className="mt-0.5 text-[0.62rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             {report.capabilityLabel} · {report.sizeLabel}
           </p>
         </div>
         <span
           className={cn(
-            "rounded-full border px-2 py-1 text-[0.58rem] font-bold",
+            "rounded-full border px-2 py-1 text-xs font-bold",
             REPORT_TIER_CLASS[report.tier],
           )}
         >
           {report.tierLabel}
         </span>
       </div>
-      <p className="mt-2 text-[0.66rem] leading-relaxed text-fg-2">
+      <p className="mt-2 text-xs leading-relaxed text-fg-2">
         {report.summary}
       </p>
       {report.maxFileBytes !== null ? (
-        <p className="mt-1 text-[0.61rem] text-fg-3">
+        <p className="mt-1 text-xs text-fg-3">
           감사된 단일 파일 한도 {formatStudioFileBytes(report.maxFileBytes)}
         </p>
       ) : null}
       {riskItems.length > 0 ? (
         <div className="mt-2 rounded-lg bg-raised/70 p-2.5">
-          <p className="text-[0.6rem] font-bold text-fg-2">예상 손실</p>
-          <ul className="mt-1 space-y-1 text-[0.61rem] leading-relaxed text-fg-3">
+          <p className="text-xs font-bold text-fg-2">예상 손실</p>
+          <ul className="mt-1 space-y-1 text-xs leading-relaxed text-fg-3">
             {riskItems.map((risk) => <li key={risk}>• {risk}</li>)}
           </ul>
         </div>
       ) : null}
       {recommendations.length > 0 ? (
         <div className="mt-2 rounded-lg border border-line/70 p-2.5">
-          <p className="text-[0.6rem] font-bold text-fg-2">이 파일을 여는 방법</p>
-          <ul className="mt-1 space-y-1 text-[0.61rem] leading-relaxed text-fg-3">
+          <p className="text-xs font-bold text-fg-2">이 파일을 여는 방법</p>
+          <ul className="mt-1 space-y-1 text-xs leading-relaxed text-fg-3">
             {recommendations.map((recommendation) => (
               <li key={recommendation}>• {recommendation}</li>
             ))}
@@ -320,13 +320,13 @@ function FileReport({
           data-project-center-control="true"
           data-project-keep-open
           onClick={() => onOpenImporter(actionId)}
-          className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 text-[0.68rem] font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <Upload size={14} aria-hidden />
           {studioFileControlAction(actionId).label} 열기
         </button>
       ) : (
-        <p className="mt-3 rounded-lg border border-line bg-raised px-3 py-2 text-[0.62rem] leading-relaxed text-fg-3">
+        <p className="mt-3 rounded-lg border border-line bg-raised px-3 py-2 text-xs leading-relaxed text-fg-3">
           {t(
             "studio.panelStatus.fileCenter.fileOpenDirectlyUnavailable",
             "이 파일은 여기서 직접 열지 않아요. 위 변환 권장안을 적용한 사본을 준비하세요.",
@@ -506,20 +506,20 @@ export function StudioFileControlCenter(): ReactElement {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[0.58rem] font-black uppercase tracking-[0.18em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
             File lifecycle
           </p>
-          <h2 id={titleId} className="mt-1 text-sm font-black tracking-tight text-fg">
+          <h2 id={titleId} className="mt-1 text-sm font-bold tracking-tight text-fg">
             파일 제어 센터
           </h2>
-          <p className="mt-1 max-w-2xl text-[0.66rem] leading-relaxed text-fg-3">
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-3">
             저장 사본, 이름 붙인 버전, 복구, 가져오기 손실을 한곳에서 확인해요. 실제 실행은 기존 프로젝트 명령이 맡아서 저장 경로가 갈라지지 않아요.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <a
             href="/studio"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-[0.64rem] font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <FolderOpen size={13} aria-hidden /> 프로젝트 라이브러리
           </a>
@@ -549,11 +549,11 @@ export function StudioFileControlCenter(): ReactElement {
               aria-label={`파일 센터 · ${action.label}`}
               className="group min-h-[5.2rem] rounded-xl border border-line bg-card p-3 text-left transition-colors hover:border-accent/40 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <span className="flex items-center gap-2 text-[0.7rem] font-black text-fg">
+              <span className="flex items-center gap-2 text-xs font-bold text-fg">
                 <Icon size={15} aria-hidden className="text-accent" />
                 {action.label}
               </span>
-              <span className="mt-1.5 block text-[0.61rem] leading-relaxed text-fg-3">
+              <span className="mt-1.5 block text-xs leading-relaxed text-fg-3">
                 {action.description}
               </span>
             </button>
@@ -566,11 +566,11 @@ export function StudioFileControlCenter(): ReactElement {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck size={15} aria-hidden className="text-accent" />
-              <h3 className="text-[0.72rem] font-black text-fg">복구 준비 상태</h3>
+              <h3 className="text-xs font-bold text-fg">복구 준비 상태</h3>
             </div>
             <span
               className={cn(
-                "rounded-full border px-2 py-1 text-[0.58rem] font-bold",
+                "rounded-full border px-2 py-1 text-xs font-bold",
                 online
                   ? "border-good/30 bg-good/10 text-good"
                   : "border-warn/30 bg-warn/10 text-warn",
@@ -581,31 +581,31 @@ export function StudioFileControlCenter(): ReactElement {
           </div>
           <dl className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <div className="rounded-lg bg-raised/70 p-2.5">
-              <dt className="flex items-center gap-1.5 text-[0.6rem] font-bold text-fg-3">
+              <dt className="flex items-center gap-1.5 text-xs font-bold text-fg-3">
                 <FileClock size={12} aria-hidden /> 복구 가능한 임시저장
               </dt>
-              <dd className="mt-1 text-[0.72rem] font-black text-fg">
+              <dd className="mt-1 text-xs font-bold text-fg">
                 {recoveryScan.storageUnavailable
                   ? t("studio.panelStatus.fileCenter.storageUnavailable", "저장소 확인 불가")
                   : `${autosavesWithContent.length}개`}
               </dd>
-              <dd className="mt-0.5 text-[0.58rem] text-fg-3">
+              <dd className="mt-0.5 text-xs text-fg-3">
                 최근 {formatDateTime(latestAutosave?.savedAt ?? null, t)}
               </dd>
             </div>
             <div className="rounded-lg bg-raised/70 p-2.5">
-              <dt className="flex items-center gap-1.5 text-[0.6rem] font-bold text-fg-3">
+              <dt className="flex items-center gap-1.5 text-xs font-bold text-fg-3">
                 <HardDrive size={12} aria-hidden /> 브라우저 보관 보호
               </dt>
-              <dd className="mt-1 text-[0.68rem] font-black text-fg">
+              <dd className="mt-1 text-xs font-bold text-fg">
                 {storageProtectionLabel(storageHealth, t)}
               </dd>
-              <dd className="mt-0.5 text-[0.58rem] text-fg-3">
+              <dd className="mt-0.5 text-xs text-fg-3">
                 {storageUsageLabel(storageHealth, t)}
               </dd>
             </div>
           </dl>
-          <p className="mt-2 text-[0.6rem] leading-relaxed text-fg-3">
+          <p className="mt-2 text-xs leading-relaxed text-fg-3">
             브라우저에 보관됐다고 서버 초안 저장까지 된 것은 아니에요. 오래 보관하거나 기기를 옮길 때는 .toonproject.zip 사본도 함께 남기세요.
           </p>
           {storageHealth.status === "ready" && storageHealth.persisted === false ? (
@@ -615,7 +615,7 @@ export function StudioFileControlCenter(): ReactElement {
               data-project-keep-open
               onClick={() => void requestPersistence()}
               disabled={storageBusy}
-              className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3 text-[0.66rem] font-bold text-fg-2 hover:bg-card disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg border border-line bg-raised px-3 text-xs font-bold text-fg-2 hover:bg-card disabled:cursor-wait disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {storageBusy
                 ? <Loader2 size={14} aria-hidden className="animate-spin" />
@@ -628,9 +628,9 @@ export function StudioFileControlCenter(): ReactElement {
         <div className="rounded-xl border border-line bg-card p-3">
           <div className="flex items-center gap-2">
             <FileSearch2 size={15} aria-hidden className="text-accent" />
-            <h3 className="text-[0.72rem] font-black text-fg">가져오기 호환성 사전검사</h3>
+            <h3 className="text-xs font-bold text-fg">가져오기 호환성 사전검사</h3>
           </div>
-          <p id={`${inputId}-help`} className="mt-1 text-[0.61rem] leading-relaxed text-fg-3">
+          <p id={`${inputId}-help`} className="mt-1 text-xs leading-relaxed text-fg-3">
             파일 내용은 업로드하거나 읽지 않고, 파일명과 MIME, 용량만 검증된 형식 목록과 비교해요.
           </p>
           <div
@@ -647,11 +647,11 @@ export function StudioFileControlCenter(): ReactElement {
             />
             <label
               htmlFor={inputId}
-              className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-card px-3 text-[0.67rem] font-bold text-fg-2 hover:bg-raised focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
+              className="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent"
             >
               <Upload size={14} aria-hidden /> 파일 선택 또는 놓기
             </label>
-            <p className="mt-2 text-[0.58rem] text-fg-3">
+            <p className="mt-2 text-xs text-fg-3">
               .toonproject.zip · JSON · PSD · ORA · CBZ · WILL 및 변환 필요 형식
             </p>
           </div>
@@ -664,9 +664,9 @@ export function StudioFileControlCenter(): ReactElement {
           <div>
             <div className="flex items-center gap-2">
               <Clock3 size={14} aria-hidden className="text-accent" />
-              <h3 className="text-[0.7rem] font-black text-fg">최근 로컬 파일</h3>
+              <h3 className="text-xs font-bold text-fg">최근 로컬 파일</h3>
             </div>
-            <p className="mt-1 text-[0.59rem] text-fg-3">
+            <p className="mt-1 text-xs text-fg-3">
               파일 내용이 아니라 이름, 용량, 형식만 이 브라우저에 최대 5개까지 저장해요.
             </p>
           </div>
@@ -676,7 +676,7 @@ export function StudioFileControlCenter(): ReactElement {
               data-project-center-control="true"
               data-project-keep-open
               onClick={removeRecentFiles}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[0.62rem] font-bold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Trash2 size={12} aria-hidden /> 기록 지우기
             </button>
@@ -690,10 +690,10 @@ export function StudioFileControlCenter(): ReactElement {
                 className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-raised/70 p-2.5"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-[0.64rem] font-bold text-fg" title={file.name}>
+                  <p className="truncate text-xs font-bold text-fg" title={file.name}>
                     {file.name}
                   </p>
-                  <p className="mt-0.5 text-[0.56rem] text-fg-3">
+                  <p className="mt-0.5 text-xs text-fg-3">
                     {formatStudioFileBytes(file.sizeBytes)} · {formatDateTime(file.inspectedAt, t)}
                   </p>
                 </div>
@@ -710,18 +710,18 @@ export function StudioFileControlCenter(): ReactElement {
                       { name: file.name },
                       "{name} 가져오기 선택기 열기",
                     )}
-                    className="shrink-0 rounded-md border border-line bg-card px-2 py-1.5 text-[0.57rem] font-bold text-fg-2 hover:bg-canvas focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="shrink-0 rounded-md border border-line bg-card px-2 py-1.5 text-xs font-bold text-fg-2 hover:bg-canvas focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     다시 선택
                   </button>
                 ) : (
-                  <span className="shrink-0 text-[0.55rem] font-bold text-fg-3">변환 필요</span>
+                  <span className="shrink-0 text-xs font-bold text-fg-3">변환 필요</span>
                 )}
               </li>
             ))}
           </ul>
         ) : (
-          <div className="mt-2 flex items-center gap-2 rounded-lg bg-raised/70 px-3 py-2.5 text-[0.62rem] text-fg-3">
+          <div className="mt-2 flex items-center gap-2 rounded-lg bg-raised/70 px-3 py-2.5 text-xs text-fg-3">
             <TriangleAlert size={13} aria-hidden />{" "}
             {t("studio.panelStatus.fileCenter.recentFilesEmpty", "아직 검사한 로컬 파일이 없어요.")}
           </div>
@@ -732,7 +732,7 @@ export function StudioFileControlCenter(): ReactElement {
         <p
           role="status"
           aria-live="polite"
-          className="mt-3 rounded-lg border border-line/70 bg-card px-3 py-2 text-[0.61rem] text-fg-3"
+          className="mt-3 rounded-lg border border-line/70 bg-card px-3 py-2 text-xs text-fg-3"
         >
           {announcement}
         </p>

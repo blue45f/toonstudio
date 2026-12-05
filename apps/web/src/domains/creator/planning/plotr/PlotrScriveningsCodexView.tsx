@@ -13,10 +13,14 @@ import {
   Layers,
   RotateCcw,
   Scissors,
+  ShieldCheck,
+  Compass,
   Undo2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
+  applyScriveningsKoreanEditorialWithSnapshots,
+  auditScriveningsKoreanEditorial,
   applyScriveningsCompositeEdit,
   buildScriveningsCompositeStream,
   compileCodexMatcher,
@@ -71,6 +75,11 @@ export function PlotrScriveningsCodexView({
   const retiredWarnings = useMemo(
     () => codexMatches.filter((m) => m.severity === "warning"),
     [codexMatches],
+  );
+
+  const editorialAudit = useMemo(
+    () => auditScriveningsKoreanEditorial(scenes, codexEntries),
+    [scenes, codexEntries],
   );
 
   const sceneSnapshots = useMemo(
@@ -153,6 +162,29 @@ export function PlotrScriveningsCodexView({
     onChange({ scenes, snapshots: [snap, ...deduped] });
     setCompareSnapshotId(snap.snapshotId);
     setStatusMessage(`'${activeScene.title}' 보관본을 남겼어요.`);
+  };
+
+  const handleApplyKoreanEditorial = () => {
+    const applied = applyScriveningsKoreanEditorialWithSnapshots(
+      scenes,
+      snapshots,
+      codexEntries,
+      new Date().toISOString(),
+    );
+    if (applied.changedSceneIds.length === 0) {
+      setStatusMessage("지문과 연출 노트에 교정할 AI 번역투나 맞춤법 오류가 없어요.");
+      return;
+    }
+    setUndoScenes(scenes);
+    onChange({ scenes: applied.scenes, snapshots: applied.snapshots });
+    setDraftComposite(null);
+    const firstSnap = applied.snapshots[0];
+    if (firstSnap && activeScene && firstSnap.sceneId === activeScene.id) {
+      setCompareSnapshotId(firstSnap.snapshotId);
+    }
+    setStatusMessage(
+      `${applied.changedSceneIds.length}개 장면의 지문·연출 노트를 3단계 한국어 교열로 다듬고 원본 스냅샷을 자동 보관했어요.`,
+    );
   };
 
   const handleRestoreSnapshot = (snap: SceneSnapshotRecord) => {
@@ -397,6 +429,51 @@ export function PlotrScriveningsCodexView({
               ) : null}
             </section>
 
+            {/* 3단계 한국어 교열 · Codex 말투 일관성 검수 */}
+            <section
+              data-testid="scrivenings-korean-editorial-card"
+              className="space-y-2 rounded-xl border border-line bg-card p-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
+                  <Compass className="size-3.5 text-accent" aria-hidden="true" />
+                  <span>지문 3단계 한국어 교열 · 대사 말투 보호</span>
+                </h4>
+                <span className="inline-flex items-center gap-1 rounded border border-line bg-panel px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2">
+                  <ShieldCheck className="size-3 text-good" aria-hidden="true" />
+                  <span>
+                    자연도 {editorialAudit.worstGrade} · 윤문 {editorialAudit.totalHumanizerEdits} · 어문{" "}
+                    {editorialAudit.totalOrthographyIssues} · 용어 {editorialAudit.terminologyDrifts.length}
+                  </span>
+                </span>
+              </div>
+              <p className="text-xs text-fg-3">
+                캐릭터 대사 줄과 Codex 고유명사는 건드리지 않고, 지문·연출 노트만 교열 전 자동 스냅샷과 함께 다듬어요.
+              </p>
+              {editorialAudit.actionableSceneCount > 0 ? (
+                <button
+                  type="button"
+                  data-testid="scrivenings-apply-korean-editorial-btn"
+                  onClick={handleApplyKoreanEditorial}
+                  className={`${BTN_BASE} w-full border-accent bg-accent-soft text-accent hover:bg-raised`}
+                >
+                  지문·연출노트 3단계 교열 반영 ({editorialAudit.actionableSceneCount}개 장면 · 스냅샷 자동 보관)
+                </button>
+              ) : null}
+              {editorialAudit.codexVoiceMismatches.length > 0 ? (
+                <ul data-testid="scrivenings-codex-voice-warnings" className="space-y-1 pt-1">
+                  {editorialAudit.codexVoiceMismatches.slice(0, 3).map((mismatch) => (
+                    <li
+                      key={mismatch.utteranceId}
+                      className="rounded-lg border border-warn/45 bg-warn/10 px-2.5 py-1.5 text-xs text-warn"
+                    >
+                      <strong>{mismatch.characterName}</strong> 말투 주의: {mismatch.reasonKo}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
+
             {/* 실시간 Codex 별칭 감지 */}
             <section className="space-y-2 rounded-xl border border-line bg-card p-3">
               <h4 className="text-xs font-bold text-fg tabular-nums">
@@ -432,7 +509,7 @@ export function PlotrScriveningsCodexView({
                       </div>
                       <p className="mt-0.5 text-fg-2">{match.summary}</p>
                       {match.voiceTone ? (
-                        <p className="mt-0.5 text-[11px] text-fg-3">말투: {match.voiceTone}</p>
+                        <p className="mt-0.5 text-xs text-fg-3">말투: {match.voiceTone}</p>
                       ) : null}
                     </li>
                   ))}

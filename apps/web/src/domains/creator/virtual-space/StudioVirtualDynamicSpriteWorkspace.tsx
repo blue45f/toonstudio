@@ -9,7 +9,7 @@ import {
   Pause,
   Pin,
   Play,
-  Sparkles,
+  Compass,
   Users,
   Wand2,
   Zap,
@@ -145,7 +145,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
               type="button"
               data-testid={`dynamic-workspace-fps-${fpsVal}-btn`}
               onClick={() => setWs((prev) => ({ ...prev, globalFps: fpsVal }))}
-              className={`rounded-lg border px-2 py-1 font-mono text-[11px] font-semibold transition ${
+              className={`rounded-lg border px-2 py-1 font-mono text-xs font-semibold transition ${
                 ws.globalFps === fpsVal
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-2"
@@ -212,7 +212,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
         className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs text-fg-2"
       >
         <span>✨ {ws.lastCollabEventKo}</span>
-        <span className="font-mono text-[11px] text-accent">
+        <span className="font-mono text-xs text-accent">
           선택 캐릭터: {activePersona.characterNameKo} ({activeUnit.headTallUnits.toFixed(1)}등신 소두 · {activeUnit.expressionId} · {activeUnit.actionId})
         </span>
       </div>
@@ -281,11 +281,11 @@ export function StudioVirtualDynamicSpriteWorkspace({
             >
               <div className="flex items-center justify-between gap-1">
                 <strong className="text-xs font-bold text-fg">{zone.titleKo}</strong>
-                <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-[10px] text-fg-2">
+                <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg-2">
                   클릭 시 현재 캐릭터 이동·협업
                 </span>
               </div>
-              <p className="mt-0.5 text-[10px] text-fg-2">{zone.subtitleKo}</p>
+              <p className="mt-0.5 text-xs text-fg-2">{zone.subtitleKo}</p>
             </div>
           );
         })}
@@ -343,12 +343,12 @@ export function StudioVirtualDynamicSpriteWorkspace({
                 comboCount={unit.taskStatus === "approved" ? 10 : undefined}
                 testId={`dynamic-stage-sprite-${unit.personaId}`}
               />
-              <div className="mt-0.5 flex items-center gap-1 rounded-md border border-line bg-panel/95 px-1.5 py-0.5 text-[9.5px] shadow-xs">
+              <div className="mt-0.5 flex items-center gap-1 rounded-md border border-line bg-panel/95 px-1.5 py-0.5 text-xs shadow-xs">
                 <span className="font-bold text-fg">
                   {getDynamicCreatorPersonaSpec(unit.personaId).characterNameKo.split(" (")[0]}
                 </span>
                 <span className="font-mono text-accent">{unit.taskCode}</span>
-                <span className={`rounded border px-1 text-[8.5px] ${badgeInfo.cls}`}>
+                <span className={`rounded border px-1 text-xs ${badgeInfo.cls}`}>
                   {unit.progressPercent}%
                 </span>
               </div>
@@ -363,10 +363,10 @@ export function StudioVirtualDynamicSpriteWorkspace({
         <div className="space-y-3 rounded-xl border border-line bg-panel p-3.5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <strong className="flex items-center gap-1.5 text-xs font-bold text-fg">
-              <Sparkles className="h-4 w-4 text-accent" />
+              <Compass className="h-4 w-4 text-accent" />
               8인 개성파 캐릭터 · 소두 비율 · 10종 표정 · 10종 역동적 동작 · 8종 특수효과(VFX) 조합기
             </strong>
-            <span className="font-mono text-[11px] text-accent">
+            <span className="font-mono text-xs text-accent">
               소두 비율: {activeUnit.headTallUnits.toFixed(1)}등신 (얼굴비 {(1 / activeUnit.headTallUnits).toFixed(3)})
             </span>
           </div>
@@ -386,14 +386,14 @@ export function StudioVirtualDynamicSpriteWorkspace({
                       selectedPersonaId: cast.personaId,
                     }))
                   }
-                  className={`rounded-lg border p-2 text-left text-[11px] transition ${
+                  className={`rounded-lg border p-2 text-left text-xs transition ${
                     selected
                       ? "border-accent bg-accent-soft font-bold text-accent"
                       : "border-line bg-card text-fg-2 hover:text-fg"
                   }`}
                 >
                   <div className="truncate">{cast.characterNameKo}</div>
-                  <div className="truncate text-[9.5px] text-fg-3">
+                  <div className="truncate text-xs text-fg-3">
                     {cast.signatureWeaponKo}
                   </div>
                 </button>
@@ -423,14 +423,14 @@ export function StudioVirtualDynamicSpriteWorkspace({
             <div className="flex flex-col justify-between space-y-2 text-xs sm:col-span-7">
               <div>
                 <div className="font-bold text-fg">{activePersona.characterNameKo}</div>
-                <div className="text-[11px] text-accent">{activePersona.roleTitleKo}</div>
-                <p className="mt-1 text-[11px] text-fg-2">
+                <div className="text-xs text-accent">{activePersona.roleTitleKo}</div>
+                <p className="mt-1 text-xs text-fg-2">
                   {activePersona.personalityTraitKo}
                 </p>
               </div>
 
               <label className="block space-y-1">
-                <div className="flex justify-between text-[11px]">
+                <div className="flex justify-between text-xs">
                   <span className="font-semibold text-fg">
                     작은 얼굴(소두) 등신 비율 조절 (5.2 ~ 6.4등신)
                   </span>
@@ -456,7 +456,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                 />
               </label>
 
-              <div className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[10px] text-fg-2">
+              <div className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2">
                 시그니처 장비: <strong className="text-fg">{activePersona.signatureWeaponKo}</strong>
               </div>
             </div>
@@ -464,7 +464,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
 
           {/* 10종 다양한 표정 선택 */}
           <div>
-            <div className="mb-1 text-[11px] font-bold text-fg">
+            <div className="mb-1 text-xs font-bold text-fg">
               10종 다채로운 소두 표정 전환 (눈동자 하이라이트 · 눈썹 각도 · 홍조 · 립싱크)
             </div>
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-5">
@@ -476,7 +476,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                     type="button"
                     data-testid={`dynamic-expr-${expr.id}-btn`}
                     onClick={() => applyConfigPatch({ expressionId: expr.id })}
-                    className={`rounded-lg border px-2 py-1 text-left text-[10px] transition ${
+                    className={`rounded-lg border px-2 py-1 text-left text-xs transition ${
                       active
                         ? "border-accent bg-accent-soft font-bold text-accent"
                         : "border-line bg-card text-fg-2 hover:text-fg"
@@ -491,7 +491,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
 
           {/* 10종 다양한 8프레임 동작 선택 */}
           <div>
-            <div className="mb-1 text-[11px] font-bold text-fg">
+            <div className="mb-1 text-xs font-bold text-fg">
               10종 역동적 8프레임 연속 동작 전환 (잔상 대시 · 신티크 콤보 · 3D 조형 · 점프 환호 · 각성)
             </div>
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-5">
@@ -508,7 +508,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                         vfxId: act.recommendedVfxId,
                       })
                     }
-                    className={`rounded-lg border px-2 py-1 text-left text-[10px] transition ${
+                    className={`rounded-lg border px-2 py-1 text-left text-xs transition ${
                       active
                         ? "border-accent bg-accent-soft font-bold text-accent"
                         : "border-line bg-card text-fg-2 hover:text-fg"
@@ -523,7 +523,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
 
           {/* 8종 화려한 특수효과(VFX) 선택 */}
           <div>
-            <div className="mb-1 text-[11px] font-bold text-fg">
+            <div className="mb-1 text-xs font-bold text-fg">
               8종 화려한 특수효과(VFX) 오라 레이어 전환
             </div>
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
@@ -535,7 +535,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                     type="button"
                     data-testid={`dynamic-vfx-${vfx.id}-btn`}
                     onClick={() => applyConfigPatch({ vfxId: vfx.id })}
-                    className={`rounded-lg border px-2 py-1 text-left text-[10px] transition ${
+                    className={`rounded-lg border px-2 py-1 text-left text-xs transition ${
                       active
                         ? "border-accent bg-accent-soft font-bold text-accent"
                         : "border-line bg-card text-fg-2 hover:text-fg"
@@ -550,11 +550,11 @@ export function StudioVirtualDynamicSpriteWorkspace({
 
           {/* 8프레임 연속 스프라이트 시트 아틀라스 스트립 */}
           <div>
-            <div className="mb-1 flex items-center justify-between text-[11px]">
+            <div className="mb-1 flex items-center justify-between text-xs">
               <strong className="text-fg">
                 실시간 8프레임 스프라이트 시트 아틀라스 스트립 (Frame 1 ~ Frame 8)
               </strong>
-              <span className="font-mono text-[10px] text-fg-2">
+              <span className="font-mono text-xs text-fg-2">
                 클릭하여 개별 프레임 관절·표정 정밀 검수
               </span>
             </div>
@@ -578,7 +578,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                 <Users className="h-4 w-4 text-accent" />
                 실용적 웹툰·3D 제작 업무 협업 워크벤치
               </strong>
-              <span className="rounded border border-accent bg-accent-soft px-2 py-0.5 font-mono text-[10px] font-bold text-accent">
+              <span className="rounded border border-accent bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold text-accent">
                 {activeUnit.dccToolBadge}
               </span>
             </div>
@@ -591,7 +591,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                 </span>
                 <span
                   data-testid="dynamic-active-task-status"
-                  className={`rounded border px-2 py-0.5 text-[10px] font-bold ${
+                  className={`rounded border px-2 py-0.5 text-xs font-bold ${
                     TASK_STATUS_BADGE_KO[activeUnit.taskStatus].cls
                   }`}
                 >
@@ -619,7 +619,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                     setWs(next);
                     onBannerChange?.(next.lastCollabEventKo);
                   }}
-                  className="rounded-lg border border-line bg-panel px-2 py-1.5 text-[10px] font-semibold text-fg hover:border-accent"
+                  className="rounded-lg border border-line bg-panel px-2 py-1.5 text-xs font-semibold text-fg hover:border-accent"
                 >
                   <Zap className="mr-0.5 inline h-3 w-3 text-accent" />
                   공정 +15% 진행
@@ -636,7 +636,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                     setWs(next);
                     onBannerChange?.(next.lastCollabEventKo);
                   }}
-                  className="rounded-lg border border-line bg-panel px-2 py-1.5 text-[10px] font-semibold text-fg hover:border-accent"
+                  className="rounded-lg border border-line bg-panel px-2 py-1.5 text-xs font-semibold text-fg hover:border-accent"
                 >
                   합평 검수 요청
                 </button>
@@ -652,7 +652,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                     setWs(next);
                     onBannerChange?.(next.lastCollabEventKo);
                   }}
-                  className="rounded-lg border border-accent bg-accent-soft px-2 py-1.5 text-[10px] font-bold text-accent"
+                  className="rounded-lg border border-accent bg-accent-soft px-2 py-1.5 text-xs font-bold text-accent"
                 >
                   <CheckCircle2 className="mr-0.5 inline h-3 w-3" />
                   승인 (환호 VFX)
@@ -662,12 +662,12 @@ export function StudioVirtualDynamicSpriteWorkspace({
 
             {/* 실시간 공동작업 시너지 페어링 연결 */}
             <div className="space-y-1.5 rounded-xl border border-line bg-card p-3">
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-xs">
                 <strong className="flex items-center gap-1 text-fg">
                   <Link2 className="h-3.5 w-3.5 text-accent" />
                   실시간 공동작업 시너지 페어링 (레이저 빔 연결)
                 </strong>
-                <span className="text-[10px] text-fg-2">
+                <span className="text-xs text-fg-2">
                   현재 파트너: {activeUnit.pairedWithPersonaId ?? "없음"}
                 </span>
               </div>
@@ -691,7 +691,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                         setWs(next);
                         onBannerChange?.(next.lastCollabEventKo);
                       }}
-                      className={`rounded-lg border px-2 py-1 text-[10px] transition ${
+                      className={`rounded-lg border px-2 py-1 text-xs transition ${
                         isPaired
                           ? "border-accent bg-accent-soft font-bold text-accent"
                           : "border-line bg-panel text-fg-2 hover:text-fg"
@@ -706,7 +706,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
 
             {/* 실시간 캔버스 합평 핀 & 리테이크 노트 */}
             <div className="space-y-2 rounded-xl border border-line bg-card p-3">
-              <strong className="flex items-center gap-1 text-[11px] font-bold text-fg">
+              <strong className="flex items-center gap-1 text-xs font-bold text-fg">
                 <Pin className="h-3.5 w-3.5 text-accent" />
                 실시간 캔버스 합평 핀 & 파트 간 협업 노트 ({ws.canvasPins.length}건)
               </strong>
@@ -724,13 +724,13 @@ export function StudioVirtualDynamicSpriteWorkspace({
                       handleAddPin();
                     }
                   }}
-                  className="flex-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-[11px] text-fg"
+                  className="flex-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg"
                 />
                 <button
                   type="button"
                   data-testid="dynamic-pin-submit-btn"
                   onClick={handleAddPin}
-                  className="rounded-lg border border-accent bg-accent-soft px-2.5 py-1 text-[11px] font-bold text-accent"
+                  className="rounded-lg border border-accent bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent"
                 >
                   핀 등록
                 </button>
@@ -741,7 +741,7 @@ export function StudioVirtualDynamicSpriteWorkspace({
                 {ws.canvasPins.map((pin) => (
                   <li
                     key={pin.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[10px]"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs"
                   >
                     <div className="min-w-0 flex-1">
                       <span className="font-mono font-bold text-accent">

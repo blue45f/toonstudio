@@ -456,7 +456,7 @@ export function StudioConsistencyAssetStrip({
                   <span className="text-fg-3">
                     · {categoryLabel(match.sourceSlot.category)}
                   </span>
-                  <span className="rounded bg-accent-soft px-1.5 py-px text-[11px] font-semibold text-accent">
+                  <span className="rounded bg-accent-soft px-1.5 py-px text-xs font-semibold text-accent">
                     {match.willOverwriteExisting ? "교체" : "빈 슬롯 채움"}
                   </span>
                 </li>
@@ -524,7 +524,7 @@ export function StudioConsistencyAssetStrip({
             >
               <div className="flex items-start justify-between gap-1">
                 <div className="min-w-0">
-                  <span className="block text-[11px] font-semibold text-fg-3">
+                  <span className="block text-xs font-semibold text-fg-3">
                     {categoryLabel(slot.category)}
                   </span>
                   <p className="truncate text-xs font-bold text-fg">{slot.name}</p>

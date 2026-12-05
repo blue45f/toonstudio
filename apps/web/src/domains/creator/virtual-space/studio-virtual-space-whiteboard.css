@@ -10,7 +10,7 @@
   --wb-grid: rgb(28 25 23 / 0.07);
   --wb-panel: rgb(255 255 255 / 0.82);
   --wb-panel-solid: #ffffff;
-  --wb-accent: #7c3aed;
+  --wb-accent: oklch(0.62 0.19 245);
   --wb-tag-bg: rgb(28 25 23 / 0.82);
   --wb-tag-ink: #fff;
   --wb-shadow: 0 12px 32px rgb(28 25 23 / 0.14);
@@ -31,7 +31,7 @@
   --wb-grid: rgb(255 255 255 / 0.07);
   --wb-panel: rgb(30 34 46 / 0.86);
   --wb-panel-solid: #232836;
-  --wb-accent: #a78bfa;
+  --wb-accent: oklch(0.70 0.15 215);
   --wb-tag-bg: rgb(245 243 238 / 0.92);
   --wb-tag-ink: #1c1917;
   --wb-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
@@ -82,6 +82,7 @@
   border: 1px solid var(--wb-line);
   border-radius: 999px;
   background: var(--wb-panel);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
@@ -133,6 +134,7 @@
   border: 1px solid var(--wb-line);
   border-radius: var(--wb-radius);
   background: var(--wb-panel);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   box-shadow: var(--wb-shadow);
   z-index: 2;
@@ -408,7 +410,7 @@
   display: inline-block;
   margin-bottom: 0.25rem;
   padding: 0.1rem 0.45rem;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   border-radius: 999px;
   background: rgb(0 0 0 / 0.55);
@@ -577,6 +579,7 @@
   padding: 1.5rem;
   color: var(--wb-muted);
   background: color-mix(in srgb, var(--wb-surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
   text-align: left;
 }
@@ -671,7 +674,7 @@
 
   .studio-whiteboard-note {
     max-width: 8.5rem;
-    font-size: 0.74rem;
+    font-size: 0.75rem;
   }
 }
 

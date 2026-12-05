@@ -176,7 +176,7 @@ export function StudioTimelapseShortformPlanner({
       aria-label="SNS 숏폼 타임랩스 프리뷰 플래너"
       className="flex flex-col gap-3"
     >
-      <div className="rounded-lg border border-line bg-card/60 px-3 py-2 text-[0.72rem] leading-relaxed text-fg-3">
+      <div className="rounded-lg border border-line bg-card/60 px-3 py-2 text-xs leading-relaxed text-fg-3">
         콘티, 선화, 밑색, 명암, 식자 공정과 원고 컷 배열을 바탕으로 9:16·1:1 SNS 홍보용
         카메라 팬, 줌, 공정 디졸브 타임라인과 자막 큐를 로컬에서 ₩0으로 설계해요.
       </div>
@@ -201,7 +201,7 @@ export function StudioTimelapseShortformPlanner({
                   }`}
                 >
                   <div>{ratio}</div>
-                  <div className="text-[0.65rem] font-normal text-fg-3">
+                  <div className="text-xs font-normal text-fg-3">
                     {spec.width}×{spec.height}
                   </div>
                 </button>
@@ -326,15 +326,15 @@ export function StudioTimelapseShortformPlanner({
               }}
               aria-hidden
             />
-            <div className="absolute inset-x-2 top-2 flex items-center justify-between rounded bg-card/90 px-1.5 py-0.5 text-[0.64rem] font-semibold text-fg">
+            <div className="absolute inset-x-2 top-2 flex items-center justify-between rounded bg-card/90 px-1.5 py-0.5 text-xs font-semibold text-fg">
               <span>{isDissolving ? `${fromLabel} → ${toLabel}` : toLabel}</span>
               <span className="numeral text-accent">
                 {currentFrame.camera.zoom.toFixed(2)}×
               </span>
             </div>
-            <div className="absolute inset-x-2 top-1/2 -translate-y-1/2 rounded border border-line bg-card/80 px-2 py-1.5 text-center text-[0.66rem] text-fg-2">
+            <div className="absolute inset-x-2 top-1/2 -translate-y-1/2 rounded border border-line bg-card/80 px-2 py-1.5 text-center text-xs text-fg-2">
               <div>컷 {currentFrame.cutId ?? "-"}</div>
-              <div className="mt-0.5 text-[0.62rem] text-fg-3">
+              <div className="mt-0.5 text-xs text-fg-3">
                 크롭 {Math.round(currentFrame.cropRectPx.width)}×
                 {Math.round(currentFrame.cropRectPx.height)}px
               </div>
@@ -349,14 +349,14 @@ export function StudioTimelapseShortformPlanner({
             </div>
             {currentFrame.activeSubtitle && (
               <div
-                className="absolute inset-x-2 rounded bg-card/95 px-1.5 py-1 text-center text-[0.63rem] font-medium leading-snug text-fg"
+                className="absolute inset-x-2 rounded bg-card/95 px-1.5 py-1 text-center text-xs font-medium leading-snug text-fg"
                 style={{ bottom: `${Math.min(34, safeBottomPct)}%` }}
               >
                 {currentFrame.activeSubtitle.text}
               </div>
             )}
           </div>
-          <figcaption className="text-[0.65rem] text-fg-3">
+          <figcaption className="text-xs text-fg-3">
             안전 여백 · {plan.width}×{plan.height} · {plan.fps}fps
           </figcaption>
         </figure>
@@ -367,7 +367,7 @@ export function StudioTimelapseShortformPlanner({
               <span className="flex items-center gap-1 font-semibold">
                 <SlidersHorizontal size={13} aria-hidden /> 키프레임 스크러버
               </span>
-              <span className="numeral text-[0.7rem] text-fg-3">
+              <span className="numeral text-xs text-fg-3">
                 {formatTimelapseTime(currentFrame.timeMs)} / {formatTimelapseTime(plan.totalDurationMs)} (
                 #{currentFrame.frameIndex}/{plan.totalFrames})
               </span>
@@ -388,7 +388,7 @@ export function StudioTimelapseShortformPlanner({
                   key={seg.segmentId}
                   type="button"
                   onClick={() => setScrubMs(seg.startMs)}
-                  className={`rounded border px-2 py-0.5 text-[0.65rem] font-medium transition-colors ${
+                  className={`rounded border px-2 py-0.5 text-xs font-medium transition-colors ${
                     currentFrame.segmentId === seg.segmentId
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-3 hover:bg-raised"
@@ -402,7 +402,7 @@ export function StudioTimelapseShortformPlanner({
             </div>
           </div>
 
-          <dl className="grid grid-cols-2 gap-1.5 rounded-lg border border-line bg-card/70 p-2 text-[0.68rem]">
+          <dl className="grid grid-cols-2 gap-1.5 rounded-lg border border-line bg-card/70 p-2 text-xs">
             <div>
               <dt className="text-fg-3">예상 용량 · 비트레이트</dt>
               <dd className="numeral font-semibold text-fg">
@@ -431,7 +431,7 @@ export function StudioTimelapseShortformPlanner({
           </dl>
 
           {plan.encodingEstimate.warnings.length > 0 && (
-            <ul className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-[0.68rem] text-fg-2">
+            <ul className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg-2">
               {plan.encodingEstimate.warnings.map((warning) => (
                 <li key={warning}>• {warning}</li>
               ))}
@@ -457,7 +457,7 @@ export function StudioTimelapseShortformPlanner({
         </div>
       </div>
 
-      <p className="flex items-center gap-1.5 text-[0.68rem] text-fg-3">
+      <p className="flex items-center gap-1.5 text-xs text-fg-3">
         <Film size={12} aria-hidden />
         {plan.cuts.length}개 컷 · {plan.activeStages.length}단계 공정 · {plan.platform.labelKo} 안전
         여백 기준 계산 완료

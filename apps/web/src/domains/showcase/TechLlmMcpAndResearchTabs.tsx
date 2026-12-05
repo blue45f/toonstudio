@@ -151,7 +151,7 @@ export function TechLlmMcpApiPanel({ locale }: { readonly locale: "ko" | "en" })
               </div>
             </div>
             <p className="text-xs leading-5 text-fg-2">{pick(selectedClient.summary, locale)}</p>
-            <p className="rounded-xl border border-line/60 bg-raised px-3 py-2 text-[11px] leading-5 text-fg-2">
+            <p className="rounded-xl border border-line/60 bg-raised px-3 py-2 text-xs leading-5 text-fg-2">
               {locale === "ko"
                 ? "현재 제공: 로컬 CLI 스키마 생성·매니페스트 조회(`--client`, `--mcp-manifest`) | 목표 계약(Target Spec): 상시 JSON-RPC stdio 데몬 및 원격 HTTP MCP 서버"
                 : "Current: Local CLI config & manifest schema (`--client`, `--mcp-manifest`) | Target Spec: persistent JSON-RPC stdio daemon & remote HTTP MCP server"}
@@ -240,7 +240,7 @@ export function TechLlmMcpApiPanel({ locale }: { readonly locale: "ko" | "en" })
               </div>
             </div>
             <p className="text-xs leading-5 text-fg-2">{pick(selectedTool.summary, locale)}</p>
-            <p className="rounded-xl bg-raised px-3 py-1.5 font-mono text-[11px] text-cool">
+            <p className="rounded-xl bg-raised px-3 py-1.5 font-mono text-xs text-cool">
               <span className="mr-2 font-sans font-semibold text-fg-3">
                 {selectedTool.contractStatus === "local-cli"
                   ? (locale === "ko" ? "[로컬 CLI]" : "[Local CLI]")
@@ -250,18 +250,18 @@ export function TechLlmMcpApiPanel({ locale }: { readonly locale: "ko" | "en" })
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
               <div>
-                <p className="mb-1 text-[11px] font-bold text-fg-3">
+                <p className="mb-1 text-xs font-bold text-fg-3">
                   {locale === "ko" ? "요청 예시" : "Sample request"}
                 </p>
-                <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-2.5 font-mono text-[11px] leading-5 text-fg">
+                <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-2.5 font-mono text-xs leading-5 text-fg">
                   <code>{selectedTool.sampleRequestJson}</code>
                 </pre>
               </div>
               <div>
-                <p className="mb-1 text-[11px] font-bold text-fg-3">
+                <p className="mb-1 text-xs font-bold text-fg-3">
                   {locale === "ko" ? "Dry-Run 응답" : "Dry-run response"}
                 </p>
-                <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-2.5 font-mono text-[11px] leading-5 text-fg">
+                <pre className="overflow-x-auto rounded-xl border border-line bg-canvas p-2.5 font-mono text-xs leading-5 text-fg">
                   <code>{selectedTool.sampleDryRunJson}</code>
                 </pre>
               </div>
@@ -393,7 +393,7 @@ export function TechResearchPapersAndUxPanel({ locale }: { readonly locale: "ko"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <p className="font-mono text-[11px] text-fg-3">{paper.citation}</p>
+                  <p className="font-mono text-xs text-fg-3">{paper.citation}</p>
                   <span
                     className={cn(
                       "ts-status-pill shrink-0",
@@ -412,7 +412,7 @@ export function TechResearchPapersAndUxPanel({ locale }: { readonly locale: "ko"
                   {pick(paper.takeaway, locale)}
                 </p>
               </div>
-              <p className="border-t border-line/60 pt-2 font-mono text-[11px] text-fg-3">
+              <p className="border-t border-line/60 pt-2 font-mono text-xs text-fg-3">
                 {paper.repoModules.join(" · ")}
               </p>
             </article>
@@ -440,7 +440,7 @@ export function TechResearchPapersAndUxPanel({ locale }: { readonly locale: "ko"
               <p className="text-xs leading-5 font-medium text-fg-2">
                 {pick(axis.upgradeDirection, locale)}
               </p>
-              <p className="font-mono text-[11px] text-cool">{axis.repoAnchor}</p>
+              <p className="font-mono text-xs text-cool">{axis.repoAnchor}</p>
             </article>
           ))}
         </div>

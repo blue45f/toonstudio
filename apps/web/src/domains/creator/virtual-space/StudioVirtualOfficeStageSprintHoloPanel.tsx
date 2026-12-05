@@ -85,7 +85,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
             <h5 className="text-xs font-semibold uppercase tracking-wider text-accent">
               1. 그린룸 백스테이지 & 스피드 품평 테이블 로테이션 (Airmeet · Remo)
             </h5>
-            <span className="text-[11px] text-fg-2">
+            <span className="text-xs text-fg-2">
               손들기 대기 {holoState.greenRoom.handRaiseQueueCount}명
             </span>
           </div>
@@ -109,7 +109,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
                       toggleGreenRoomDeviceCheck(prev, "deck"),
                     )
                   }
-                  className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-fg"
+                  className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg"
                 >
                   콘티덱 동기화:{" "}
                   {holoState.greenRoom.deckSynced ? "준비완료" : "미완료"}
@@ -122,7 +122,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
                       promoteGreenRoomPresenterToMainStage(prev),
                     )
                   }
-                  className="rounded border border-line bg-good px-2.5 py-0.5 text-[11px] font-medium text-fg"
+                  className="rounded border border-line bg-good px-2.5 py-0.5 text-xs font-medium text-fg"
                 >
                   본무대 라이브 전환
                 </button>
@@ -142,7 +142,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
                 onClick={() =>
                   setHoloState((prev) => rotateSpeedCritiqueTables(prev))
                 }
-                className="rounded border border-line bg-accent px-2.5 py-0.5 text-[11px] font-medium text-fg"
+                className="rounded border border-line bg-accent px-2.5 py-0.5 text-xs font-medium text-fg"
               >
                 테이블 전원 로테이션
               </button>
@@ -177,7 +177,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
                   onClick={() =>
                     setHoloState((prev) => upvoteStageQnaItem(prev, qna.qnaId))
                   }
-                  className="shrink-0 rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-fg"
+                  className="shrink-0 rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg"
                 >
                   추천 +{qna.upvotes}
                 </button>
@@ -192,7 +192,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
             <h5 className="text-xs font-semibold uppercase tracking-wider text-cool">
               2. 3D 고스트 아바타 홀로그램 녹화 & 월드 포털 (ENGAGE XR · Spatial.io)
             </h5>
-            <span className="text-[11px] text-fg-2">
+            <span className="text-xs text-fg-2">
               공간 녹화본 {holoState.ghostRecordings.length}건
             </span>
           </div>
@@ -235,7 +235,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
               >
                 <div>
                   <span className="font-medium text-fg">{rec.title}</span>{" "}
-                  <span className="text-[11px] text-fg-2">
+                  <span className="text-xs text-fg-2">
                     ({rec.recordedRoomName} · {rec.playbackState} ·{" "}
                     {rec.currentPlayheadSec}s/{rec.durationSec}s)
                   </span>
@@ -255,7 +255,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
                       ),
                     )
                   }
-                  className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-fg"
+                  className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg"
                 >
                   {rec.playbackState === "playing-hologram"
                     ? "홀로그램 일시정지"
@@ -286,7 +286,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
                       traverseSpatialPortal(prev, portal.portalId),
                     )
                   }
-                  className="rounded border border-line bg-good px-2 py-0.5 text-[11px] text-fg"
+                  className="rounded border border-line bg-good px-2 py-0.5 text-xs text-fg"
                 >
                   포털 워프
                 </button>
@@ -303,7 +303,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
             </h5>
             {primarySprint && (
               <span
-                className="text-[11px] text-accent"
+                className="text-xs text-accent"
                 data-testid="sprint-phase-badge"
               >
                 단계: {primarySprint.currentPhase} ({primarySprint.durationMinutes}
@@ -319,7 +319,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
                   <span className="font-semibold text-fg">
                     {primarySprint.sprintTitle}
                   </span>
-                  <p className="text-[11px] text-fg-2">
+                  <p className="text-xs text-fg-2">
                     동기화 BGM: {primarySprint.lofiTrackTitle}
                   </p>
                 </div>
@@ -388,7 +388,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
                           ),
                         )
                       }
-                      className="rounded border border-line bg-raised px-2 py-0.5 text-[11px] text-fg"
+                      className="rounded border border-line bg-raised px-2 py-0.5 text-xs text-fg"
                     >
                       {item.completed ? "달성 완료" : "진행중"}
                     </button>
@@ -405,7 +405,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
             <h5 className="text-xs font-semibold uppercase tracking-wider text-warn">
               4. 유체 공간 앰비언트 사운드스케이프 존 (Bramble)
             </h5>
-            <span className="text-[11px] text-fg-2">
+            <span className="text-xs text-fg-2">
               보이스 더킹 활성 {summary.voiceDuckingZoneCount}개 존
             </span>
           </div>

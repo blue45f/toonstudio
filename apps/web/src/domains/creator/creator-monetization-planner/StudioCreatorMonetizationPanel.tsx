@@ -137,7 +137,7 @@ function NumericField({ id, label, value, min = 0, max, step = 1, suffix, testId
     <div className="space-y-1">
       <label htmlFor={id} className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">
         <span>{label}</span>
-        {suffix ? <span className="text-[11px] font-normal text-fg-3">{suffix}</span> : null}
+        {suffix ? <span className="text-xs font-normal text-fg-3">{suffix}</span> : null}
       </label>
       <input
         id={id} data-testid={testId} type="number" inputMode="decimal"
@@ -157,9 +157,9 @@ interface MetricTileProps {
 function MetricTile({ label, value, detail, testId, valueToneClass = "text-fg" }: MetricTileProps): ReactElement {
   return (
     <div className="space-y-1 rounded-xl border border-line bg-card p-3">
-      <div className="text-[11px] font-semibold text-fg-3">{label}</div>
+      <div className="text-xs font-semibold text-fg-3">{label}</div>
       <div data-testid={testId} className={`text-sm font-bold tabular-nums sm:text-base ${valueToneClass}`}>{value}</div>
-      <div className="text-[11px] text-fg-2 tabular-nums">{detail}</div>
+      <div className="text-xs text-fg-2 tabular-nums">{detail}</div>
     </div>
   );
 }
@@ -167,7 +167,7 @@ function MetricTile({ label, value, detail, testId, valueToneClass = "text-fg" }
 function EstimateNoticeBar({ badgeLabel, notice }: { readonly badgeLabel: string; readonly notice: string }): ReactElement {
   return (
     <div data-testid="tab-estimate-notice" className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-raised px-3 py-2 text-xs text-fg-2">
-      <span className="inline-flex shrink-0 items-center rounded-full border border-warn bg-warning-soft px-2 py-0.5 text-[11px] font-bold text-warn">
+      <span className="inline-flex shrink-0 items-center rounded-full border border-warn bg-warning-soft px-2 py-0.5 text-xs font-bold text-warn">
         {badgeLabel}
       </span>
       <span className="leading-relaxed">{notice}</span>
@@ -253,11 +253,11 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-fg-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2">
               <Coins className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               <span>{pick("웹툰 작가 수익·마감 플래너", "Creator Monetization & Schedule Planner")}</span>
             </span>
-            <span data-testid="monetization-estimate-badge" className="inline-flex items-center gap-1 rounded-full border border-warn bg-warning-soft px-2.5 py-1 text-[11px] font-bold text-warn">
+            <span data-testid="monetization-estimate-badge" className="inline-flex items-center gap-1 rounded-full border border-warn bg-warning-soft px-2.5 py-1 text-xs font-bold text-warn">
               <Calculator className="h-3 w-3" aria-hidden="true" />
               <span>{pick("시나리오 추정 (Estimate)", "Scenario Estimate")}</span>
             </span>
@@ -275,11 +275,11 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
 
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
           <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-[11px] text-fg-3">{pick("월 예상 RS(추정)", "Est. Monthly RS")}</div>
+            <div className="text-xs text-fg-3">{pick("월 예상 RS(추정)", "Est. Monthly RS")}</div>
             <div className="font-bold text-fg">{formatKrw(paywallResult.monthlyCreatorRsKrw)}</div>
           </div>
           <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-[11px] text-fg-3">{pick("주간 번아웃 지수(추정)", "Est. Burnout")}</div>
+            <div className="text-xs text-fg-3">{pick("주간 번아웃 지수(추정)", "Est. Burnout")}</div>
             <div data-testid="header-burnout-score" className="font-bold text-fg">
               {burnoutResult.burnoutScore}/100 · {burnoutLevelLabel(burnoutResult.burnoutLevel, isEn)}
             </div>
@@ -361,7 +361,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
                 <h3 className="text-xs font-bold text-fg">
                   {pick(`유료 미리보기 ${paywallResult.previewSteps.length}화 단계별 전환 퍼널 (추정)`, `${paywallResult.previewSteps.length}-Episode Paid Preview Funnel (Estimate)`)}
                 </h3>
-                <span data-testid="mg-status-pill" data-tooltip="MG: 최소보장금(Minimum Guarantee) — 플랫폼이 작가에게 미리 보장하는 최소 수익이에요. 회수된 뒤에는 RS(수익 배분)로 정산해요." className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${mgStatusTone(paywallResult.mgRecoupmentStatus)}`}>
+                <span data-testid="mg-status-pill" data-tooltip="MG: 최소보장금(Minimum Guarantee) — 플랫폼이 작가에게 미리 보장하는 최소 수익이에요. 회수된 뒤에는 RS(수익 배분)로 정산해요." className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${mgStatusTone(paywallResult.mgRecoupmentStatus)}`}>
                   {mgStatusLabel(paywallResult.mgRecoupmentStatus, paywallResult.mgRecoupmentMonths, isEn)}
                 </span>
               </div>
@@ -390,7 +390,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs tabular-nums">
                   <thead>
-                    <tr className="border-b border-line text-[11px] text-fg-3">
+                    <tr className="border-b border-line text-xs text-fg-3">
                       <th className="py-2 pr-2 font-semibold">{pick("구간", "Band")}</th>
                       <th className="py-2 pr-2 font-semibold">{pick("월 총매출", "Monthly Gross")}</th>
                       <th className="py-2 pr-2 font-semibold">{pick("월 작가 RS", "Monthly RS")}</th>
@@ -409,7 +409,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
                   </tbody>
                 </table>
               </div>
-              <ul className="space-y-1 border-t border-line pt-2 text-[11px] text-fg-3">
+              <ul className="space-y-1 border-t border-line pt-2 text-xs text-fg-3">
                 {paywallResult.formulaNotesKo.map((note) => <li key={note}>· {note}</li>)}
               </ul>
             </div>
@@ -556,7 +556,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
               <div className="space-y-2 rounded-xl border border-line bg-panel p-3 text-xs tabular-nums">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-fg">{pick(`원천징수 가정 ${settlementResult.freelancer.withholdingRatePct}%`, `Assumed Withholding ${settlementResult.freelancer.withholdingRatePct}%`)}</span>
-                  <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[11px] font-semibold text-fg-2">{`${settlementResult.freelancer.nationalIncomeTaxRatePct}% + ${settlementResult.freelancer.localIncomeTaxRatePct}%`}</span>
+                  <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2">{`${settlementResult.freelancer.nationalIncomeTaxRatePct}% + ${settlementResult.freelancer.localIncomeTaxRatePct}%`}</span>
                 </div>
                 <dl className="space-y-1">
                   <div className="flex justify-between">
@@ -577,7 +577,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
               <div className="space-y-2 rounded-xl border border-line bg-panel p-3 text-xs tabular-nums">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-fg">{pick(`부가세 가정 ${settlementResult.businessVat.vatRatePct}%`, `Assumed VAT ${settlementResult.businessVat.vatRatePct}%`)}</span>
-                  <span className="rounded-full border border-accent bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">{pick("세금계산서·매입세액 공제", "Tax Invoice + Input Credit")}</span>
+                  <span className="rounded-full border border-accent bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{pick("세금계산서·매입세액 공제", "Tax Invoice + Input Credit")}</span>
                 </div>
                 <dl className="space-y-1">
                   <div className="flex justify-between">
@@ -602,7 +602,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
 
             <div role="status" data-testid="tax-comparison-summary" className="space-y-1 rounded-xl border border-line bg-raised p-3 text-xs">
               <p className="font-semibold text-fg">{isEn ? settlementResult.comparison.summaryEn : settlementResult.comparison.summaryKo}</p>
-              <p className="text-[11px] text-fg-3">{isEn ? settlementResult.comparison.taxDisclaimerEn : settlementResult.comparison.taxDisclaimerKo}</p>
+              <p className="text-xs text-fg-3">{isEn ? settlementResult.comparison.taxDisclaimerEn : settlementResult.comparison.taxDisclaimerKo}</p>
             </div>
           </div>
         </div>
@@ -642,7 +642,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
             <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-xs font-bold text-fg">{pick("번아웃 위험도 예측 (0~100 · 추정)", "Burnout Risk Forecast (0–100 · Estimate)")}</h3>
-                <span data-testid="burnout-level-badge" className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${burnoutTone(burnoutResult.burnoutLevel)}`}>
+                <span data-testid="burnout-level-badge" className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${burnoutTone(burnoutResult.burnoutLevel)}`}>
                   {burnoutLevelLabel(burnoutResult.burnoutLevel, isEn)}
                 </span>
               </div>
@@ -659,7 +659,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
                   ) : null}
                 </div>
                 <div className="h-3 w-full overflow-hidden rounded-full bg-raised">
-                  <div className={`h-full rounded-full transition-all motion-reduce:transition-none ${burnoutBarTone(burnoutResult.burnoutLevel)}`} style={{ width: `${burnoutResult.burnoutScore}%` }} />
+                  <div className={`h-full rounded-full transition-[background-color,border-color,color,transform,opacity] motion-reduce:transition-none ${burnoutBarTone(burnoutResult.burnoutLevel)}`} style={{ width: `${burnoutResult.burnoutScore}%` }} />
                 </div>
               </div>
 
@@ -711,7 +711,7 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
                             {pick(`위임 후 예상 ${rec.projectedBurnoutScoreAfter}점 · 주 ${formatKrw(rec.estimatedWeeklyCostKrw)}`, `Est. ${rec.projectedBurnoutScoreAfter}pt after · ${formatKrw(rec.estimatedWeeklyCostKrw)}/wk`)}
                           </span>
                         </div>
-                        <p className="mt-1 text-[11px] text-fg-2">{isEn ? rec.reasonEn : rec.reasonKo}</p>
+                        <p className="mt-1 text-xs text-fg-2">{isEn ? rec.reasonEn : rec.reasonKo}</p>
                       </li>
                     ))}
                   </ul>
@@ -728,11 +728,11 @@ export function StudioCreatorMonetizationPanel(props: StudioCreatorMonetizationP
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-fg">{isEn ? stage.labelEn : stage.labelKo}</span>
-                          <span className="text-[11px] text-fg-2 tabular-nums">
+                          <span className="text-xs text-fg-2 tabular-nums">
                             {stage.totalHoursWithBuffer}h ({stage.sharePct}%) · {pick("주 추정", "est.")} {formatKrw(stage.estimatedWeeklyOutsourcingKrw)}
                           </span>
                         </div>
-                        <p className="text-[11px] text-fg-3">{isEn ? stage.delegationRationaleEn : stage.delegationRationaleKo}</p>
+                        <p className="text-xs text-fg-3">{isEn ? stage.delegationRationaleEn : stage.delegationRationaleKo}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <div className="w-24">

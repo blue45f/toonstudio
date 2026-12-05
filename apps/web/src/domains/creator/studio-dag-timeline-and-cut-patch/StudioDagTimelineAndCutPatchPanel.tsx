@@ -9,7 +9,7 @@
 
 import {
   Box, CheckCircle2, Film, GitBranch, Link2, Lock, Palette,
-  RotateCcw, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, UserCheck,
+  RotateCcw, ShieldAlert, ShieldCheck, SlidersHorizontal, Compass, UserCheck,
 } from "lucide-react";
 import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactElement } from "react";
 
@@ -313,8 +313,8 @@ export function StudioDagTimelineAndCutPatchPanel({
   return (
     <section aria-label="제작·연출 통합 스튜디오 패널" style={CALM_ATELIER_VARS} className={`rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className}`}>
       <header className="space-y-1 border-b border-line pb-3">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
-          <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+          <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span>로컬 우선 · AI 비학습 잠금 · 비파괴 제작 파이프라인</span>
         </div>
         <h2 className="text-base font-bold text-fg">해시 DAG 타임라인 · 3D 부분 패치 · 무설치 핀 리뷰 · 2D 리깅·팔레트 잠금</h2>
@@ -367,21 +367,21 @@ export function StudioDagTimelineAndCutPatchPanel({
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
-            <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-[11px] text-fg-3">전체 공정 노드</div><div className="font-bold tabular-nums text-fg">{activeDag.orderedNodes.length}노드 ({PRODUCTION_STAGES.length}단계)</div></div>
-            <div data-testid="dag-dirty-count" className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-[11px] text-fg-3">국소 재빌드 대상</div><div className="font-bold tabular-nums text-fg">{rebuildPlan ? `${rebuildPlan.dirtyNodeIds.length}노드` : "0노드 (최신)"}</div></div>
-            <div className="rounded-lg border border-good/40 bg-good-soft px-2.5 py-2 text-good"><div className="text-[11px] opacity-85">보존된 작업 비율</div><div className="font-bold tabular-nums">{rebuildPlan ? `${Math.round(rebuildPlan.savedWorkRatio * 100)}%` : "100%"}</div></div>
-            <div data-testid="dag-root-hash" className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-[11px] text-fg-3">루트 DAG 해시</div><div className="font-mono text-[11px] font-semibold tabular-nums text-fg">{activeDag.rootGraphHash.slice(0, 12)}</div></div>
+            <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">전체 공정 노드</div><div className="font-bold tabular-nums text-fg">{activeDag.orderedNodes.length}노드 ({PRODUCTION_STAGES.length}단계)</div></div>
+            <div data-testid="dag-dirty-count" className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">국소 재빌드 대상</div><div className="font-bold tabular-nums text-fg">{rebuildPlan ? `${rebuildPlan.dirtyNodeIds.length}노드` : "0노드 (최신)"}</div></div>
+            <div className="rounded-lg border border-good/40 bg-good-soft px-2.5 py-2 text-good"><div className="text-xs opacity-85">보존된 작업 비율</div><div className="font-bold tabular-nums">{rebuildPlan ? `${Math.round(rebuildPlan.savedWorkRatio * 100)}%` : "100%"}</div></div>
+            <div data-testid="dag-root-hash" className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">루트 DAG 해시</div><div className="font-mono text-xs font-semibold tabular-nums text-fg">{activeDag.rootGraphHash.slice(0, 12)}</div></div>
           </div>
           <div className="rounded-lg border border-line bg-canvas p-2.5 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-1.5 font-semibold text-fg"><Film className="h-4 w-4 text-accent" aria-hidden="true" /><span>ASWF OpenTimelineIO 24fps 스토리보드 듀얼 뷰</span></div>
-              <span data-testid="otio-schema-badge" className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${otioValidation.ok ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
+              <span data-testid="otio-schema-badge" className={`rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${otioValidation.ok ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
                 {otioValidation.ok ? `Timeline.1 검증 통과 · ${otioResult.fps}fps · ${otioResult.totalFrames}프레임 (${otioResult.totalDurationSeconds}초)` : "스키마 오류"}
               </span>
             </div>
             <details className="text-xs">
               <summary className={`min-h-11 cursor-pointer select-none py-2 font-semibold text-fg-2 ${FOCUS_STYLE}`}>OTIO JSON 미리보기 ({otioResult.clipCount}개 영상 클립)</summary>
-              <pre className="max-h-44 overflow-auto overscroll-contain rounded-lg border border-line bg-card p-2 text-[11px] text-fg-2 tabular-nums">{otioResult.json.slice(0, 900)}</pre>
+              <pre className="max-h-44 overflow-auto overscroll-contain rounded-lg border border-line bg-card p-2 text-xs text-fg-2 tabular-nums">{otioResult.json.slice(0, 900)}</pre>
             </details>
           </div>
         </div>
@@ -392,15 +392,15 @@ export function StudioDagTimelineAndCutPatchPanel({
         <div className="rounded-xl border border-line bg-card p-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-fg"><Box className="h-4 w-4 text-accent" aria-hidden="true" /><span>단일 3D 무대 멀티컷 패스 · append-only 부분 패치 로그</span></div>
-            <span data-testid="patch-integrity-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${stackIntegrity?.ok ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
+            <span data-testid="patch-integrity-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${stackIntegrity?.ok ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />{stackIntegrity?.ok ? `이벤트 로그 ${stackIntegrity.verifiedEventCount}건 무결성 검증됨` : "무결성 불일치"}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
-            <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-[11px] text-fg-3">배치 카메라 컷</div><div className="font-bold tabular-nums text-fg">{stagePlan?.cutBundles.length ?? 0}컷 (Depth·Normal·ID)</div></div>
-            <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-[11px] text-fg-3">인간 제작 부품 BOM</div><div className="font-bold tabular-nums text-fg">{stagePlan?.humanBomCount ?? 0}종 권리 검증</div></div>
-            <div data-testid="patch-active-count" className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-[11px] text-fg-3">활성 패치 / 롤백</div><div className="font-bold tabular-nums text-fg">{patchStack.activeCount}건 / {patchStack.rolledBackCount}건</div></div>
-            <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-[11px] text-fg-3">로그 헤드 해시</div><div className="font-mono text-[11px] font-semibold tabular-nums text-fg">{patchStack.logHeadHash.slice(0, 12)}</div></div>
+            <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">배치 카메라 컷</div><div className="font-bold tabular-nums text-fg">{stagePlan?.cutBundles.length ?? 0}컷 (Depth·Normal·ID)</div></div>
+            <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">인간 제작 부품 BOM</div><div className="font-bold tabular-nums text-fg">{stagePlan?.humanBomCount ?? 0}종 권리 검증</div></div>
+            <div data-testid="patch-active-count" className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">활성 패치 / 롤백</div><div className="font-bold tabular-nums text-fg">{patchStack.activeCount}건 / {patchStack.rolledBackCount}건</div></div>
+            <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">로그 헤드 해시</div><div className="font-mono text-xs font-semibold tabular-nums text-fg">{patchStack.logHeadHash.slice(0, 12)}</div></div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {SURGICAL_TARGET_REGIONS.map((region) => (
@@ -425,12 +425,12 @@ export function StudioDagTimelineAndCutPatchPanel({
         <div className="rounded-xl border border-line bg-card p-3 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-bold text-fg"><Link2 className="h-4 w-4 text-accent" aria-hidden="true" /><span>무설치 만료 리뷰 링크 · 공정 스플릿 비교 · 총감독 승인 게이트</span></div>
-            <span data-testid="director-gate-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${exportEligibility.allowed ? "border-good/40 bg-good-soft text-good" : "border-warn/40 bg-warning-soft text-warn"}`}>
+            <span data-testid="director-gate-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${exportEligibility.allowed ? "border-good/40 bg-good-soft text-good" : "border-warn/40 bg-warning-soft text-warn"}`}>
               {exportEligibility.allowed ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
               {exportEligibility.allowed ? "총감독 승인 완료 · 출고 가능" : `출고 차단 (${directorGate.status} · 미해결 핀 ${openBlockingCount}건)`}
             </span>
           </div>
-          <div className="rounded-lg border border-line bg-canvas px-3 py-2 text-[11px] text-fg-2">
+          <div className="rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg-2">
             {hasValidSigningSecret && reviewLink ? (
               <>
                 <div><strong>로컬 시뮬레이션 워터마크:</strong> {reviewLink.watermarkText}</div>
@@ -467,7 +467,7 @@ export function StudioDagTimelineAndCutPatchPanel({
                 {pin.status === "open" ? (
                   <button type="button" onClick={() => handleResolvePin(pin.pinId)} className={BTN_SECONDARY}>핀 해결 처리</button>
                 ) : (
-                  <span className="rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-[11px] font-semibold text-good">해결 완료</span>
+                  <span className="rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-xs font-semibold text-good">해결 완료</span>
                 )}
               </li>
             ))}
@@ -499,7 +499,7 @@ export function StudioDagTimelineAndCutPatchPanel({
               ))}
               <button type="button" onClick={handleApplyBatchPaletteFix} disabled={paletteAudit.driftViolationCount === 0} className={BTN_PRIMARY}>1클릭 팔레트 일괄 보정 ({paletteAudit.driftViolationCount}건)</button>
             </div>
-            <span data-testid="palette-drift-badge" className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${paletteAudit.driftViolationCount === 0 ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
+            <span data-testid="palette-drift-badge" className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${paletteAudit.driftViolationCount === 0 ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
               드리프트 {paletteAudit.driftViolationCount}건 · 최대 ΔE00 {paletteAudit.maxObservedDeltaE} · 예외 컷 {paletteAudit.exemptedCutCount}컷
             </span>
           </div>
@@ -513,7 +513,7 @@ export function StudioDagTimelineAndCutPatchPanel({
                     <span className="h-5 w-5 rounded border border-line" style={{ backgroundColor: formatOklchCss(zone.ramp.baseOklch) }} aria-hidden="true" />
                     <span className="h-5 w-5 rounded border border-line" style={{ backgroundColor: formatOklchCss(zone.ramp.shadowOklch) }} aria-hidden="true" />
                     {zone.ramp.highlightOklch && (<span className="h-5 w-5 rounded border border-line" style={{ backgroundColor: formatOklchCss(zone.ramp.highlightOklch) }} aria-hidden="true" />)}
-                    <span className="font-mono text-[11px] tabular-nums text-fg-2">{zone.ramp.baseHex} / {zone.ramp.shadowHex}</span>
+                    <span className="font-mono text-xs tabular-nums text-fg-2">{zone.ramp.baseHex} / {zone.ramp.shadowHex}</span>
                   </div>
                 </div>
               );

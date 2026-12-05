@@ -367,7 +367,7 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
             <h2 className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">
               {pick("AtelierVivid 주얼-톤 생동감 · 입체 에나멜 UI", "AtelierVivid Jewel-Tone & Tactile Enamel UI")}
             </h2>
-            <span className="inline-flex items-center gap-1 rounded-md border border-good bg-good-soft px-2 py-0.5 font-mono text-[11px] font-bold text-good tabular-nums">
+            <span className="inline-flex items-center gap-1 rounded-md border border-good bg-good-soft px-2 py-0.5 font-mono text-xs font-bold text-good tabular-nums">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               {`VIOLET 0% · SCORE ${snapshot.craftScore}`}
             </span>
@@ -402,14 +402,14 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden="true" />
           {statusMessage || (isEn ? snapshot.palette.craftNoteEn : snapshot.palette.craftNoteKo)}
         </span>
-        <span className="font-mono text-[11px] text-fg-2 tabular-nums">{`TOKENS ${snapshot.violetAudit.inspectedCount} · WCAG MIN ${snapshot.contrastAudit.worstWcagRatio}:1`}</span>
+        <span className="font-mono text-xs text-fg-2 tabular-nums">{`TOKENS ${snapshot.violetAudit.inspectedCount} · WCAG MIN ${snapshot.contrastAudit.worstWcagRatio}:1`}</span>
       </div>
 
       {/* 1. 5대 주얼-톤 아틀리에 무드 스위처 + 화방 5원색 안료 */}
       <div className="space-y-2.5 rounded-xl border border-line bg-raised p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">{pick("1. 5대 창작 컨텍스트 주얼-톤 아틀리에 무드 스위처", "1. Five Creative-Context Jewel-Tone Mood Switcher")}</h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">{pick("화방 5원색 안료 · 158° / 236° / 24° / 76° / 86°", "5 Core Pigments · 158° / 236° / 24° / 76° / 86°")}</span>
+          <span className="font-mono text-xs text-fg-3 tabular-nums">{pick("화방 5원색 안료 · 158° / 236° / 24° / 76° / 86°", "5 Core Pigments · 158° / 236° / 24° / 76° / 86°")}</span>
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5" role="group" aria-label={pick("주얼-톤 팔레트 선택", "Select jewel-tone palette")}>
@@ -428,8 +428,8 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
                   <span className="h-3 flex-1 rounded-sm border border-line" style={{ backgroundColor: formatOklch(item.accent) }} />
                   <span className="h-3 flex-1 rounded-sm border border-line" style={{ backgroundColor: formatOklch(item.highlight) }} />
                 </div>
-                <span className="text-[11px] font-bold leading-snug">{isEn ? item.labelEn : item.labelKo}</span>
-                <span className="font-mono text-[10px] text-fg-3 tabular-nums">{`${item.polarity.toUpperCase()} · AA ${audit?.worstWcagRatio ?? 4.5}:1`}</span>
+                <span className="text-xs font-bold leading-snug">{isEn ? item.labelEn : item.labelKo}</span>
+                <span className="font-mono text-xs text-fg-3 tabular-nums">{`${item.polarity.toUpperCase()} · AA ${audit?.worstWcagRatio ?? 4.5}:1`}</span>
               </button>
             );
           })}
@@ -440,8 +440,8 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
             <div key={pigment.id} className="flex items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5">
               <span aria-hidden="true" className="h-4 w-4 shrink-0 rounded-full border border-line-strong" style={{ backgroundColor: formatOklch(pigment.swatch) }} />
               <div className="min-w-0">
-                <p className="truncate text-[11px] font-semibold text-fg [word-break:keep-all]">{isEn ? pigment.labelEn : pigment.labelKo}</p>
-                <p className="truncate font-mono text-[10px] text-fg-3 tabular-nums">{`HUE ${pigment.hueDeg}°`}</p>
+                <p className="truncate text-xs font-semibold text-fg [word-break:keep-all]">{isEn ? pigment.labelEn : pigment.labelKo}</p>
+                <p className="truncate font-mono text-xs text-fg-3 tabular-nums">{`HUE ${pigment.hueDeg}°`}</p>
               </div>
             </div>
           ))}
@@ -470,13 +470,13 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("좌측 기존 플랫 UI vs 우측 AtelierVivid 입체 주얼 UI", "Left Flat UI vs Right AtelierVivid Jewel Enamel UI")}</p>
+            <p className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("좌측 기존 플랫 UI vs 우측 AtelierVivid 입체 주얼 UI", "Left Flat UI vs Right AtelierVivid Jewel Enamel UI")}</p>
             <FlatVsVividComparisonSvg snapshot={snapshot} isEn={isEn} uid={uid} />
           </div>
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("포인터·스크롤 반응형 마이크로-시어터(최대 ±4.5° 안전 틸트)", "Pointer & Scroll Micro-Theater (±4.5° Safe Tilt)")}</p>
-              <span data-testid="atelier-vivid-tilt-readout" className="font-mono text-[11px] text-accent tabular-nums">{`rx ${snapshot.kinematics.rotateXDeg}° · ry ${snapshot.kinematics.rotateYDeg}°`}</span>
+              <p className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("포인터·스크롤 반응형 마이크로-시어터(최대 ±4.5° 안전 틸트)", "Pointer & Scroll Micro-Theater (±4.5° Safe Tilt)")}</p>
+              <span data-testid="atelier-vivid-tilt-readout" className="font-mono text-xs text-accent tabular-nums">{`rx ${snapshot.kinematics.rotateXDeg}° · ry ${snapshot.kinematics.rotateYDeg}°`}</span>
             </div>
             <div
               data-testid="atelier-vivid-microtheater-card"
@@ -525,9 +525,9 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? spec.labelEn : spec.labelKo}</span>
-                    <span className="font-mono text-[10px] font-bold text-good tabular-nums">{`${spec.wcagContrastRatio}:1 AA`}</span>
+                    <span className="font-mono text-xs font-bold text-good tabular-nums">{`${spec.wcagContrastRatio}:1 AA`}</span>
                   </div>
-                  <p className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? spec.badgeTagEn : spec.badgeTagKo}</p>
+                  <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? spec.badgeTagEn : spec.badgeTagKo}</p>
                 </div>
 
                 <button
@@ -554,7 +554,7 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
                   <span>{isEn ? copy.ctaEn : copy.ctaKo}</span>
                 </button>
 
-                <div className="flex items-center justify-between font-mono text-[10px] text-fg-3 tabular-nums">
+                <div className="flex items-center justify-between font-mono text-xs text-fg-3 tabular-nums">
                   <span>{`scale ${spec.scale} · ${spec.durationMs}ms`}</span>
                   <span data-testid={`atelier-vivid-press-count-${variant}`}>{`clicks ${pressCounts[variant]}`}</span>
                 </div>
@@ -569,12 +569,12 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
         <div className="space-y-2 rounded-xl border border-line bg-raised p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">{pick("WCAG 2.2 AA 대비 & 바이올렛 0% 감사", "WCAG 2.2 AA & Zero-Violet Audit")}</h3>
-            <span className="font-mono text-[11px] font-bold text-good tabular-nums">{snapshot.contrastAudit.allPassAa ? pick("6/6 조합 AA 통과", "6/6 Pairs AA Pass") : pick("검토 필요", "Needs Review")}</span>
+            <span className="font-mono text-xs font-bold text-good tabular-nums">{snapshot.contrastAudit.allPassAa ? pick("6/6 조합 AA 통과", "6/6 Pairs AA Pass") : pick("검토 필요", "Needs Review")}</span>
           </div>
           <div className="overflow-x-auto">
             <table data-testid="atelier-vivid-contrast-table" className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-line text-[11px] text-fg-3">
+                <tr className="border-b border-line text-xs text-fg-3">
                   <th className="py-1 pr-2 font-semibold">{pick("역할", "Role")}</th>
                   <th className="py-1 px-2 font-semibold">WCAG</th>
                   <th className="py-1 pl-2 text-right font-semibold">{pick("등급", "Grade")}</th>
@@ -586,7 +586,7 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
                     <td className="py-1.5 pr-2 font-medium text-fg [word-break:keep-all]">{isEn ? row.labelEn : row.labelKo}</td>
                     <td className="py-1.5 px-2 font-mono font-semibold text-fg tabular-nums">{`${row.wcagRatio}:1`}</td>
                     <td className="py-1.5 pl-2 text-right">
-                      <span className="inline-flex rounded-md border border-good bg-good-soft px-2 py-0.5 font-mono text-[10px] font-bold text-good tabular-nums">{row.grade}</span>
+                      <span className="inline-flex rounded-md border border-good bg-good-soft px-2 py-0.5 font-mono text-xs font-bold text-good tabular-nums">{row.grade}</span>
                     </td>
                   </tr>
                 ))}
@@ -610,7 +610,7 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
             </button>
           </div>
           {showDrawer ? (
-            <pre data-testid="atelier-vivid-export-preview" data-format={previewFormat} className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+            <pre data-testid="atelier-vivid-export-preview" data-format={previewFormat} className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
               {previewFormat === "css" ? cssOutput : jsonOutput}
             </pre>
           ) : (

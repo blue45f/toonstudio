@@ -84,7 +84,7 @@ export function StudioProjectLibraryManagementDialogs({
           onClose={() => setDeleteRequest(null)}
         >
           <div className="rounded-2xl border border-danger/30 bg-danger-soft/15 p-4">
-            <p className="text-sm font-black text-danger">
+            <p className="text-sm font-bold text-danger">
               {bi("백업 파일이 필요한지 먼저 확인하세요.", "Confirm that you no longer need a backup file.")}
             </p>
             <ul className="mt-3 space-y-1 text-xs text-fg-2">
@@ -104,7 +104,7 @@ export function StudioProjectLibraryManagementDialogs({
             <button
               type="button"
               onClick={() => permanentlyDeleteProjects(deleteRequest.ids)}
-              className={buttonClass({ className: "bg-danger text-white hover:bg-danger/90" })}
+              className={buttonClass({ className: "bg-danger text-on-scrim hover:bg-danger/90" })}
             >
               <Trash2 size={15} aria-hidden="true" />
               {deleteRequest.source === "all"

@@ -10,6 +10,7 @@ import { CreatorSerializationPaceBoard } from "./CreatorSerializationPaceBoard";
 import {
   diagnosePaceForFreshIdeasHandoff,
   loadFreshIdeasBridgeEnvelope,
+  resetFreshIdeasBridgeEnvelope,
 } from "./fresh-ideas-spark-pace-bridge";
 import { computePaceSummary, createInitialPaceState } from "./serialization-pace-model";
 import { StudioFreshIdeasV2WorkbenchCard } from "./StudioFreshIdeasV2WorkbenchCard";
@@ -35,6 +36,8 @@ vi.mock("../studio-local-database-runtime", () => ({
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  resetFreshIdeasBridgeEnvelope();
   database.reset();
   useI18n.setState({ lang: "ko" });
 });

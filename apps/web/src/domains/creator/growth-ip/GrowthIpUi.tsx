@@ -32,7 +32,7 @@ export function GrowthSection({
           <Icon size={19} strokeWidth={1.5} />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-accent">{eyebrow}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-accent">{eyebrow}</p>
           <h2 id={headingId} className="mt-1 text-xl font-semibold leading-[1.25] tracking-[-0.02em] text-fg sm:text-2xl">
             {title}
           </h2>

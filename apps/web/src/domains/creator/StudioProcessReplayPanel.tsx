@@ -157,7 +157,7 @@ export function StudioProcessReplayPanel({
           <p className="truncate text-[0.8rem] font-semibold text-fg">
             {current ? current.label : r3c07StatusText("studio.panelStatus.r3c07.processReplay.recordsEmpty", "기록된 과정이 없어요")}
           </p>
-          <p className="text-[0.72rem] tabular-nums text-fg-3">
+          <p className="text-xs tabular-nums text-fg-3">
             {current
               ? `${progress.pos + 1} / ${progress.total}단계 · ${formatProcessReplayClock(current.at, startAt)}`
               : "편집 기록이 쌓이면 여기서 과정을 재생할 수 있어요"}
@@ -200,7 +200,7 @@ export function StudioProcessReplayPanel({
                 onClick={() => setState((prev) => setProcessReplaySpeed(prev, speed))}
                 aria-pressed={state.speed === speed}
                 className={cx(
-                  "px-2 py-1.5 text-[0.72rem] tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                  "px-2 py-1.5 text-xs tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                   state.speed === speed
                     ? "bg-accent text-on-accent font-semibold"
                     : "bg-card/45 text-fg-2 hover:bg-raised hover:text-fg"
@@ -210,7 +210,7 @@ export function StudioProcessReplayPanel({
               </button>
             ))}
           </div>
-          <label className="ml-auto flex min-w-0 items-center gap-1 text-[0.72rem] text-fg-3">
+          <label className="ml-auto flex min-w-0 items-center gap-1 text-xs text-fg-3">
             <span className="shrink-0">페이지</span>
             <select
               value={pageFilter ?? ""}
@@ -234,7 +234,7 @@ export function StudioProcessReplayPanel({
             type="button"
             onClick={markSegmentStart}
             disabled={progress.total <= 1}
-            className="flex items-center gap-1 rounded-lg border border-line bg-card/45 px-2 py-1 text-[0.72rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+            className="flex items-center gap-1 rounded-lg border border-line bg-card/45 px-2 py-1 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
           >
             <Flag size={11} aria-hidden /> 구간 시작
           </button>
@@ -242,19 +242,19 @@ export function StudioProcessReplayPanel({
             type="button"
             onClick={markSegmentEnd}
             disabled={progress.total <= 1}
-            className="flex items-center gap-1 rounded-lg border border-line bg-card/45 px-2 py-1 text-[0.72rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+            className="flex items-center gap-1 rounded-lg border border-line bg-card/45 px-2 py-1 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
           >
             <Flag size={11} aria-hidden /> 구간 끝
           </button>
           {segment && (
             <>
-              <span className="text-[0.72rem] tabular-nums text-accent">
+              <span className="text-xs tabular-nums text-accent">
                 구간 {segment.startPos + 1}~{segment.endPos + 1}단계
               </span>
               <button
                 type="button"
                 onClick={clearSegment}
-                className="rounded-lg border border-line px-2 py-1 text-[0.72rem] text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="rounded-lg border border-line px-2 py-1 text-xs text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               >
                 구간 해제
               </button>
@@ -263,14 +263,14 @@ export function StudioProcessReplayPanel({
         </div>
 
         {timeline.truncatedCount > 0 && (
-          <p className="text-[0.72rem] leading-snug text-fg-3">
+          <p className="text-xs leading-snug text-fg-3">
             과정이 길어 최근 {PROCESS_REPLAY_MAX_EVENTS}단계만 재생해요 (앞부분{" "}
             {timeline.truncatedCount}단계 생략).
           </p>
         )}
       </div>
 
-      <p className="border-t border-line/60 px-3 py-1.5 text-[0.72rem] leading-snug text-fg-3">
+      <p className="border-t border-line/60 px-3 py-1.5 text-xs leading-snug text-fg-3">
         재생은 보기 전용이에요 — 실제 편집을 시작하면 리플레이가 닫혀요 · 속도 조절과
         구간 지정으로 원하는 부분만 다시 볼 수 있어요
       </p>

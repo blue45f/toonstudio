@@ -63,8 +63,8 @@ export function NowCard({
   if (dismissed) return null;
   return (
     <div data-now-card={tone} className={cx("relative rounded-2xl border p-4", dismissible && "pr-12", TONE_CLASS[tone], className)}>
-      <p className="text-[0.6875rem] font-black uppercase tracking-[0.06em] text-fg-3">{eyebrow}</p>
-      <p className="mt-1 text-base font-black text-fg">{title}</p>
+      <p className="text-xs font-bold uppercase tracking-[0.06em] text-fg-3">{eyebrow}</p>
+      <p className="mt-1 text-base font-bold text-fg">{title}</p>
       <p className="mt-1 line-clamp-2 text-xs leading-5 text-fg-2">{reason}</p>
       {progress != null && <p className="mt-1 text-xs font-bold text-fg-2">{progress}</p>}
       <div className="mt-3">{action}</div>

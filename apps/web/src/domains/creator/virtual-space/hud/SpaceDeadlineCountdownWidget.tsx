@@ -52,7 +52,7 @@ export function SpaceDeadlineCountdownWidget({
       >
         <CalendarClock size={14} className={`shrink-0 ${countdown.overdue ? "text-bad" : "text-fg-3"}`} aria-hidden />
         <strong className="shrink-0 whitespace-nowrap font-semibold tabular-nums">{countdown.dDayLabel}</strong>
-        <span className="shrink-0 whitespace-nowrap font-mono text-[11px] tabular-nums text-fg-2">{countdown.clockLabel}</span>
+        <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-fg-2">{countdown.clockLabel}</span>
         <span className="max-w-36 truncate whitespace-nowrap text-fg-2">{primary.title}</span>
       </div>
     );
@@ -68,7 +68,7 @@ export function SpaceDeadlineCountdownWidget({
         <div className="flex items-center gap-2">
           <CalendarClock size={15} className={countdown.overdue ? "text-bad" : "text-accent"} aria-hidden />
           <div>
-            <p className="text-[11px] font-medium text-fg-2">{primary.episodeLabel}</p>
+            <p className="text-xs font-medium text-fg-2">{primary.episodeLabel}</p>
             <strong className="text-xs font-semibold text-fg">{primary.title}</strong>
           </div>
         </div>
@@ -76,7 +76,7 @@ export function SpaceDeadlineCountdownWidget({
           <strong className={`block text-sm font-bold ${countdown.overdue ? "text-bad" : "text-accent"}`}>
             {countdown.dDayLabel}
           </strong>
-          <span className="font-mono text-[11px] text-fg-2">{countdown.clockLabel}</span>
+          <span className="font-mono text-xs text-fg-2">{countdown.clockLabel}</span>
         </div>
       </div>
 
@@ -134,7 +134,7 @@ export function SpaceDeadlineCountdownWidget({
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[11px] font-medium text-fg-2 hover:border-accent hover:text-fg"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:border-accent hover:text-fg"
           >
             <Plus size={13} aria-hidden />
             {bt("마감 일정 수정", "Edit deadline")}

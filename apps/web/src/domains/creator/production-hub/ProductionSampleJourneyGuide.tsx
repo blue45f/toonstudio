@@ -35,11 +35,11 @@ export function ProductionSampleJourneyGuide({ location }: { readonly location: 
         <div className="min-w-0 max-w-3xl">
           <div className="flex flex-wrap items-center gap-2">
             <ProductionSampleBadge label={bt("샘플 프로젝트", "Sample project")} />
-            <h2 id="production-sample-journey-title" className="text-sm font-black text-fg">
+            <h2 id="production-sample-journey-title" className="text-sm font-bold text-fg">
               {bt("밤의 우편배달부 12화로 협업 흐름 체험하기", "Try the collaboration flow with episode 12")}
             </h2>
           </div>
-          <p className="mt-1 text-[0.6875rem] text-fg-3 sm:hidden">
+          <p className="mt-1 text-xs text-fg-3 sm:hidden">
             {bt("예시 데이터 · 새로고침하면 초기화", "Example data · resets on reload")}
           </p>
           <p className="mt-1.5 hidden text-xs leading-5 text-fg-2 sm:block">
@@ -93,7 +93,7 @@ export function ProductionSampleJourneyGuide({ location }: { readonly location: 
                 >
                   <span
                     className={cn(
-                      "grid size-7 shrink-0 place-items-center rounded-lg text-[0.6875rem] font-black",
+                      "grid size-7 shrink-0 place-items-center rounded-lg text-xs font-bold",
                       current ? "bg-accent text-on-accent" : done ? "bg-good/15 text-good" : "bg-raised text-fg-2",
                     )}
                   >
@@ -103,7 +103,7 @@ export function ProductionSampleJourneyGuide({ location }: { readonly location: 
                     <span className={cn("block truncate text-xs font-bold", current ? "text-accent" : "text-fg")}>
                       {bt(step.label.ko, step.label.en)}
                     </span>
-                    <span className="block truncate text-[0.6875rem] text-fg-3">{bt(step.hint.ko, step.hint.en)}</span>
+                    <span className="block truncate text-xs text-fg-3">{bt(step.hint.ko, step.hint.en)}</span>
                   </span>
                 </Link>
               </li>

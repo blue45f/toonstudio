@@ -325,7 +325,7 @@ export function PhotoshopSmartFilterTabPanel({
             }}
             className={cn(BTN_SECONDARY, "justify-between px-3")}>
             <span>{recipe.label}</span>
-            <span className="tabular-nums text-[0.65rem] text-fg-3">{recipe.entries.length}단계</span>
+            <span className="tabular-nums text-xs text-fg-3">{recipe.entries.length}단계</span>
           </button>
         ))}
       </div>
@@ -471,7 +471,7 @@ export function PhotoshopChannelBatchTabPanel({
       <div className="grid grid-cols-3 gap-1.5" aria-label="채널별 평균 농도">
         {activeChannelPreview.map((ch) => (
           <div key={ch.id} className="rounded-lg border border-line bg-card/70 px-2 py-1.5 text-center">
-            <p className="text-[0.65rem] font-semibold text-fg-2">{ch.label}</p>
+            <p className="text-xs font-semibold text-fg-2">{ch.label}</p>
             <p className="mt-0.5 text-xs font-bold tabular-nums text-fg">{Math.round(ch.mean01 * 100)}%</p>
           </div>
         ))}
@@ -497,7 +497,7 @@ export function PhotoshopChannelBatchTabPanel({
                 selectedBatchPresetId === seq.id ? "border-accent bg-accent-soft/65 text-fg" : "border-line bg-card text-fg-2 hover:bg-raised",
               )}>
               <span>{seq.name}</span>
-              <span className="tabular-nums text-[0.65rem] text-fg-3">{seq.steps.length}단계</span>
+              <span className="tabular-nums text-xs text-fg-3">{seq.steps.length}단계</span>
             </button>
           ))}
         </div>

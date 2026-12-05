@@ -6,7 +6,7 @@
  */
 
 import { Compass, RotateCcw } from "lucide-react";
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties, type KeyboardEvent } from "react";
 
 import type { CatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -33,6 +33,7 @@ export function SearchSmartIntentRibbon({
   onApplyParams,
 }: SearchSmartIntentRibbonProps) {
   const bt = useBilingual("SearchSmartIntentRibbon");
+  const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeIntentId = matchActiveSearchIntent(state);
   const isBlankSearch = state.query.trim().length === 0 && countActiveTitleFilters(state.filters) === 0;
 
@@ -42,6 +43,22 @@ export function SearchSmartIntentRibbon({
       return;
     }
     onApplyParams(buildSearchIntentSearchParams(searchParams, intent));
+  };
+
+  const handleChipKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const total = SEARCH_SMART_INTENTS.length;
+    if (total === 0) return;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIdx = (index + 1) % total;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIdx = (index - 1 + total) % total;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = total - 1;
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const target = SEARCH_SMART_INTENTS[nextIdx];
+    if (!target) return;
+    onApplyParams(buildSearchIntentSearchParams(searchParams, target));
+    chipRefs.current[nextIdx]?.focus();
   };
 
   return (
@@ -92,15 +109,19 @@ export function SearchSmartIntentRibbon({
         aria-label={bt("감성·장르 스마트 검색 의도 6종", "Six smart search intent chips")}
         className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
       >
-        {SEARCH_SMART_INTENTS.map((intent) => {
+        {SEARCH_SMART_INTENTS.map((intent, idx) => {
           const active = activeIntentId === intent.id;
           return (
             <button
               key={intent.id}
+              ref={(el) => {
+                chipRefs.current[idx] = el;
+              }}
               type="button"
               data-testid={`search-intent-chip-${intent.id}`}
               aria-pressed={active}
               onClick={() => handleChipClick(intent)}
+              onKeyDown={(event) => handleChipKeyDown(event, idx)}
               style={{ "--w4-tone": intent.toneOklch } as CSSProperties}
               className="catalog-w4-chip flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-left [word-break:keep-all]"
             >

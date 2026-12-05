@@ -128,7 +128,7 @@ function keepLiveEdits(edits: ReadonlyMap<string, string>, liveIds: ReadonlySet<
 
 const statusBadgeClass = (draft: OcrImportDraft) =>
   cx(
-    "shrink-0 rounded-full border px-1.5 py-px text-[0.7rem] font-semibold",
+    "shrink-0 rounded-full border px-1.5 py-px text-xs font-semibold",
     draft.translation === null
       ? "border-line bg-card text-fg-3"
       : draft.status === "approved"
@@ -139,7 +139,7 @@ const statusBadgeClass = (draft: OcrImportDraft) =>
   );
 
 const ACTION_BASE = cx(
-  "inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-[0.7rem] font-semibold transition-colors",
+  "inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
   "disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45",
 );
 const SECONDARY_ACTION_CLASS = cx(ACTION_BASE, "border-line bg-card text-fg-2 hover:bg-raised", STUDIO_FOCUS_RING);
@@ -152,7 +152,7 @@ const FIELD_CLASS = cx(
   STUDIO_FOCUS_RING,
 );
 const SELECT_CLASS = cx("min-h-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg", STUDIO_FOCUS_RING);
-const BADGE_CLASS = "shrink-0 rounded-full border px-1.5 py-px text-[0.7rem] font-semibold";
+const BADGE_CLASS = "shrink-0 rounded-full border px-1.5 py-px text-xs font-semibold";
 /** 낮은 창(높이 32rem 이하)에서는 스크롤 영역을 풀어 반영 띠까지 섹션 하나로 스크롤한다. */
 const SHORT_VIEWPORT_FLAT = "[@media(max-height:32rem)]:min-h-0 [@media(max-height:32rem)]:flex-none [@media(max-height:32rem)]:overflow-visible";
 
@@ -256,7 +256,7 @@ export function StudioDialogueOcrImportSection({
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
       <div data-ocr-drafts-scroll="" className={cx("min-h-32 flex-1 overflow-y-auto overscroll-contain", SHORT_VIEWPORT_FLAT)}>
         <div className="space-y-1.5 border-b border-line/60 px-3 py-2">
-          <p className="text-[0.7rem] leading-relaxed text-fg-2" role="status">
+          <p className="text-xs leading-relaxed text-fg-2" role="status">
             {drafts === null
               ? device
                 ? t("studio.dialogueOcr.summary.empty", "이미지에서 글자를 읽거나 읽은 대사를 붙여 넣으면 읽기 순서대로 검수 대기 초안이 만들어져요.")
@@ -275,7 +275,7 @@ export function StudioDialogueOcrImportSection({
               </span>
             ) : null}
           </p>
-          <p className="text-[0.7rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             {t("studio.dialogueOcr.note.reviewReset", "번역문이나 원문을 고치면 그 초안은 미검수로 돌아가요. 캔버스에는 승인된 초안만 들어가요.")}
           </p>
         </div>
@@ -284,11 +284,11 @@ export function StudioDialogueOcrImportSection({
           {device ? <StudioDialogueOcrDeviceControls device={device} /> : null}
 
           <div className="space-y-1.5 rounded-lg border border-line bg-card px-2.5 py-2.5">
-            <label className="block text-[0.7rem] font-medium text-fg-2" htmlFor={pasteId}>
+            <label className="block text-xs font-medium text-fg-2" htmlFor={pasteId}>
               {t("studio.dialogueOcr.paste.label", "OCR 결과 붙여넣기 (빈 줄로 대사 구분)")}
             </label>
             <div className="flex items-center gap-1.5">
-              <label className="text-[0.7rem] text-fg-2" htmlFor={pastePageSelectId}>
+              <label className="text-xs text-fg-2" htmlFor={pastePageSelectId}>
                 {t("studio.dialogueOcr.paste.page", "넣을 페이지")}
               </label>
               <select
@@ -313,7 +313,7 @@ export function StudioDialogueOcrImportSection({
               className={FIELD_CLASS}
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[0.7rem] text-fg-3">
+              <span className="text-xs text-fg-3">
                 {pasteBlockCount > 0
                   ? t("studio.dialogueOcr.paste.count", { count: pasteBlockCount }, "{count}개 대사로 나뉘어요. 위치 정보가 없어 자동 배치로 추정해요.")
                   : t("studio.dialogueOcr.paste.hint", "OCR 도구에서 복사한 텍스트를 그대로 붙여 넣으세요.")}
@@ -337,13 +337,13 @@ export function StudioDialogueOcrImportSection({
           </div>
 
           {skippedEmpty > 0 ? (
-            <p className="text-[0.7rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               {t("studio.dialogueOcr.skippedEmpty", { count: skippedEmpty }, "글자가 없거나 잡음으로 보인 덩어리 {count}개는 초안에서 뺐어요.")}
             </p>
           ) : null}
 
           {device ? (
-            <div role="status" aria-live="polite" aria-atomic="true" className={cx("space-y-0.5 text-[0.7rem] leading-relaxed", carried === 0 && dropped === 0 && "sr-only")}>
+            <div role="status" aria-live="polite" aria-atomic="true" className={cx("space-y-0.5 text-xs leading-relaxed", carried === 0 && dropped === 0 && "sr-only")}>
               {carried > 0 ? (
                 <p className="text-fg-3">{t("studio.dialogueOcr.result.carriedOver", { count: format.integer(carried) }, "예전 초안 {count}개에서 번역과 검수를 이어받았어요.")}</p>
               ) : null}
@@ -363,7 +363,7 @@ export function StudioDialogueOcrImportSection({
 
           {groups.map((group, groupIndex) => (
             <section key={group.pageId} aria-label={t("studio.dialogueOcr.page.groupLabel", { n: group.pageIndex + 1 }, "{n}페이지 OCR 초안")}>
-              <p className="mb-1 text-[0.7rem] font-semibold uppercase tracking-wide text-fg-3">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-3">
                 {t("studio.dialogueOcr.page.title", { n: group.pageIndex + 1 }, "{n}페이지")}
               </p>
               <ul className="space-y-1.5">
@@ -404,7 +404,7 @@ export function StudioDialogueOcrImportSection({
                           ) : null}
                         </div>
                       </div>
-                      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.7rem] text-fg-3">
+                      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-fg-3">
                         <span>{tc(PLACEMENT_COPY[draft.placementSource])}</span>
                         {kindCopy ? (
                           <span className="rounded border border-line px-1 text-fg-2">{tc(kindCopy)}</span>
@@ -444,7 +444,7 @@ export function StudioDialogueOcrImportSection({
                             rows={Math.min(4, Math.max(2, sourceEdit.split("\n").length))}
                             className={FIELD_CLASS}
                           />
-                          <p id={`${rowId}-source-hint`} className="text-[0.7rem] leading-relaxed text-fg-3">
+                          <p id={`${rowId}-source-hint`} className="text-xs leading-relaxed text-fg-3">
                             {t("studio.dialogueOcr.source.hint", "원문을 저장하면 이 초안의 번역문과 검수 판정이 지워져요.")}
                           </p>
                           <div className="flex flex-wrap items-center gap-1.5">

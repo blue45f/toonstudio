@@ -100,10 +100,10 @@ export function StudioInspectorBubbleAppearanceControls({
         className="mt-2.5 rounded-2xl border border-line/45 bg-gradient-to-b from-card/70 to-canvas/20 p-2.5"
         data-studio-bubble-variant-picker="true"
       >
-        <p className="mb-0.5 text-[0.72rem] font-semibold tracking-tight text-fg-2">
+        <p className="mb-0.5 text-xs font-semibold tracking-tight text-fg-2">
           모양 바꾸기
         </p>
-        <p className="mb-2 text-[0.6rem] leading-snug text-fg-3">
+        <p className="mb-2 text-xs leading-snug text-fg-3">
           같은 대사이어도 말투만 바꿔 보면 분위기가 달라져요.
         </p>
         <div className="grid grid-cols-3 gap-1 sm:grid-cols-4">
@@ -136,7 +136,7 @@ export function StudioInspectorBubbleAppearanceControls({
                     className={cn("h-7 w-full", active ? "text-accent" : "text-fg-2")}
                   />
                 </span>
-                <span className="truncate text-center text-[0.58rem] font-semibold text-fg">
+                <span className="truncate text-center text-xs font-semibold text-fg">
                   {variant.label}
                 </span>
               </button>
@@ -190,7 +190,7 @@ export function StudioInspectorBubbleAppearanceControls({
 
       {selected.fill !== "transparent" && (
         <div className="mt-2.5 space-y-2 border-t border-line/40 pt-2.5">
-          <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
             그라데이션 채우기
           </p>
           <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.gradientPanel", "그라데이션 패널을 여는 중...")} />}>
@@ -204,7 +204,7 @@ export function StudioInspectorBubbleAppearanceControls({
       )}
 
       <div className="mt-2.5 space-y-2.5 border-t border-line/40 pt-2.5">
-        <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">
+        <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
           테두리 설정
         </p>
 
@@ -282,7 +282,7 @@ export function StudioInspectorBubbleAppearanceControls({
         )}
 
         <div className="space-y-1.5 pt-0.5">
-          <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">
             외곽선 스타일
           </p>
           <div className="flex gap-1.5" role="group" aria-label="말풍선 외곽선 스타일">
@@ -302,7 +302,7 @@ export function StudioInspectorBubbleAppearanceControls({
                     })
                   }
                   className={cn(
-                    "flex-1 rounded-lg border px-2 py-1.5 text-[0.7rem] font-semibold transition-colors",
+                    "flex-1 rounded-lg border px-2 py-1.5 text-xs font-semibold transition-colors",
                     active
                       ? "border-accent/50 bg-accent-soft/55 text-accent ring-1 ring-accent/25"
                       : "border-line/55 bg-card/80 text-fg-2 hover:border-line-strong/50 hover:bg-raised"
@@ -313,7 +313,7 @@ export function StudioInspectorBubbleAppearanceControls({
               );
             })}
           </div>
-          <p className="text-[0.6rem] leading-snug text-fg-3">
+          <p className="text-xs leading-snug text-fg-3">
             손그림 스타일은 외곽선을 결정적으로 흔들어 손맛을 더해요(기본 매끈은 벡터 그대로).
           </p>
         </div>

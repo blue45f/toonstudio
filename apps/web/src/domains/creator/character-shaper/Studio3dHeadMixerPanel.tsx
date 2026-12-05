@@ -63,7 +63,7 @@ export function Studio3dHeadMixerPanel({
       <header className="flex items-center justify-between gap-2 border-b border-line/70 pb-2">
         <div>
           <h3 className="text-xs font-semibold text-fg">3D 두상 모델 믹서</h3>
-          <p className="text-[0.6875rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             9종 기본 두상 비율 혼합과 {HEAD_PART_SLIDER_SPECS.length}부위 정밀 조형
           </p>
         </div>
@@ -79,7 +79,7 @@ export function Studio3dHeadMixerPanel({
       </header>
 
       <div className="mt-2.5">
-        <p className="mb-1.5 text-[0.6875rem] font-semibold text-fg-2">
+        <p className="mb-1.5 text-xs font-semibold text-fg-2">
           웹툰 기본 두상 스타일 (9종 혼합)
         </p>
         <div className="grid grid-cols-3 gap-1.5">
@@ -104,10 +104,10 @@ export function Studio3dHeadMixerPanel({
                   onClick={() => onChange(setSingleHeadStylePreset(state, styleId))}
                   className="flex min-h-11 w-full flex-col items-start justify-center rounded px-1 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
                 >
-                  <span className="text-[0.6875rem] font-semibold text-fg">
+                  <span className="text-xs font-semibold text-fg">
                     {preset.labelKo}
                   </span>
-                  <span className="text-[0.625rem] tabular-nums text-fg-3">
+                  <span className="text-xs tabular-nums text-fg-3">
                     {ratio}%
                   </span>
                 </button>
@@ -137,7 +137,7 @@ export function Studio3dHeadMixerPanel({
           label="좌우 비대칭 편집"
           description="눈, 광대, 턱, 귀, 입꼬리를 왼쪽과 오른쪽으로 분리해 조절해요."
           labelClassName="text-xs font-medium text-fg-2"
-          descriptionClassName="text-[0.6875rem] text-fg-3"
+          descriptionClassName="text-xs text-fg-3"
           onChange={(checked) => {
             onChange(toggleHeadSymmetryMode(state, checked ? "asymmetric" : "symmetric"));
             if (!checked) setActiveSide("both");
@@ -149,7 +149,7 @@ export function Studio3dHeadMixerPanel({
           label="루미스·중심선 3D 가이드"
           description="두개골 구·측면 타원·안면 3등분 기준선을 뷰포트에 투영해요."
           labelClassName="text-xs font-medium text-fg-2"
-          descriptionClassName="text-[0.6875rem] text-fg-3"
+          descriptionClassName="text-xs text-fg-3"
           onChange={(showLoomisGuide) => onChange({ ...state, showLoomisGuide })}
         />
       </div>
@@ -230,7 +230,7 @@ export function Studio3dHeadMixerPanel({
                     ? ` (${effectiveSide === "left" ? "좌" : "우"})`
                     : ""}
                 </span>
-                <span aria-hidden="true" className="tabular-nums text-[0.6875rem] text-fg-3">
+                <span aria-hidden="true" className="tabular-nums text-xs text-fg-3">
                   {Math.round(resolvedValue * 100)}%
                 </span>
               </div>
@@ -252,7 +252,7 @@ export function Studio3dHeadMixerPanel({
         })}
       </div>
 
-      <p role="status" className="mt-2.5 text-[0.6875rem] text-fg-3">
+      <p role="status" className="mt-2.5 text-xs text-fg-3">
         {isAsymmetric ? "비대칭 편집 활성" : "좌우 대칭 편집"} · 루미스 가이드{" "}
         {state.showLoomisGuide ? "표시 중" : "숨김"}
       </p>

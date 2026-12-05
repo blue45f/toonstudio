@@ -156,7 +156,7 @@ export function StudioBg3dSceneTemplatePanel({
 
   return (
     <div>
-      <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
         건물, 나무, 소품 여러 개가 이미 자연스럽게 배치된 완성형 공간을 한 번에 추가해요. 추가한 뒤에도 각 부품을 따로 선택해 다듬을 수 있어요.
       </p>
 
@@ -164,7 +164,7 @@ export function StudioBg3dSceneTemplatePanel({
         <button
           type="button"
           className={cx(
-            "rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold transition-colors",
+            "rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
             activeCategory === null ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
           )}
           onClick={() => onCategoryChange(null)}
@@ -176,7 +176,7 @@ export function StudioBg3dSceneTemplatePanel({
             key={cat}
             type="button"
             className={cx(
-              "rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold transition-colors",
+              "rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",
               activeCategory === cat ? "border-accent/60 bg-accent-soft text-accent" : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
             )}
             onClick={() => onCategoryChange(cat)}
@@ -201,19 +201,19 @@ export function StudioBg3dSceneTemplatePanel({
                 style={{ backgroundColor: templatePreviewColor(template, compositePresets) }}
                 aria-hidden
               >
-                <CategoryIcon size={15} className="text-white/85 mix-blend-luminosity" aria-hidden />
+                <CategoryIcon size={15} className="text-on-scrim/85 mix-blend-luminosity" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-fg">
                   {template.label}
-                  <span className="rounded-full bg-panel px-1.5 py-0.5 text-[0.6rem] font-medium text-fg-3">오브젝트 {estimatedObjectCount(template, compositePresets)}개</span>
+                  <span className="rounded-full bg-panel px-1.5 py-0.5 text-xs font-medium text-fg-3">오브젝트 {estimatedObjectCount(template, compositePresets)}개</span>
                 </span>
-                <span className="mt-0.5 block text-[0.66rem] leading-snug text-fg-3">{template.description}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-fg-3">{template.description}</span>
               </span>
             </button>
           );
         })}
-        {visibleTemplates.length === 0 ? <p className="py-4 text-center text-[0.68rem] text-fg-3">{t("studio.bg3dPanelStatus.sceneTemplate.categoryEmpty", "이 카테고리에는 아직 템플릿이 없어요.")}</p> : null}
+        {visibleTemplates.length === 0 ? <p className="py-4 text-center text-xs text-fg-3">{t("studio.bg3dPanelStatus.sceneTemplate.categoryEmpty", "이 카테고리에는 아직 템플릿이 없어요.")}</p> : null}
       </div>
 
       <section className="mt-5 border-t border-line pt-4" aria-labelledby="bg3d-template-organizer-title">
@@ -222,16 +222,16 @@ export function StudioBg3dSceneTemplatePanel({
             <Layers size={14} className="text-accent" aria-hidden />
             추가된 템플릿 정리
           </h4>
-          <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-semibold text-fg-3">
+          <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-3">
             {templateInstances.length}개 묶음
           </span>
         </div>
-        <p className="mb-3 text-[0.66rem] leading-relaxed text-fg-3">
+        <p className="mb-3 text-xs leading-relaxed text-fg-3">
           템플릿 부품을 한 묶음으로 선택하거나, 바닥에 붙이고 묶음 사이를 1m 간격으로 정돈할 수 있어요.
         </p>
 
         {organizationDisabledReason ? (
-          <p role="status" className="mb-3 rounded-lg border border-line bg-card/70 px-2.5 py-2 text-[0.65rem] leading-relaxed text-fg-3">
+          <p role="status" className="mb-3 rounded-lg border border-line bg-card/70 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
             {organizationDisabledReason}
           </p>
         ) : null}
@@ -241,7 +241,7 @@ export function StudioBg3dSceneTemplatePanel({
             <div className="mb-3 grid grid-cols-2 gap-1.5" role="group" aria-label="모든 템플릿 정리">
               <button
                 type="button"
-                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.66rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
                 disabled={organizationDisabled}
                 onClick={() => { setPendingDelete(null); onSelectAllTemplateInstances(); }}
               >
@@ -250,7 +250,7 @@ export function StudioBg3dSceneTemplatePanel({
               </button>
               <button
                 type="button"
-                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.66rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
                 disabled={organizationDisabled || !allArrangeAvailable}
                 title={!allArrangeAvailable ? "잠긴 템플릿 객체의 잠금을 먼저 해제해 주세요." : undefined}
                 onClick={() => { setPendingDelete(null); onArrangeAllTemplateInstances(); }}
@@ -260,7 +260,7 @@ export function StudioBg3dSceneTemplatePanel({
               </button>
               <button
                 type="button"
-                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.66rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
+                className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
                 disabled={organizationDisabled || !allResetAvailable}
                 title={!allResetAvailable ? t("studio.bg3dPanelStatus.sceneTemplate.resetAllUnavailable", "원본을 찾을 수 없거나 잠긴 템플릿이 있어요.") : undefined}
                 onClick={() => { setPendingDelete(null); onResetAllTemplateInstances(); }}
@@ -271,7 +271,7 @@ export function StudioBg3dSceneTemplatePanel({
               <button
                 type="button"
                 className={cx(
-                  "inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2 text-[0.66rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9",
+                  "inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9",
                   pendingDelete?.kind === "all"
                     && pendingDelete.membershipSignature === templateMembershipSignature
                     ? "border-danger/60 bg-danger/10 text-danger"
@@ -321,13 +321,13 @@ export function StudioBg3dSceneTemplatePanel({
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-xs font-bold text-fg">{instance.label}</p>
-                        <p className="mt-0.5 text-[0.62rem] text-fg-3">
+                        <p className="mt-0.5 text-xs text-fg-3">
                           {instance.sourceKind === "catalog" ? "기본 씬" : "내 템플릿"} · 오브젝트 {instance.nodeCount}개
                           {instance.lockedNodeCount > 0 ? ` · 잠김 ${instance.lockedNodeCount}개` : ""}
                         </p>
                       </div>
                       {instance.selected ? (
-                        <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.6rem] font-bold text-accent">
+                        <span className="shrink-0 rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
                           묶음 선택됨
                         </span>
                       ) : null}
@@ -335,7 +335,7 @@ export function StudioBg3dSceneTemplatePanel({
                     <div className="grid grid-cols-2 gap-1.5">
                       <button
                         type="button"
-                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-line bg-panel px-2 text-[0.64rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:min-h-9"
+                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:min-h-9"
                         disabled={organizationDisabled}
                         onClick={() => runInstanceAction(onSelectTemplateInstance, instance.id)}
                       >
@@ -343,7 +343,7 @@ export function StudioBg3dSceneTemplatePanel({
                       </button>
                       <button
                         type="button"
-                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-line bg-panel px-2 text-[0.64rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:min-h-9"
+                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:min-h-9"
                         disabled={organizationDisabled || instance.lockedNodeCount > 0}
                         title={instance.lockedNodeCount > 0 ? "잠긴 최상위 객체를 먼저 해제해 주세요." : undefined}
                         onClick={() => runInstanceAction(onGroundTemplateInstance, instance.id)}
@@ -352,7 +352,7 @@ export function StudioBg3dSceneTemplatePanel({
                       </button>
                       <button
                         type="button"
-                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-line bg-panel px-2 text-[0.64rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:min-h-9"
+                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:min-h-9"
                         disabled={organizationDisabled || !instance.resetAvailable}
                         title={!instance.resetAvailable ? resetUnavailableReason : undefined}
                         onClick={() => runInstanceAction(onResetTemplateInstance, instance.id)}
@@ -362,7 +362,7 @@ export function StudioBg3dSceneTemplatePanel({
                       <button
                         type="button"
                         className={cx(
-                          "inline-flex min-h-11 items-center justify-center gap-1 rounded-md border px-2 text-[0.64rem] font-semibold disabled:opacity-50 sm:min-h-9",
+                          "inline-flex min-h-11 items-center justify-center gap-1 rounded-md border px-2 text-xs font-semibold disabled:opacity-50 sm:min-h-9",
                           confirmingDelete
                             ? "border-danger/60 bg-danger/10 text-danger"
                             : "border-line bg-panel text-fg-2 hover:border-danger/50 hover:text-danger",
@@ -387,7 +387,7 @@ export function StudioBg3dSceneTemplatePanel({
             </div>
           </>
         ) : (
-          <p className="rounded-lg border border-dashed border-line bg-card/40 px-3 py-3 text-center text-[0.66rem] leading-relaxed text-fg-3">
+          <p className="rounded-lg border border-dashed border-line bg-card/40 px-3 py-3 text-center text-xs leading-relaxed text-fg-3">
             {t("studio.bg3dPanelStatus.sceneTemplate.trackedEmpty", "추적 가능한 템플릿 배치가 없어요. 새 씬 템플릿이나 내 템플릿을 추가하면 이곳에서 한 묶음으로 정리할 수 있어요.")}
           </p>
         )}

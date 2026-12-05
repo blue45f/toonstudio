@@ -335,7 +335,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                   </label>
                 ))}
               </div>
-              <p className="mt-2 text-[11px] leading-4 text-fg-3">
+              <p className="mt-2 text-xs leading-4 text-fg-3">
                 {t("admin.commerce.methodsNote")}
               </p>
             </div>
@@ -465,7 +465,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             <p className="mt-2 text-xs text-accent">
               {bt("선택된 패키지:", "Selected package:")}{" "}
               <strong className="font-semibold text-fg">{selectedPackage.name}</strong>{" "}
-              <code className="text-[11px] text-fg-3">
+              <code className="text-xs text-fg-3">
                 ({selectedPackage.packageId} · {selectedPackage.kind} · v{selectedPackage.resourceVersion})
               </code>
             </p>
@@ -495,9 +495,9 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                   >
                     <span className="min-w-0 truncate">
                       <strong className="font-semibold text-fg">{pkg.name}</strong>{" "}
-                      <span className="text-[11px] text-fg-3">({pkg.packageId})</span>
+                      <span className="text-xs text-fg-3">({pkg.packageId})</span>
                     </span>
-                    <span className="shrink-0 rounded bg-panel px-1.5 py-0.5 text-[10px] font-semibold text-fg-3">
+                    <span className="shrink-0 rounded bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-3">
                       {pkg.kind} · v{pkg.resourceVersion}
                     </span>
                   </button>
@@ -561,12 +561,12 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                 <tr key={order.orderId} className="border-t border-line">
                   <td className="px-3 py-3">
                     <div className="font-medium text-fg">{order.productName}</div>
-                    <code className="text-[10px] text-fg-3">{order.productId}</code>
+                    <code className="text-xs text-fg-3">{order.productId}</code>
                   </td>
                   <td className="px-3 py-3 font-semibold text-fg">
                     {won(order.balanceAmount)}
                     {order.balanceAmount !== order.amount ? (
-                      <div className="text-[10px] font-normal text-fg-3">{t("admin.commerce.originalAmount", { amount: won(order.amount) })}</div>
+                      <div className="text-xs font-normal text-fg-3">{t("admin.commerce.originalAmount", { amount: won(order.amount) })}</div>
                     ) : null}
                   </td>
                   <td className="px-3 py-3">
@@ -579,7 +579,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                     <div>{order.method || "—"}</div>
                   </td>
                   <td className="px-3 py-3">
-                    <code className="text-[10px] text-fg-3">{order.orderId}</code>
+                    <code className="text-xs text-fg-3">{order.orderId}</code>
                     {order.receiptUrl ? (
                       <a
                         href={order.receiptUrl}
@@ -602,7 +602,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
                         {t("admin.commerce.cancelAll")}
                       </button>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-fg-3">
+                      <span className="inline-flex items-center gap-1 text-xs text-fg-3">
                         <ShieldCheck size={12} aria-hidden="true" /> {t("admin.commerce.noAction")}
                       </span>
                     )}
@@ -612,7 +612,7 @@ export function AdminCommercePayments({ uid }: { uid: string }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 flex items-center gap-1.5 text-[11px] leading-4 text-fg-3">
+        <p className="mt-3 flex items-center gap-1.5 text-xs leading-4 text-fg-3">
           <CreditCard size={12} aria-hidden="true" />
           {t("admin.commerce.footerNote")}
         </p>

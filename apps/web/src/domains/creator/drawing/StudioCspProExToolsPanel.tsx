@@ -359,7 +359,7 @@ export function StudioCspProExToolsPanel({
                       className="block h-3 w-full rounded-sm border border-line/60"
                       style={{ backgroundImage: gradientCss }}
                     />
-                    <span className="flex items-center justify-between gap-1 text-[0.7rem]">
+                    <span className="flex items-center justify-between gap-1 text-xs">
                       <span className="font-semibold text-fg">{preset.labelKo}</span>
                       <span className="text-fg-3">{preset.moodTagKo}</span>
                     </span>

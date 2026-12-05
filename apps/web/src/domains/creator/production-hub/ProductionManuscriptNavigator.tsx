@@ -29,7 +29,7 @@ import type { ProductionManuscriptProcess } from "./production-manuscript-model"
 import { productionManuscriptAttention } from "./production-manuscript-ux";
 
 export function Badge({ children, className }: { readonly children: ReactNode; readonly className?: string }) {
-  return <span className={cn("inline-flex min-h-7 items-center rounded-full border px-2.5 text-[0.6875rem] font-bold", className)}>{children}</span>;
+  return <span className={cn("inline-flex min-h-7 items-center rounded-full border px-2.5 text-xs font-bold", className)}>{children}</span>;
 }
 
 export function ProcessNavigator({ processes, selected, view, onSelect }: {
@@ -47,7 +47,7 @@ export function ProcessNavigator({ processes, selected, view, onSelect }: {
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="truncate text-sm font-black text-fg">{selected.artifact.title}</p>
+          <p className="truncate text-sm font-bold text-fg">{selected.artifact.title}</p>
           <Badge className={attentionBadgeClass(attention.level)}>{attention.label}</Badge>
         </div>
         <p className="mt-1 text-xs text-fg-2">
@@ -109,8 +109,8 @@ export function CapabilityGrid({ aggregate, setView }: {
   return <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="manuscript-capabilities-title">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">CREATIVE OPERATIONS</p>
-        <h2 id="manuscript-capabilities-title" className="mt-2 text-xl font-black text-fg">툰스튜디오에 통합된 제작 기능</h2>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">CREATIVE OPERATIONS</p>
+        <h2 id="manuscript-capabilities-title" className="mt-2 text-xl font-bold text-fg">툰스튜디오에 통합된 제작 기능</h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">별도 원고 복사본을 만들지 않고 Production과 Studio의 동일 프로젝트, revision, 권한을 사용해요.</p>
       </div>
       <Badge className="border-good/35 bg-good/10 text-good"><CheckCircle2 className="mr-1 size-3.5" aria-hidden="true" />통합 운영</Badge>
@@ -120,7 +120,7 @@ export function CapabilityGrid({ aggregate, setView }: {
         const Icon = capability.icon;
         const content = <>
           <span className="flex size-9 items-center justify-center rounded-xl border border-line bg-raised text-accent"><Icon className="size-4" aria-hidden="true" /></span>
-          <span className="mt-3 block text-sm font-black text-fg">{capability.title}</span>
+          <span className="mt-3 block text-sm font-bold text-fg">{capability.title}</span>
           <span className="mt-1 block text-xs leading-5 text-fg-2">{capability.description}</span>
           <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent">열기 <ArrowRight className="size-3.5" aria-hidden="true" /></span>
         </>;
@@ -138,7 +138,7 @@ export function DemoWorkspace({ aggregate }: { readonly aggregate: ProductionPro
   const [view, setView] = useState<ManuscriptView>("processes");
   return <div className="space-y-4">
     <section className="rounded-3xl border border-accent/30 bg-accent-soft/20 p-5">
-      <div className="flex items-start gap-3"><Eye className="mt-0.5 size-5 text-accent" aria-hidden="true" /><div><h2 className="font-black text-fg">기능 미리보기 프로젝트</h2><p className="mt-1 text-sm leading-6 text-fg-2">실제 원고 revision과 검수 권한을 임의로 만들지 않아요. 내 프로젝트에서 열면 아래 기능이 동일 ID로 연결돼요.</p></div></div>
+      <div className="flex items-start gap-3"><Eye className="mt-0.5 size-5 text-accent" aria-hidden="true" /><div><h2 className="font-bold text-fg">기능 미리보기 프로젝트</h2><p className="mt-1 text-sm leading-6 text-fg-2">실제 원고 revision과 검수 권한을 임의로 만들지 않아요. 내 프로젝트에서 열면 아래 기능이 동일 ID로 연결돼요.</p></div></div>
     </section>
     <CapabilityGrid aggregate={aggregate} setView={setView} />
     <div className="rounded-2xl border border-line bg-card p-4 text-xs text-fg-2">현재 선택: {VIEW_ITEMS.find((item) => item.id === view)?.label}</div>

@@ -106,8 +106,8 @@ export function StudioShadingPreview(props: StudioShadingPreviewProps): ReactEle
           className="mx-auto w-full max-w-[288px] rounded-lg bg-panel object-contain outline-1 -outline-offset-1 outline-line [image-rendering:auto]"
         />
       </div>
-      <p className="text-center text-[0.7rem] tabular-nums text-fg-2">{summary}</p>
-      {waiting ? <p className="text-center text-[0.68rem] text-fg-3">{t("studio.shadingDepth.preview.waiting", "형태를 읽으면 미리보기에 명암이 보여요.")}</p> : null}
+      <p className="text-center text-xs tabular-nums text-fg-2">{summary}</p>
+      {waiting ? <p className="text-center text-xs text-fg-3">{t("studio.shadingDepth.preview.waiting", "형태를 읽으면 미리보기에 명암이 보여요.")}</p> : null}
       <div className="grid grid-cols-2 gap-1.5">
         <button
           type="button"

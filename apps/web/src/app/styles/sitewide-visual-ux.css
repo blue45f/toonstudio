@@ -339,6 +339,7 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
 ) {
   border-width: 2px !important;
   border-color: var(--color-line-strong) !important;
+  -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   box-shadow: none !important;
 }
@@ -454,6 +455,7 @@ html:has(.site-header) #main-content :where(a[href], button, input, textarea, se
   ) {
     border-width: 2px !important;
     border-color: var(--color-line-strong) !important;
+    -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     box-shadow: none !important;
   }
@@ -768,6 +770,7 @@ body:has([data-studio-beta-notice-host="true"]) > [data-beta-open-prompt="engage
   border-color: var(--color-line-strong);
   background-color: var(--color-panel);
   box-shadow: none;
+  -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 

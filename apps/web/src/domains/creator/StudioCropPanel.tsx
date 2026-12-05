@@ -52,7 +52,7 @@ export function StudioCropPanel({
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
       {/* 헤더 + 모드 토글 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.72rem] font-semibold text-fg-3 uppercase tracking-wider">크롭</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">크롭</p>
         <StudioToggleChip
           active={active}
           disabled={busy}
@@ -93,7 +93,7 @@ export function StudioCropPanel({
           </div>
 
           {/* 사용법 힌트 */}
-          <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+          <p className="text-xs leading-relaxed text-fg-3" role="status">
             모서리나 변의 핸들을 드래그해 남길 영역을 조절하고, 안쪽을 끌면 영역이 움직여요. 적용하면
             원본 해상도 그대로 잘리고, ⌘Z로 되돌릴 수 있어요.
           </p>
@@ -133,7 +133,7 @@ export function StudioCropPanel({
           </div>
         </>
       ) : (
-        <p className="text-[0.72rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           크롭을 시작하면 이미지 위에 조절 핸들이 나타나요. 비율을 잠그고 원하는 부분만 남겨
           보세요.
         </p>

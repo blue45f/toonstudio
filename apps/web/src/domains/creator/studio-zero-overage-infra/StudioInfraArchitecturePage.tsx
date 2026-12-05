@@ -136,7 +136,7 @@ export function StudioInfraArchitecturePage({
           </div>
         </div>
 
-        <h1 className="max-w-4xl text-2xl font-black tracking-tight [text-wrap:balance] [word-break:keep-all] sm:text-4xl">
+        <h1 className="max-w-4xl text-2xl font-bold tracking-tight [text-wrap:balance] [word-break:keep-all] sm:text-4xl">
           초저지연 분산 아키텍처와 창작자 데이터 주권·예산 보호 구성도
         </h1>
         <p className="infra-atelier__muted max-w-4xl text-sm leading-7 [word-break:keep-all] sm:text-base">
@@ -152,7 +152,7 @@ export function StudioInfraArchitecturePage({
               <span className="infra-atelier__subtle text-xs font-bold [word-break:keep-all]">
                 {metric.labelKo}
               </span>
-              <span className="text-2xl font-black tracking-tight tabular-nums">
+              <span className="text-2xl font-bold tracking-tight tabular-nums">
                 {metric.value}
               </span>
               <span className="infra-atelier__muted text-xs leading-5 [word-break:keep-all]">
@@ -168,7 +168,7 @@ export function StudioInfraArchitecturePage({
         <div className="grid min-w-0 gap-2">
           <h2
             id="infra-diagrams-heading"
-            className="flex items-center gap-2 text-xl font-black tracking-tight [word-break:keep-all] sm:text-2xl"
+            className="flex items-center gap-2 text-xl font-bold tracking-tight [word-break:keep-all] sm:text-2xl"
           >
             <Network size={20} className="shrink-0" aria-hidden="true" />
             <span>인터랙티브 인프라 구성도 (4종)</span>
@@ -225,7 +225,7 @@ export function StudioInfraArchitecturePage({
                 <>
                   <div className="infra-atelier__card grid min-w-0 gap-4 rounded-2xl p-4 sm:p-6">
                     <div className="grid min-w-0 gap-1.5">
-                      <h3 className="text-lg font-black [word-break:keep-all] sm:text-xl">
+                      <h3 className="text-lg font-bold [word-break:keep-all] sm:text-xl">
                         {diagram.titleKo}
                       </h3>
                       <p className="infra-atelier__muted text-sm leading-6 [word-break:keep-all]">
@@ -270,7 +270,7 @@ export function StudioInfraArchitecturePage({
                         <span className="infra-atelier__subtle text-xs font-bold">
                           선택된 노드 상세 규칙
                         </span>
-                        <h4 className="text-lg font-black [word-break:keep-all]">
+                        <h4 className="text-lg font-bold [word-break:keep-all]">
                           {selectedNode.labelKo} · {selectedNode.inspector.roleTitleKo}
                         </h4>
                       </div>
@@ -331,7 +331,7 @@ export function StudioInfraArchitecturePage({
           <div className="grid min-w-0 gap-1">
             <h2
               id="infra-rings-heading"
-              className="flex items-center gap-2 text-xl font-black tracking-tight [word-break:keep-all] sm:text-2xl"
+              className="flex items-center gap-2 text-xl font-bold tracking-tight [word-break:keep-all] sm:text-2xl"
             >
               <Database size={20} className="shrink-0" aria-hidden="true" />
               <span>콜드스타트 허용 상업용 무료 확장 링 (과금 안전 등급별)</span>
@@ -368,7 +368,7 @@ export function StudioInfraArchitecturePage({
                   {provider.coldStartAllowed ? " · 콜드스타트 허용" : ""}
                 </span>
               </div>
-              <h3 className="text-base font-black [word-break:keep-all]">{provider.name}</h3>
+              <h3 className="text-base font-bold [word-break:keep-all]">{provider.name}</h3>
               <p className="infra-atelier__muted text-xs leading-5 [word-break:keep-all]">
                 {provider.roleKo}
               </p>
@@ -386,7 +386,7 @@ export function StudioInfraArchitecturePage({
         <div className="grid min-w-0 gap-1">
           <h2
             id="infra-burst-heading"
-            className="flex items-center gap-2 text-xl font-black tracking-tight [word-break:keep-all] sm:text-2xl"
+            className="flex items-center gap-2 text-xl font-bold tracking-tight [word-break:keep-all] sm:text-2xl"
           >
             <Cpu size={20} className="shrink-0" aria-hidden="true" />
             <span>보유 ₩100만 크레딧 보존 정책 — 초고부하 GPU 버스트 3종 전용</span>
@@ -410,7 +410,7 @@ export function StudioInfraArchitecturePage({
                   Onpod H100 · ₩4,965/hr
                 </span>
               </div>
-              <h3 className="text-base font-black [word-break:keep-all]">{workload.titleKo}</h3>
+              <h3 className="text-base font-bold [word-break:keep-all]">{workload.titleKo}</h3>
               <p className="infra-atelier__muted text-xs leading-5 [word-break:keep-all]">
                 {workload.whyLocalOrFreeInsufficientKo}
               </p>
@@ -426,7 +426,7 @@ export function StudioInfraArchitecturePage({
       <section aria-labelledby="infra-honest-boundaries" className="grid min-w-0 gap-4">
         <h2
           id="infra-honest-boundaries"
-          className="flex items-center gap-2 text-xl font-black tracking-tight [word-break:keep-all] sm:text-2xl"
+          className="flex items-center gap-2 text-xl font-bold tracking-tight [word-break:keep-all] sm:text-2xl"
         >
           <ShieldAlert size={20} className="shrink-0" aria-hidden="true" />
           <span>정직한 기술 경계와 대안 채택 근거</span>
@@ -438,7 +438,7 @@ export function StudioInfraArchitecturePage({
                 <HardDrive size={14} className="shrink-0" aria-hidden="true" />
                 <span className="infra-atelier__subtle">배제한 접근: {boundary.rejectedPattern}</span>
               </div>
-              <p className="text-sm font-black [word-break:keep-all]">
+              <p className="text-sm font-bold [word-break:keep-all]">
                 채택 구조: {boundary.adoptedArchitecture}
               </p>
               <p className="infra-atelier__muted text-xs leading-5 [word-break:keep-all]">

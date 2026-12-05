@@ -264,7 +264,7 @@ export function StudioDocumentWorkspaceDock() {
               <PanelRightOpen size={18} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-base font-black text-fg">{title}</h2>
+              <h2 className="text-base font-bold text-fg">{title}</h2>
               <p className="mt-1 text-xs leading-5 text-fg-3">{description}</p>
             </div>
             <button

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Compass } from "lucide-react";
 
 import { getCurrentUiLocale, translateAuthoredSourceText } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -90,10 +90,10 @@ export function FortuneQuickToday({ date, onContinue, compute = buildQuickTodayF
       className="mx-auto mb-10 w-full max-w-3xl rounded-2xl border border-accent/25 bg-panel/35 p-5 sm:p-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-center gap-2 text-center">
-        <span className="inline-flex items-center gap-1 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">
-          <Sparkles className="h-3 w-3" /> {tx("1단계 · 캐릭터 없이 바로 보기")}
+        <span className="inline-flex items-center gap-1 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
+          <Compass className="h-3 w-3" /> {tx("1단계 · 캐릭터 없이 바로 보기")}
         </span>
-        <span className="text-[11px] font-semibold text-fg-3">{dateStr}</span>
+        <span className="text-xs font-semibold text-fg-3">{dateStr}</span>
       </div>
       <h2 id="fortune-quick-today-title" className="text-center font-display text-xl font-extrabold tracking-tight text-fg">
         {tx("오늘의 운세")}
@@ -145,7 +145,7 @@ export function FortuneQuickToday({ date, onContinue, compute = buildQuickTodayF
       {status === "ready" && quick && (
         <div className="mt-5 space-y-5">
           <div className="flex flex-col items-center gap-1 text-center">
-            <span className="text-[10px] font-bold text-fg-3">오늘의 점수</span>
+            <span className="text-xs font-bold text-fg-3">오늘의 점수</span>
             <span className="font-display text-5xl font-extrabold text-fg">
               {quick.score}
               <span className="ml-1 text-base font-bold text-accent">{tx("점")}</span>
@@ -160,8 +160,8 @@ export function FortuneQuickToday({ date, onContinue, compute = buildQuickTodayF
               { label: tx("행운의 시간대"), value: quick.time, desc: tx("가장 좋은 일이 생길 타이밍") },
               { label: tx("행운의 숫자"), value: String(quick.luckyNumber), desc: tx("오늘 당신의 수호 숫자") },
             ].map((item) => (
-              <div key={item.label} className="flex flex-col rounded-xl border border-line/45 bg-card/20 p-3">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-accent">{item.label}</span>
+              <div key={item.label} className="flex flex-col rounded-xl bg-raised/65 p-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-accent">{item.label}</span>
                 <span className="mt-1 font-serif text-base font-extrabold text-fg">{item.value}</span>
                 <span className="mt-0.5 text-xs text-fg-3">{item.desc}</span>
               </div>
@@ -169,8 +169,8 @@ export function FortuneQuickToday({ date, onContinue, compute = buildQuickTodayF
           </div>
 
           {quick.card && (
-            <div className="rounded-xl border border-line/45 bg-card/20 p-4 text-center">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-accent">{tx("오늘의 카드")}</span>
+            <div className="rounded-xl bg-raised/65 p-4 text-center">
+              <span className="text-xs font-bold uppercase tracking-wider text-accent">{tx("오늘의 카드")}</span>
               <p className="mt-1 font-serif text-base font-extrabold text-fg">
                 {quick.card.name}
                 <span className="ml-2 text-xs font-semibold text-fg-3">{quick.card.keywords.join(" · ")}</span>
@@ -179,7 +179,7 @@ export function FortuneQuickToday({ date, onContinue, compute = buildQuickTodayF
             </div>
           )}
 
-          <p className="text-center text-[11px] leading-relaxed text-fg-3">
+          <p className="text-center text-xs leading-relaxed text-fg-3">
             {tx("이 결과는 날짜만으로 보는 모두의 오늘 기운이에요. 내 사주와 캐릭터 해석으로 더 자세히 보려면 아래에서 캐릭터를 골라 주세요.")}
           </p>
 

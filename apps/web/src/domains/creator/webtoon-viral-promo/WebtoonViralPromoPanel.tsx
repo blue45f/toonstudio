@@ -3,7 +3,7 @@
  * Calm Atelier 시맨틱 토큰 전용(원시 색상 미사용 · 명시적 transition 속성만 사용 · 외부 서버/가짜 통계 없음).
  */
 
-import { Check, CheckSquare, Code2, Copy, Download, Globe2, Megaphone, Sparkles } from "lucide-react";
+import { Check, CheckSquare, Code2, Copy, Download, Globe2, Megaphone, Compass } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -173,7 +173,7 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-good-soft px-3 py-1 text-xs font-semibold text-good">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          <Compass className="h-3.5 w-3.5" aria-hidden="true" />
           {pick("100% 로컬 생성 · 외부 CDN 0건", "100% Local · 0 External CDNs")}
         </span>
       </header>
@@ -212,7 +212,7 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
                 return (
                   <button key={theme.id} type="button" aria-pressed={active} onClick={() => setPromoInput((p) => ({ ...p, moodTheme: theme.id }))} className={`flex min-h-11 cursor-pointer flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left text-xs ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised"}`}>
                     <span className="font-bold text-fg">{pick(theme.labelKo, theme.labelEn)}</span>
-                    <span className="text-[11px] text-fg-3">{pick(theme.descriptionKo, theme.descriptionEn)}</span>
+                    <span className="text-xs text-fg-3">{pick(theme.descriptionKo, theme.descriptionEn)}</span>
                   </button>
                 );
               })}
@@ -257,7 +257,7 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
                 </button>
               </div>
             </div>
-            {showLandingCode ? <pre className="max-h-56 overflow-auto rounded-lg bg-canvas p-3 text-[11px] leading-relaxed text-fg-2"><code>{landingHtml}</code></pre> : null}
+            {showLandingCode ? <pre className="max-h-56 overflow-auto rounded-lg bg-canvas p-3 text-xs leading-relaxed text-fg-2"><code>{landingHtml}</code></pre> : null}
           </div>
 
           <div className="flex flex-col gap-3 border-t border-line pt-4">
@@ -272,10 +272,10 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
                 <article key={card.id} className="flex flex-col gap-2.5 rounded-xl bg-card p-3">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-fg">{pick(card.platformLabelKo, card.platformLabelEn)}</span>
-                    <span className="rounded bg-raised px-2 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">{card.aspectRatio} · {card.width}×{card.height}</span>
+                    <span className="rounded bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">{card.aspectRatio} · {card.width}×{card.height}</span>
                   </div>
                   <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(card.svg)}`} alt={`${promoInput.title} ${pick(card.platformLabelKo, card.platformLabelEn)}`} className="max-h-56 w-full rounded-lg bg-canvas object-contain" />
-                  <p className="line-clamp-3 whitespace-pre-line text-[11px] text-fg-2">{card.hookCopy}</p>
+                  <p className="line-clamp-3 whitespace-pre-line text-xs text-fg-2">{card.hookCopy}</p>
                   <div className="mt-auto flex flex-wrap gap-2 pt-1">
                     <button type="button" className={BTN_SOLID} onClick={() => downloadFile(card.filename, card.svg, "image/svg+xml;charset=utf-8", `${card.filename} SVG를 저장했어요.`, `Saved ${card.filename}.`)}>
                       <Download className="h-3.5 w-3.5" aria-hidden="true" /> {pick("SVG 다운로드", "Download SVG")}
@@ -341,7 +341,7 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
                 {widgetPreviewFormat === "html" ? pick("JSON 보기 전환", "Switch to JSON") : pick("HTML 보기 전환", "Switch to HTML")}
               </button>
             </div>
-            <pre className="max-h-48 overflow-auto rounded-lg bg-canvas p-3 text-[11px] leading-relaxed text-fg-2"><code>{widgetPreviewFormat === "html" ? widgetSpec.embedHtml : widgetSpec.configJson}</code></pre>
+            <pre className="max-h-48 overflow-auto rounded-lg bg-canvas p-3 text-xs leading-relaxed text-fg-2"><code>{widgetPreviewFormat === "html" ? widgetSpec.embedHtml : widgetSpec.configJson}</code></pre>
           </div>
 
           <div className="flex flex-col gap-3 border-t border-line pt-4">
@@ -359,7 +359,7 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
                   <li key={item.id} className="flex items-start gap-3 rounded-lg bg-card p-3">
                     <input id={checkboxId} type="checkbox" checked={checkedChecklistIds.includes(item.id)} onChange={() => setCheckedChecklistIds((prev) => (prev.includes(item.id) ? prev.filter((id) => id !== item.id) : [...prev, item.id]))} className="mt-1 h-4 w-4 shrink-0 accent-accent" />
                     <label htmlFor={checkboxId} className="flex flex-1 cursor-pointer flex-col gap-0.5 text-xs">
-                      <span className="font-bold text-fg"><span className="mr-2 rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[11px] text-accent">{item.dayOffset}</span>{pick(item.titleKo, item.titleEn)}</span>
+                      <span className="font-bold text-fg"><span className="mr-2 rounded bg-accent-soft px-1.5 py-0.5 font-mono text-xs text-accent">{item.dayOffset}</span>{pick(item.titleKo, item.titleEn)}</span>
                       <span className="text-fg-2">{pick(item.detailKo, item.detailEn)}</span>
                     </label>
                   </li>
@@ -415,7 +415,7 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
                   {formatKrw(scenario.monthlyNetPayoutKrw, isEn)}
                   <span className="ml-1 text-xs font-medium text-fg-3">{pick("/월", "/mo")}</span>
                 </p>
-                <dl className="grid grid-cols-2 gap-1.5 text-[11px] tabular-nums">
+                <dl className="grid grid-cols-2 gap-1.5 text-xs tabular-nums">
                   <dt className="text-fg-3">{pick("시즌(3개월) 실수령", "Season (3m) Net")}</dt>
                   <dd className="text-right font-semibold text-fg">{formatKrw(scenario.seasonNetPayoutKrw, isEn)}</dd>
                   <dt className="text-fg-3">{pick("플랫폼·에이전시 수수료", "Platform Fees")}</dt>
@@ -431,7 +431,7 @@ export function WebtoonViralPromoPanel({ initialTitle, initialAuthorName, initia
             ))}
           </div>
 
-          <p className="border-t border-line pt-3 text-[11px] leading-relaxed text-fg-3">{pick(revenueResult.disclaimer, revenueResult.disclaimerEn)}</p>
+          <p className="border-t border-line pt-3 text-xs leading-relaxed text-fg-3">{pick(revenueResult.disclaimer, revenueResult.disclaimerEn)}</p>
         </div>
       ) : null}
     </section>

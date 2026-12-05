@@ -9,7 +9,7 @@ import {
   Layers,
   Ruler,
   Scissors,
-  Sparkles,
+  SlidersHorizontal,
   Sun,
 } from "lucide-react";
 import React, { useId, useMemo, useState } from "react";
@@ -359,7 +359,7 @@ export function StudioBg3dSpatialModelerPanel({
           data-testid="spatial-modeler-workbench-status"
           role="status"
           aria-live="polite"
-          className="rounded bg-accent/15 px-2 py-0.5 font-mono text-[0.65rem] font-semibold text-accent"
+          className="rounded bg-accent/15 px-2 py-0.5 font-mono text-xs font-semibold text-accent"
         >
           {statusBanner}
         </span>
@@ -390,7 +390,7 @@ export function StudioBg3dSpatialModelerPanel({
               <Layers className="size-3.5 text-accent" aria-hidden />
               1. SKP 장면(Pages)·태그(Layers)·다이나믹 컴포넌트·엔티티 완전 복원
             </span>
-            <span className="font-mono text-[0.62rem] text-fg-3">
+            <span className="font-mono text-xs text-fg-3">
               장면 {restoredShots.length} · 태그 {restoredTags.length} · DC {restoredHierarchy.dynamicComponents.length}
             </span>
           </summary>
@@ -401,11 +401,11 @@ export function StudioBg3dSpatialModelerPanel({
                 <div key={item.shot.id} className="rounded-lg border border-line bg-panel p-2">
                   <div className="flex items-center justify-between font-semibold text-fg">
                     <span>{item.name}</span>
-                    <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[0.6rem] text-accent">
+                    <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs text-accent">
                       {item.parallel ? "평행 투영 (Ortho)" : `원근 ${item.shot.camera?.fovDegrees}°`}
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-[0.62rem] text-fg-3">
+                  <p className="mt-1 font-mono text-xs text-fg-3">
                     Eye(m): [{item.shot.camera?.position?.join(", ")}] · 숨김 태그: {item.hiddenLayerNames.join(", ") || "없음"}
                   </p>
                 </div>
@@ -414,15 +414,15 @@ export function StudioBg3dSpatialModelerPanel({
 
             <div className="flex flex-wrap gap-1.5">
               {restoredTags.map((tag) => (
-                <span key={tag.name} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2 py-0.5 text-[0.65rem]">
+                <span key={tag.name} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2 py-0.5 text-xs">
                   <span className="size-2.5 rounded-full" style={{ backgroundColor: tag.colorHex }} aria-hidden />
                   <span>{tag.name}</span>
-                  {tag.hidden ? <span className="text-[0.58rem] text-warn">(숨김)</span> : null}
+                  {tag.hidden ? <span className="text-xs text-warn">(숨김)</span> : null}
                 </span>
               ))}
             </div>
 
-            <p className="text-[0.65rem] text-fg-2">
+            <p className="text-xs text-fg-2">
               복원된 어노테이션: 단면 평면 {restoredAnnotations.sectionPlanes.length}개 · 치수선{" "}
               {restoredAnnotations.dimensions.length}개 · 지시선 {restoredAnnotations.leaderTexts.length}개 · 무한 보조선{" "}
               {restoredAnnotations.constructionLines.length}개
@@ -435,7 +435,7 @@ export function StudioBg3dSpatialModelerPanel({
               onClick={handleRestoreScenesAndTags}
               className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:opacity-45"
             >
-              <Sparkles className="size-3.5" aria-hidden />
+              <SlidersHorizontal className="size-3.5" aria-hidden />
               <span>SKP 카메라 샷·태그 가시성·다이나믹 컴포넌트 일괄 복원</span>
             </button>
           </div>
@@ -447,7 +447,7 @@ export function StudioBg3dSpatialModelerPanel({
               <Grid className="size-3.5 text-accent" aria-hidden />
               2. 직접 모델링 (면 밀기·당기기 · 윤곽 간격 · 경로 돌출 · 수치 배열)
             </span>
-            <span className="font-mono text-[0.62rem] text-fg-3">
+            <span className="font-mono text-xs text-fg-3">
               {pushPullPreview.holeCut ? "관통 개구부(Hole Cut)" : "일반 돌출"} · FollowMe {followMePreview.mesh.triangleCount} tris
             </span>
           </summary>
@@ -470,7 +470,7 @@ export function StudioBg3dSpatialModelerPanel({
                   onChange={(e) => setPushPullDistMeters(parseFloat(e.target.value))}
                   className="mt-1.5 w-full accent-accent"
                 />
-                <p className="mt-1 text-[0.62rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   벽 두께 {wallThicknessMeters}m 대비{" "}
                   {pushPullPreview.holeCut
                     ? "반대면에 닿으면 창문 개구부를 자동으로 관통 절단(Through-Hole Cut)해요"
@@ -494,7 +494,7 @@ export function StudioBg3dSpatialModelerPanel({
                   onChange={(e) => setOffsetDistMeters(parseFloat(e.target.value))}
                   className="mt-1.5 w-full accent-accent"
                 />
-                <p className="mt-1 text-[0.62rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   원래 넓이 {offsetPreview.areaOriginal}㎡ → 오프셋 넓이 {offsetPreview.areaOffset}㎡ (돌출 경로 둘레 {followMePreview.pathLengthMeters}m)
                 </p>
               </div>
@@ -511,7 +511,7 @@ export function StudioBg3dSpatialModelerPanel({
                       key={mode}
                       type="button"
                       onClick={() => setArrayModeKind(mode)}
-                      className={`rounded px-2 py-0.5 text-[0.64rem] font-semibold ${
+                      className={`rounded px-2 py-0.5 text-xs font-semibold ${
                         arrayModeKind === mode ? "bg-accent text-on-accent" : "border border-line bg-card text-fg-2"
                       }`}
                     >
@@ -542,7 +542,7 @@ export function StudioBg3dSpatialModelerPanel({
                   배열 실행
                 </button>
               </div>
-              <p className="mt-1 text-[0.62rem] text-fg-3">
+              <p className="mt-1 text-xs text-fg-3">
                 {parsedArrayCmd.messageKo} · 생성 위치 수: {arrayPlacements.length}개
               </p>
             </form>
@@ -555,7 +555,7 @@ export function StudioBg3dSpatialModelerPanel({
               <Ruler className="size-3.5 text-accent" aria-hidden />
               3. 정밀 작도 도구 (보조선 Tape/Protractor · 3D 치수선 · 지시선 · 단면 채움)
             </span>
-            <span className="font-mono text-[0.62rem] text-fg-3">
+            <span className="font-mono text-xs text-fg-3">
               각도기 {protractorParsed.formatted || "유효하지 않음"} · 단면 선분 {sectionCutSummary.segments.length}개
             </span>
           </summary>
@@ -574,7 +574,7 @@ export function StudioBg3dSpatialModelerPanel({
                   onChange={(e) => setProtractorText(e.target.value)}
                   className="mt-1 w-full rounded border border-line bg-card px-2 py-1 font-mono text-xs"
                 />
-                <p className="mt-1 text-[0.62rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   해석 결과: {protractorParsed.formatted} · 클리핑 선분:{" "}
                   {guideLineClipped ? `[${guideLineClipped.start.join(", ")}] → [${guideLineClipped.end.join(", ")}]` : "범위 밖"}
                 </p>
@@ -599,13 +599,13 @@ export function StudioBg3dSpatialModelerPanel({
                   onChange={(e) => setSectionOffsetMeters(parseFloat(e.target.value))}
                   className="mt-1.5 w-full accent-accent"
                 />
-                <p className="mt-1 text-[0.62rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   교차 절단선 {sectionCutSummary.segments.length}개 · 단면 채움(Poché) 추정 면적 {sectionCutSummary.estimatedFillAreaSqMeters}㎡
                 </p>
               </div>
             </div>
 
-            <div className="rounded-lg border border-line bg-panel p-2 text-[0.64rem] text-fg-2">
+            <div className="rounded-lg border border-line bg-panel p-2 text-xs text-fg-2">
               <p>
                 <strong>3D 치수선(Dimension):</strong> {sampleDimension.displayText} (중심 라벨 [{sampleDimension.labelPosition.join(", ")}])
               </p>
@@ -622,7 +622,7 @@ export function StudioBg3dSpatialModelerPanel({
               <Eye className="size-3.5 text-accent" aria-hidden />
               4. 스타일(Face/Edge Styles) · `D307` 모서리 필터 · 4핀 원근 텍스처 매핑
             </span>
-            <span className="font-mono text-[0.62rem] text-fg-3">{selectedStyle.labelKo}</span>
+            <span className="font-mono text-xs text-fg-3">{selectedStyle.labelKo}</span>
           </summary>
 
           <div className="mt-2.5 space-y-2 border-t border-line/60 pt-2">
@@ -640,8 +640,8 @@ export function StudioBg3dSpatialModelerPanel({
                       : "border-line bg-panel text-fg-2 hover:bg-raised"
                   }`}
                 >
-                  <div className="truncate text-[0.68rem]">{preset.labelKo}</div>
-                  <div className="mt-0.5 text-[0.58rem] text-fg-3">
+                  <div className="truncate text-xs">{preset.labelKo}</div>
+                  <div className="mt-0.5 text-xs text-fg-3">
                     윤곽 {preset.profileWidthPx}px · {preset.faceStyle}
                   </div>
                 </button>
@@ -666,7 +666,7 @@ export function StudioBg3dSpatialModelerPanel({
                 onChange={(e) => setPinPerspectiveSkew(parseFloat(e.target.value))}
                 className="mt-1.5 w-full accent-accent"
               />
-              <p className="mt-1 font-mono text-[0.6rem] text-fg-3">
+              <p className="mt-1 font-mono text-xs text-fg-3">
                 D307 가시 모서리: {edgeFilterStats.drawable.length}개 (Softened {edgeFilterStats.softenedCount} · Hidden{" "}
                 {edgeFilterStats.hiddenCount}) · LT 선두께 {styleBg3dSettings.line.widthPx}px
               </p>
@@ -680,7 +680,7 @@ export function StudioBg3dSpatialModelerPanel({
               <Sun className="size-3.5 text-accent" aria-hidden />
               5. 태양광 그림자 스터디(Solar North) & 네이티브 `.skp` / CAD 다중 내보내기
             </span>
-            <span className="font-mono text-[0.62rem] text-fg-3">
+            <span className="font-mono text-xs text-fg-3">
               고도 {shadowResult.solar.solarAltitudeDeg.toFixed(1)}° · 방위 {shadowResult.solar.solarAzimuthDeg.toFixed(1)}°
             </span>
           </summary>
@@ -750,7 +750,7 @@ export function StudioBg3dSpatialModelerPanel({
                       key={fmt}
                       type="button"
                       onClick={() => setExportFormat(fmt)}
-                      className={`rounded px-2 py-0.5 text-[0.62rem] font-semibold ${
+                      className={`rounded px-2 py-0.5 text-xs font-semibold ${
                         exportFormat === fmt ? "bg-accent text-on-accent" : "border border-line bg-card text-fg-2"
                       }`}
                     >
@@ -772,7 +772,7 @@ export function StudioBg3dSpatialModelerPanel({
                   <span>선택 포맷({exportFormat.toUpperCase()})으로 예제 생성</span>
                 </button>
                 {lastExportSummary ? (
-                  <span data-testid="spatial-modeler-export-summary" className="font-mono text-[0.62rem] text-good">
+                  <span data-testid="spatial-modeler-export-summary" className="font-mono text-xs text-good">
                     {lastExportSummary}
                   </span>
                 ) : null}

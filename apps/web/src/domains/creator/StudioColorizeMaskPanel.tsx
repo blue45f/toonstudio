@@ -105,7 +105,7 @@ export function StudioColorizeMaskPanel({
       className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
           <PaintBucket size={12} aria-hidden />
           힌트 채색 마스크
           <StudioAiConnectionBadge kind="local" detail="굽기는 이 기기에서 로컬 전파 알고리즘으로 실행해요." />
@@ -163,7 +163,7 @@ export function StudioColorizeMaskPanel({
             </StudioToggleChip>
           </div>
 
-          <label className="flex items-center gap-2 text-[0.7rem] text-fg-2">
+          <label className="flex items-center gap-2 text-xs text-fg-2">
             힌트 색
             <input
               type="color"
@@ -175,7 +175,7 @@ export function StudioColorizeMaskPanel({
               aria-label="힌트 색 고르기"
               className="h-6 w-10 cursor-pointer rounded border border-line bg-transparent disabled:cursor-not-allowed disabled:opacity-40"
             />
-            <span className="font-mono text-[0.66rem] text-fg-3">
+            <span className="font-mono text-xs text-fg-3">
               {transparentMode ? "투명" : activeColorHex}
             </span>
           </label>
@@ -228,7 +228,7 @@ export function StudioColorizeMaskPanel({
               {palette.map((entry) => (
                 <li
                   key={`${entry.colorHex}|${entry.transparent ? "t" : "c"}`}
-                  className="flex items-center gap-2 text-[0.7rem] text-fg-2"
+                  className="flex items-center gap-2 text-xs text-fg-2"
                 >
                   <span
                     aria-hidden
@@ -237,7 +237,7 @@ export function StudioColorizeMaskPanel({
                       backgroundColor: entry.transparent ? "transparent" : entry.colorHex,
                     }}
                   />
-                  <span className="font-mono text-[0.66rem]">
+                  <span className="font-mono text-xs">
                     {entry.transparent ? "투명" : entry.colorHex}
                   </span>
                   <span className="text-fg-3">{entry.strokeCount}획</span>
@@ -276,7 +276,7 @@ export function StudioColorizeMaskPanel({
           </div>
 
           {lastBakeSummary ? (
-            <p className="text-[0.68rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               지난 채색: 영역 {lastBakeSummary.paintedRegionCount}곳 ·{" "}
               {lastBakeSummary.paintedPixelCount.toLocaleString()}px
               {stale ? " · 설정이 바뀌어 다시 채색이 필요해요" : ""}
@@ -285,10 +285,10 @@ export function StudioColorizeMaskPanel({
 
           {state && hintCount > 0 ? (
             <details>
-              <summary className="cursor-pointer text-[0.68rem] text-fg-3">힌트 획 {hintCount}개</summary>
+              <summary className="cursor-pointer text-xs text-fg-3">힌트 획 {hintCount}개</summary>
               <ul className="mt-1 space-y-1">
                 {state.hints.map((hint) => (
-                  <li key={hint.id} className="flex items-center justify-between gap-2 text-[0.68rem] text-fg-2">
+                  <li key={hint.id} className="flex items-center justify-between gap-2 text-xs text-fg-2">
                     <span className="flex items-center gap-1.5">
                       <span
                         aria-hidden
@@ -313,7 +313,7 @@ export function StudioColorizeMaskPanel({
         </>
       )}
 
-      <p id={statusId} role="status" className="text-[0.68rem] leading-relaxed text-fg-3">
+      <p id={statusId} role="status" className="text-xs leading-relaxed text-fg-3">
         {statusText}
       </p>
     </section>

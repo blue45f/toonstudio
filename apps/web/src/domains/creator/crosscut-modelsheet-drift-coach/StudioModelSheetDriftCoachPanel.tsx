@@ -373,7 +373,7 @@ export function StudioModelSheetDriftCoachPanel(
             <h2 className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">
               {pick("화차 간 작화·비율 흔들림 감지기", "Cross-Cut Model Sheet Drift Coach")}
             </h2>
-            <span data-testid="drift-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+            <span data-testid="drift-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5 text-good" aria-hidden="true" />
               {pick("작가 승인 후 적용", "Author Approval Required")}
             </span>
@@ -382,7 +382,7 @@ export function StudioModelSheetDriftCoachPanel(
         </div>
 
         <div data-testid="episode-consistency-badge" data-grade={auditReport.grade} className="rounded-xl border border-line-strong bg-card px-3.5 py-2 text-right">
-          <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{pick("회차 일관성 점수", "Episode Score")}</div>
+          <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{pick("회차 일관성 점수", "Episode Score")}</div>
           <div className={`text-lg font-bold tabular-nums ${scoreToneClass(auditReport.consistencyScore)}`}>
             {auditReport.consistencyScore}<span className="text-xs font-medium text-fg-3"> / 100</span>
           </div>
@@ -402,9 +402,9 @@ export function StudioModelSheetDriftCoachPanel(
               >
                 <span className="flex w-full items-center justify-between gap-2 text-xs font-bold">
                   <span>{isEn ? item.nameEn : item.nameKo}</span>
-                  <span className="font-mono text-[11px] tabular-nums">{item.headToBodyRatio.toFixed(1)}H</span>
+                  <span className="font-mono text-xs tabular-nums">{item.headToBodyRatio.toFixed(1)}H</span>
                 </span>
-                <span className="line-clamp-1 text-[11px] font-normal text-fg-3">{isEn ? item.roleSummaryEn : item.roleSummaryKo}</span>
+                <span className="line-clamp-1 text-xs font-normal text-fg-3">{isEn ? item.roleSummaryEn : item.roleSummaryKo}</span>
               </button>
             );
           })}
@@ -412,19 +412,19 @@ export function StudioModelSheetDriftCoachPanel(
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-xl bg-raised px-3 py-2.5">
-            <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("정상 컷", "OK Cuts")}</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("정상 컷", "OK Cuts")}</div>
             <div data-testid="kpi-ok-count" className="text-base font-bold text-good tabular-nums">{auditReport.counts.ok}</div>
           </div>
           <div className="rounded-xl bg-raised px-3 py-2.5">
-            <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("미세 주의", "Notice")}</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("미세 주의", "Notice")}</div>
             <div data-testid="kpi-notice-count" className="text-base font-bold text-warn tabular-nums">{auditReport.counts.notice}</div>
           </div>
           <div className="rounded-xl bg-raised px-3 py-2.5">
-            <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("비율 흔들림", "Drift Cuts")}</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("비율 흔들림", "Drift Cuts")}</div>
             <div data-testid="kpi-drift-count" className="text-base font-bold text-bad tabular-nums">{auditReport.counts.drift}</div>
           </div>
           <div className="rounded-xl bg-raised px-3 py-2.5">
-            <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("비파괴 보정 적용", "Applied Fixes")}</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("비파괴 보정 적용", "Applied Fixes")}</div>
             <div data-testid="kpi-applied-count" className="text-base font-bold text-accent tabular-nums">{appliedCount}</div>
           </div>
         </div>
@@ -436,7 +436,7 @@ export function StudioModelSheetDriftCoachPanel(
           <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
             <Ruler className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("1~60컷 회차 타임라인 스트립", "1–60 Cut Episode Strip")}</span>
-            <span className="text-[11px] font-normal text-fg-3 tabular-nums">({visibleCuts.length}/{auditReport.totalCuts})</span>
+            <span className="text-xs font-normal text-fg-3 tabular-nums">({visibleCuts.length}/{auditReport.totalCuts})</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {([
@@ -464,10 +464,10 @@ export function StudioModelSheetDriftCoachPanel(
                 key={item.cutId} type="button" data-testid={`drift-cut-btn-${item.cutNumber}`}
                 data-severity={item.severity} data-applied={String(isApplied)} aria-pressed={isSelected}
                 onClick={() => setSession((prev) => selectDriftCoachCut(prev, item.cutNumber))}
-                className={`inline-flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-lg border px-1 py-1 text-[11px] font-semibold tabular-nums transition-colors motion-reduce:transition-none ${FOCUS_RING} ${tone} ${isSelected ? "ring-2 ring-accent ring-offset-1 ring-offset-card" : ""}`}
+                className={`inline-flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-lg border px-1 py-1 text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none ${FOCUS_RING} ${tone} ${isSelected ? "ring-2 ring-accent ring-offset-1 ring-offset-card" : ""}`}
               >
                 <span>#{item.cutNumber}</span>
-                <span className="text-[10px] font-medium">{isApplied ? "✓" : `${item.cutScore}`}</span>
+                <span className="text-xs font-medium">{isApplied ? "✓" : `${item.cutScore}`}</span>
               </button>
             );
           })}
@@ -483,12 +483,12 @@ export function StudioModelSheetDriftCoachPanel(
                 <span data-testid="selected-cut-heading" className="text-sm font-bold text-fg tabular-nums [word-break:keep-all]">
                   {pick(`${selectedCut.cutNumber}컷 · ${selectedCut.sceneTagKo}`, `Cut #${selectedCut.cutNumber} · ${selectedCut.sceneTagEn}`)}
                 </span>
-                <span data-testid="selected-cut-severity-badge" data-severity={displayedAudit.severity} className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${severityToneClass(displayedAudit.severity)}`}>
+                <span data-testid="selected-cut-severity-badge" data-severity={displayedAudit.severity} className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${severityToneClass(displayedAudit.severity)}`}>
                   {severityLabel(displayedAudit.severity, isEn)} · {displayedAudit.cutScore}
                 </span>
               </div>
               {previewCandidate && (
-                <span data-testid="redpen-preview-banner" className="rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+                <span data-testid="redpen-preview-banner" className="rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
                   {pick(`미리보기 중: ${previewCandidate.titleKo}`, `Previewing: ${previewCandidate.titleEn}`)}
                 </span>
               )}
@@ -523,7 +523,7 @@ export function StudioModelSheetDriftCoachPanel(
                   <div key={key} className="space-y-1 rounded-lg bg-raised px-3 py-2">
                     <label htmlFor={sliderId} className="flex items-center justify-between gap-2 text-xs font-medium text-fg-2 [word-break:keep-all]">
                       <span>{isEn ? meta.labelEn : meta.labelKo}</span>
-                      <span data-testid={`metric-readout-${key}`} className="font-mono text-[11px] font-bold tabular-nums text-fg">
+                      <span data-testid={`metric-readout-${key}`} className="font-mono text-xs font-bold tabular-nums text-fg">
                         {selectedCut[key].toFixed(2)} ({formatSigned(detail.signedPct)})
                       </span>
                     </label>
@@ -538,7 +538,7 @@ export function StudioModelSheetDriftCoachPanel(
             </div>
 
             <div className="space-y-2">
-              <div className="text-[11px] font-semibold text-fg-3 [word-break:keep-all]">
+              <div className="text-xs font-semibold text-fg-3 [word-break:keep-all]">
                 {pick(`가르마 방향 (기준: ${getHairPartMeta(spec.hairPartSide).labelKo})`, `Hair Part (Spec: ${getHairPartMeta(spec.hairPartSide).labelEn})`)}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -555,7 +555,7 @@ export function StudioModelSheetDriftCoachPanel(
             </div>
 
             <div className="space-y-2">
-              <div className="text-[11px] font-semibold text-fg-3 [word-break:keep-all]">
+              <div className="text-xs font-semibold text-fg-3 [word-break:keep-all]">
                 {pick("필수 의상·장신구 체크리스트 (클릭해 누락 시뮬레이션)", "Required Accessories (Click to simulate omission)")}
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -613,19 +613,19 @@ export function StudioModelSheetDriftCoachPanel(
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
-                          <span className="rounded bg-card px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-accent">#{candidate.rank}</span>
+                          <span className="rounded bg-card px-1.5 py-0.5 font-mono text-xs tabular-nums text-accent">#{candidate.rank}</span>
                           <span>{isEn ? candidate.titleEn : candidate.titleKo}</span>
                         </div>
-                        <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? candidate.summaryEn : candidate.summaryKo}</p>
+                        <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? candidate.summaryEn : candidate.summaryKo}</p>
                       </div>
-                      <div className="rounded-lg bg-card px-2 py-1 text-right text-[11px] font-bold tabular-nums">
+                      <div className="rounded-lg bg-card px-2 py-1 text-right text-xs font-bold tabular-nums">
                         <span className="text-fg-3">{selectedAudit.cutScore} → </span>
                         <span className={scoreToneClass(candidate.projectedAudit.cutScore)}>{candidate.projectedAudit.cutScore}</span>
                         <span className="ml-1 text-good">({candidate.scoreGain >= 0 ? "+" : ""}{candidate.scoreGain})</span>
                       </div>
                     </div>
 
-                    <ul className="space-y-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+                    <ul className="space-y-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
                       {actions.map((act, idx) => <li key={idx}>· {act}</li>)}
                     </ul>
 
@@ -657,12 +657,12 @@ export function StudioModelSheetDriftCoachPanel(
                 <History className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>{pick("컷별 승인·원복 이력 & 리포트 내보내기", "Approval Log & QA Report Export")}</span>
               </div>
-              <span data-testid="approval-history-count" className="font-mono text-[11px] text-fg-3 tabular-nums">
+              <span data-testid="approval-history-count" className="font-mono text-xs text-fg-3 tabular-nums">
                 r{session.revision} · {session.approvalHistory.length}
               </span>
             </div>
 
-            <div data-testid="approval-history-list" className="max-h-28 space-y-1 overflow-y-auto rounded-lg bg-raised px-3 py-2 text-[11px] text-fg-2 [word-break:keep-all]">
+            <div data-testid="approval-history-list" className="max-h-28 space-y-1 overflow-y-auto rounded-lg bg-raised px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
               {session.approvalHistory.length === 0 ? (
                 <p className="text-fg-3">{pick("아직 반영된 보정이 없어요. 위 후보를 미리본 뒤 승인·적용하세요.", "No fixes applied yet. Preview a candidate before applying.")}</p>
               ) : (
@@ -690,7 +690,7 @@ export function StudioModelSheetDriftCoachPanel(
             </div>
 
             {reportPreview !== "hidden" && (
-              <pre data-testid="drift-report-preview" data-format={reportPreview} className="max-h-48 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+              <pre data-testid="drift-report-preview" data-format={reportPreview} className="max-h-48 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
                 {reportPreview === "markdown" ? markdownReport : jsonReport}
               </pre>
             )}

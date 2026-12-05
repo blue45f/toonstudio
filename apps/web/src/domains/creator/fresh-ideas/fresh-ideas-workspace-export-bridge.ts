@@ -122,16 +122,30 @@ export function filterStoredIdeaBankRecords(
 
 export function buildStructuredGoogleDocMarkdown(
   bundle: ModeCEcosystemBundle,
-  options?: { readonly deidentify?: boolean },
+  options?: {
+    readonly deidentify?: boolean;
+    readonly customFusion?: {
+      readonly combinedLabelKo: string;
+      readonly top40HookFrameKo: string;
+      readonly bottom60ProofResolutionKo: string;
+    };
+  },
 ): string {
   const fmt = (text: string) => (options?.deidentify ? deidentifyInternalDraftText(text) : text);
   const { googleDocExportPayload, serializedSeries } = bundle;
+  const activeFusion = options?.customFusion ?? bundle.hybridFusion;
   const lines = [
     `# ${fmt(googleDocExportPayload.titleKo)}`,
     "",
     "## 본문 초안 (Mode B)",
     "",
     fmt(googleDocExportPayload.mainDraftKo),
+    "",
+    `## 40/60 하이브리드 결합 (${fmt(activeFusion.combinedLabelKo)})`,
+    "",
+    fmt(activeFusion.top40HookFrameKo),
+    "",
+    fmt(activeFusion.bottom60ProofResolutionKo),
     "",
     "## 부록 1 · 잔여 4개 아이디어 씨앗 (후속 연재용)",
     "",
@@ -212,7 +226,7 @@ export function extractIdeaBankSourceParts(sourceTitleAndUrl: string): {
   readonly titleKo: string;
   readonly url: string;
 } {
-  const match = /^(.*?)\s*\((https?:\/\/[^\s)]+)\)\s*$/iu.exec(sourceTitleAndUrl.trim());
+  const match = /^(.*?)\s*\((https?:\/\/[^\s]+)\)\s*$/iu.exec(sourceTitleAndUrl.trim());
   if (match) {
     return Object.freeze({
       titleKo: match[1]!.trim() || "복원된 아이디어 원문",
@@ -246,8 +260,11 @@ export function rehydrateIdeaBankRecordForModeB(
     ? (channelSuffix as TargetChannelId)
     : undefined;
 
+  const source = extractIdeaBankSourceParts(record.sourceTitleAndUrl);
   const exactIdx = activeLenses.findIndex(
-    (l) => l.headlineKo === record.headlineKo && (l.id === rawLensSlug || `${l.indexTag}-${l.id}` === record.lensId),
+    (l) => l.headlineKo === record.headlineKo
+      && (l.id === rawLensSlug || `${l.indexTag}-${l.id}` === record.lensId)
+      && (!source.url || l.preservedUrls.includes(source.url)),
   );
   if (exactIdx >= 0) {
     return Object.freeze({
@@ -261,17 +278,11 @@ export function rehydrateIdeaBankRecordForModeB(
     ? (rawLensSlug as AnyLensId)
     : "contrarian-take";
   const sameIdTemplate = activeLenses.find((l) => l.id === parsedLensId);
-  const preservedUrls = Object.freeze(
-    Array.from(
-      new Set(
-        (record.sourceTitleAndUrl.match(/https?:\/\/[^\s)>"']+/giu) ?? []).map((u) =>
-          u.replace(/[.,;)]+$/u, ""),
-        ),
-      ),
-    ),
-  );
-  const sourceTitleOnly =
-    record.sourceTitleAndUrl.replace(/\s*\(https?:\/\/[^)]+\)\s*$/iu, "").trim() || "복원된 시드";
+  const preservedUrls = Object.freeze(Array.from(new Set([
+    ...(source.url ? [source.url] : []),
+    ...(source.titleKo.match(/https?:\/\/[^\s)>"']+/giu) ?? []).map((url) => url.replace(/[.,;)]+$/u, "")),
+  ])));
+  const sourceTitleOnly = source.titleKo;
 
   const synthesized: FreshIdeaLensCardV2 = Object.freeze({
     id: parsedLensId,
@@ -293,4 +304,27 @@ export function rehydrateIdeaBankRecordForModeB(
     matchedLensIndex: null,
     channelId,
   });
+}
+
+export function resolveRovingKeyIndex(
+  key: string,
+  currentIndex: number,
+  total: number,
+): number | null {
+  if (total <= 0) return null;
+  if (key === "ArrowRight" || key === "ArrowDown") return (currentIndex + 1) % total;
+  if (key === "ArrowLeft" || key === "ArrowUp") return (currentIndex - 1 + total) % total;
+  if (key === "Home") return 0;
+  if (key === "End") return total - 1;
+  return null;
+}
+
+export function sanitizeUnslopText(raw: string): string {
+  return raw
+    .replace(/[🔥📖📊✅🎯💡✨🚀🎉]+/gu, "")
+    .replace(/!+/gu, ".")
+    .replace(/\[\s*(?:X|XX|X%|XX%|TBD|\.\.\.|수치|수치\s*입력|데이터\s*입력)\s*\]/giu, "[대상·기간·지표·단위]")
+    .replace(/게임\s*체인저|혁신적인|놀랍게도|새로운\s*패러다임|오늘날\s*급변하는\s*환경에서/gu, "")
+    .replace(/\s{2,}/gu, " ")
+    .trim();
 }

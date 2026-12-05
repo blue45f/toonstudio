@@ -17,6 +17,7 @@
 
 import { BUBBLE_VARIANTS } from "../studio-assets";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
+import type { BubbleTailSpec } from "./studio-bubble-path";
 
 // ── 구조 타입 — StudioPage 의 El/PageState 최소 부분집합(임포트 순환 방지) ──────
 
@@ -35,6 +36,21 @@ export type DialogueElementLike = {
   y?: number;
   width?: number;
   height?: number;
+  fill?: string;
+  textFill?: string;
+  fontSize?: number;
+  lineHeight?: number;
+  vertical?: boolean;
+  rotation?: number;
+  tail?: "left" | "right" | "none";
+  tailDirection?: "bottom" | "top" | "left" | "right";
+  tailXRatio?: number;
+  tailHeight?: number;
+  extraTails?: BubbleTailSpec[];
+  tailAnchorId?: string;
+  tailAnchorPoint?: { x: number; y: number };
+  extraTailAnchorIds?: readonly string[];
+  extraTailAnchorPoints?: readonly { x: number; y: number }[];
   groupId?: string;
   hidden?: boolean;
   locked?: boolean;

@@ -66,7 +66,7 @@ export function StudioInspectorSymmetrySection({
               type="button"
               onClick={() => setSymmetryType(type.id)}
               className={cn(
-                "rounded py-1 text-[0.68rem] font-semibold border transition-colors cursor-pointer",
+                "rounded py-1 text-xs font-semibold border transition-colors cursor-pointer",
                 symmetryType === type.id ? "border-accent bg-accent/15 text-accent" : "border-line text-fg-2 hover:bg-raised",
               )}
             >
@@ -93,22 +93,22 @@ export function StudioInspectorSymmetrySection({
             )}
 
             <div className="flex gap-2">
-              <label className="flex-1 flex flex-col gap-0.5 text-[0.68rem] text-fg-3">
+              <label className="flex-1 flex flex-col gap-0.5 text-xs text-fg-3">
                 <span>중앙 X</span>
                 <input
                   type="number"
                   value={Math.round(symmetryCenterX)}
                   onChange={(e) => setSymmetryCenterX(Number(e.target.value))}
-                  className="w-full rounded border border-line bg-card px-1 py-0.5 text-[0.65rem] text-fg focus-visible:outline focus-visible:outline-accent"
+                  className="w-full rounded border border-line bg-card px-1 py-0.5 text-xs text-fg focus-visible:outline focus-visible:outline-accent"
                 />
               </label>
-              <label className="flex-1 flex flex-col gap-0.5 text-[0.68rem] text-fg-3">
+              <label className="flex-1 flex flex-col gap-0.5 text-xs text-fg-3">
                 <span>중앙 Y</span>
                 <input
                   type="number"
                   value={Math.round(symmetryCenterY)}
                   onChange={(e) => setSymmetryCenterY(Number(e.target.value))}
-                  className="w-full rounded border border-line bg-card px-1 py-0.5 text-[0.65rem] text-fg focus-visible:outline focus-visible:outline-accent"
+                  className="w-full rounded border border-line bg-card px-1 py-0.5 text-xs text-fg focus-visible:outline focus-visible:outline-accent"
                 />
               </label>
             </div>
@@ -116,7 +116,7 @@ export function StudioInspectorSymmetrySection({
             <button
               type="button"
               onClick={() => { setSymmetryCenterX(CANVAS_W / 2); setSymmetryCenterY(canvasH / 2); }}
-              className="w-full rounded border border-line bg-card py-1 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised transition-colors cursor-pointer"
+              className="w-full rounded border border-line bg-card py-1 text-xs font-semibold text-fg-2 hover:bg-raised transition-colors cursor-pointer"
             >
               대칭축 중앙 정렬
             </button>

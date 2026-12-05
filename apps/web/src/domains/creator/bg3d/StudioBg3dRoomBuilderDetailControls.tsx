@@ -42,9 +42,9 @@ ensureStudioBg3dRoomBuilderI18n();
 type Translate = ReturnType<typeof useT>;
 
 const SELECT_INPUT =
-  "min-h-8 w-full min-w-0 rounded-md border border-line bg-card px-1 text-[0.68rem] text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "min-h-8 w-full min-w-0 rounded-md border border-line bg-card px-1 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const DISCLOSURE_BUTTON =
-  "inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-[0.64rem] font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 /** 스타일 이름표. 키는 문자열 그대로 둔다(사전 시험이 소스에서 키 참조를 찾는다). */
 function styleLabel(t: Translate, style: StudioBg3dOpeningStyle): string {
@@ -118,7 +118,7 @@ export function StudioBg3dRoomOpeningStyleControls({
   const leafValue = opening.divisions === undefined ? "auto" : opening.divisions >= 2 ? "2" : "1";
   return (
     <div className="mt-1.5 space-y-1">
-      <label className="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-1.5 text-[0.62rem] font-semibold text-fg-3">
+      <label className="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-1.5 text-xs font-semibold text-fg-3">
         {t("studio.bg3dRoomBuilder.openingStyle", "모양")}
         <select
           aria-label={t("studio.bg3dRoomBuilder.openingStyleAria", { index }, "오프닝 {index} 모양")}
@@ -136,7 +136,7 @@ export function StudioBg3dRoomOpeningStyleControls({
         </select>
       </label>
       {style === "hole" ? null : (
-        <label className="grid grid-cols-[3rem_minmax(0,1fr)_2.5rem] items-center gap-1.5 text-[0.62rem] font-semibold text-fg-3">
+        <label className="grid grid-cols-[3rem_minmax(0,1fr)_2.5rem] items-center gap-1.5 text-xs font-semibold text-fg-3">
           {raises ? t("studio.bg3dRoomBuilder.raiseRatio", "올림") : t("studio.bg3dRoomBuilder.openRatio", "열림")}
           <input
             type="range"
@@ -171,7 +171,7 @@ export function StudioBg3dRoomOpeningStyleControls({
           </button>
           <div id={`${baseId}-details`} role="group" aria-label={detailsLabel} hidden={!detailsOpen} className="mt-1 grid grid-cols-2 gap-1.5">
             {hasHinge ? (
-              <label className="min-w-0 text-[0.62rem] font-semibold text-fg-3">
+              <label className="min-w-0 text-xs font-semibold text-fg-3">
                 {sideLabel}
                 <select
                   aria-label={t("studio.bg3dRoomBuilder.sideAria", { index, label: sideLabel }, "오프닝 {index} {label}")}
@@ -186,7 +186,7 @@ export function StudioBg3dRoomOpeningStyleControls({
               </label>
             ) : null}
             {hasLeafCount ? (
-              <label className="min-w-0 text-[0.62rem] font-semibold text-fg-3">
+              <label className="min-w-0 text-xs font-semibold text-fg-3">
                 {t("studio.bg3dRoomBuilder.leafCount", "짝 수")}
                 <select
                   aria-label={t("studio.bg3dRoomBuilder.leafCountAria", { index }, "오프닝 {index} 짝 수")}
@@ -244,7 +244,7 @@ export function StudioBg3dRoomFinishControls({ spec, disabled = false, onSpecCha
         {t("studio.bg3dRoomBuilder.finishHeading", "천장 · 몰딩")}
       </h4>
       <fieldset disabled={disabled} className="m-0 min-w-0 border-0 p-0">
-        <legend className="p-0 text-[0.68rem] font-semibold text-fg-2">{t("studio.bg3dRoomBuilder.ceilingLabel", "천장")}</legend>
+        <legend className="p-0 text-xs font-semibold text-fg-2">{t("studio.bg3dRoomBuilder.ceilingLabel", "천장")}</legend>
         <div className="mt-1 grid grid-cols-4 gap-1">
           {STUDIO_BG3D_ROOM_CEILING_STYLES.map((style) => (
             <label key={style} className="relative block min-w-0">
@@ -259,7 +259,7 @@ export function StudioBg3dRoomFinishControls({ spec, disabled = false, onSpecCha
               />
               <span
                 className={cx(
-                  "flex min-h-8 cursor-pointer items-center justify-center rounded-md border border-line bg-panel px-1 text-center text-[0.64rem] font-semibold text-fg-2 transition-colors hover:bg-raised motion-reduce:transition-none",
+                  "flex min-h-8 cursor-pointer items-center justify-center rounded-md border border-line bg-panel px-1 text-center text-xs font-semibold text-fg-2 transition-colors hover:bg-raised motion-reduce:transition-none",
                   "peer-checked:border-accent/55 peer-checked:bg-accent-soft peer-checked:text-accent",
                   "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-accent",
                   "peer-disabled:cursor-not-allowed peer-disabled:opacity-45",
@@ -271,7 +271,7 @@ export function StudioBg3dRoomFinishControls({ spec, disabled = false, onSpecCha
           ))}
         </div>
       </fieldset>
-      <p className="pt-1 text-[0.64rem] leading-relaxed text-fg-3">
+      <p className="pt-1 text-xs leading-relaxed text-fg-3">
         {t("studio.bg3dRoomBuilder.ceilingHelp", "천장은 벽 위에 얹혀 실내 높이가 벽 높이와 같아요. 자동 단면을 켜고 위에서 내려다보며 추가하면 천장도 숨겨요.")}
       </p>
 
@@ -287,7 +287,7 @@ export function StudioBg3dRoomFinishControls({ spec, disabled = false, onSpecCha
           <ChevronDown size={12} aria-hidden className={cx("transition-transform motion-reduce:transition-none", trimsOpen && "rotate-180")} />
           {t("studio.bg3dRoomBuilder.trimDetails", "몰딩 세부 설정")}
         </span>
-        <span className="truncate text-[0.6rem] font-normal">{summary}</span>
+        <span className="truncate text-xs font-normal">{summary}</span>
       </button>
       <div
         id={`${baseId}-trims`}
@@ -368,7 +368,7 @@ export function StudioBg3dRoomFinishControls({ spec, disabled = false, onSpecCha
           disabled={disabled}
           onChange={(chairRail) => updateTrims({ chairRail })}
         />
-        <p className="py-1.5 text-[0.64rem] leading-relaxed text-fg-3">
+        <p className="py-1.5 text-xs leading-relaxed text-fg-3">
           {t("studio.bg3dRoomBuilder.trimHelp", "몰딩은 벽 안쪽 면에 붙고 문·창 자리에서 끊겨요. 2m보다 낮은 벽에는 걸레받이만 생겨요.")}
         </p>
       </div>

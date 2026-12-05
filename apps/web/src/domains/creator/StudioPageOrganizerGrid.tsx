@@ -122,11 +122,11 @@ export function StudioPageOrganizerGrid({
 
             <div className="pointer-events-none relative overflow-hidden rounded-lg border border-line/70 bg-raised/40">
               {renderThumbnail(page)}
-              <span className="absolute left-1.5 top-1.5 rounded-md border border-line/70 bg-panel/90 px-1.5 py-0.5 text-[0.62rem] font-bold tabular-nums text-fg-2 shadow-sm backdrop-blur">
+              <span className="absolute left-1.5 top-1.5 rounded-md border border-line/70 bg-panel/90 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg-2 shadow-sm backdrop-blur">
                 {entry.index + 1}
               </span>
               {selected ? (
-                <span className="absolute right-1.5 top-1.5 rounded-md bg-accent px-1.5 py-0.5 text-[0.62rem] font-bold text-on-accent shadow-sm">
+                <span className="absolute right-1.5 top-1.5 rounded-md bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent shadow-sm">
                   선택
                 </span>
               ) : null}
@@ -137,31 +137,31 @@ export function StudioPageOrganizerGrid({
                 <strong className="min-w-0 flex-1 truncate text-xs text-fg" title={displayName}>
                   {displayName}
                 </strong>
-                <span className="shrink-0 text-[0.62rem] tabular-nums text-fg-3">
+                <span className="shrink-0 text-xs tabular-nums text-fg-3">
                   {page.elements.length}요소
                 </span>
               </div>
               <div className="mt-1 flex min-h-5 flex-wrap items-center gap-1">
                 {shotBadge ? (
                   <span
-                    className="rounded bg-accent-soft px-1.5 py-0.5 text-[0.62rem] font-semibold text-accent"
+                    className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent"
                     title={shotTagBadgeTitle(page) ?? undefined}
                   >
                     {shotBadge}
                   </span>
                 ) : null}
                 {review ? (
-                  <span className="rounded bg-raised px-1.5 py-0.5 text-[0.62rem] font-semibold text-fg-2">
+                  <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">
                     {review}
                   </span>
                 ) : null}
               </div>
               {page.note ? (
-                <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-[0.68rem] leading-relaxed text-fg-3" title={page.note}>
+                <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-xs leading-relaxed text-fg-3" title={page.note}>
                   {page.note}
                 </p>
               ) : (
-                <p className="mt-1 text-[0.68rem] text-fg-3/70">메모 없음</p>
+                <p className="mt-1 text-xs text-fg-3/70">메모 없음</p>
               )}
             </div>
           </article>

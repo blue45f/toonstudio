@@ -223,7 +223,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
           </Link>
         </div>
 
-        <h1 className="mt-3 max-w-4xl break-keep text-2xl font-black tracking-tight text-fg sm:text-4xl">
+        <h1 className="mt-3 max-w-4xl break-keep text-2xl font-bold tracking-tight text-fg sm:text-4xl">
           {pickBenchmarkText(dataset.title, locale)}
         </h1>
         <p className="mt-3 max-w-3xl break-keep text-sm leading-7 text-fg-2 sm:text-base">
@@ -232,21 +232,21 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
 
         <dl className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-3.5">
-            <dd className="font-display text-2xl font-black tabular-nums text-fg">{dataset.rows.length}</dd>
+            <dd className="font-display text-2xl font-bold tabular-nums text-fg">{dataset.rows.length}</dd>
             <dt className="mt-0.5 break-keep text-xs font-semibold text-fg-3">{copy.factItems}</dt>
           </div>
           <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-3.5">
-            <dd className="font-display text-2xl font-black tabular-nums text-fg">{dataset.tools.length}</dd>
+            <dd className="font-display text-2xl font-bold tabular-nums text-fg">{dataset.tools.length}</dd>
             <dt className="mt-0.5 break-keep text-xs font-semibold text-fg-3">{copy.factTools}</dt>
           </div>
           <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-3.5">
-            <dd className="font-display text-2xl font-black tabular-nums text-good">
+            <dd className="font-display text-2xl font-bold tabular-nums text-good">
               {toonFullCount}/{dataset.rows.length}
             </dd>
             <dt className="mt-0.5 break-keep text-xs font-semibold text-fg-3">{copy.factFull}</dt>
           </div>
           <div className="rounded-2xl border border-line/75 bg-card/85 px-4 py-3.5">
-            <dd className="font-display text-2xl font-black tabular-nums text-accent">₩0</dd>
+            <dd className="font-display text-2xl font-bold tabular-nums text-accent">₩0</dd>
             <dt className="mt-0.5 break-keep text-xs font-semibold text-fg-3">{copy.factCost}</dt>
           </div>
         </dl>
@@ -403,8 +403,8 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
                   tool.id === "toonstudio" ? "border-accent/55 bg-panel" : "border-line/70 bg-card/75",
                 )}
               >
-                <p className="truncate text-xs font-black text-fg">{tool.shortName}</p>
-                <p className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] font-semibold tabular-nums text-fg-3">
+                <p className="truncate text-xs font-bold text-fg">{tool.shortName}</p>
+                <p className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-xs font-semibold tabular-nums text-fg-3">
                   <span className="text-good">{BENCHMARK_SUPPORT_META.full.shortLabel[locale]} {summary.full}</span>
                   <span className="text-warn">{BENCHMARK_SUPPORT_META.partial.shortLabel[locale]} {summary.partial}</span>
                   {summary.plugin > 0 ? (
@@ -435,7 +435,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-line bg-panel/80">
-                  <th scope="col" className="sticky left-0 z-10 w-72 bg-panel px-4 py-3.5 text-xs font-black text-fg">
+                  <th scope="col" className="sticky left-0 z-10 w-72 bg-panel px-4 py-3.5 text-xs font-bold text-fg">
                     {copy.colFeature}
                   </th>
                   {visibleTools.map((tool) => (
@@ -443,7 +443,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
                       key={tool.id}
                       scope="col"
                       className={cx(
-                        "min-w-44 px-3.5 py-3.5 text-xs font-black",
+                        "min-w-44 px-3.5 py-3.5 text-xs font-bold",
                         tool.id === "toonstudio" ? "bg-accent-soft/45 text-accent" : "text-fg",
                       )}
                     >
@@ -458,10 +458,10 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
                   return (
                     <tr key={row.id} data-testid={`benchmark-row-${row.id}`} className="align-top">
                       <td className="sticky left-0 z-10 bg-card px-4 py-4">
-                        <p className="break-keep text-sm font-black text-fg">
+                        <p className="break-keep text-sm font-bold text-fg">
                           {pickBenchmarkText(row.title, locale)}
                         </p>
-                        <p className="mt-1 break-keep text-[11px] font-semibold text-fg-3">
+                        <p className="mt-1 break-keep text-xs font-semibold text-fg-3">
                           {pickBenchmarkText(row.metricTag, locale)}
                         </p>
                         <button
@@ -469,7 +469,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
                           aria-expanded={expanded}
                           data-testid={`benchmark-evidence-toggle-${row.id}`}
                           onClick={() => toggleRowEvidence(row.id)}
-                          className="mt-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-[11px] font-bold text-accent transition-colors hover:border-accent/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          className="mt-2.5 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-accent transition-colors hover:border-accent/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           <FileCode2 size={13} aria-hidden="true" />
                           <span>{expanded ? copy.evidenceClose : copy.evidenceOpen}</span>
@@ -509,7 +509,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
                   data-testid={`benchmark-card-${row.id}`}
                   className="rounded-3xl border border-line/75 bg-card/85 p-4"
                 >
-                  <h2 className="break-keep text-base font-black text-fg">
+                  <h2 className="break-keep text-base font-bold text-fg">
                     {pickBenchmarkText(row.title, locale)}
                   </h2>
                   <p className="mt-1 break-keep text-xs font-semibold text-fg-3">
@@ -524,7 +524,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
                           tool.id === "toonstudio" ? "border-accent/45 bg-accent-soft/25" : "border-line/60 bg-panel/50",
                         )}
                       >
-                        <dt className="mb-1 text-xs font-black text-fg">{tool.name}</dt>
+                        <dt className="mb-1 text-xs font-bold text-fg">{tool.name}</dt>
                         <dd>
                           <BenchmarkCellView
                             cell={row.cells[tool.id]}

@@ -242,7 +242,7 @@ function StudioExportPreflightReturnBannerContent({
           className={buttonClass({
             size: "sm",
             variant: "outline",
-            className: "min-h-9 gap-1 px-2.5 text-[0.7rem]",
+            className: "min-h-9 gap-1 px-2.5 text-xs",
           })}
         >
           <Crosshair size={12} aria-hidden="true" />
@@ -257,7 +257,7 @@ function StudioExportPreflightReturnBannerContent({
             className={buttonClass({
               size: "sm",
               variant: "outline",
-              className: "min-h-9 gap-1 px-2.5 text-[0.7rem]",
+              className: "min-h-9 gap-1 px-2.5 text-xs",
             })}
           >
             <Type size={12} aria-hidden="true" />
@@ -274,7 +274,7 @@ function StudioExportPreflightReturnBannerContent({
               className={buttonClass({
                 size: "sm",
                 variant: "outline",
-                className: "min-h-9 gap-1 px-2.5 text-[0.7rem]",
+                className: "min-h-9 gap-1 px-2.5 text-xs",
               })}
             >
               <ImagePlus size={12} aria-hidden="true" />
@@ -287,7 +287,7 @@ function StudioExportPreflightReturnBannerContent({
               className={buttonClass({
                 size: "sm",
                 variant: "quiet",
-                className: "min-h-9 gap-1 px-2 text-[0.7rem]",
+                className: "min-h-9 gap-1 px-2 text-xs",
               })}
             >
               <Trash2 size={12} aria-hidden="true" />
@@ -304,7 +304,7 @@ function StudioExportPreflightReturnBannerContent({
           className={buttonClass({
             size: "sm",
             variant: "solid",
-            className: "min-h-9 gap-1.5 px-3 text-[0.72rem]",
+            className: "min-h-9 gap-1.5 px-3 text-xs",
           })}
         >
           <ArrowLeft size={13} aria-hidden="true" />

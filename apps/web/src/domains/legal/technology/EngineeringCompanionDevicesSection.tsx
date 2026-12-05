@@ -72,7 +72,7 @@ function HomeNodeDetailBlocks({ manual }: { readonly manual: CompanionDeviceManu
     <div className="mt-5 grid gap-4">
       {manual.modeComparison ? (
         <div className={PANEL_SURFACE}>
-          <h4 className="text-sm font-black text-fg [word-break:keep-all]">
+          <h4 className="text-sm font-bold text-fg [word-break:keep-all]">
             {bi("무설치 브라우저 탭(Screen Wake Lock) vs 선택형 1클릭 경량 동반 앱 비교", "Zero-install browser tab (Screen Wake Lock) vs optional 1-click companion app")}
           </h4>
           {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로로 넘치는 비교 표를 키보드만으로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
@@ -103,14 +103,14 @@ function HomeNodeDetailBlocks({ manual }: { readonly manual: CompanionDeviceManu
       <div className="grid gap-4 lg:grid-cols-2">
         {manual.pairingStages ? (
           <div className={PANEL_SURFACE}>
-            <h4 className="text-sm font-black text-fg [word-break:keep-all]">
+            <h4 className="text-sm font-bold text-fg [word-break:keep-all]">
               {bi("3단계 무마찰 페어링", "3-stage frictionless pairing")}
             </h4>
             <ol className="mt-3 grid gap-2.5">
               {manual.pairingStages.map((stage) => (
                 <li key={stage.order} className={CARD_ITEM_SURFACE}>
                   <p className="flex items-center gap-2 text-xs font-bold tabular-nums text-fg [word-break:keep-all]">
-                    <span className="inline-flex rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-black text-accent forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]">
+                    <span className="inline-flex rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]">
                       {formatI18nTemplate(String(bi("{value0}단계", "Stage {value0}")), { value0: stage.order })}
                     </span>
                     <span>{bi(stage.title.ko, stage.title.en)}</span>
@@ -126,7 +126,7 @@ function HomeNodeDetailBlocks({ manual }: { readonly manual: CompanionDeviceManu
 
         {manual.fallbackTiers ? (
           <div className={PANEL_SURFACE}>
-            <h4 className="flex items-center gap-1.5 text-sm font-black text-fg [word-break:keep-all]">
+            <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
               <ShieldCheck size={15} className="shrink-0 text-accent" aria-hidden="true" />
               {bi("오프라인 · 절전 시 안전핀 자동 전환", "Offline & sleep safety-pin fallback")}
             </h4>
@@ -135,12 +135,12 @@ function HomeNodeDetailBlocks({ manual }: { readonly manual: CompanionDeviceManu
                 <li key={tier.tier} className={CARD_ITEM_SURFACE}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-2 text-xs font-bold tabular-nums text-fg [word-break:keep-all]">
-                      <span className="inline-flex rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-[11px] font-black text-accent forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]">
+                      <span className="inline-flex rounded-md border border-accent/30 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent forced-colors:border-[CanvasText] forced-colors:text-[CanvasText]">
                         {formatI18nTemplate(String(bi("{value0}순위", "Tier {value0}")), { value0: tier.tier })}
                       </span>
                       <span>{bi(tier.label.ko, tier.label.en)}</span>
                     </span>
-                    <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+                    <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
                       {bi(tier.condition.ko, tier.condition.en)}
                     </span>
                   </div>
@@ -180,7 +180,7 @@ function CompanionDeviceManualCard({ manual }: { readonly manual: CompanionDevic
               <span aria-hidden="true">·</span>
               <span className="[word-break:keep-all]">{bi(manual.categoryBadge.ko, manual.categoryBadge.en)}</span>
             </span>
-            <h3 className="mt-0.5 text-balance text-xl font-black tracking-tight text-fg [word-break:keep-all]">
+            <h3 className="mt-0.5 text-balance text-xl font-bold tracking-tight text-fg [word-break:keep-all]">
               {bi(manual.title.ko, manual.title.en)}
             </h3>
           </div>
@@ -208,14 +208,14 @@ function CompanionDeviceManualCard({ manual }: { readonly manual: CompanionDevic
 
       <div className="mt-5 grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
         <section aria-labelledby={`${manual.id}-setup-heading`} className={PANEL_SURFACE}>
-          <h4 id={`${manual.id}-setup-heading`} className="flex items-center gap-2 text-sm font-black text-fg [word-break:keep-all]">
+          <h4 id={`${manual.id}-setup-heading`} className="flex items-center gap-2 text-sm font-bold text-fg [word-break:keep-all]">
             <Wrench size={15} className="shrink-0 text-accent" aria-hidden="true" />
             {bi("구체적 설정 방법", "Step-by-step setup")}
           </h4>
           <ol className="mt-3 grid gap-2.5">
             {manual.setupSteps.map((step, index) => (
               <li key={step.ko} className={cx("flex items-start gap-3", CARD_ITEM_SURFACE)}>
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-black tabular-nums text-on-accent forced-colors:border forced-colors:border-[CanvasText]">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold tabular-nums text-on-accent forced-colors:border forced-colors:border-[CanvasText]">
                   {index + 1}
                 </span>
                 <span className="pt-0.5 text-xs leading-6 text-fg-2 [word-break:keep-all]">
@@ -227,7 +227,7 @@ function CompanionDeviceManualCard({ manual }: { readonly manual: CompanionDevic
         </section>
 
         <section aria-labelledby={`${manual.id}-cautions-heading`} className={PANEL_SURFACE}>
-          <h4 id={`${manual.id}-cautions-heading`} className="flex items-center gap-2 text-sm font-black text-fg [word-break:keep-all]">
+          <h4 id={`${manual.id}-cautions-heading`} className="flex items-center gap-2 text-sm font-bold text-fg [word-break:keep-all]">
             <AlertTriangle size={15} className="shrink-0 text-warn" aria-hidden="true" />
             {bi("주의사항 및 문제 해결", "Precautions & troubleshooting")}
           </h4>
@@ -242,7 +242,7 @@ function CompanionDeviceManualCard({ manual }: { readonly manual: CompanionDevic
       </div>
 
       <div className={cx("mt-4", PANEL_SURFACE)}>
-        <h4 className="text-sm font-black text-fg [word-break:keep-all]">
+        <h4 className="text-sm font-bold text-fg [word-break:keep-all]">
           {bi("브라우저별 지원 현황", "Browser support matrix")}
         </h4>
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로로 넘치는 브라우저 지원 표를 키보드만으로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
@@ -265,7 +265,7 @@ function CompanionDeviceManualCard({ manual }: { readonly manual: CompanionDevic
                       {bi(entry.browser.ko, entry.browser.en)}
                     </th>
                     <td className="px-3 py-2.5 align-top">
-                      <span className={cx("inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-bold", SUPPORT_BADGE_CLASSES[entry.level])}>
+                      <span className={cx("inline-flex whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-bold", SUPPORT_BADGE_CLASSES[entry.level])}>
                         {bi(levelLabel.ko, levelLabel.en)}
                       </span>
                     </td>
@@ -359,7 +359,7 @@ export function EngineeringCompanionDevicesSection(): ReactElement {
           <div className="grid gap-2">
             <h2
               id="companion-devices-title"
-              className="max-w-4xl text-balance text-2xl font-black tracking-tight text-fg [word-break:keep-all] sm:text-3xl"
+              className="max-w-4xl text-balance text-2xl font-bold tracking-tight text-fg [word-break:keep-all] sm:text-3xl"
             >
               {bi("보조 디바이스 6대 연동 기술 매뉴얼", "Technical manual for 6 companion device integrations")}
             </h2>

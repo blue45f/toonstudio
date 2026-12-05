@@ -48,7 +48,7 @@ function Card({
 }) {
   return (
     <section className="rounded-2xl border border-line bg-card p-4">
-      <h3 className="font-black text-fg">{title}</h3>
+      <h3 className="font-bold text-fg">{title}</h3>
       <p className="mt-1 text-xs leading-5 text-fg-2">{description}</p>
       <div className="mt-4">{children}</div>
     </section>
@@ -181,12 +181,12 @@ export function ProductionIntegrationsPanel({
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-accent/25 bg-accent-soft/10 p-4">
-        <p className="text-sm font-black text-fg">비용 없는 경로를 기본값으로 사용해요.</p>
+        <p className="text-sm font-bold text-fg">비용 없는 경로를 기본값으로 사용해요.</p>
         <p className="mt-1 text-xs leading-5 text-fg-2">
           ICS, mailto, Web Push, 직접 웹훅, 해시 증명은 별도 사용료가 없어요. 전자서명은 자체 호스팅을 우선하고, 결제는 테스트 키만 기본 허용해요.
         </p>
         {capabilities ? (
-          <p className="mt-2 text-[0.6875rem] leading-5 text-fg-3">
+          <p className="mt-2 text-xs leading-5 text-fg-3">
             정책 {capabilities.costPolicy} · 오늘 남은 횟수: Calendar {capabilities.budget.remaining.googleCalendarSyncs ?? 0}, Gmail {capabilities.budget.remaining.gmailDrafts ?? 0}, Drive {capabilities.budget.remaining.googleDriveUploads ?? 0}, 알림 {capabilities.budget.remaining.notifications ?? 0}
           </p>
         ) : null}

@@ -90,7 +90,7 @@ function OpticsSlider(props: {
         onChange={(event) => props.onChange(Number(event.target.value))}
         className="min-h-11 w-full cursor-pointer accent-accent"
       />
-      <p className="text-[11px] text-fg-3 [word-break:keep-all]">{props.hint}</p>
+      <p className="text-xs text-fg-3 [word-break:keep-all]">{props.hint}</p>
     </div>
   );
 }
@@ -400,7 +400,7 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
       {/* 헤더 + 빠른 동작 */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-raised px-2.5 py-1 text-[11px] font-semibold text-accent [word-break:keep-all]">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-semibold text-accent [word-break:keep-all]">
             <Brush className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             AtelierInk Ultra · ToonSilicon · ToonCore
           </div>
@@ -444,7 +444,7 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
             <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("듀얼 팁 광학 결합 · 더티 픽업 · 모세관 번짐 · 강모 갈라짐", "Dual-Tip Blending · Dirty Pickup · Capillary Bleed · Bristle Forking")}
           </h3>
-          <span data-testid="fork-status-pill" className="inline-flex items-center gap-1 font-mono text-[11px] text-fg-2 tabular-nums">
+          <span data-testid="fork-status-pill" className="inline-flex items-center gap-1 font-mono text-xs text-fg-2 tabular-nums">
             <Droplets className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick(`${report.bristleForking.forkClusterCount}갈래 갈필 · 거칠기 ${report.bristleForking.surfaceRoughness.toFixed(2)}`, `${report.bristleForking.forkClusterCount}-Way Fork · R ${report.bristleForking.surfaceRoughness.toFixed(2)}`)}
           </span>
@@ -499,14 +499,14 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-5">
           {comparison.axes.map((axis) => (
             <div key={axis.id} data-testid={`comparison-axis-${axis.id}`} className="space-y-1 rounded-lg border border-line bg-card p-2.5">
-              <div className="text-[11px] font-semibold text-fg [word-break:keep-all]">{isEn ? axis.labelEn : axis.labelKo}</div>
+              <div className="text-xs font-semibold text-fg [word-break:keep-all]">{isEn ? axis.labelEn : axis.labelKo}</div>
               <div className="font-mono text-xs text-fg-2 tabular-nums">
                 {`${axis.standardScore} → `}<strong className="text-good">{axis.ultraScore}</strong>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas">
                 <div className="h-full rounded-full bg-accent" style={{ width: `${axis.ultraScore}%` }} />
               </div>
-              <p className="text-[10px] text-fg-3 [word-break:keep-all]">{isEn ? axis.summaryEn : axis.summaryKo}</p>
+              <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? axis.summaryEn : axis.summaryKo}</p>
             </div>
           ))}
         </div>
@@ -522,7 +522,7 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
           <span
             data-testid="execution-boundary-badge"
             data-execution-status="not-performed"
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold [word-break:keep-all] ${
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold [word-break:keep-all] ${
               dispatchPlan.plannedBoundary === "browser-web-standard" ? "border-line bg-card text-fg-2" : "border-warn bg-card text-warn"
             }`}
           >
@@ -553,10 +553,10 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? prof.labelEn : prof.labelKo}</span>
-                  <span className="font-mono text-[10px] text-accent tabular-nums">{prof.archFamily}</span>
+                  <span className="font-mono text-xs text-accent tabular-nums">{prof.archFamily}</span>
                 </div>
-                <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? prof.siliconScopeEn : prof.siliconScopeKo}</p>
-                <span className="font-mono text-[10px] text-fg-3 tabular-nums">{`WASM ${prof.browserVectorBits}b → Native ${prof.nativeVectorBits}b`}</span>
+                <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? prof.siliconScopeEn : prof.siliconScopeKo}</p>
+                <span className="font-mono text-xs text-fg-3 tabular-nums">{`WASM ${prof.browserVectorBits}b → Native ${prof.nativeVectorBits}b`}</span>
               </button>
             );
           })}
@@ -565,20 +565,20 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
         <div data-testid="isa-dispatch-detail" className="grid grid-cols-1 gap-2 rounded-lg border border-line bg-card p-3 text-xs md:grid-cols-2">
           <div className="space-y-1">
             <span className="font-semibold text-fg-2 [word-break:keep-all]">{pick("브라우저 경로 계획 (JIT 로어링 미검증)", "Browser Path Plan (JIT Lowering Unverified)")}</span>
-            <p className="font-mono text-[11px] text-fg-2">{dispatchPlan.profile.browserWasmPath}</p>
-            <p className="text-[11px] text-fg-3 [word-break:keep-all]">{dispatchPlan.profile.browserJitLowering}</p>
+            <p className="font-mono text-xs text-fg-2">{dispatchPlan.profile.browserWasmPath}</p>
+            <p className="text-xs text-fg-3 [word-break:keep-all]">{dispatchPlan.profile.browserJitLowering}</p>
           </div>
           <div className="space-y-1">
             <span className="font-semibold text-warn [word-break:keep-all]">{pick("네이티브 FFI 확장 ISA 계획 (미연결)", "Native FFI ISA Plan (Not Linked)")}</span>
-            <p className="font-mono text-[11px] text-fg-2">{dispatchPlan.profile.nativeFfiIsaSet.join(" · ")}</p>
-            <p className="text-[11px] text-fg-3 [word-break:keep-all]">{dispatchPlan.profile.matrixExtension}</p>
+            <p className="font-mono text-xs text-fg-2">{dispatchPlan.profile.nativeFfiIsaSet.join(" · ")}</p>
+            <p className="text-xs text-fg-3 [word-break:keep-all]">{dispatchPlan.profile.matrixExtension}</p>
           </div>
         </div>
 
         <div className="overflow-x-auto rounded-lg border border-line bg-card">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line bg-raised text-[11px] text-fg-2">
+              <tr className="border-b border-line bg-raised text-xs text-fg-2">
                 <th className="px-3 py-2 font-semibold [word-break:keep-all]">{pick("ToonStudio 연산 커널", "ToonStudio Kernel")}</th>
                 <th className="px-3 py-2 font-semibold [word-break:keep-all]">{pick("계획 ISA 명령어 시퀀스", "Planned ISA Instructions")}</th>
                 <th className="px-3 py-2 font-semibold tabular-nums">{pick("계획 벡터 폭", "Planned Lanes")}</th>
@@ -590,11 +590,11 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
                 <tr key={k.kernelId} data-testid={`kernel-row-${k.kernelId}`} className="border-b border-line/60 last:border-b-0">
                   <td className="px-3 py-2 align-top">
                     <div className="font-semibold text-fg [word-break:keep-all]">{isEn ? k.nameEn : k.nameKo}</div>
-                    <div className="text-[10px] text-fg-3 [word-break:keep-all]">{isEn ? k.domainStageEn : k.domainStageKo}</div>
+                    <div className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? k.domainStageEn : k.domainStageKo}</div>
                   </td>
-                  <td className="px-3 py-2 align-top font-mono text-[11px] text-accent">{k.plannedInstructions.join(" · ")}</td>
-                  <td className="px-3 py-2 align-top font-mono text-[11px] text-fg-2 tabular-nums">{`${k.vectorLaneWidthF32}×f32 / ${k.vectorLaneWidthI8}×i8`}</td>
-                  <td className="px-3 py-2 align-top font-mono text-[11px] text-fg-2 tabular-nums">{`${k.soaAlignedBytes}B (${k.soaCacheLines}L)`}</td>
+                  <td className="px-3 py-2 align-top font-mono text-xs text-accent">{k.plannedInstructions.join(" · ")}</td>
+                  <td className="px-3 py-2 align-top font-mono text-xs text-fg-2 tabular-nums">{`${k.vectorLaneWidthF32}×f32 / ${k.vectorLaneWidthI8}×i8`}</td>
+                  <td className="px-3 py-2 align-top font-mono text-xs text-fg-2 tabular-nums">{`${k.soaAlignedBytes}B (${k.soaCacheLines}L)`}</td>
                 </tr>
               ))}
             </tbody>
@@ -607,7 +607,7 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
               <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("64B 캐시라인 정렬 SoA(Structure of Arrays) 메모리 레이아웃", "64B Cache-Line Aligned SoA Memory Layout")}
             </span>
-            <span className="font-mono text-[11px] text-good tabular-nums">
+            <span className="font-mono text-xs text-good tabular-nums">
               {`${dispatchPlan.soaLayout.totalBytes}B · ${dispatchPlan.soaLayout.totalCacheLines} lines · 64B ${dispatchPlan.soaLayout.allAlignedTo64B ? "PASS" : "CHECK"}`}
             </span>
           </div>
@@ -622,13 +622,13 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
             <Code2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("WGSL 듀얼팁 · 더티픽업 컴퓨트 셰이더 펼치기", "Expand WGSL Dual-Tip & Dirty Pickup Compute Shader")}
           </span>
-          <span data-testid="wgsl-static-badge" className="font-mono text-[11px] text-good tabular-nums">
+          <span data-testid="wgsl-static-badge" className="font-mono text-xs text-good tabular-nums">
             {`Static ${wgslValidation.valid ? "PASS" : "FAIL"} · GPU ${pick("미실행", "Not Executed")} · Uniform ${wgslValidation.uniformStructBytes}B · Fork ${wgslValidation.forkStructBytes}B`}
           </span>
         </summary>
         <div className="mt-3 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[11px] text-fg-2 tabular-nums">
+            <span className="font-mono text-xs text-fg-2 tabular-nums">
               {`entry: ${wgslValidation.entryPoint} · @workgroup_size(${wgslValidation.workgroupSize.join(", ")}) · bindings: ${wgslValidation.bindingCount}`}
             </span>
             <button type="button" data-testid="copy-ultra-wgsl-btn" onClick={() => { void handleCopy("wgsl"); }} disabled={copyState.status === "pending"} className={BTN_OUTLINE}>
@@ -636,13 +636,13 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
               {copyState.status === "copied" && copyState.kind === "wgsl" ? pick("WGSL 복사됨", "WGSL Copied") : pick("WGSL 복사", "Copy WGSL")}
             </button>
           </div>
-          <pre data-testid="wgsl-shader-code" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="wgsl-shader-code" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {wgslSource}
           </pre>
         </div>
       </details>
 
-      <p data-testid="ultra-honesty-notice" className="text-[11px] text-fg-3 [word-break:keep-all]">
+      <p data-testid="ultra-honesty-notice" className="text-xs text-fg-3 [word-break:keep-all]">
         {isEn ? dispatchPlan.honestyNoteEn : dispatchPlan.honestyNoteKo}
       </p>
     </section>

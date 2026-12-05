@@ -31,7 +31,7 @@ export function Studio3dLocalLimitNotice({
   return (
     <div
       data-testid="studio-3d-local-limit-notice"
-      className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2 text-[0.7rem] leading-relaxed text-fg-2"
+      className="mt-2 rounded-xl border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-2"
     >
       <p className="flex items-center gap-1.5 font-bold text-fg">
         <HardDrive size={13} className="shrink-0 text-accent" aria-hidden />

@@ -54,8 +54,8 @@ function WeatherLightPanelCard({ panel }: { panel: WeatherLightPanel }) {
         {imageFailed
           ? <TypographicCover title={panel.label} seed={`weather-light-${panel.id}`} className="absolute inset-0" />
           : <img src={panel.art} alt={panel.alt} loading="lazy" decoding="async" onError={() => setImageFailed(true)} className="absolute inset-0 h-full w-full object-cover" />}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 via-black/25 to-transparent p-3 pt-8">
-          <span className="rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">{panel.label}</span>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-scrim/55 via-scrim/25 to-transparent p-3 pt-8">
+          <span className="rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">{panel.label}</span>
         </div>
       </div>
       <figcaption className="flex flex-1 flex-col p-4">

@@ -739,13 +739,13 @@ export function AccessibleTooltipLayer(): ReactElement | null {
           {active.title}
         </span>
         {active.shortcut ? (
-          <kbd className="shrink-0 rounded border border-line/70 bg-canvas/75 px-1.5 py-0.5 text-[0.625rem] font-semibold text-fg-2">
+          <kbd className="shrink-0 rounded border border-line/70 bg-canvas/75 px-1.5 py-0.5 text-xs font-semibold text-fg-2">
             {active.shortcut}
           </kbd>
         ) : null}
       </span>
       {active.description ? (
-        <p className="mt-1 max-w-[30ch] text-[0.7rem] leading-relaxed text-fg-2">
+        <p className="mt-1 max-w-[30ch] text-xs leading-relaxed text-fg-2">
           {active.description}
         </p>
       ) : null}
@@ -754,7 +754,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
           <span
             data-app-tooltip-badge="true"
             data-action-scope={active.actionScope ?? "custom"}
-            className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[0.625rem] font-semibold leading-none tracking-tight ${actionScopeBadgeClass(active.actionScope)}`}
+            className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-semibold leading-none tracking-tight ${actionScopeBadgeClass(active.actionScope)}`}
           >
             {active.actionBadge}
           </span>

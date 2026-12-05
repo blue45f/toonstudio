@@ -10,7 +10,7 @@
 //
 // 이 파일은 지연 청크(studio-bg3d-editor-runtime-bindings.ts 의 createLazyComponent)로만 불러온다.
 
-import { Building2, DoorOpen, GraduationCap, Sparkles } from "lucide-react";
+import { Building2, DoorOpen, GraduationCap, Compass } from "lucide-react";
 import { useState } from "react";
 
 import { StudioBg3dBuildNotice } from "./StudioBg3dBuildNotice";
@@ -425,10 +425,10 @@ export function StudioBg3dWebtoonBackgroundPicker({
         id="bg3d-webtoon-background-title"
         className="mb-2 flex items-center gap-1.5 text-sm font-bold text-fg"
       >
-        <Sparkles size={15} className="text-accent" aria-hidden />
+        <Compass size={15} className="text-accent" aria-hidden />
         원클릭 웹툰 배경
       </h3>
-      <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">{STUDIO_BG3D_PICKER_INTRO}</p>
+      <p className="mb-2.5 text-xs leading-relaxed text-fg-3">{STUDIO_BG3D_PICKER_INTRO}</p>
 
       <div className="space-y-2">
         {STUDIO_BG3D_WEBTOON_BACKGROUNDS.map((entry) => {
@@ -446,11 +446,11 @@ export function StudioBg3dWebtoonBackgroundPicker({
                 style={{ backgroundColor: swatchColor(entry) }}
                 aria-hidden
               >
-                <Icon size={15} className="text-white/85 mix-blend-luminosity" aria-hidden />
+                <Icon size={15} className="text-on-scrim/85 mix-blend-luminosity" aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-semibold text-fg">{entry.label} 만들기</span>
-                <span className="mt-0.5 block text-[0.66rem] leading-snug text-fg-3">{entry.description}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-fg-3">{entry.description}</span>
               </span>
             </button>
           );
@@ -463,7 +463,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
         className="mt-2.5 rounded-xl border border-line bg-card/70 p-2.5"
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.66rem] font-bold text-fg">
+          <span className="text-xs font-bold text-fg">
             3D 세이퍼 웹툰 세계관 ({STUDIO_BG3D_WEBTOON_UNIVERSES.length}종 · VARCO 히어로 소품)
           </span>
           <button
@@ -472,7 +472,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
             aria-expanded={shaperOpen}
             data-testid="bg3d-world-shaper-toggle"
             onClick={() => setShaperOpen((prev) => !prev)}
-            className="rounded-md border border-line bg-panel px-2 py-0.5 text-[0.6rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45"
+            className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45"
           >
             {shaperOpen ? "세계관 접기" : "세계관 8종 열기"}
           </button>
@@ -484,7 +484,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
             className="mt-2 space-y-2 border-t border-line/60 pt-2"
           >
             <div className="grid grid-cols-2 gap-1.5">
-              <label className="text-[0.6rem] font-semibold text-fg-3">
+              <label className="text-xs font-semibold text-fg-3">
                 웹툰 세계관 (8종)
                 <select
                   aria-label="웹툰 세계관 선택"
@@ -497,7 +497,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                     setUniverseId(nextId);
                     setMoodId(nextUni.defaultMood);
                   }}
-                  className="mt-0.5 w-full rounded border border-line bg-panel px-1.5 py-1 text-[0.62rem] text-fg"
+                  className="mt-0.5 w-full rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
                 >
                   {STUDIO_BG3D_WEBTOON_UNIVERSES.map((uni) => (
                     <option key={uni.id} value={uni.id}>
@@ -507,7 +507,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                 </select>
               </label>
 
-              <label className="text-[0.6rem] font-semibold text-fg-3">
+              <label className="text-xs font-semibold text-fg-3">
                 시간대·무드 팔레트 (6종)
                 <select
                   aria-label="무드 팔레트 선택"
@@ -515,7 +515,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                   disabled={disabled}
                   value={moodId}
                   onChange={(event) => setMoodId(event.target.value as StudioBg3dMoodId)}
-                  className="mt-0.5 w-full rounded border border-line bg-panel px-1.5 py-1 text-[0.62rem] text-fg"
+                  className="mt-0.5 w-full rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
                 >
                   {STUDIO_BG3D_MOOD_IDS.map((mId) => (
                     <option key={mId} value={mId}>
@@ -526,7 +526,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
               </label>
             </div>
 
-            <label className="block text-[0.6rem] font-semibold text-fg-3">
+            <label className="block text-xs font-semibold text-fg-3">
               공간 규모·밀도 보간 ({blendPercent}%) · {previewWorldSpec.width}m × {previewWorldSpec.depth}m × 층고 {previewWorldSpec.wallHeight}m
               <input
                 type="range"
@@ -542,7 +542,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
               />
             </label>
 
-            <div className="flex items-center justify-between gap-2 text-[0.58rem] text-fg-3">
+            <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
               <span className="truncate">
                 히어로 슬롯: <strong className="text-fg">{selectedUniverse.varcoPropSlot.labelKo}</strong>
               </span>
@@ -551,7 +551,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                 disabled={disabled}
                 data-testid="bg3d-world-shaper-build-btn"
                 onClick={buildWorldUniverse}
-                className="shrink-0 rounded border border-accent/60 bg-accent-soft px-2.5 py-1 text-[0.6rem] font-bold text-accent hover:bg-accent/20 disabled:opacity-45"
+                className="shrink-0 rounded border border-accent/60 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent hover:bg-accent/20 disabled:opacity-45"
               >
                 선택 세계관 장면에 배치
               </button>
@@ -561,12 +561,12 @@ export function StudioBg3dWebtoonBackgroundPicker({
               data-testid="bg3d-varco3d-diorama-catalog-section"
               className="mt-2 space-y-1.5 rounded-lg border border-line/60 bg-card/90 p-2 shadow-[0px_2px_4px_-1px_rgba(0,0,0,0.22)] backdrop-blur-[15px]"
             >
-              <label className="block text-[0.6rem] font-semibold text-fg-3">
+              <label className="block text-xs font-semibold text-fg-3">
                 <span className="flex items-center justify-between gap-1.5">
                   <span>
                     VARCO 3D 아이소메트릭 디오라마 ({STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES.length}종)
                   </span>
-                  <span className="rounded-[4px] bg-[rgba(84,231,250,0.1)] px-[5px] py-[2px] text-[9px] font-semibold leading-none text-[#54e7fa]">
+                  <span className="rounded-[4px] bg-[rgba(84,231,250,0.1)] px-[5px] py-[2px] text-xs font-semibold leading-none text-[#54e7fa]">
                     FOV {selectedDioramaPlan.diorama.cameraFovDeg}° · {selectedDioramaPlan.diorama.ambientKelvin}K
                   </span>
                 </span>
@@ -587,7 +587,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                       setMoodId(mapped.moodId);
                     }
                   }}
-                  className="mt-1 w-full rounded border border-line bg-panel px-1.5 py-1 text-[0.62rem] text-fg"
+                  className="mt-1 w-full rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
                 >
                   {STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES.map((scene) => (
                     <option key={scene.id} value={scene.id}>
@@ -612,7 +612,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                       aria-pressed={active}
                       data-testid={`bg3d-varco3d-prop-${prop.id}`}
                       onClick={() => toggleVarcoProp(prop.id)}
-                      className={`rounded border px-1.5 py-0.5 text-[0.58rem] transition-colors ${
+                      className={`rounded border px-1.5 py-0.5 text-xs transition-colors ${
                         active
                           ? "border-[#338FFF] bg-[#338FFF]/20 font-semibold text-fg"
                           : "border-line bg-card text-fg-3"
@@ -624,7 +624,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                 })}
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-[0.58rem] text-fg-3">
+              <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
                 <span data-testid="bg3d-varco3d-diorama-summary" className="truncate">
                   선택 소품 <strong className="text-fg">{selectedDioramaPlan.props.length}종</strong> ({selectedDioramaPlan.totalFootprintAreaSqMeters}㎡)
                 </span>
@@ -633,7 +633,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                   disabled={disabled}
                   data-testid="bg3d-varco3d-diorama-build-btn"
                   onClick={buildVarcoDioramaAndProps}
-                  className="shrink-0 rounded-md border border-[#338FFF]/70 bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] px-2.5 py-1 text-[0.6rem] font-bold text-white shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18)] transition-opacity hover:opacity-95 disabled:opacity-45"
+                  className="shrink-0 rounded-md border border-[#338FFF]/70 bg-gradient-to-l from-[#1f83ff] via-[#47c5ff] to-[#33ccff] px-2.5 py-1 text-xs font-bold text-on-scrim shadow-[0px_3.75px_7.5px_-1.25px_rgba(0,0,0,0.18)] transition-opacity hover:opacity-95 disabled:opacity-45"
                 >
                   선택 VARCO 디오라마·소품 장면에 배치
                 </button>
@@ -645,12 +645,12 @@ export function StudioBg3dWebtoonBackgroundPicker({
               data-testid="bg3d-tripo-and-rea-catalog-section"
               className="mt-2 space-y-1.5 rounded-lg border border-line/60 bg-card/90 p-2"
             >
-              <label className="block text-[0.6rem] font-semibold text-fg-3">
+              <label className="block text-xs font-semibold text-fg-3">
                 <span className="flex items-center justify-between gap-1.5">
                   <span>
                     REA 유사 서비스 역공학 프리셋 ({STUDIO_BG3D_REA_COMPETITOR_PROFILES.length}종)
                   </span>
-                  <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[9px] font-semibold text-accent">
+                  <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-semibold text-accent">
                     외곽선 {activeReaCompetitor.toonRenderProfile.silhouetteLineMm}mm · {activeReaCompetitor.toonRenderProfile.shadowRampSteps}단 톤
                   </span>
                 </span>
@@ -662,7 +662,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                   onChange={(event) =>
                     setSelectedReaCompetitorId(event.target.value as StudioBg3dReaCompetitorId)
                   }
-                  className="mt-1 w-full rounded border border-line bg-panel px-1.5 py-1 text-[0.62rem] text-fg"
+                  className="mt-1 w-full rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
                 >
                   {STUDIO_BG3D_REA_COMPETITOR_PROFILES.map((comp) => (
                     <option key={comp.id} value={comp.id}>
@@ -674,7 +674,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
 
               <div
                 data-testid="bg3d-rea-competitor-readout"
-                className="rounded border border-line/50 bg-panel/60 px-2 py-1 text-[0.56rem] text-fg-3"
+                className="rounded border border-line/50 bg-panel/60 px-2 py-1 text-xs text-fg-3"
               >
                 <span className="font-semibold text-fg-2">{activeReaCompetitor.coreStrengthKo}</span>
                 <span className="ml-1 text-fg-3">
@@ -682,10 +682,10 @@ export function StudioBg3dWebtoonBackgroundPicker({
                 </span>
               </div>
 
-              <label className="block pt-1 text-[0.6rem] font-semibold text-fg-3">
+              <label className="block pt-1 text-xs font-semibold text-fg-3">
                 <span className="flex items-center justify-between gap-1.5">
                   <span>Tripo 3D 배경 키트 ({bg3dTripoModels.length}종 · 휴먼스케일 보정)</span>
-                  <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[9px] font-semibold text-accent">
+                  <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                     {activeTripoCalibration.calibratedScale}x 스케일 · GLBForge {activeTripoBgModel.glbforgeScore}점
                   </span>
                 </span>
@@ -702,7 +702,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                       setEnabledTripoPartIds(nextModel.customizableParts.map((p) => p.id));
                     }
                   }}
-                  className="mt-1 w-full rounded border border-line bg-panel px-1.5 py-1 text-[0.62rem] text-fg"
+                  className="mt-1 w-full rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
                 >
                   {bg3dTripoModels.map((model) => (
                     <option key={model.id} value={model.id}>
@@ -727,7 +727,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                       aria-pressed={active}
                       data-testid={`bg3d-tripo3d-part-${part.id}`}
                       onClick={() => toggleTripoPart(part.id)}
-                      className={`rounded border px-1.5 py-0.5 text-[0.56rem] transition-colors ${
+                      className={`rounded border px-1.5 py-0.5 text-xs transition-colors ${
                         active
                           ? "border-accent bg-accent-soft font-semibold text-fg"
                           : "border-line bg-card text-fg-3"
@@ -739,7 +739,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                 })}
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-[0.58rem] text-fg-3">
+              <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
                 <span data-testid="bg3d-tripo3d-kit-summary" className="truncate">
                   활성 파츠 <strong className="text-fg">{enabledTripoPartIds.length}/{activeTripoBgModel.customizableParts.length}개</strong> · {activeTripoBgModel.fileName}
                 </span>
@@ -748,7 +748,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                   disabled={disabled}
                   data-testid="bg3d-tripo3d-kit-build-btn"
                   onClick={buildTripoBgKitAndWorld}
-                  className="shrink-0 rounded-md border border-accent bg-accent px-2.5 py-1 text-[0.6rem] font-bold text-canvas transition-opacity hover:opacity-95 disabled:opacity-45"
+                  className="shrink-0 rounded-md border border-accent bg-accent px-2.5 py-1 text-xs font-bold text-canvas transition-opacity hover:opacity-95 disabled:opacity-45"
                 >
                   선택 Tripo 배경 키트 장면에 배치
                 </button>
@@ -784,7 +784,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
           disabled={disabled}
           onChange={onAutoCutawayChange}
         />
-        <p className="pb-2 text-[0.64rem] leading-relaxed text-fg-3">{STUDIO_BG3D_PICKER_CUTAWAY_HELP}</p>
+        <p className="pb-2 text-xs leading-relaxed text-fg-3">{STUDIO_BG3D_PICKER_CUTAWAY_HELP}</p>
       </div>
 
       <StudioBg3dBuildNotice

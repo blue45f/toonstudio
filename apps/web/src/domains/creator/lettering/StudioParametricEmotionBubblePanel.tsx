@@ -10,7 +10,7 @@ import {
   GalleryHorizontalEnd,
   Plus,
   SlidersHorizontal,
-  Sparkles,
+  Compass,
   Split,
 } from "lucide-react";
 import { Suspense, lazy, useMemo, useState, type ReactElement } from "react";
@@ -188,7 +188,7 @@ export function StudioParametricEmotionBubblePanel({
           <SlidersHorizontal size={15} className="shrink-0 text-accent" aria-hidden />
           <span>8파라미터 감정 말풍선 · 갤러리</span>
         </span>
-        <span className="rounded-md border border-line/60 bg-panel px-1.5 py-0.5 text-[0.62rem] font-medium tabular-nums text-fg-3">
+        <span className="rounded-md border border-line/60 bg-panel px-1.5 py-0.5 text-xs font-medium tabular-nums text-fg-3">
           {mergedGroup ? "병합 2개" : activePresetMeta.labelKo}
         </span>
       </summary>
@@ -208,7 +208,7 @@ export function StudioParametricEmotionBubblePanel({
                   : "text-fg-3 hover:bg-raised hover:text-fg-2",
               )}
             >
-              <Sparkles size={14} aria-hidden />
+              <Compass size={14} aria-hidden />
               8파라미터 편집
             </button>
             <button
@@ -310,7 +310,7 @@ export function StudioParametricEmotionBubblePanel({
 
               {/* 6종 기본형 */}
               <div className="space-y-1">
-                <p className="text-[0.68rem] font-semibold text-fg-2">기본형 (6종)</p>
+                <p className="text-xs font-semibold text-fg-2">기본형 (6종)</p>
                 <div className="grid grid-cols-3 gap-1">
                   {PARAMETRIC_BUBBLE_SHAPE_META.map((shape) => (
                     <button
@@ -333,7 +333,7 @@ export function StudioParametricEmotionBubblePanel({
 
               {/* 9종 감정 프리셋 */}
               <div className="space-y-1">
-                <p className="text-[0.68rem] font-semibold text-fg-2">감정 프리셋 (9종)</p>
+                <p className="text-xs font-semibold text-fg-2">감정 프리셋 (9종)</p>
                 <div className="grid grid-cols-3 gap-1">
                   {PARAMETRIC_BUBBLE_EMOTION_PRESETS.map((presetId) => {
                     const meta = PARAMETRIC_BUBBLE_PRESET_TABLE[presetId];
@@ -344,7 +344,7 @@ export function StudioParametricEmotionBubblePanel({
                         onClick={() => handleSelectPreset(presetId)}
                         aria-pressed={primaryBubble.emotionPreset === presetId}
                         className={cn(
-                          "min-h-11 rounded-lg border px-1.5 text-[0.7rem] font-medium transition-colors [word-break:keep-all]",
+                          "min-h-11 rounded-lg border px-1.5 text-xs font-medium transition-colors [word-break:keep-all]",
                           primaryBubble.emotionPreset === presetId
                             ? "border-accent bg-accent-soft text-accent"
                             : "border-line/60 bg-panel text-fg-2 hover:bg-raised",
@@ -360,13 +360,13 @@ export function StudioParametricEmotionBubblePanel({
               {/* 8개 형상 슬라이더 */}
               <div className="space-y-1.5 rounded-xl border border-line/50 bg-panel/70 p-2">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[0.68rem] font-semibold text-fg-2">형상 세부 조절 (8파라미터)</p>
+                  <p className="text-xs font-semibold text-fg-2">형상 세부 조절 (8파라미터)</p>
                   <button
                     type="button"
                     onClick={handleToggleTail}
                     aria-pressed={primaryBubble.tail.visible}
                     className={cn(
-                      "min-h-9 rounded-lg border px-2 text-[0.68rem] font-medium transition-colors",
+                      "min-h-9 rounded-lg border px-2 text-xs font-medium transition-colors",
                       primaryBubble.tail.visible
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line/60 bg-card text-fg-3 hover:bg-raised",
@@ -381,7 +381,7 @@ export function StudioParametricEmotionBubblePanel({
                     const inputId = `parametric-bubble-slider-${spec.key}`;
                     return (
                       <div key={spec.key} className="grid grid-cols-[5.5rem_1fr_3rem] items-center gap-2">
-                        <label htmlFor={inputId} className="text-[0.68rem] font-medium text-fg-2 [word-break:keep-all]">
+                        <label htmlFor={inputId} className="text-xs font-medium text-fg-2 [word-break:keep-all]">
                           {spec.labelKo}
                         </label>
                         <input
@@ -394,7 +394,7 @@ export function StudioParametricEmotionBubblePanel({
                           onChange={(event) => handleSliderChange(spec.key, Number(event.target.value))}
                           className="w-full accent-accent"
                         />
-                        <span className="text-right text-[0.68rem] font-semibold tabular-nums text-fg-3">
+                        <span className="text-right text-xs font-semibold tabular-nums text-fg-3">
                           {currentValue}
                           {spec.unit}
                         </span>

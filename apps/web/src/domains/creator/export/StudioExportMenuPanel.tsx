@@ -1082,7 +1082,7 @@ export function StudioExportMenuPanel({
         <StudioPanelDeliverySection context={packageContext} pages={dialoguePages} title={exportTitle} width={canvasWidth}
           watermark={watermark} transparent={exportTransparent} onBusyChange={setPanelDeliveryBusy} />
       </StudioExportBasicOptions>
-      <p className="mt-2 text-[10px] tabular-nums text-fg-3">
+      <p className="mt-2 text-xs tabular-nums text-fg-3">
         출력 폭 {formatNumber(outW)}px
         {quality !== undefined ? ` · 품질 ${Math.round(quality * 100)}%` : ""}
       </p>
@@ -1092,7 +1092,7 @@ export function StudioExportMenuPanel({
       <div data-studio-export-package-preflight="true" className="mb-2.5 space-y-1.5 rounded-lg border border-line/70 bg-card/40 p-2">
         <div className="flex items-center justify-between gap-2">
           <span className="block text-xs font-semibold text-fg-2">페이지 범위 · 사전검사</span>
-          <span className="tabular-nums text-[0.58rem] text-fg-3">
+          <span className="tabular-nums text-xs text-fg-3">
             선택 {exportRangeCount}P · {packagePreflight.canExport ? "통과" : "차단"}
           </span>
         </div>
@@ -1104,7 +1104,7 @@ export function StudioExportMenuPanel({
               setRangeToPage(Math.max(1, pageCount));
               setUsePageSelection(false);
             }}
-            className="min-h-9 rounded-lg border border-line bg-card px-2 text-[0.6rem] font-semibold text-fg-2 hover:bg-raised"
+            className="min-h-9 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised"
           >
             전체
           </button>
@@ -1115,7 +1115,7 @@ export function StudioExportMenuPanel({
               setRangeToPage(1);
               setUsePageSelection(false);
             }}
-            className="min-h-9 rounded-lg border border-line bg-card px-2 text-[0.6rem] font-semibold text-fg-2 hover:bg-raised"
+            className="min-h-9 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised"
           >
             1페이지만
           </button>
@@ -1127,7 +1127,7 @@ export function StudioExportMenuPanel({
                 setRangeToPage(pageCount);
                 setUsePageSelection(false);
               }}
-              className="min-h-9 rounded-lg border border-line bg-card px-2 text-[0.6rem] font-semibold text-fg-2 hover:bg-raised"
+              className="min-h-9 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised"
             >
               마지막
             </button>
@@ -1144,7 +1144,7 @@ export function StudioExportMenuPanel({
               setUsePageSelection((current) => !current);
             }}
             className={cx(
-              "min-h-9 rounded-lg border px-2 text-[0.6rem] font-semibold",
+              "min-h-9 rounded-lg border px-2 text-xs font-semibold",
               usePageSelection
                 ? "border-accent bg-accent-soft text-fg"
                 : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -1159,14 +1159,14 @@ export function StudioExportMenuPanel({
                 setRangeFromPage(rangeToPage);
                 setRangeToPage(rangeFromPage);
               }}
-              className="min-h-9 rounded-lg border border-warn/50 bg-warn/10 px-2 text-[0.6rem] font-semibold text-warn hover:bg-warn/15"
+              className="min-h-9 rounded-lg border border-warn/50 bg-warn/10 px-2 text-xs font-semibold text-warn hover:bg-warn/15"
             >
               시작·끝 맞바꾸기
             </button>
           ) : null}
         </div>
         {usePageSelection ? (
-          <label className="block text-[0.62rem] font-medium text-fg-3">
+          <label className="block text-xs font-medium text-fg-3">
             내보낼 페이지
             <input
               type="text"
@@ -1185,7 +1185,7 @@ export function StudioExportMenuPanel({
           </label>
         ) : (
           <div className="grid grid-cols-2 gap-1.5">
-            <label className="text-[0.62rem] font-medium text-fg-3">
+            <label className="text-xs font-medium text-fg-3">
               시작 (1–{Math.max(1, pageCount)})
               <input
                 type="number"
@@ -1200,7 +1200,7 @@ export function StudioExportMenuPanel({
                 aria-label="내보내기 시작 페이지"
               />
             </label>
-            <label className="text-[0.62rem] font-medium text-fg-3">
+            <label className="text-xs font-medium text-fg-3">
               끝 (1–{Math.max(1, pageCount)})
               <input
                 type="number"
@@ -1217,23 +1217,23 @@ export function StudioExportMenuPanel({
             </label>
           </div>
         )}
-        <p className="text-[0.62rem] leading-snug text-fg-2" aria-live="polite">
+        <p className="text-xs leading-snug text-fg-2" aria-live="polite">
           {exportRangeLabel} · {exportRangeCount}P
         </p>
         {!packagePreflight.canExport && nonPrintDpiErrors.length > 0 ? (
           <div role="alert" className="space-y-0.5 rounded-md bg-warn/10 px-2 py-1.5">
             {nonPrintDpiErrors.map((issue) => (
-              <p key={issue.code} className="text-[0.62rem] leading-snug text-warn">
+              <p key={issue.code} className="text-xs leading-snug text-warn">
                 {issue.message}
               </p>
             ))}
           </div>
         ) : !packagePreflight.canExport ? null : packagePreflight.warnings[0] ? (
-          <p role="status" className="rounded-md bg-raised/50 px-2 py-1.5 text-[0.62rem] leading-snug text-fg-2">
+          <p role="status" className="rounded-md bg-raised/50 px-2 py-1.5 text-xs leading-snug text-fg-2">
             {packagePreflight.warnings[0].message}
           </p>
         ) : (
-          <p role="status" className="rounded-md bg-good/10 px-2 py-1.5 text-[0.62rem] leading-snug text-good">
+          <p role="status" className="rounded-md bg-good/10 px-2 py-1.5 text-xs leading-snug text-good">
             {packagePreflight.pageIndices.length}페이지 범위가 유효해요
             {packagePreflight.dialogueTxt
               ? ` · 대사 ${packagePreflight.dialogueTxt.cueCount}개`
@@ -1246,7 +1246,7 @@ export function StudioExportMenuPanel({
       <StudioExportSection id="print" title={exportMenuText("print")} description={exportMenuText("printHelp")}
         defaultOpen={Boolean(printPlan?.issue || pdfPrintOptions || bookPrintRequest)}>
         <div className="space-y-1.5 border-t border-line/50 pt-1.5">
-          <span className="block text-[0.62rem] font-semibold text-fg-2">인쇄 지오메트리</span>
+          <span className="block text-xs font-semibold text-fg-2">인쇄 지오메트리</span>
           <div className="flex flex-wrap gap-1" role="group" aria-label="지오메트리 프리셋">
             {(
               [
@@ -1262,7 +1262,7 @@ export function StudioExportMenuPanel({
                 onClick={() => applyGeometryPreset(preset.id)}
                 aria-pressed={geometryPresetId === preset.id}
                 className={cx(
-                  "min-h-9 rounded-lg border px-2 text-[0.6rem] font-semibold transition-colors",
+                  "min-h-9 rounded-lg border px-2 text-xs font-semibold transition-colors",
                   geometryPresetId === preset.id
                     ? "border-accent bg-accent-soft text-fg"
                     : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -1273,7 +1273,7 @@ export function StudioExportMenuPanel({
             ))}
           </div>
           <div className="grid grid-cols-2 gap-1.5">
-            <label className="text-[0.62rem] font-medium text-fg-3">
+            <label className="text-xs font-medium text-fg-3">
               DPI ({STUDIO_EXPORT_DPI_RANGE.min}–{STUDIO_EXPORT_DPI_RANGE.max})
               <input
                 type="number"
@@ -1292,7 +1292,7 @@ export function StudioExportMenuPanel({
                 aria-label="내보내기 해상도 DPI"
               />
             </label>
-            <label className="text-[0.62rem] font-medium text-fg-3">
+            <label className="text-xs font-medium text-fg-3">
               도련 (mm)
               <input
                 type="number"
@@ -1317,7 +1317,7 @@ export function StudioExportMenuPanel({
                 aria-label="도련 블리드 밀리미터"
               />
             </label>
-            <label className="text-[0.62rem] font-medium text-fg-3">
+            <label className="text-xs font-medium text-fg-3">
               트림 폭 (mm)
               <input
                 type="number"
@@ -1342,7 +1342,7 @@ export function StudioExportMenuPanel({
                 aria-label="재단 트림 폭 밀리미터"
               />
             </label>
-            <label className="text-[0.62rem] font-medium text-fg-3">
+            <label className="text-xs font-medium text-fg-3">
               트림 높이 (mm)
               <input
                 type="number"
@@ -1368,7 +1368,7 @@ export function StudioExportMenuPanel({
               />
             </label>
           </div>
-          <p className="text-[0.6rem] leading-snug text-fg-3">
+          <p className="text-xs leading-snug text-fg-3">
             목표 DPI {geometryDpi}
             {geometryTrimW != null && geometryTrimH != null
               ? ` · 트림 ${geometryTrimW}×${geometryTrimH}mm`
@@ -1378,14 +1378,14 @@ export function StudioExportMenuPanel({
               ? ` · 출력 ${packagePreflight.outputSizeMm.width}×${packagePreflight.outputSizeMm.height}mm`
               : ""}
           </p>
-          <p data-testid="export-geometry-actual" className="text-[0.6rem] leading-snug text-fg-2">
+          <p data-testid="export-geometry-actual" className="text-xs leading-snug text-fg-2">
             {printPlan
               ? `실제 저장: ${exportScale}× → 약 ${printPlan.currentWidthPx}×${printPlan.currentHeightPx}px `
                 + `· 약 ${Math.round(printPlan.currentDpi)}DPI 기록`
               : `실제 저장: ${exportScale}× → ${Math.floor(canvasWidth * exportScale)}×${Math.floor(canvasHeight * exportScale)}px `
                 + `· ${Math.round(geometryDpi)}DPI 기록`}
           </p>
-          <p className="text-[0.58rem] leading-snug text-fg-3">
+          <p className="text-xs leading-snug text-fg-3">
             트림과 도련은 픽셀에 적용하지 않아요. 캔버스 비율을 유지해 그림을 자르지 않고, 출력
             크기에 맞춘 해상도만 PNG(pHYs), JPG(JFIF), PSD에 기록해요. WebP와 QOI는 규격상 해상도
             태그를 담지 못해요. 위 픽셀과 DPI는 예상치라 화면 배율에 따라 1px 차이가 날 수
@@ -1400,7 +1400,7 @@ export function StudioExportMenuPanel({
             <p
               role="alert"
               data-testid="export-geometry-dpi-alert"
-              className="rounded-md bg-warn/10 px-2 py-1.5 text-[0.62rem] leading-snug text-warn"
+              className="rounded-md bg-warn/10 px-2 py-1.5 text-xs leading-snug text-warn"
             >
               {printPlan.issue.message}
             </p>
@@ -1413,7 +1413,7 @@ export function StudioExportMenuPanel({
                 setExportScale(printPlan.recommendedScale);
                 setExportPresetId(null);
               }}
-              className="flex h-9 w-full items-center justify-center rounded-lg border border-line bg-card text-[0.62rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex h-9 w-full items-center justify-center rounded-lg border border-line bg-card text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               title={
                 printPlan.reachable
                   ? `${printPlan.recommendedScale}×(${printPlan.recommendedWidthPx}×${printPlan.recommendedHeightPx}px)에서 목표 ${Math.round(printPlan.targetDpi)}DPI를 채워요`
@@ -1457,7 +1457,7 @@ export function StudioExportMenuPanel({
       <p
         aria-live="polite"
         className={cx(
-          pdfStatus ? "mt-1.5 rounded-md border px-2 py-1 text-[10px] leading-snug" : "sr-only",
+          pdfStatus ? "mt-1.5 rounded-md border px-2 py-1 text-xs leading-snug" : "sr-only",
           pdfStatus?.tone === "info" && "border-line bg-card text-fg-3",
           pdfStatus?.tone === "good" && "border-good/40 bg-good/10 text-good",
           pdfStatus?.tone === "warn" && "border-warn/40 bg-warn/10 text-warn"
@@ -1478,7 +1478,7 @@ export function StudioExportMenuPanel({
         </button>
       ) : null}
       {vectorPdfStatus ? (
-        <p aria-live="polite" className="mt-1.5 rounded-md border border-line px-2 py-1 text-[10px] leading-snug text-fg-3">
+        <p aria-live="polite" className="mt-1.5 rounded-md border border-line px-2 py-1 text-xs leading-snug text-fg-3">
           {vectorPdfStatus.text}
         </p>
       ) : null}
@@ -1519,7 +1519,7 @@ export function StudioExportMenuPanel({
       <section className="mt-2.5 rounded-xl border border-line bg-card/45 p-2" aria-label="문서 교환 포맷">
         <div className="mb-1.5 flex items-center gap-1.5">
           <Layers size={14} className="text-accent" aria-hidden />
-          <span className="text-[0.68rem] font-semibold text-fg-2">문서·만화 교환</span>
+          <span className="text-xs font-semibold text-fg-2">문서·만화 교환</span>
         </div>
         <div
           className={cx(
@@ -1539,7 +1539,7 @@ export function StudioExportMenuPanel({
               (archiveBusy !== null || vectorPdfBusy) || openRasterBusy || pdfBusy || presetBusy || psdBusy || svgBusy ||
               isExporting || contactBusy
             }
-            className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+            className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             title={`${exportRangeLabel}(${exportRangeCount}장)를 ComicInfo.xml 메타데이터와 함께 CBZ로 저장`}
           >
             <FileImage size={13} aria-hidden />
@@ -1552,7 +1552,7 @@ export function StudioExportMenuPanel({
               (archiveBusy !== null || vectorPdfBusy) || openRasterBusy || pdfBusy || presetBusy || psdBusy || svgBusy ||
               isExporting || contactBusy
             }
-            className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+            className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             title="현재 페이지를 OpenRaster 합성 1레이어 파일로 저장"
           >
             <Layers size={13} aria-hidden />
@@ -1566,7 +1566,7 @@ export function StudioExportMenuPanel({
                 (archiveBusy !== null || vectorPdfBusy) || openRasterBusy || pdfBusy || presetBusy || psdBusy || svgBusy ||
                 isExporting || contactBusy
               }
-              className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-[0.65rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               title="현재 페이지의 보이는 펜 자유곡선을 필압·기울기 채널이 있는 검증된 InkML로 저장"
             >
               <FileText size={13} aria-hidden />
@@ -1581,7 +1581,7 @@ export function StudioExportMenuPanel({
                 (archiveBusy !== null || vectorPdfBusy) || openRasterBusy || pdfBusy || presetBusy || psdBusy || svgBusy ||
                 isExporting || contactBusy
               }
-              className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-accent/35 bg-accent-soft/35 px-1.5 text-[0.65rem] font-semibold text-fg-2 transition-colors hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-accent/35 bg-accent-soft/35 px-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               title="현재 페이지의 보이는 펜 자유곡선을 ToonStudio bounded WILL v1 Annex B .will 파일로 저장"
             >
               <FileText size={13} aria-hidden />
@@ -1589,7 +1589,7 @@ export function StudioExportMenuPanel({
             </button>
           )}
         </div>
-        <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           CBZ는 선택 범위와 ComicInfo.xml, ORA는 현재 화면의 합성을 보존해요.
           {exportCurrentPageToInkMl ? " InkML은 펜 자유곡선의 입력 채널을 검증해 교환해요." : null}
           {exportCurrentPageToWillV1
@@ -1599,7 +1599,7 @@ export function StudioExportMenuPanel({
         <p
           aria-live="polite"
           className={cx(
-            archiveStatus ? "mt-1.5 rounded-md border px-2 py-1 text-[10px] leading-snug" : "sr-only",
+            archiveStatus ? "mt-1.5 rounded-md border px-2 py-1 text-xs leading-snug" : "sr-only",
             archiveStatus?.tone === "info" && "border-line bg-panel text-fg-3",
             archiveStatus?.tone === "good" && "border-good/40 bg-good/10 text-good",
             archiveStatus?.tone === "warn" && "border-warn/40 bg-warn/10 text-warn"
@@ -1637,13 +1637,13 @@ export function StudioExportMenuPanel({
           >
             <FileImage size={13} /> SVG (외관 보존, 현재 페이지)
           </button>
-          <p id="studio-svg-appearance-description" className="mt-1.5 text-[10px] leading-snug text-fg-2">
+          <p id="studio-svg-appearance-description" className="mt-1.5 text-xs leading-snug text-fg-2">
             외관 보존 SVG는 선택한 내보내기 해상도의 PNG를 담아 질감·클리핑을 유지해요. 획과 글자는 벡터로 편집할 수 없어요.
           </p>
           <p
             aria-live="polite"
             className={cx(
-              svgStatus ? "mt-1.5 rounded-md border px-2 py-1 text-[10px] leading-snug" : "sr-only",
+              svgStatus ? "mt-1.5 rounded-md border px-2 py-1 text-xs leading-snug" : "sr-only",
               svgStatus?.tone === "info" && "border-line bg-card text-fg-3",
               svgStatus?.tone === "good" && "border-good/40 bg-good/10 text-good",
               svgStatus?.tone === "warn" && "border-warn/40 bg-warn/10 text-warn"
@@ -1674,7 +1674,7 @@ export function StudioExportMenuPanel({
           <p
             aria-live="polite"
             className={cx(
-              psdStatus ? "mt-1.5 rounded-md border px-2 py-1 text-[10px] leading-snug" : "sr-only",
+              psdStatus ? "mt-1.5 rounded-md border px-2 py-1 text-xs leading-snug" : "sr-only",
               psdStatus?.tone === "info" && "border-line bg-card text-fg-3",
               psdStatus?.tone === "good" && "border-good/40 bg-good/10 text-good",
               psdStatus?.tone === "warn" && "border-warn/40 bg-warn/10 text-warn"
@@ -1697,7 +1697,7 @@ export function StudioExportMenuPanel({
           </span>
           <span className="min-w-0">
             <strong className="block text-xs text-fg">게시 화면으로 바로 보내기</strong>
-            <span className="mt-0.5 block text-[0.62rem] leading-snug text-fg-2">
+            <span className="mt-0.5 block text-xs leading-snug text-fg-2">
               선택한 페이지를 이 기기에 안전하게 준비하고, 제목과 순서를 그대로 둔 채 게시 명령 센터로 이동해요.
             </span>
           </span>
@@ -1724,7 +1724,7 @@ export function StudioExportMenuPanel({
             role="status"
             aria-live="polite"
             className={cx(
-              "mt-2 rounded-md px-2 py-1.5 text-[0.62rem] leading-snug",
+              "mt-2 rounded-md px-2 py-1.5 text-xs leading-snug",
               publishHandoffStatus.tone === "good"
                 ? "bg-good/10 text-good"
                 : publishHandoffStatus.tone === "warn"
@@ -1753,7 +1753,7 @@ export function StudioExportMenuPanel({
               aria-pressed={exportPresetId === preset.id}
               title={preset.note}
               className={cx(
-                "h-7 rounded-lg border px-2 text-[0.68rem] font-semibold transition-colors",
+                "h-7 rounded-lg border px-2 text-xs font-semibold transition-colors",
                 exportPresetId === preset.id
                   ? "border-accent bg-accent-soft text-fg"
                   : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -1770,18 +1770,18 @@ export function StudioExportMenuPanel({
           {validation.warnings.map((warning) => (
             <p
               key={warning.code}
-              className="rounded-md border border-warn/40 bg-warn/10 px-2 py-1 text-[10px] leading-snug text-warn"
+              className="rounded-md border border-warn/40 bg-warn/10 px-2 py-1 text-xs leading-snug text-warn"
             >
               ⚠ {warning.message}
             </p>
           ))}
           {slices && maxH !== undefined && (
-            <p className="rounded-md border border-line bg-card px-2 py-1 text-[10px] leading-snug text-fg-3">
+            <p className="rounded-md border border-line bg-card px-2 py-1 text-xs leading-snug text-fg-3">
               규격 높이 {formatNumber(maxH)}px 기준 {slices.length}장으로 나눠 올리는 걸 권장해요.
             </p>
           )}
           {validation.ok && !slices && (
-            <p className="rounded-md border border-good/40 bg-good/10 px-2 py-1 text-[10px] leading-snug text-good">
+            <p className="rounded-md border border-good/40 bg-good/10 px-2 py-1 text-xs leading-snug text-good">
               {selectedPreset.label} 규격에 맞아요.
             </p>
           )}
@@ -1806,7 +1806,7 @@ export function StudioExportMenuPanel({
               disabled={
                 presetBusy || pdfBusy || psdBusy || svgBusy || isExporting || contactBusy || (archiveBusy !== null || vectorPdfBusy)
               }
-              className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-accent/30 bg-accent/10 px-2 text-[0.68rem] font-semibold text-accent transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-accent/30 bg-accent/10 px-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
               title={`현재 페이지를 ${selectedPreset.label} 규격(폭 리샘플·세로 분할)으로 저장`}
             >
               <Scissors size={12} /> 규격으로 저장
@@ -1819,7 +1819,7 @@ export function StudioExportMenuPanel({
                   !packagePreflight.canExport || openRasterBusy ||
                   presetBusy || pdfBusy || psdBusy || svgBusy || isExporting || contactBusy || (archiveBusy !== null || vectorPdfBusy)
                 }
-                className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
                 title={`${exportRangeLabel}(${exportRangeCount}장)를 이어 붙여 ${selectedPreset.label} 규격으로 나눠 저장`}
               >
                 <Scissors size={12} />{" "}
@@ -1835,7 +1835,7 @@ export function StudioExportMenuPanel({
               data-testid="studio-preset-slice-resume-retry"
               onClick={() => void runPresetSliceExport(partialSliceResume.scope, "resume")}
               disabled={presetBusy || pdfBusy || psdBusy || svgBusy || isExporting || contactBusy || (archiveBusy !== null || vectorPdfBusy)}
-              className="flex min-h-8 w-full items-center justify-center gap-1 rounded-lg border border-warn/45 bg-warn/15 px-2 text-[0.68rem] font-bold text-warn transition-colors hover:bg-warn/25 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-8 w-full items-center justify-center gap-1 rounded-lg border border-warn/45 bg-warn/15 px-2 text-xs font-bold text-warn transition-colors hover:bg-warn/25 disabled:cursor-not-allowed disabled:opacity-50"
             >
               실패한 {partialSliceResume.totalCount - partialSliceResume.completedIndices.length}장만 이어서 저장 (성공 {partialSliceResume.completedIndices.length}장 유지)
             </button>
@@ -1844,7 +1844,7 @@ export function StudioExportMenuPanel({
             aria-live="polite"
             className={cx(
               presetStatus
-                ? "rounded-md border px-2 py-1 text-[10px] leading-snug"
+                ? "rounded-md border px-2 py-1 text-xs leading-snug"
                 : "sr-only",
               presetStatus?.tone === "info" && "border-line bg-card text-fg-3",
               presetStatus?.tone === "good" && "border-good/40 bg-good/10 text-good",
@@ -1857,7 +1857,7 @@ export function StudioExportMenuPanel({
       )}
       <div className="mt-2 space-y-1.5">
         {dialoguePages ? (
-          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-[0.66rem] text-fg-2">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs text-fg-2">
             <input
               type="checkbox"
               checked={includeDialogueTxt}
@@ -1871,7 +1871,7 @@ export function StudioExportMenuPanel({
           type="button"
           onClick={exportDialogueTxtPackage}
           disabled={!dialoguePages || !packagePreflight.canExport || !packagePreflight.dialogueTxt}
-          className="flex h-11 w-full items-center justify-center gap-1 rounded-lg border border-line bg-card text-[0.68rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-11 w-full items-center justify-center gap-1 rounded-lg border border-line bg-card text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
           title="선택한 페이지 범위의 대사를 TXT로 저장해요"
         >
           <FileText size={13} aria-hidden /> 대사 TXT 내보내기
@@ -1883,7 +1883,7 @@ export function StudioExportMenuPanel({
           <p
             role="status"
             className={cx(
-              "rounded-md px-2 py-1.5 text-[0.62rem] leading-snug",
+              "rounded-md px-2 py-1.5 text-xs leading-snug",
               packageStatus.tone === "good" ? "bg-good/10 text-good" : "bg-warn/10 text-warn"
             )}
           >

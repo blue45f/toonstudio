@@ -261,14 +261,14 @@ function BrushCard({
       ].join(" ")}
     >
       {selected && (
-        <span className="studio-brush-selected-badge absolute right-3 top-3 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-on-accent shadow-md shadow-accent/40">
+        <span className="studio-brush-selected-badge absolute right-3 top-3 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent shadow-md shadow-accent/40">
           {tx("선택됨")}
         </span>
       )}
       <BrushPreviewArt preset={preset} selected={selected} />
       <div className="mt-2 flex items-baseline gap-2">
         <span className="text-[15px] font-bold text-fg">{preset.labelKo}</span>
-        <span className="text-[11px] uppercase tracking-wide text-fg-3">
+        <span className="text-xs uppercase tracking-wide text-fg-3">
           {preset.labelEn}
         </span>
       </div>
@@ -279,7 +279,7 @@ function BrushCard({
         {preset.crafts.slice(0, 3).map((craft) => (
           <span
             key={craft}
-            className="rounded-full bg-raised px-2 py-0.5 text-[10px] text-fg-2"
+            className="rounded-full bg-raised px-2 py-0.5 text-xs text-fg-2"
           >
             {CRAFT_LABEL_KO[craft]}
           </span>
@@ -474,7 +474,7 @@ export function StudioNaturalMediaShowcase({
             <div className="text-3xl font-extrabold tabular-nums text-accent">
               <CountUp value={STUDIO_NATURAL_MEDIA_PRESETS.length} duration={0.9} />
             </div>
-            <div className="text-[11px] text-fg-3">{tx("종의 브러시")}</div>
+            <div className="text-xs text-fg-3">{tx("종의 브러시")}</div>
           </div>
         </header>
 
@@ -511,7 +511,7 @@ export function StudioNaturalMediaShowcase({
           role="group"
           aria-label={tx("이중 브러시 조합 빠른 적용")}
         >
-          <span className="text-[11px] font-bold text-accent">
+          <span className="text-xs font-bold text-accent">
             {tx("이중 브러시 추천 조합:")}
           </span>
           {STUDIO_DUAL_BRUSH_COMBOS.map((combo) => {
@@ -525,8 +525,8 @@ export function StudioNaturalMediaShowcase({
                 onClick={() => handleSelectDualBrushCombo(combo)}
                 className={
                   active
-                    ? "rounded-full border border-accent bg-accent/20 px-2.5 py-1 text-[11px] font-semibold text-fg"
-                    : "rounded-full border border-line bg-raised/70 px-2.5 py-1 text-[11px] font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+                    ? "rounded-full border border-accent bg-accent/20 px-2.5 py-1 text-xs font-semibold text-fg"
+                    : "rounded-full border border-line bg-raised/70 px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
                 }
               >
                 {combo.labelKo}
@@ -541,7 +541,7 @@ export function StudioNaturalMediaShowcase({
           data-studio-magma-signature-bar="true"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold text-accent">
+            <span className="text-xs font-bold text-accent">
               {tx("특수 질감 브러시:")}
             </span>
             <div
@@ -589,8 +589,8 @@ export function StudioNaturalMediaShowcase({
                     }}
                     className={
                       isSelected
-                        ? "rounded-full border border-accent bg-accent/20 px-2.5 py-1 text-[11px] font-semibold text-fg"
-                        : "rounded-full border border-line bg-raised/70 px-2.5 py-1 text-[11px] font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+                        ? "rounded-full border border-accent bg-accent/20 px-2.5 py-1 text-xs font-semibold text-fg"
+                        : "rounded-full border border-line bg-raised/70 px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
                     }
                   >
                     {tx(SHOWCASE_PRESET_LABELS[preset.id] ?? preset.nameKo)}
@@ -599,9 +599,9 @@ export function StudioNaturalMediaShowcase({
               })}
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
             <span>{tx(SHOWCASE_PRESET_DESCRIPTIONS[activeMagmaPreset.id] ?? activeMagmaPreset.descriptionKo)}</span>
-            <span className="inline-flex items-center gap-2 font-mono text-[10px] text-fg-3">
+            <span className="inline-flex items-center gap-2 font-mono text-xs text-fg-3">
               <span
                 aria-hidden="true"
                 className="inline-block h-2.5 w-2.5 rounded-full border border-line [forced-color-adjust:none]"
@@ -631,7 +631,7 @@ export function StudioNaturalMediaShowcase({
           data-studio-procreate-signature-bar="true"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-bold text-accent">
+            <span className="text-xs font-bold text-accent">
               {tx("필압·질감 브러시:")}
             </span>
             <div
@@ -679,8 +679,8 @@ export function StudioNaturalMediaShowcase({
                     }}
                     className={
                       isSelected
-                        ? "rounded-full border border-accent bg-accent/20 px-2.5 py-1 text-[11px] font-semibold text-fg"
-                        : "rounded-full border border-line bg-raised/70 px-2.5 py-1 text-[11px] font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+                        ? "rounded-full border border-accent bg-accent/20 px-2.5 py-1 text-xs font-semibold text-fg"
+                        : "rounded-full border border-line bg-raised/70 px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
                     }
                   >
                     {tx(SHOWCASE_PRESET_LABELS[preset.id] ?? preset.nameKo)}
@@ -689,9 +689,9 @@ export function StudioNaturalMediaShowcase({
               })}
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
             <span>{tx(SHOWCASE_PRESET_DESCRIPTIONS[activeProcreatePreset.id] ?? activeProcreatePreset.descriptionKo)}</span>
-            <span className="inline-flex items-center gap-2 font-mono text-[10px] text-fg-3">
+            <span className="inline-flex items-center gap-2 font-mono text-xs text-fg-3">
               <span
                 aria-hidden="true"
                 className="inline-block h-2.5 w-2.5 rounded-full border border-line [forced-color-adjust:none]"

@@ -280,7 +280,7 @@ export function StudioBg3dCutStripPanel({
           <h2 id="bg3d-cut-strip-title" className="text-xs font-bold text-fg">
             컷 스트립
           </h2>
-          <p className="mt-1 text-[0.625rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             세로 스크롤 웹툰 원고의 컷 순서와 화면비를 잡아요. 컷을 추가하고
             순서를 맞춘 뒤, PSD 명세로 내보내면 합성·마감 작업에 바로 쓸 수
             있어요.
@@ -299,7 +299,7 @@ export function StudioBg3dCutStripPanel({
       ) : null}
 
       {notice ? (
-        <p className="rounded-lg border border-good/40 bg-good/10 px-2.5 py-1.5 text-[0.625rem] text-good" role="status">
+        <p className="rounded-lg border border-good/40 bg-good/10 px-2.5 py-1.5 text-xs text-good" role="status">
           {notice}
         </p>
       ) : null}
@@ -311,12 +311,12 @@ export function StudioBg3dCutStripPanel({
             disabled={disabled || !sceneCutTemplate}
             onClick={handlePlaceSceneCut}
             data-testid="bg3d-place-scene-as-cut"
-            className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 py-2 text-[0.68rem] font-bold text-on-accent shadow-sm transition-all hover:bg-accent/90 disabled:opacity-45"
+            className="flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/90 disabled:opacity-45"
           >
             <Camera className="size-3.5" aria-hidden />
             현재 3D 씬을 컷으로 배치
           </button>
-          <p className="mt-1.5 text-[0.625rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             {sceneCutTemplate
               ? `${storyboardSceneMetaBadgeKo(sceneCutTemplate.sceneMeta)}. 지금 구도 그대로 컷이 돼요.`
               : "3D 씬에서 구도를 잡으면 현재 화면을 바로 컷으로 배치할 수 있어요."}
@@ -325,7 +325,7 @@ export function StudioBg3dCutStripPanel({
       ) : null}
 
       <div className="flex items-end gap-2">
-        <label className="min-w-0 flex-1 text-[0.625rem] font-semibold text-fg-3">
+        <label className="min-w-0 flex-1 text-xs font-semibold text-fg-3">
           새 컷 화면비
           <select
             value={newCutAspect}
@@ -348,18 +348,18 @@ export function StudioBg3dCutStripPanel({
           type="button"
           disabled={disabled}
           onClick={handleAddCut}
-          className="flex min-h-8 shrink-0 items-center gap-1 rounded bg-accent/15 px-2.5 py-1 text-[0.68rem] font-bold text-accent transition-all hover:bg-accent/25 disabled:opacity-45"
+          className="flex min-h-8 shrink-0 items-center gap-1 rounded bg-accent/15 px-2.5 py-1 text-xs font-bold text-accent transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/25 disabled:opacity-45"
         >
           <Plus className="size-3.5" aria-hidden />
           컷 추가
         </button>
       </div>
-      <p className="text-[0.625rem] text-fg-3">
+      <p className="text-xs text-fg-3">
         {getCutAspectRatioUi(newCutAspect)?.descriptionKo}
       </p>
 
       {cuts.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[0.65rem] leading-relaxed text-fg-3">
+        <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs leading-relaxed text-fg-3">
           {t("studio.bg3dPanelStatus.cutStrip.empty", "아직 컷이 없어요. 화면비를 고르고 “컷 추가”를 눌러 첫 컷을 만들어 보세요.")}
         </p>
       ) : (
@@ -373,19 +373,19 @@ export function StudioBg3dCutStripPanel({
                 key={cut.id}
                 className="flex items-center gap-2 rounded-lg border border-line bg-card px-2 py-1.5"
               >
-                <span className="grid size-6 shrink-0 place-items-center rounded bg-raised text-[0.65rem] font-bold text-fg-2">
+                <span className="grid size-6 shrink-0 place-items-center rounded bg-raised text-xs font-bold text-fg-2">
                   {cut.cutNumber}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[0.68rem] font-semibold text-fg">
+                  <p className="truncate text-xs font-semibold text-fg">
                     {cut.title}
                   </p>
-                  <p className="truncate text-[0.6rem] text-fg-3">
+                  <p className="truncate text-xs text-fg-3">
                     {ui?.labelKo}
                     {dims ? ` · ${dims.width}×${dims.height}px` : ""}
                   </p>
                   {linkedCut ? (
-                    <p className="truncate text-[0.6rem] font-semibold text-accent">
+                    <p className="truncate text-xs font-semibold text-accent">
                       {storyboardSceneMetaBadgeKo(linkedCut.sceneMeta)}
                     </p>
                   ) : null}
@@ -401,7 +401,7 @@ export function StudioBg3dCutStripPanel({
                     onUpdateCutAspect(cut.id, event.target.value as CutAspectRatio)
                   }
                   title={ui?.tooltipKo ?? ""}
-                  className="min-h-8 shrink-0 rounded border border-line bg-raised px-1.5 text-[0.62rem] text-fg"
+                  className="min-h-8 shrink-0 rounded border border-line bg-raised px-1.5 text-xs text-fg"
                 >
                   {CUT_ASPECT_IDS.map((aspectId) => (
                     <option key={aspectId} value={aspectId}>
@@ -456,16 +456,16 @@ export function StudioBg3dCutStripPanel({
         </ol>
       )}
 
-      <dl className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-card p-2.5 text-[0.625rem]">
+      <dl className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-card p-2.5 text-xs">
         <div>
           <dt className="text-fg-3">전체 컷 수</dt>
-          <dd className="numeral mt-0.5 text-[0.72rem] font-bold text-fg">
+          <dd className="numeral mt-0.5 text-xs font-bold text-fg">
             {cuts.length}컷
           </dd>
         </div>
         <div>
           <dt className="text-fg-3">스트립 예상 높이</dt>
-          <dd className="numeral mt-0.5 text-[0.72rem] font-bold text-fg">
+          <dd className="numeral mt-0.5 text-xs font-bold text-fg">
             {documentWidth} × {totalHeight}px
           </dd>
         </div>
@@ -474,7 +474,7 @@ export function StudioBg3dCutStripPanel({
       {cuts.length >= 2 ? (
         <div
           data-testid="bg3d-cut-strip-continuity"
-          className="rounded-lg border border-line bg-card/60 px-2.5 py-1.5 text-[0.625rem] text-fg-3"
+          className="rounded-lg border border-line bg-card/60 px-2.5 py-1.5 text-xs text-fg-3"
         >
           연속 컷 일관성 점검 ({continuityReport.totalShots}컷):{" "}
           {continuityReport.totalIssues === 0 ? (
@@ -493,7 +493,7 @@ export function StudioBg3dCutStripPanel({
         disabled={disabled || cuts.length === 0}
         onClick={handleExportManifest}
         title="컷 구성·픽셀 치수·PSD 레이어 채널 명세를 JSON으로 내보내요"
-        className="flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.68rem] font-bold text-on-accent shadow-sm transition-all hover:bg-accent/90 disabled:opacity-45"
+        className="flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/90 disabled:opacity-45"
       >
         <FileDown className="size-3.5" aria-hidden />
         PSD 명세 내보내기

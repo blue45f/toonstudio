@@ -86,7 +86,7 @@ export function StudioContactSheetPanel({
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
           <LayoutGrid size={12} aria-hidden />
           콘택트시트 PDF
         </p>
@@ -94,7 +94,7 @@ export function StudioContactSheetPanel({
       </div>
 
       <div>
-        <span className="mb-1 block text-[0.68rem] font-semibold text-fg-2">용지</span>
+        <span className="mb-1 block text-xs font-semibold text-fg-2">용지</span>
         <div className="flex flex-wrap gap-1">
           {CONTACT_SHEET_PAGE_PRESETS.map((preset) => (
             <button
@@ -103,7 +103,7 @@ export function StudioContactSheetPanel({
               onClick={() => setPagePresetId(preset.id)}
               aria-pressed={pagePresetId === preset.id}
               className={cx(
-                "h-7 rounded-lg border px-2 text-[0.68rem] font-semibold transition-colors",
+                "h-7 rounded-lg border px-2 text-xs font-semibold transition-colors",
                 pagePresetId === preset.id
                   ? "border-accent bg-accent-soft text-fg"
                   : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -116,7 +116,7 @@ export function StudioContactSheetPanel({
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[0.68rem] font-semibold text-fg-2">열</span>
+        <span className="text-xs font-semibold text-fg-2">열</span>
         <div className="flex items-center gap-1">
           {CONTACT_SHEET_COLUMN_CHOICES.map((n) => (
             <button
@@ -125,7 +125,7 @@ export function StudioContactSheetPanel({
               onClick={() => setColumns(n)}
               aria-pressed={columns === n}
               className={cx(
-                "h-7 w-7 rounded-lg border text-[0.68rem] font-semibold transition-colors",
+                "h-7 w-7 rounded-lg border text-xs font-semibold transition-colors",
                 columns === n ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised"
               )}
             >
@@ -136,7 +136,7 @@ export function StudioContactSheetPanel({
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[0.68rem] font-semibold text-fg-2">행</span>
+        <span className="text-xs font-semibold text-fg-2">행</span>
         <div className="flex items-center gap-1">
           {CONTACT_SHEET_ROW_CHOICES.map((n) => (
             <button
@@ -145,7 +145,7 @@ export function StudioContactSheetPanel({
               onClick={() => setRows(n)}
               aria-pressed={rows === n}
               className={cx(
-                "h-7 w-7 rounded-lg border text-[0.68rem] font-semibold transition-colors",
+                "h-7 w-7 rounded-lg border text-xs font-semibold transition-colors",
                 rows === n ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised"
               )}
             >
@@ -156,7 +156,7 @@ export function StudioContactSheetPanel({
       </div>
 
       <label
-        className="flex cursor-pointer items-center gap-1.5 text-[0.68rem] text-fg-2"
+        className="flex cursor-pointer items-center gap-1.5 text-xs text-fg-2"
         title="1페이지, 표지 등 페이지 이름을 칸 아래에 작게 표시해요."
       >
         <input
@@ -168,12 +168,12 @@ export function StudioContactSheetPanel({
         페이지 이름 표시
       </label>
 
-      <p className="tabular-nums text-[0.66rem] text-fg-3">
+      <p className="tabular-nums text-xs text-fg-3">
         {columns}×{rows} = 한 장에 {perSheet}칸 · 전체 {pageCount}페이지 → {sheetCount}장
       </p>
 
       <details
-        className="rounded-lg border border-line/80 bg-panel/50 px-2 py-1.5 text-[0.66rem] text-fg-2"
+        className="rounded-lg border border-line/80 bg-panel/50 px-2 py-1.5 text-xs text-fg-2"
         onToggle={(event) => {
           if (event.currentTarget.open) loadPrintSpec();
         }}
@@ -182,7 +182,7 @@ export function StudioContactSheetPanel({
           단행본 인쇄 규격 (CMYK · 3mm 도련 · 책등)
         </summary>
         {printSpec && (
-          <div className="mt-1.5 space-y-0.5 tabular-nums text-[0.64rem] text-fg-3">
+          <div className="mt-1.5 space-y-0.5 tabular-nums text-xs text-fg-3">
             <p>
               도련 {printSpec.geometry.bleedMm}mm · {printSpec.geometry.dpi} DPI ({printSpec.geometry.bleedWidthPx}×{printSpec.geometry.bleedHeightPx}px)
             </p>
@@ -213,7 +213,7 @@ export function StudioContactSheetPanel({
       <p
         aria-live="polite"
         className={cx(
-          status ? "rounded-md border px-2 py-1 text-[10px] leading-snug" : "sr-only",
+          status ? "rounded-md border px-2 py-1 text-xs leading-snug" : "sr-only",
           status?.tone === "info" && "border-line bg-card text-fg-3",
           status?.tone === "good" && "border-good/40 bg-good/10 text-good",
           status?.tone === "warn" && "border-warn/40 bg-warn/10 text-warn"

@@ -535,7 +535,7 @@ export function Studio3dModelingNprPanel(props: Studio3dModelingNprPanelProps): 
                       {selected && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                       {preset.labelKo}
                     </span>
-                    <span className="text-[11px] text-fg-2 tabular-nums">
+                    <span className="text-xs text-fg-2 tabular-nums">
                       {preset.celBandCount}단 셀 · 잉크 {preset.targetInkPx.toFixed(1)}px · 접촉 AO{" "}
                       {Math.round(preset.contactAoStrength * 100)}%
                     </span>

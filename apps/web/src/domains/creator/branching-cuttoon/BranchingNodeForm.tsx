@@ -188,7 +188,7 @@ export function BranchingNodeForm({ graph, node, onChange, jump, onJumpHandled, 
       </div>
 
       <section aria-labelledby={cutsHeadingId} className="mt-6">
-        <h4 id={cutsHeadingId} className="text-sm font-black text-fg">
+        <h4 id={cutsHeadingId} className="text-sm font-bold text-fg">
           {t("branchingCuttoon.cuts.heading", { count: node.cutIds.length, max: BRANCHING_CUTTOON_LIMITS.cutsPerNode })}
         </h4>
         <p className={cn(BC_HINT, "mt-1")}>{t("branchingCuttoon.cuts.hint")}</p>
@@ -220,7 +220,7 @@ export function BranchingNodeForm({ graph, node, onChange, jump, onJumpHandled, 
       </section>
 
       <section aria-labelledby={choicesHeadingId} className="mt-6">
-        <h4 id={choicesHeadingId} className="text-sm font-black text-fg">
+        <h4 id={choicesHeadingId} className="text-sm font-bold text-fg">
           {t("branchingCuttoon.choices.heading", { count: node.choices.length, max: BRANCHING_CUTTOON_LIMITS.choicesPerNode })}
         </h4>
         <p className={cn(BC_HINT, "mt-1")}>

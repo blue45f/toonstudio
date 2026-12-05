@@ -74,7 +74,7 @@ export function StudioWebcodecsOpfsPanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-accent">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-accent">
             <Cpu className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>코덱 프로브 · 희소 타일 · OPFS 버전 관리</span>
           </div>

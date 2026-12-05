@@ -240,7 +240,7 @@ export function HiatusReturnKitPanel({
           <button
             type="button"
             onClick={() => saveDraft(kit.seed)}
-            className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-accent px-3 text-sm font-bold text-white"
+            className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-accent px-3 text-sm font-bold text-on-scrim"
           >
             <Megaphone size={14} aria-hidden /> {t("휴재 공지 초안 저장", "Save hiatus notice draft")}
           </button>
@@ -284,7 +284,7 @@ export function HiatusReturnKitPanel({
             <button
               type="button"
               onClick={() => saveDraft(recapKit.seed)}
-              className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-accent px-3 text-sm font-bold text-white"
+              className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-accent px-3 text-sm font-bold text-on-scrim"
             >
               <History size={14} aria-hidden /> {t("복귀 리캡 초안 저장", "Save return recap draft")}
             </button>

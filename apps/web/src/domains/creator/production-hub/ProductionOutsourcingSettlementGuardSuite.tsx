@@ -3,6 +3,7 @@ import { AlertTriangle, Calculator, CheckCircle2, ReceiptText, ShieldCheck } fro
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionSettlementGuardPerspectivesCard } from "./ProductionSettlementGuardPerspectivesCard";
 import {
   calculateDivisionSettlementItem,
   DEFAULT_DIVISION_OUTSOURCING_ORDERS,
@@ -92,11 +93,11 @@ export function ProductionOutsourcingSettlementGuardSuite() {
       {/* Summary KPI Cards */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-line bg-panel p-3">
-          <p className="text-[0.6875rem] text-fg-3">{bt("총 공급가액 (난이도·할증 포함)", "Gross Supply Amount")}</p>
-          <p className="mt-1 text-base font-black text-fg">
+          <p className="text-xs text-fg-3">{bt("총 공급가액 (난이도·할증 포함)", "Gross Supply Amount")}</p>
+          <p className="mt-1 text-base font-bold text-fg">
             {summary.totalGrossSupplyKrw.toLocaleString("ko-KR")}{bt("원", " KRW")}
           </p>
-          <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             {bt(
               `수정 횟수 초과 할증 ${summary.totalRevisionSurchargeKrw.toLocaleString("ko-KR")}원 포함`,
               `Includes ${summary.totalRevisionSurchargeKrw.toLocaleString("ko-KR")} KRW revision surcharge`,
@@ -105,42 +106,54 @@ export function ProductionOutsourcingSettlementGuardSuite() {
         </div>
 
         <div className="rounded-xl border border-line bg-panel p-3">
-          <p className="text-[0.6875rem] text-fg-3">{bt("프리랜서 3.3% 원천징수 공제액", "3.3% Withholding Tax Deducted")}</p>
-          <p className="mt-1 text-base font-black text-fg">
+          <p className="text-xs text-fg-3">{bt("프리랜서 3.3% 원천징수 공제액", "3.3% Withholding Tax Deducted")}</p>
+          <p className="mt-1 text-base font-bold text-fg">
             -{summary.totalWithholdingTaxKrw.toLocaleString("ko-KR")}{bt("원", " KRW")}
           </p>
-          <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             {bt("국세 3.0% + 지방소득세 0.3% 원천징수 영수증 자동 분리", "3.0% national + 0.3% local withholding receipt")}
           </p>
         </div>
 
         <div className="rounded-xl border border-line bg-panel p-3">
-          <p className="text-[0.6875rem] text-fg-3">{bt("법인·비즈 후불 부가세 (VAT 10%)", "Corporate VAT (10% Postpaid)")}</p>
-          <p className="mt-1 text-base font-black text-fg">
+          <p className="text-xs text-fg-3">{bt("법인·비즈 후불 부가세 (VAT 10%)", "Corporate VAT (10% Postpaid)")}</p>
+          <p className="mt-1 text-base font-bold text-fg">
             +{summary.totalVatKrw.toLocaleString("ko-KR")}{bt("원", " KRW")}
           </p>
-          <p className="mt-0.5 text-[0.6875rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             {bt("전자세금계산서·법인카드 후불 정산 기준", "Electronic tax invoice / corporate postpaid")}
           </p>
         </div>
 
         <div className="rounded-xl border border-line bg-panel p-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[0.6875rem] text-fg-3">{bt("실지급·청구 확정 총액", "Total Net Disbursement")}</p>
+            <p className="text-xs text-fg-3">{bt("실지급·청구 확정 총액", "Total Net Disbursement")}</p>
             <Calculator className="size-3.5 text-accent" aria-hidden="true" />
           </div>
-          <p className="mt-1 text-base font-black text-accent">
+          <p className="mt-1 text-base font-bold text-accent">
             {summary.totalNetDisbursementKrw.toLocaleString("ko-KR")}{bt("원", " KRW")}
           </p>
           <button
             type="button"
-            className="mt-1.5 text-[0.6875rem] font-bold text-accent underline-offset-2 hover:underline"
+            className="mt-1.5 text-xs font-bold text-accent underline-offset-2 hover:underline"
             onClick={handleSettleAllEscrow}
           >
             {bt("전 공정 에스크로 검수 승인 및 정산 완료 처리", "Approve & Release All Escrow Orders")}
           </button>
         </div>
       </div>
+
+      <ProductionSettlementGuardPerspectivesCard
+        orders={orders}
+        summary={summary}
+        onSettleOrderEscrow={(orderId) =>
+          setOrders((prev) =>
+            prev.map((order) =>
+              order.id === orderId ? { ...order, escrowState: "released-settled" } : order,
+            ),
+          )
+        }
+      />
 
       {/* Division Outsourcing Settlement Table */}
       <div
@@ -152,7 +165,7 @@ export function ProductionOutsourcingSettlementGuardSuite() {
           <caption id="outsourcing-settlement-ledger-caption" className="sr-only">
             {bt("웹툰 분업 공정별 외주 정산 및 수정 횟수 가드 원장", "Webtoon division outsourcing settlement and revision round guard ledger")}
           </caption>
-          <thead className="sticky top-0 z-10 border-b border-line bg-raised text-[0.6875rem] text-fg-3">
+          <thead className="sticky top-0 z-10 border-b border-line bg-raised text-xs text-fg-3">
             <tr>
               <th scope="col" className="px-3 py-2.5 font-semibold">{bt("분업 공정 · 파트너", "Stage & Partner")}</th>
               <th scope="col" className="px-3 py-2.5 font-semibold">{bt("컷수 × 단가 (난이도)", "Cuts × Rate (Tier)")}</th>
@@ -167,7 +180,7 @@ export function ProductionOutsourcingSettlementGuardSuite() {
               <tr key={order.id} className="hover:bg-raised/60">
                 <th scope="row" className="px-3 py-2.5 font-bold text-fg">
                   <div>{bt(order.stageLabelKo, order.stageLabelEn)}</div>
-                  <div className="mt-0.5 text-[0.6875rem] font-normal text-fg-3">
+                  <div className="mt-0.5 text-xs font-normal text-fg-3">
                     {order.partnerName} · <span className="font-mono">{order.orderCode}</span>
                   </div>
                 </th>
@@ -175,7 +188,7 @@ export function ProductionOutsourcingSettlementGuardSuite() {
                   <div>
                     {order.contractedCuts}컷 × {order.baseCutRateKrw.toLocaleString("ko-KR")}원 (×{calc.difficultyMultiplier})
                   </div>
-                  <div className="text-[0.6875rem] text-fg-3">
+                  <div className="text-xs text-fg-3">
                     {bt("기본 공급가", "Base")}: {calc.baseSupplyKrw.toLocaleString("ko-KR")}원
                   </div>
                 </td>
@@ -190,7 +203,7 @@ export function ProductionOutsourcingSettlementGuardSuite() {
                     <button
                       type="button"
                       aria-label={bt(`${order.partnerName} 수정 횟수 감소`, `Decrease revisions for ${order.partnerName}`)}
-                      className="rounded border border-line bg-raised px-1.5 py-0.5 text-[0.6875rem] font-bold hover:bg-panel"
+                      className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-bold hover:bg-panel"
                       onClick={() => handleAdjustRevisionRound(order.id, -1)}
                     >
                       -
@@ -198,14 +211,14 @@ export function ProductionOutsourcingSettlementGuardSuite() {
                     <button
                       type="button"
                       aria-label={bt(`${order.partnerName} 수정 횟수 증가`, `Increase revisions for ${order.partnerName}`)}
-                      className="rounded border border-line bg-raised px-1.5 py-0.5 text-[0.6875rem] font-bold hover:bg-panel"
+                      className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-bold hover:bg-panel"
                       onClick={() => handleAdjustRevisionRound(order.id, 1)}
                     >
                       +
                     </button>
                   </div>
                   {calc.scopeCreepDetected ? (
-                    <p className="mt-1 inline-flex items-center gap-1 text-[0.6875rem] font-semibold text-bad">
+                    <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-bad">
                       <AlertTriangle className="size-3" aria-hidden="true" />
                       {bt(
                         `초과 ${calc.excessRevisionRounds}회 (+${calc.revisionSurchargeKrw.toLocaleString("ko-KR")}원)`,
@@ -213,7 +226,7 @@ export function ProductionOutsourcingSettlementGuardSuite() {
                       )}
                     </p>
                   ) : (
-                    <p className="mt-1 inline-flex items-center gap-1 text-[0.6875rem] text-good">
+                    <p className="mt-1 inline-flex items-center gap-1 text-xs text-good">
                       <ShieldCheck className="size-3" aria-hidden="true" />
                       {bt("무료 수정 범위 내", "Within free revisions")}
                     </p>
@@ -226,13 +239,13 @@ export function ProductionOutsourcingSettlementGuardSuite() {
                       ? bt("3.3% 사업소득 원천징수", "3.3% Freelancer Withholding")
                       : bt("법인 세금계산서 (VAT 10%)", "Corporate Tax Invoice (10%)")}
                   </div>
-                  <div className="text-[0.6875rem] text-fg-3">
+                  <div className="text-xs text-fg-3">
                     {order.taxMode === "freelancer-withholding-3.3"
                       ? bt(`공제 -${calc.withholdingTax33Krw.toLocaleString("ko-KR")}원`, `Deducted -${calc.withholdingTax33Krw.toLocaleString("ko-KR")} KRW`)
                       : bt(`부가세 +${calc.vat10Krw.toLocaleString("ko-KR")}원`, `VAT +${calc.vat10Krw.toLocaleString("ko-KR")} KRW`)}
                   </div>
                 </td>
-                <td className="px-3 py-2.5 font-black text-fg">
+                <td className="px-3 py-2.5 font-bold text-fg">
                   {calc.netPayoutOrInvoiceKrw.toLocaleString("ko-KR")}{bt("원", " KRW")}
                 </td>
                 <td className="px-3 py-2.5">

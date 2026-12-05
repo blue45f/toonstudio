@@ -49,7 +49,7 @@ export function StudioWave1000MillenniumCockpitCard({
         <span
           data-testid="wave1000-millennium-status-badge"
           className={cn(
-            "inline-flex items-center gap-1 rounded px-2 py-0.5 text-[0.62rem] font-bold",
+            "inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-bold",
             gate.millenniumPassed ? "bg-good/10 text-good" : "bg-warn/10 text-warn",
           )}
         >
@@ -65,7 +65,7 @@ export function StudioWave1000MillenniumCockpitCard({
           </span>
         </span>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-1.5 font-mono text-[0.6rem] text-fg-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-1.5 font-mono text-xs text-fg-3">
         <span>
           Centuries: {gate.millenniumProof.totalCenturies}/10 · DAG:{" "}
           {gate.millenniumProof.dagAcyclic ? "ACYCLIC" : "CYCLE"}

@@ -556,7 +556,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
               </Suspense>
             ) : null}
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
-              <span className="flex shrink-0 items-center gap-1 text-[0.7rem] font-bold text-fg-2">
+              <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-fg-2">
                 <button
                   type="button"
                   onClick={() => setLeftPanelOpen(false)}
@@ -603,7 +603,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                   aria-label="새 페이지 추가"
                   title="새 페이지 추가"
                   onClick={addPage}
-                  className="flex min-h-11 items-center gap-1 rounded-lg bg-accent px-3 text-[0.7rem] font-semibold text-on-accent hover:bg-accent-hover lg:px-2 lg:text-[10px]"
+                  className="flex min-h-11 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent hover:bg-accent-hover lg:px-2 lg:text-xs"
                 >
                   <Plus size={12} aria-hidden /> 페이지 추가
                 </button>
@@ -665,7 +665,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                   value={pageFilter}
                   onChange={(event) => setPageFilter(event.currentTarget.value as StudioPageListFilter)}
                   aria-label="페이지 필터"
-                  className="min-h-11 w-full appearance-none bg-transparent pr-7 text-[0.7rem] font-semibold outline-none"
+                  className="min-h-11 w-full appearance-none bg-transparent pr-7 text-xs font-semibold outline-none"
                 >
                   {PAGE_FILTER_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>{option.label}</option>
@@ -702,7 +702,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
               페이지 카드에서 방향키, Home, End, Page Up, Page Down으로 이동하고 Shift를 함께
               눌러 연속 선택할 수 있어요. Control이나 Command+A를 누르면 지금 보이는 결과를 모두 선택해요. 터치에서는 '여러 개 선택'을 켜고 카드를 탭해 여러 페이지를 고를 수 있어요.
             </span>
-            <div className="mt-1 flex min-h-8 flex-wrap items-center gap-1 text-[0.65rem] text-fg-3">
+            <div className="mt-1 flex min-h-8 flex-wrap items-center gap-1 text-xs text-fg-3">
               <span aria-live="polite" aria-atomic="true" className="mr-auto tabular-nums">
                 {navigationEntries.length}개 표시
                 {hiddenSelectedPageCount > 0 ? ` · 선택 ${hiddenSelectedPageCount}개 숨김` : ""}
@@ -766,7 +766,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
               ) : null}
             </div>
             {navigationActive ? (
-              <p className="mt-1 rounded-md border border-line/70 bg-raised/40 px-2 py-1 text-[0.62rem] leading-snug text-fg-3">
+              <p className="mt-1 rounded-md border border-line/70 bg-raised/40 px-2 py-1 text-xs leading-snug text-fg-3">
                 검색하거나 필터를 쓰는 동안에는 숨은 페이지 사이로 잘못 놓이지 않게 드래그 정렬을 잠가요.
                 순서 변경 버튼과 일괄 이동은 전체 문서 순서를 기준으로 그대로 동작해요.
               </p>
@@ -780,7 +780,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
               <button
                 type="button"
                 onClick={applyGradeToAll}
-                className="min-h-11 min-w-11 shrink-0 rounded-lg border border-line px-3 text-[0.7rem] text-fg-3 hover:bg-raised lg:px-1.5 lg:text-[10px]"
+                className="min-h-11 min-w-11 shrink-0 rounded-lg border border-line px-3 text-xs text-fg-3 hover:bg-raised lg:px-1.5 lg:text-xs"
                 title="현재 페이지의 색보정을 모든 페이지에 적용"
               >
                 색보정 전체 적용
@@ -788,7 +788,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
               <button
                 type="button"
                 onClick={applyBgToAll}
-                className="min-h-11 min-w-11 shrink-0 rounded-lg border border-line px-3 text-[0.7rem] text-fg-3 hover:bg-raised lg:px-1.5 lg:text-[10px]"
+                className="min-h-11 min-w-11 shrink-0 rounded-lg border border-line px-3 text-xs text-fg-3 hover:bg-raised lg:px-1.5 lg:text-xs"
                 title="현재 페이지의 배경을 모든 페이지에 적용"
               >
                 배경 전체
@@ -799,7 +799,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                 disabled={collaborationDocumentLocked}
                 aria-pressed={masterPanelOpen}
                 className={cn(
-                  "min-h-11 min-w-11 shrink-0 rounded-lg border px-3 text-[0.7rem] transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:px-1.5 lg:text-[10px]",
+                  "min-h-11 min-w-11 shrink-0 rounded-lg border px-3 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 lg:px-1.5 lg:text-xs",
                   masterEditMode
                     ? "border-accent bg-accent-soft/50 text-accent"
                     : masterPanelOpen
@@ -838,7 +838,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
               </div>
             </div>
             {preferenceAuthority === "memory-only" ? (
-              <p role="status" className="mt-1 rounded-md border border-warning/40 bg-warning/10 px-2 py-1 text-[0.62rem] text-fg-2">
+              <p role="status" className="mt-1 rounded-md border border-warning/40 bg-warning/10 px-2 py-1 text-xs text-fg-2">
                 미리보기 크기는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요.
               </p>
             ) : null}
@@ -849,7 +849,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                 data-testid="studio-page-bulk-toolbar"
                 className="mt-1.5 flex min-h-11 items-center gap-1 overflow-x-auto overscroll-x-contain rounded-lg border border-accent/40 bg-accent-soft/30 px-1.5 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                <span className="shrink-0 px-1.5 text-[0.7rem] font-bold tabular-nums text-accent lg:text-[10px]">
+                <span className="shrink-0 px-1.5 text-xs font-bold tabular-nums text-accent lg:text-xs">
                   {liveSelectedPageIds.length}개 선택
                 </span>
                 <button
@@ -981,17 +981,17 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                   ) : null}
                   <div className="flex min-w-0 flex-wrap items-center justify-between gap-1">
                     <span
-                      className="min-w-0 flex-1 truncate text-xs font-bold text-fg-2 lg:min-w-[3.5rem] lg:text-[10px]"
+                      className="min-w-0 flex-1 truncate text-xs font-bold text-fg-2 lg:min-w-[3.5rem] lg:text-xs"
                       title={displayName}
                     >
                       {displayName}
                     </span>
-                    <span className="shrink-0 text-[0.6rem] tabular-nums text-fg-3">
+                    <span className="shrink-0 text-xs tabular-nums text-fg-3">
                       {idx + 1}/{pages.length}
                     </span>
                     {shotTagBadgeText(p) ? (
                       <span
-                        className="shrink-0 rounded bg-accent-soft px-1 py-0.5 text-[0.65rem] font-semibold text-accent lg:text-[8px]"
+                        className="shrink-0 rounded bg-accent-soft px-1 py-0.5 text-xs font-semibold text-accent lg:text-xs"
                         title={shotTagBadgeTitle(p) ?? undefined}
                       >
                         {shotTagBadgeText(p)}
@@ -1001,7 +1001,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                       <span
                         data-testid={`studio-page-review-${p.id}`}
                         className={cn(
-                          "shrink-0 rounded px-1 py-0.5 text-[0.62rem] font-semibold lg:text-[8px]",
+                          "shrink-0 rounded px-1 py-0.5 text-xs font-semibold lg:text-xs",
                           review.status === "approved"
                             ? "bg-good-soft/30 text-good"
                             : review.status === "changes-requested"
@@ -1079,7 +1079,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                         title="맨 위로"
                         aria-label="맨 위로 이동"
                       >
-                        <span aria-hidden="true" className="text-sm leading-none lg:text-[10px]">⇧</span>
+                        <span aria-hidden="true" className="text-sm leading-none lg:text-xs">⇧</span>
                       </button>
                       <button
                         type="button"
@@ -1092,7 +1092,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                         title="맨 아래로"
                         aria-label="맨 아래로 이동"
                       >
-                        <span aria-hidden="true" className="text-sm leading-none lg:text-[10px]">⇩</span>
+                        <span aria-hidden="true" className="text-sm leading-none lg:text-xs">⇩</span>
                       </button>
                     </div>
                   </div>
@@ -1122,7 +1122,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                         placeholder={autoPageName(idx)}
                         maxLength={PAGE_NAME_MAX}
                         aria-label="페이지 이름"
-                        className="min-h-11 w-full rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none lg:min-h-0 lg:rounded lg:px-1.5 lg:py-1 lg:text-[10px]"
+                        className="min-h-11 w-full rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none lg:min-h-0 lg:rounded lg:px-1.5 lg:py-1 lg:text-xs"
                         onClick={(event) => event.stopPropagation()}
                         onKeyDown={(event) => {
                           event.stopPropagation();
@@ -1142,7 +1142,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                         maxLength={PAGE_NOTE_MAX}
                         spellCheck
                         aria-label="콘티 메모"
-                        className="min-h-16 w-full resize-none rounded-lg border border-line bg-card px-2 py-2 text-xs leading-tight text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none lg:min-h-0 lg:rounded lg:px-1.5 lg:py-1 lg:text-[9px]"
+                        className="min-h-16 w-full resize-none rounded-lg border border-line bg-card px-2 py-2 text-xs leading-tight text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none lg:min-h-0 lg:rounded lg:px-1.5 lg:py-1 lg:text-xs"
                         onClick={(event) => event.stopPropagation()}
                         onKeyDown={(event) => event.stopPropagation()}
                         onBlur={(event) => commitPageMeta(p.id, { note: event.target.value })}
@@ -1153,13 +1153,13 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                           event.stopPropagation();
                           setMetaEditPageId(null);
                         }}
-                        className="min-h-11 self-end rounded-lg bg-accent px-4 text-xs font-semibold text-on-accent hover:bg-accent-hover lg:min-h-0 lg:rounded lg:px-2 lg:py-0.5 lg:text-[9px]"
+                        className="min-h-11 self-end rounded-lg bg-accent px-4 text-xs font-semibold text-on-accent hover:bg-accent-hover lg:min-h-0 lg:rounded lg:px-2 lg:py-0.5 lg:text-xs"
                       >
                         완료
                       </button>
                     </div>
                   ) : p.note ? (
-                    <p className="line-clamp-2 whitespace-pre-wrap text-[9px] leading-tight text-fg-3" title={p.note}>
+                    <p className="line-clamp-2 whitespace-pre-wrap text-xs leading-tight text-fg-3" title={p.note}>
                       {p.note}
                     </p>
                   ) : null}

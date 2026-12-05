@@ -72,7 +72,7 @@ export function StudioIpDealroomVdrSection(props: StudioIpDealroomVdrSectionProp
                     const isLocked = availsMatrix.cells.find((c) => c.territory === territory && c.medium === medium)?.status === "exclusive-locked";
                     return (
                       <td key={medium} className="px-2 py-1.5">
-                        <span className={`inline-block rounded-md px-2 py-1 text-[11px] font-semibold ${isLocked ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#E6F0EB] text-[#1F4435]"}`}>
+                        <span className={`inline-block rounded-md px-2 py-1 text-xs font-semibold ${isLocked ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#E6F0EB] text-[#1F4435]"}`}>
                           {isLocked ? "독점 잠금" : "거래 가능"}
                         </span>
                       </td>
@@ -115,7 +115,7 @@ export function StudioIpDealroomVdrSection(props: StudioIpDealroomVdrSectionProp
               표준 옵션 계약 초안 및 외부 전자서명 경계 보기
             </summary>
             <p className="mb-2 text-[#92400E]">{optionDraft.legalBoundaryNoticeKo}</p>
-            <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#FFFFFF] p-2.5 text-[11px] text-[#182920]">{optionDraft.markdownKo}</pre>
+            <pre className="overflow-x-auto whitespace-pre-wrap rounded-lg bg-[#FFFFFF] p-2.5 text-xs text-[#182920]">{optionDraft.markdownKo}</pre>
           </details>
         </div>
 
@@ -131,7 +131,7 @@ export function StudioIpDealroomVdrSection(props: StudioIpDealroomVdrSectionProp
               <input type="email" value={ndaViewerEmail} onChange={(e) => props.onNdaViewerEmailChange(e.target.value)} className={fieldClass} />
             </label>
             <button type="button" onClick={props.onIssueAndVerifyNda} className={btnPrimaryClass}>HMAC-SHA-256 만료 토큰 발급 및 열람 기록</button>
-            {issuedNdaToken ? <p className="truncate rounded-lg bg-[#F3F0E8] px-2.5 py-2 text-[11px] text-[#425A4E] tabular-nums">최근 토큰: {issuedNdaToken.slice(0, 48)}…</p> : null}
+            {issuedNdaToken ? <p className="truncate rounded-lg bg-[#F3F0E8] px-2.5 py-2 text-xs text-[#425A4E] tabular-nums">최근 토큰: {issuedNdaToken.slice(0, 48)}…</p> : null}
             <ul className="space-y-1.5 text-xs text-[#425A4E] tabular-nums">
               {vdrAuditLog.length === 0 ? <li>아직 기록된 NDA 열람 감사 로그가 없습니다.</li> : vdrAuditLog.map((entry) => (
                 <li key={entry.entryId} className="rounded-lg bg-[#F3F0E8] px-2.5 py-1.5">

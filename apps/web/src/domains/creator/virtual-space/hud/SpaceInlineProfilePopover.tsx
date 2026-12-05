@@ -233,7 +233,7 @@ export function SpaceInlineProfilePopover({
                           <button
                             type="button"
                             onClick={() => onHostAction({ action: "mute-peer", targetSessionId: peer.sessionId, muted: !muted })}
-                            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line px-2.5 text-[11px]"
+                            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line px-2.5 text-xs"
                           >
                             <VolumeX size={12} aria-hidden />
                             {muted ? bt("음소거 해제", "Unmute") : bt("음소거", "Mute")}
@@ -241,7 +241,7 @@ export function SpaceInlineProfilePopover({
                           <button
                             type="button"
                             onClick={() => onHostAction({ action: "kick-peer", targetSessionId: peer.sessionId })}
-                            className="min-h-11 rounded-md border border-line px-2.5 text-[11px] text-bad"
+                            className="min-h-11 rounded-md border border-line px-2.5 text-xs text-bad"
                           >
                             {bt("내보내기", "Remove")}
                           </button>
@@ -271,7 +271,7 @@ export function SpaceInlineProfilePopover({
       >
         <User size={15} className="shrink-0" aria-hidden />
         <span className="max-w-28 truncate whitespace-nowrap">{nickname}</span>
-        <span className="shrink-0 whitespace-nowrap rounded-full border border-line bg-card px-2 py-0.5 text-[11px] font-medium text-fg-2">
+        <span className="shrink-0 whitespace-nowrap rounded-full border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg-2">
           {bt(roleLabel[0], roleLabel[1])}
         </span>
       </button>

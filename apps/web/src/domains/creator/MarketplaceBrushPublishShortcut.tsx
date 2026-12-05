@@ -107,7 +107,7 @@ export function MarketplaceBrushPublishShortcut({
             role="status"
             aria-atomic="true"
             aria-live="polite"
-            className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-fg-2"
+            className="mt-0.5 line-clamp-2 text-xs leading-4 text-fg-2"
           >
             {message}
           </p>

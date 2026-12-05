@@ -3,7 +3,14 @@ import { BookOpen, Clapperboard, Copy, ExternalLink, GraduationCap, MonitorCheck
 import { StudioCreativeHoursCard } from "../../StudioCreativeHoursCard";
 import { createCreativeWorkTimeTracker } from "../../studio-creative-work-time-tracker";
 import { StudioFreshIdeasV2WorkbenchCard } from "../../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+import type { FreshIdeasStorySeedPayload } from "../../fresh-ideas/fresh-ideas-story-seed-bridge";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { buildGrowthIpEpisodeTelemetrySource } from "../../fresh-ideas/fresh-ideas-studio-host-telemetry";
+import {
+  applyFreshIdeasSeedToGrowthIpState,
+  applyStoryboardPacketToGrowthIpState,
+  type GrowthFreshIdeasUndoSnapshot,
+} from "../growth-fresh-ideas-bridge";
 import { StudioIpMarketAndInteractiveGuideHub } from "../../ip-market-guide-hub";
 import { StudioIpExpansionPanel } from "../../storyworld/StudioIpExpansionPanel";
 import { useCallback, useMemo, useState } from "react";
@@ -195,9 +202,16 @@ type ManualSharePlatform = "linkedin" | "instagram" | "tiktok";
 
 export function SocialShareSection({
   state,
+  update,
   notify,
   notice,
-}: Pick<GrowthSectionProps, "notify" | "notice"> & { readonly state?: CreatorGrowthIpState }) {
+}: Pick<GrowthSectionProps, "notify" | "notice"> & {
+  readonly state?: CreatorGrowthIpState;
+  readonly update?: GrowthSectionProps["update"];
+}) {
+  const [pendingSeed, setPendingSeed] = useState<FreshIdeasStorySeedPayload | null>(null);
+  const [pendingPacket, setPendingPacket] = useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
+  const [growthUndo, setGrowthUndo] = useState<GrowthFreshIdeasUndoSnapshot | null>(null);
   const shareTo = async (platform: ManualSharePlatform) => {
     const url = new URL(GROWTH_IP_PATH, window.location.origin).toString();
     if (platform === "linkedin") {
@@ -272,6 +286,71 @@ export function SocialShareSection({
         </div>
         <p className="mt-3 text-xs leading-5 text-fg-2">{bi("공유 링크에는 공통 공유 모듈의 유입 추적이 그대로 적용돼요. Instagram·TikTok에는 브라우저가 확인할 수 없는 ‘게시 완료’ 상태를 표시하지 않아요.", "Share attribution stays intact. Instagram/TikTok never report a post success the browser cannot verify.")}</p>
       </div>
+      {(pendingSeed || pendingPacket || growthUndo) && state && update ? (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="growth-share-fresh-ideas-apply-banner"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent bg-raised px-4 py-3 text-xs text-fg [word-break:keep-all]"
+        >
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="font-semibold text-fg">
+              {pendingSeed?.summaryKo ?? pendingPacket?.summaryKo ?? growthUndo?.summaryKo}
+            </p>
+            {growthUndo ? (
+              <p data-testid="growth-share-apply-status" className="font-mono text-xs text-good">
+                {growthUndo.summaryKo}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {pendingSeed ? (
+              <button
+                type="button"
+                data-testid="growth-share-apply-seed-btn"
+                onClick={() => {
+                  const applied = applyFreshIdeasSeedToGrowthIpState(state, pendingSeed);
+                  update(() => applied.nextState);
+                  setGrowthUndo(applied.undoSnapshot);
+                  notify(applied.undoSnapshot.summaryKo);
+                }}
+                className="inline-flex min-h-11 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-panel"
+              >
+                {bi("각색 회차·보이스 대사에 사본 반영", "Apply seed copy to adaptation & voice lines")}
+              </button>
+            ) : null}
+            {pendingPacket ? (
+              <button
+                type="button"
+                data-testid="growth-share-apply-packet-btn"
+                onClick={() => {
+                  const applied = applyStoryboardPacketToGrowthIpState(state, pendingPacket);
+                  update(() => applied.nextState);
+                  setGrowthUndo(applied.undoSnapshot);
+                  notify(applied.undoSnapshot.summaryKo);
+                }}
+                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-panel"
+              >
+                {bi("콘티 패킷 대사를 보이스 리허설에 추가", "Append packet lines to voice rehearsal")}
+              </button>
+            ) : null}
+            {growthUndo ? (
+              <button
+                type="button"
+                data-testid="growth-share-undo-remix-btn"
+                onClick={() => {
+                  update(() => growthUndo.previousState);
+                  setGrowthUndo(null);
+                  notify(bi("방금 반영한 리믹스 회차·보이스 대사를 되돌렸어요.", "Restored previous Growth & IP state."));
+                }}
+                className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 hover:bg-card"
+              >
+                {bi("방금 반영 되돌리기", "Undo last apply")}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       <div className="mt-4">
         <StudioFreshIdeasV2WorkbenchCard
           sourceTitle={remixTitle}
@@ -282,6 +361,8 @@ export function SocialShareSection({
               : undefined
           }
           episodeTelemetrySource={growthEpisodeTelemetrySource}
+          onExportStorySeed={setPendingSeed}
+          onCreateStoryboardSeedPacket={setPendingPacket}
           onStatusChange={notify}
         />
       </div>

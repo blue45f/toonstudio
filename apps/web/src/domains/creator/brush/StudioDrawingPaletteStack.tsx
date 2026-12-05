@@ -630,10 +630,10 @@ export function StudioDrawingPaletteStack({
               >
                 <Icon size={17} strokeWidth={1.8} className="shrink-0" aria-hidden />
                 <span className="hidden min-w-0 flex-1 lg:block">
-                  <span className="block text-[0.68rem] font-bold leading-tight text-fg">
+                  <span className="block text-xs font-bold leading-tight text-fg">
                     {definition.label}
                   </span>
-                  <span className="mt-0.5 block truncate text-[0.58rem] font-medium leading-tight text-fg-3">
+                  <span className="mt-0.5 block truncate text-xs font-medium leading-tight text-fg-3">
                     {definition.description}
                   </span>
                 </span>
@@ -757,7 +757,7 @@ export function StudioDrawingPaletteStack({
               </span>
               <h2
                 id={titleId}
-                className="min-w-0 flex-1 truncate text-[0.7rem] font-bold text-fg"
+                className="min-w-0 flex-1 truncate text-xs font-bold text-fg"
               >
                 {definition.label}
               </h2>

@@ -92,7 +92,7 @@ export default function StudioColorProofDialog({ host, onClose }: { host: Studio
   const selected = /^#[a-f\d]{6}$/iu.test(host.color) && transform
     ? transform.convertRgb([1, 3, 5].map(index => Number.parseInt(host.color.slice(index, index + 2), 16))) : null;
   if (typeof document === "undefined") return null;
-  return createPortal(<div className="fixed inset-0 z-[180] flex items-center justify-center bg-black/45 p-2 sm:p-4" data-studio-color-proof="true">
+  return createPortal(<div className="fixed inset-0 z-[180] flex items-center justify-center bg-scrim/45 p-2 sm:p-4" data-studio-color-proof="true">
     <div ref={formRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-studio-shortcut-boundary="true" className="max-h-[calc(100dvh-1rem)] w-full max-w-3xl overflow-y-auto rounded-2xl border border-line bg-card p-4 text-fg shadow-2xl">
       <h2 id={titleId} className="text-lg font-semibold">ICC 색상 확인·출력</h2>
       <p className="mt-2 text-sm text-fg-2">원고는 sRGB로 유지해요. 선택한 RGB 프로필의 상대색도 변환 결과를 확인하고, 원본 ICC가 포함된 RGB 8비트 PNG로 내보내요.</p>

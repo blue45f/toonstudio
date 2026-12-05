@@ -353,20 +353,20 @@ export function StudioSceneLightingAdvisorPanel(
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <Sun className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("컷 조명·분위기 제안기", "Scene Lighting Advisor")}
             </span>
             <span
               data-testid="lighting-approval-badge"
-              className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]"
+              className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good [word-break:keep-all]"
             >
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("작가 승인 후 적용", "Author Approval Required")}
             </span>
             <span
               data-testid="lighting-session-status-badge"
-              className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums"
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums"
             >
               {sessionStateLabel}
             </span>
@@ -489,7 +489,7 @@ export function StudioSceneLightingAdvisorPanel(
                 const score = bundle.analysis.emotionVector[emo.id];
                 const isPrimary = emo.id === bundle.analysis.primaryEmotion;
                 return (
-                  <div key={emo.id} className="space-y-0.5 text-[11px]">
+                  <div key={emo.id} className="space-y-0.5 text-xs">
                     <div className="flex items-center justify-between">
                       <span className={isPrimary ? "font-semibold text-fg" : "text-fg-3"}>{isEn ? emo.labelEn : emo.labelKo}</span>
                       <span className="font-mono text-fg-2 tabular-nums">{`${Math.round(score * 100)}%`}</span>
@@ -513,7 +513,7 @@ export function StudioSceneLightingAdvisorPanel(
               <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
                 {pick("3점 조명 탑뷰 & 컷 무드 프리뷰", "3-Point Top View & Cut Mood Preview")}
               </h3>
-              <div data-testid="lighting-active-rig-label" className="text-[11px] text-fg-2 [word-break:keep-all]">
+              <div data-testid="lighting-active-rig-label" className="text-xs text-fg-2 [word-break:keep-all]">
                 {session.previewRig
                   ? pick(`미리보기 중 (미적용) · ${activeRig.labelKo}`, `Previewing (Uncommitted) · ${activeRig.labelEn}`)
                   : isEn ? activeRig.labelEn : activeRig.labelKo}
@@ -522,7 +522,7 @@ export function StudioSceneLightingAdvisorPanel(
             <span
               data-testid="lighting-readability-badge"
               data-grade={activeReadability.overallGrade}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${gradeBadgeClass(activeReadability.overallGrade)}`}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${gradeBadgeClass(activeReadability.overallGrade)}`}
             >
               {activeReadability.overallGrade === "pass"
                 ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -549,15 +549,15 @@ export function StudioSceneLightingAdvisorPanel(
                 <Contrast className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("얼굴 대비 · 말풍선 가독성 점검", "Face Contrast & Speech Bubble Audit")}
               </span>
-              <span data-testid="lighting-contrast-metrics" className="font-mono text-[11px] text-fg-2 tabular-nums">
+              <span data-testid="lighting-contrast-metrics" className="font-mono text-xs text-fg-2 tabular-nums">
                 {`${pick("얼굴", "Face")} ${activeReadability.faceContrastRatio.toFixed(1)}:1 · ${pick("배경 명도", "BG L")} ${Math.round(activeReadability.bubbleZoneLuminance * 100)}%`}
               </span>
             </div>
-            <p className="text-[11px] text-fg-2 [word-break:keep-all]">
+            <p className="text-xs text-fg-2 [word-break:keep-all]">
               {isEn ? activeReadability.recommendedBubbleStyleEn : activeReadability.recommendedBubbleStyleKo}
             </p>
             {(isEn ? activeReadability.warningsEn : activeReadability.warningsKo).map((warning) => (
-              <div key={warning} className="rounded-md border border-warn bg-warning-soft px-2.5 py-1.5 text-[11px] font-medium text-warn [word-break:keep-all]">
+              <div key={warning} className="rounded-md border border-warn bg-warning-soft px-2.5 py-1.5 text-xs font-medium text-warn [word-break:keep-all]">
                 {warning}
               </div>
             ))}
@@ -572,7 +572,7 @@ export function StudioSceneLightingAdvisorPanel(
               <span
                 data-testid="lighting-cut-compare-badge"
                 data-severity={activeCutComparison.shiftSeverity}
-                className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${shiftBadgeClass(activeCutComparison.shiftSeverity)}`}
+                className={`rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${shiftBadgeClass(activeCutComparison.shiftSeverity)}`}
               >
                 {`${pick("연속성", "Continuity")} ${activeCutComparison.continuityScore}점`}
               </span>
@@ -591,7 +591,7 @@ export function StudioSceneLightingAdvisorPanel(
                 </button>
               ))}
             </div>
-            <p data-testid="lighting-cut-compare-summary" className="text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+            <p data-testid="lighting-cut-compare-summary" className="text-xs text-fg-2 tabular-nums [word-break:keep-all]">
               {isEn ? activeCutComparison.summaryEn : activeCutComparison.summaryKo}
             </p>
           </div>
@@ -603,7 +603,7 @@ export function StudioSceneLightingAdvisorPanel(
           <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">
             {pick("Top-3 비파괴 3D 조명 제안 (선택 시에만 적용)", "Top-3 Non-Destructive 3D Lighting Proposals")}
           </h3>
-          <span className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
+          <span className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
             {pick("바이올렛 슬롭 0% · OKLCH 안료 검증됨", "0% Violet Slop · Verified OKLCH Pigments")}
           </span>
         </div>
@@ -626,10 +626,10 @@ export function StudioSceneLightingAdvisorPanel(
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md border border-accent bg-card px-2 py-0.5 text-[11px] font-bold text-accent tabular-nums">
+                        <span className="rounded-md border border-accent bg-card px-2 py-0.5 text-xs font-bold text-accent tabular-nums">
                           {`TOP ${proposal.rank}`}
                         </span>
-                        <span className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${gradeBadgeClass(proposal.readabilityAudit.overallGrade)}`}>
+                        <span className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${gradeBadgeClass(proposal.readabilityAudit.overallGrade)}`}>
                           {`대비 ${atmosphere.shadowContrastRatio.toFixed(1)}:1`}
                         </span>
                       </div>
@@ -642,7 +642,7 @@ export function StudioSceneLightingAdvisorPanel(
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="grid grid-cols-2 gap-2 text-xs">
                     <div className="rounded-lg border border-line bg-card px-2.5 py-2">
                       <div className="flex items-center gap-1.5 font-semibold text-fg">
                         <span className="h-2.5 w-2.5 rounded-full border border-line-strong" style={{ backgroundColor: formatOklch(keyLight.colorOklch) }} />
@@ -651,7 +651,7 @@ export function StudioSceneLightingAdvisorPanel(
                       <div className="mt-0.5 font-mono text-fg-2 tabular-nums">
                         {`${keyLight.kelvin}K · ${keyLight.intensity.toFixed(2)}`}
                       </div>
-                      <div className="font-mono text-[10px] text-fg-3 tabular-nums">
+                      <div className="font-mono text-xs text-fg-3 tabular-nums">
                         {`Az ${keyLight.azimuthDeg}° · El ${keyLight.elevationDeg}°`}
                       </div>
                     </div>
@@ -664,23 +664,23 @@ export function StudioSceneLightingAdvisorPanel(
                       <div className="mt-0.5 font-mono text-fg-2 tabular-nums">
                         {`${isEn ? rimLight.pigmentNameEn : rimLight.pigmentNameKo} · ${rimLight.intensity.toFixed(2)}`}
                       </div>
-                      <div className="font-mono text-[10px] text-fg-3 tabular-nums">
+                      <div className="font-mono text-xs text-fg-3 tabular-nums">
                         {`Ang ${rimLight.angleDeg}° · H ${rimLight.pigmentOklch.h}°`}
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-center text-[11px] tabular-nums">
+                  <div className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-center text-xs tabular-nums">
                     <div>
-                      <div className="text-[10px] text-fg-3">{pick("필 비율", "Fill")}</div>
+                      <div className="text-xs text-fg-3">{pick("필 비율", "Fill")}</div>
                       <div className="font-mono font-semibold text-fg">{`${Math.round(fillLight.fillRatio * 100)}%`}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-fg-3">{pick("안개", "Fog")}</div>
+                      <div className="text-xs text-fg-3">{pick("안개", "Fog")}</div>
                       <div className="font-mono font-semibold text-fg">{`${Math.round(atmosphere.fogDensity * 100)}%`}</div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-fg-3">{pick("볼류메트릭", "Volumetric")}</div>
+                      <div className="text-xs text-fg-3">{pick("볼류메트릭", "Volumetric")}</div>
                       <div className="font-mono font-semibold text-fg">{`${Math.round(atmosphere.volumetricStrength * 100)}%`}</div>
                     </div>
                   </div>
@@ -716,7 +716,7 @@ export function StudioSceneLightingAdvisorPanel(
             <SlidersHorizontal className="h-4 w-4 text-accent" aria-hidden="true" />
             {pick("키 · 필 · 림 강도 및 색온도(K) 미세 조정", "Key / Fill / Rim Fine-Tuning")}
           </h3>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">
+          <span className="text-xs text-fg-3 [word-break:keep-all]">
             {pick("슬라이더 조정도 비파괴 적용되며 원클릭으로 원본 복원돼요.", "Slider tweaks remain non-destructive and revertible.")}
           </span>
         </div>
@@ -742,7 +742,7 @@ export function StudioSceneLightingAdvisorPanel(
           </button>
         </div>
         {showJson ? (
-          <pre data-testid="lighting-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="lighting-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {jsonText}
           </pre>
         ) : null}

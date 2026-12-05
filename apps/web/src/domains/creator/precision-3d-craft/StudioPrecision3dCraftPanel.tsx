@@ -178,7 +178,7 @@ export function StudioPrecision3dCraftPanel({
             </span>
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-black text-fg">최정밀 커스텀 3D 모델링 품질 엔진</h3>
+                <h3 className="text-sm font-bold text-fg">최정밀 커스텀 3D 모델링 품질 엔진</h3>
                 <span
                   className="p3d-craft-pill p3d-craft-num"
                   data-tone={manifoldTone}
@@ -224,7 +224,7 @@ export function StudioPrecision3dCraftPanel({
 
         <section className="p3d-craft-section" aria-label="매니폴드 0 정밀 토폴로지 신호등">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="flex items-center gap-1.5 text-xs font-black text-fg">
+            <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <ShieldCheck className="size-4 text-accent" aria-hidden="true" />
               1. 매니폴드 무결성 & 접지 신호등
             </h4>
@@ -243,7 +243,7 @@ export function StudioPrecision3dCraftPanel({
                 data-testid={`p3d-check-${check.id}`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[0.7rem] font-bold text-fg-2">{check.labelKo}</span>
+                  <span className="text-xs font-bold text-fg-2">{check.labelKo}</span>
                   <span
                     className="p3d-craft-pill p3d-craft-num"
                     data-tone={check.status === "pass" ? "good" : check.status === "warn" ? "warn" : "bad"}
@@ -251,14 +251,14 @@ export function StudioPrecision3dCraftPanel({
                     {check.actualLabel}
                   </span>
                 </div>
-                <span className="p3d-craft-num text-[0.6875rem] text-fg-3">기준: {check.targetLabel}</span>
+                <span className="p3d-craft-num text-xs text-fg-3">기준: {check.targetLabel}</span>
               </article>
             ))}
           </div>
         </section>
 
         <section className="p3d-craft-section" aria-label="커스텀 3D 소품 및 조명 프리셋">
-          <h4 className="flex items-center gap-1.5 text-xs font-black text-fg">
+          <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
             <Layers className="size-4 text-accent" aria-hidden="true" />
             2. 커스텀 3D 건축·소품 & 조명 프리셋
           </h4>
@@ -274,7 +274,7 @@ export function StudioPrecision3dCraftPanel({
                 onClick={() => handleSelectArchetype(item.id)}
               >
                 <span className="text-fg">{item.labelKo}</span>
-                <span className="text-[0.6875rem] font-normal text-fg-3">{item.categoryKo}</span>
+                <span className="text-xs font-normal text-fg-3">{item.categoryKo}</span>
               </button>
             ))}
           </div>
@@ -295,7 +295,7 @@ export function StudioPrecision3dCraftPanel({
                     <Lightbulb className="size-3.5 text-accent" aria-hidden="true" />
                     {preset.labelKo}
                   </span>
-                  <span className="p3d-craft-num text-[0.6875rem] font-normal text-fg-3">
+                  <span className="p3d-craft-num text-xs font-normal text-fg-3">
                     {preset.keyLightKelvin}K · AO {preset.ambientOcclusionRadiusMeters}m
                   </span>
                 </button>
@@ -306,7 +306,7 @@ export function StudioPrecision3dCraftPanel({
 
         <div className="p3d-craft-controls-grid">
           <section className="p3d-craft-section" aria-label="마이크로 베벨 및 Catmull-Clark SubD 설정">
-            <h4 className="flex items-center gap-1.5 text-xs font-black text-fg">
+            <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <Sliders className="size-4 text-accent" aria-hidden="true" />
               3. 마이크로 베벨 · Quad SubD · Weighted Normal
             </h4>
@@ -369,7 +369,7 @@ export function StudioPrecision3dCraftPanel({
           </section>
 
           <section className="p3d-craft-section" aria-label="물리 PBR 재질 4종 및 웹툰 NPR 선화 제어">
-            <h4 className="flex items-center gap-1.5 text-xs font-black text-fg">
+            <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <PenTool className="size-4 text-accent" aria-hidden="true" />
               4. 물리 PBR 재질(이진 금속도 0/1) · 웹툰 NPR 선화
             </h4>
@@ -387,7 +387,7 @@ export function StudioPrecision3dCraftPanel({
                     onClick={() => setMaterialPresetId(matId)}
                   >
                     <span className="text-fg">{mat.labelKo}</span>
-                    <span className="p3d-craft-num text-[0.6875rem] font-normal text-fg-3">
+                    <span className="p3d-craft-num text-xs font-normal text-fg-3">
                       Metallic {mat.metallic} · Rough {mat.roughness.toFixed(2)}
                     </span>
                   </button>
@@ -395,7 +395,7 @@ export function StudioPrecision3dCraftPanel({
               })}
             </div>
 
-            <p className="p3d-craft-num rounded-lg border border-line bg-panel px-2.5 py-2 text-[0.7rem] leading-5 text-fg-2" data-testid="p3d-pbr-readout">
+            <p className="p3d-craft-num rounded-lg border border-line bg-panel px-2.5 py-2 text-xs leading-5 text-fg-2" data-testid="p3d-pbr-readout">
               Metallic {spec.material.metallic} · Roughness {spec.material.roughness.toFixed(2)} · Coat{" "}
               {spec.material.coat.toFixed(2)} · Sheen {spec.material.sheen.toFixed(2)} · Normal{" "}
               {spec.proceduralMaps.normalStrength.toFixed(2)} · AO {spec.proceduralMaps.aoStrength.toFixed(2)}

@@ -7,7 +7,7 @@
  */
 import "@/shared/ai/assist/ai-assist-i18n";
 
-import { Sparkles } from "lucide-react";
+import { Compass } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -134,7 +134,7 @@ export function AiAssistMenu() {
         onClick={() => setMenuOpen((value) => !value)}
         onKeyDown={onTriggerKeyDown}
       >
-        <Sparkles size={16} aria-hidden />
+        <Compass size={16} aria-hidden />
       </button>
       {menuOpen && typeof document !== "undefined"
         ? createPortal(
@@ -164,7 +164,7 @@ export function AiAssistMenu() {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
                       <span className="text-sm font-bold text-fg">{t(titleKey)}</span>
-                      <span className="rounded-full border border-line px-1.5 py-px text-[0.625rem] font-semibold text-fg-3">{t(requirementKey)}</span>
+                      <span className="rounded-full border border-line px-1.5 py-px text-xs font-semibold text-fg-3">{t(requirementKey)}</span>
                     </span>
                     <span className="block text-xs text-fg-3">{t(descriptionKey)}</span>
                   </span>
@@ -183,7 +183,7 @@ export function AiAssistMenu() {
             {/* 사용량 막대는 메뉴 항목이 아니므로 role="menu" 바깥에 둔다. */}
             <div className="border-t border-line px-2.5 pb-1 pt-2">
               {managed ? (
-                <p className="text-[0.6875rem] leading-relaxed text-fg-3" data-claude-managed-note="true">{t("aiAssist.hub.managedNote")}</p>
+                <p className="text-xs leading-relaxed text-fg-3" data-claude-managed-note="true">{t("aiAssist.hub.managedNote")}</p>
               ) : (
                 <AssistBudgetMeter />
               )}

@@ -1,4 +1,4 @@
-.studio-vspace-office-start{width:100%;max-width:min(420px,100%);max-height:min(68dvh,540px);min-width:0;padding:16px;border:1px solid var(--color-line);border-radius:16px;background:color-mix(in srgb,var(--color-panel) 92%,transparent);backdrop-filter:blur(14px);color:var(--color-fg);box-shadow:0 10px 32px color-mix(in srgb,var(--color-canvas) 22%,transparent);line-height:1.5;overflow-y:auto;overscroll-behavior:contain;word-break:keep-all}
+.studio-vspace-office-start{width:100%;max-width:min(420px,100%);max-height:min(68dvh,540px);min-width:0;padding:16px;border:1px solid var(--color-line);border-radius:16px;background:color-mix(in srgb,var(--color-panel) 92%,transparent);-webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);color:var(--color-fg);box-shadow:0 10px 32px color-mix(in srgb,var(--color-canvas) 22%,transparent);line-height:1.5;overflow-y:auto;overscroll-behavior:contain;word-break:keep-all}
 .studio-vspace-office-start header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .studio-vspace-office-start h2{margin:0;font-size:1.125rem;font-weight:800;word-break:keep-all}
 .studio-vspace-office-start p{margin:6px 0 12px;font-size:.875rem;color:var(--color-fg-2);overflow-wrap:anywhere;word-break:keep-all}
@@ -34,12 +34,12 @@
 .studio-vspace-role-guide__work{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .studio-vspace-role-guide__work li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--color-panel)}
 .studio-vspace-role-guide__work strong{display:block;font-size:.8125rem;overflow-wrap:anywhere}
-.studio-vspace-role-guide__work small{font-size:.6875rem;color:var(--color-fg-2)}
+.studio-vspace-role-guide__work small{font-size:0.75rem;color:var(--color-fg-2)}
 .studio-vspace-role-guide__work button{display:flex;align-items:center;gap:4px;font-size:.75rem;white-space:nowrap}
 .studio-vspace-role-guide__actions{display:flex;flex-wrap:wrap;gap:6px}
 .studio-vspace-role-guide__actions a{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:6px 10px;font-size:.75rem;font-weight:700}
 .studio-vspace-role-guide__places{display:grid;gap:6px}
-.studio-vspace-role-guide__places>span{display:inline-flex;align-items:center;gap:4px;font-size:.6875rem;font-weight:800;color:var(--color-fg-2)}
+.studio-vspace-role-guide__places>span{display:inline-flex;align-items:center;gap:4px;font-size:0.75rem;font-weight:800;color:var(--color-fg-2)}
 .studio-vspace-role-guide__places>div{display:flex;flex-wrap:wrap;gap:6px}
 .studio-vspace-role-guide__places button{min-height:44px;padding:6px 10px;font-size:.75rem}
 .studio-vspace-office-start>.hyper-auto-os__disclosure{margin:8px 0 0;padding:0;border:0;border-top:1px solid var(--color-line);background:transparent}

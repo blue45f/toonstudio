@@ -189,4 +189,98 @@ describe("StudioFreshIdeasV2WorkbenchCard (@unslop 9-pass UI v2.2)", () => {
     expect(screen.getByTestId("fresh-ideas-bank-count").textContent).toContain("0건");
     expect(onStatusChange.mock.calls.flat()).not.toContainEqual(expect.stringContaining("뱅크 저장 완료"));
   });
+
+  it("마운트 즉시 아이디어 뱅크 건수를 동기화하고, Unslop 1클릭 자동 정제·방향키 탐색·대표 제목 선택 복사·40/60 결합 복사를 수행한다", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    await database.kvSet(
+      "studio-fresh-ideas-bank-v12",
+      "records-v1",
+      JSON.stringify({
+        legacyImported: false,
+        records: [
+          {
+            id: "seed-existing-1",
+            savedAtIso: "2026-12-05T00:00:00Z",
+            dateIso: "2026-12-05",
+            lensId: "01-contrarian-take",
+            sourceTitleAndUrl: "침수 도서관 (https://example.com/source_(2))",
+            headlineKo: "선굵기 락인으로 반려율을 절반으로 낮춘 기준선",
+            targetPersonaAndChannel: "창작자 · linkedin-kr",
+            effortTagKo: "30분",
+            draftStatus: "Published",
+          },
+          {
+            id: "seed-existing-2",
+            savedAtIso: "2026-12-05T00:01:00Z",
+            dateIso: "2026-12-05",
+            lensId: "02-personal-story-hook",
+            sourceTitleAndUrl: "침수 도서관",
+            headlineKo: "마감 직전 12컷 재출력 마찰을 멈춘 현장 규칙",
+            targetPersonaAndChannel: "창작자 · linkedin-kr",
+            effortTagKo: "45분",
+            draftStatus: "Seed",
+          },
+        ],
+      }),
+    );
+
+    render(
+      <StudioFreshIdeasV2WorkbenchCard
+        sourceTitle="침수 도서관 2화 연출"
+        sourceSummaryKo="주간 70컷 중 3D 배경 45% 구간의 선굵기 기준선을 잠가 검수 반려율을 줄인다."
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("fresh-ideas-bank-count").textContent).toContain("2건");
+    });
+
+    const lens01 = screen.getByTestId("fresh-ideas-v2-lens-01");
+    lens01.focus();
+    fireEvent.keyDown(lens01, { key: "ArrowRight" });
+    const lens02 = screen.getByTestId("fresh-ideas-v2-lens-02");
+    expect(document.activeElement).toBe(lens02);
+    expect(lens02.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-source-drawer-toggle"));
+    fireEvent.change(screen.getByTestId("fresh-ideas-source-content-input"), {
+      target: { value: "혁신적인 게임 체인저 방식입니다! 수치는 [TBD] 상태입니다!" },
+    });
+    expect(screen.getByTestId("fresh-ideas-audit-violations")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("fresh-ideas-auto-unslop-btn"));
+    expect(screen.queryByTestId("fresh-ideas-audit-violations")).toBeNull();
+
+    const modeATab = screen.getByTestId("fresh-ideas-mode-mode-a-5-lens");
+    modeATab.focus();
+    fireEvent.keyDown(modeATab, { key: "ArrowRight" });
+    expect(screen.getByTestId("fresh-ideas-mode-b-panel")).toBeTruthy();
+
+    const directHeadlineBtn = screen.getByTestId("fresh-ideas-headline-variant-directThesisKo");
+    directHeadlineBtn.focus();
+    fireEvent.keyDown(directHeadlineBtn, { key: "ArrowRight" });
+    const questionHeadlineBtn = screen.getByTestId("fresh-ideas-headline-variant-tensionQuestionKo");
+    expect(document.activeElement).toBe(questionHeadlineBtn);
+    expect(questionHeadlineBtn.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByTestId("fresh-ideas-copy-mode-b-btn"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining("왜")));
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-copy-fusion-btn"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-copy-osmu-btn"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-copy-docs-btn"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining("## 40/60 하이브리드 결합")));
+    fireEvent.click(screen.getByTestId("fresh-ideas-bank-recall-source-seed-existing-1"));
+    expect(screen.getByTestId("fresh-ideas-mode-mode-a-5-lens").getAttribute("aria-selected")).toBe("true");
+    expect((screen.getByTestId("fresh-ideas-source-title-input") as HTMLInputElement).value).toBe("침수 도서관");
+    expect((screen.getByTestId("fresh-ideas-source-url-input") as HTMLInputElement).value).toBe("https://example.com/source_(2)");
+    expect(screen.getByTestId("fresh-ideas-bank-count").textContent).toContain("2건");
+    fireEvent.click(screen.getByRole("button", { name: "이전 출처로 돌아가기" }));
+    expect((screen.getByTestId("fresh-ideas-source-url-input") as HTMLInputElement).value).not.toBe("https://example.com/source_(2)");
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-bank-delete-seed-existing-2"));
+    await waitFor(() => {
+      expect(screen.getByTestId("fresh-ideas-bank-count").textContent).toContain("1건");
+    });
+  });
 });

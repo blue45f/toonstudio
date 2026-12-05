@@ -88,7 +88,7 @@ export function StudioLivingInkControls({
       data-studio-brush-behavior="wash"
       className="flex shrink-0 items-center gap-1 rounded-xl border border-line/70 bg-card/70 px-1 py-0.5"
     >
-      <span className="hidden select-none px-1 text-[0.55rem] font-bold tracking-tight text-fg-3 sm:inline">
+      <span className="hidden select-none px-1 text-xs font-bold tracking-tight text-fg-3 sm:inline">
         {WASH}
       </span>
       <StudioToolHintTarget
@@ -175,7 +175,7 @@ export function StudioLivingInkControls({
           disabled={!ready}
           onChange={(event) => onScopeChange(event.target.value === "selection" ? "selection" : "all")}
           className={cn(
-            "h-8 rounded-lg border border-line bg-card px-1.5 text-[0.62rem] font-bold text-fg pointer-coarse:h-11",
+            "h-8 rounded-lg border border-line bg-card px-1.5 text-xs font-bold text-fg pointer-coarse:h-11",
             STUDIO_FOCUS_RING,
           )}
         >
@@ -249,17 +249,17 @@ export function StudioLivingInkControls({
         <div className="absolute bottom-[calc(100%+0.55rem)] right-0 z-[80] w-64 rounded-xl border border-line bg-panel/98 p-3 shadow-2xl backdrop-blur-xl">
           <div className="mb-2 flex items-center justify-between gap-2">
             <strong className="text-xs text-fg">물·종이 재질</strong>
-            <span role="status" className="text-[0.58rem] text-fg-3">{stateLabel(state)}</span>
+            <span role="status" className="text-xs text-fg-3">{stateLabel(state)}</span>
           </div>
           {materialLocked ? (
-            <p className="mb-2 rounded-lg border border-warn/30 bg-warn/10 px-2 py-1.5 text-[0.58rem] leading-relaxed text-fg">
+            <p className="mb-2 rounded-lg border border-warn/30 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-fg">
               {materialLockedReason}
             </p>
           ) : null}
 
           <div className="mb-2.5">
-            <span className="mb-1 block text-[0.62rem] font-bold text-fg-2">종이 질감</span>
-            <p className="mb-1 text-[0.52rem] leading-snug text-fg-3">
+            <span className="mb-1 block text-xs font-bold text-fg-2">종이 질감</span>
+            <p className="mb-1 text-xs leading-snug text-fg-3">
               문서 종이와 같은 카탈로그예요. 수채 중목, 한지, 목탄지 같은 종이가 실제 결 높이에 맞춰져요.
             </p>
             <div className="grid grid-cols-4 gap-1">
@@ -279,7 +279,7 @@ export function StudioLivingInkControls({
                       onMaterialChange(livingInkMaterialPatchForPaper(entry.id))
                     }
                     className={cn(
-                      "h-6 rounded border px-1 text-[0.55rem] font-medium transition-colors",
+                      "h-6 rounded border px-1 text-xs font-medium transition-colors",
                       isActive
                         ? "border-accent bg-accent/15 text-accent font-bold"
                         : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -308,7 +308,7 @@ export function StudioLivingInkControls({
             ["paperTooth", "종이 요철"],
             ["granulation", "과립"],
           ] as const).map(([key, label]) => (
-            <label key={key} className="mb-2 grid grid-cols-[4.7rem_1fr_2rem] items-center gap-2 text-[0.62rem] text-fg-2">
+            <label key={key} className="mb-2 grid grid-cols-[4.7rem_1fr_2rem] items-center gap-2 text-xs text-fg-2">
               <span>{label}</span>
               <input
                 type="range"
@@ -327,7 +327,7 @@ export function StudioLivingInkControls({
           <button
             type="button"
             className={cn(
-              "mt-1 h-8 w-full rounded-lg border border-line bg-card text-[0.62rem] font-bold text-fg-2 hover:bg-raised hover:text-fg",
+              "mt-1 h-8 w-full rounded-lg border border-line bg-card text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg",
               STUDIO_FOCUS_RING,
             )}
             onClick={() => onMaterialChange(DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS)}

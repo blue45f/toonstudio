@@ -6,7 +6,7 @@
  * 배치(`data-studio-region-floating`)로 정하므로 여기서는 두 번 그리기만 한다. 접근 가능한 이름은 항상 전체 문장이다.
  */
 
-import { RotateCw, Sparkles, X } from "lucide-react";
+import { RotateCw, Compass, X } from "lucide-react";
 
 import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -27,7 +27,7 @@ function Dual({ full, short }: { readonly full: string; readonly short: string }
   );
 }
 
-const NOTE_BASE = "studio-charm-bar__note rounded-lg border p-1.5 text-[0.7rem] leading-snug text-fg-2";
+const NOTE_BASE = "studio-charm-bar__note rounded-lg border p-1.5 text-xs leading-snug text-fg-2";
 const NOTE_WARNING = "border-warning/40 bg-warning/10";
 
 export function StudioCharmBarEmpty({ onAddStarter }: { readonly onAddStarter: () => void }) {
@@ -37,7 +37,7 @@ export function StudioCharmBarEmpty({ onAddStarter }: { readonly onAddStarter: (
       <p className="text-xs font-semibold text-fg-2">
         <Dual full={bi("고정한 참이 없어요", "No charms pinned yet")} short={bi("비어 있음", "Empty")} />
       </p>
-      <p className="studio-charm-bar__hint text-[0.7rem] leading-snug text-fg-3">
+      <p className="studio-charm-bar__hint text-xs leading-snug text-fg-3">
         {bi(
           "자주 쓰는 집중선·땀방울·소품을 고정해 한 번에 붙이세요.",
           "Pin your frequent focus lines, sweat drops and props to stamp them in one tap.",
@@ -51,7 +51,7 @@ export function StudioCharmBarEmpty({ onAddStarter }: { readonly onAddStarter: (
           STUDIO_FOCUS_RING,
         )}
       >
-        <Sparkles size={14} aria-hidden="true" />
+        <Compass size={14} aria-hidden="true" />
         <span className="studio-charm-bar__label">{bi("기본 참 담기", "Add starter charms")}</span>
       </button>
     </div>

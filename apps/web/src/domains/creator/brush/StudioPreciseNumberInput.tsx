@@ -87,13 +87,13 @@ export function StudioPreciseNumberInput({
         }}
         onKeyDown={handleKeyDown}
         className={cn(
-          "h-8 w-14 rounded-lg border border-line bg-card px-1.5 pr-4 text-right text-[0.68rem] font-bold tabular-nums text-fg",
+          "h-8 w-14 rounded-lg border border-line bg-card px-1.5 pr-4 text-right text-xs font-bold tabular-nums text-fg",
           "outline-none focus:border-accent focus:ring-2 focus:ring-accent/25",
           "disabled:cursor-not-allowed disabled:opacity-45",
         )}
       />
       {suffix ? (
-        <span aria-hidden className="pointer-events-none absolute right-1 text-[0.58rem] font-semibold text-fg-3">
+        <span aria-hidden className="pointer-events-none absolute right-1 text-xs font-semibold text-fg-3">
           {suffix}
         </span>
       ) : null}

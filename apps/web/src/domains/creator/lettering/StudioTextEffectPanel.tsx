@@ -14,7 +14,7 @@ import { cn } from "@/shared/lib/utils";
 
 // 칩 기본 스타일 — StudioImageFilterPanel과 동일한 하우스 칩.
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 /**
  * 칩 라벨에 입힐 인라인 스타일 — 효과를 살짝 미리보기한다(순수 함수, 결정적).
@@ -62,7 +62,7 @@ export function StudioTextEffectPanel({
     <div className="space-y-2">
       {/* 헤더 + 기본(효과 제거) */}
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
           <Type className="size-3.5" />
           텍스트 연출 프리셋
         </p>

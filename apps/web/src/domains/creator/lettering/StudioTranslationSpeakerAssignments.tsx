@@ -110,12 +110,12 @@ export function StudioTranslationSpeakerAssignments({
   return (
     <section aria-label={bi("대사 화자 지정", "Dialogue speaker assignment")} className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-[0.66rem] font-bold text-fg">{bi("대사 화자 지정", "Dialogue speakers")}</h4>
-        <span role="status" className="text-[0.62rem] tabular-nums text-fg-2">
+        <h4 className="text-xs font-bold text-fg">{bi("대사 화자 지정", "Dialogue speakers")}</h4>
+        <span role="status" className="text-xs tabular-nums text-fg-2">
           {biFormat("지정 {v0}/{v1}", "Assigned {v0}/{v1}", { v0: assignedCount, v1: rows.length })}
         </span>
       </div>
-      <p className="text-[0.62rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {bi(
           "화자를 지정한 대사에만 인물 카드가 AI 번역 요청과 QA에 적용돼요. 지정하지 않은 대사는 추정하지 않고 그대로 둬요.",
           "Character cards apply to AI translation requests and QA only for dialogue with an assigned speaker. Unassigned lines are never guessed.",
@@ -133,16 +133,16 @@ export function StudioTranslationSpeakerAssignments({
       ) : null}
 
       {cards.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line px-2 py-2 text-[0.62rem] leading-relaxed text-fg-3">
+        <p className="rounded-lg border border-dashed border-line px-2 py-2 text-xs leading-relaxed text-fg-3">
           {bi("인물 카드를 하나 이상 만들어야 화자를 지정할 수 있어요.", "Create at least one character card before assigning speakers.")}
         </p>
       ) : rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line px-2 py-2 text-[0.62rem] leading-relaxed text-fg-3">
+        <p className="rounded-lg border border-dashed border-line px-2 py-2 text-xs leading-relaxed text-fg-3">
           {bi("지정할 말풍선·텍스트가 없어요.", "There are no bubbles or text to assign.")}
         </p>
       ) : (
         <>
-          <label className="flex min-h-9 items-center gap-1.5 text-[0.64rem] text-fg-2 pointer-coarse:min-h-11">
+          <label className="flex min-h-9 items-center gap-1.5 text-xs text-fg-2 pointer-coarse:min-h-11">
             <input
               type="checkbox"
               checked={onlyUnassigned}
@@ -156,7 +156,7 @@ export function StudioTranslationSpeakerAssignments({
             {bi("미지정 대사만 보기", "Show unassigned lines only")}
           </label>
           {assignedCount === rows.length ? (
-            <p role="status" className="rounded-lg border border-line bg-panel px-2 py-2 text-[0.62rem] text-fg-2">
+            <p role="status" className="rounded-lg border border-line bg-panel px-2 py-2 text-xs text-fg-2">
               {bi("모든 대사에 화자가 지정돼 있어요.", "Every line has a speaker.")}
             </p>
           ) : null}
@@ -171,7 +171,7 @@ export function StudioTranslationSpeakerAssignments({
                 return (
                   <li key={item.id} className="border-t border-line/60 pt-1.5">
                     <div className="flex items-center gap-1.5">
-                      <p className="min-w-0 flex-1 truncate text-[0.62rem] text-fg-2" title={item.text}>
+                      <p className="min-w-0 flex-1 truncate text-xs text-fg-2" title={item.text}>
                         <span className="font-semibold">{rowName}</span> · {item.text}
                       </p>
                       {onRevealCue ? (

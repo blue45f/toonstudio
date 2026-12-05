@@ -5,7 +5,7 @@
   --hs-amber: var(--color-warn, oklch(0.76 0.16 78));
   --hs-red: var(--color-bad, oklch(0.63 0.21 26));
   --hs-cool: var(--color-cool, oklch(0.69 0.14 225));
-  --hs-accent: var(--color-accent, oklch(0.62 0.18 272));
+  --hs-accent: var(--color-accent, oklch(0.62 0.18 245));
   position: relative;
   min-width: 0;
   max-width: 100%;

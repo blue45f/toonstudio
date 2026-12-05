@@ -44,10 +44,10 @@ export function StudioPercentGuideControls({
       disabled={disabled}
       className="space-y-2 rounded-lg border border-line bg-card/30 p-2.5 disabled:opacity-50"
     >
-      <legend className="px-1 text-[0.65rem] font-bold text-fg-2">
+      <legend className="px-1 text-xs font-bold text-fg-2">
         퍼센트로 가이드 추가
       </legend>
-      <p id={helpId} className="text-[0.62rem] leading-relaxed text-fg-3">
+      <p id={helpId} className="text-xs leading-relaxed text-fg-3">
         세로 가이드는 캔버스 너비, 가로 가이드는 캔버스 높이를 기준으로 즉시 px 위치로
         바꿔요. 0보다 크고 100보다 작은 값을 입력하세요.
       </p>
@@ -60,7 +60,7 @@ export function StudioPercentGuideControls({
           <label
             key={type}
             className={cn(
-              "relative grid min-h-11 cursor-pointer place-items-center rounded-md px-2 text-center text-[0.68rem] font-semibold transition-colors",
+              "relative grid min-h-11 cursor-pointer place-items-center rounded-md px-2 text-center text-xs font-semibold transition-colors",
               guideType === type
                 ? "bg-accent text-on-accent"
                 : "text-fg-2 hover:bg-raised",
@@ -98,7 +98,7 @@ export function StudioPercentGuideControls({
             aria-label={`${guideType === "v" ? "세로" : "가로"} 가이드 ${percent}% 추가`}
             disabled={disabled}
             onClick={() => addGuide(guideType, percent)}
-            className="min-h-11 rounded-md border border-line bg-card px-1 text-[0.62rem] font-semibold tabular-nums text-fg-2 transition-colors hover:border-accent/50 hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="min-h-11 rounded-md border border-line bg-card px-1 text-xs font-semibold tabular-nums text-fg-2 transition-colors hover:border-accent/50 hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {percent}%
           </button>
@@ -111,7 +111,7 @@ export function StudioPercentGuideControls({
           addGuide(guideType, input);
         }}
       >
-        <label className="min-w-0 flex-1 text-[0.62rem] font-semibold text-fg-2">
+        <label className="min-w-0 flex-1 text-xs font-semibold text-fg-2">
           직접 입력
           <span className="mt-1 flex min-h-11 items-center rounded-md border border-line bg-card px-2 focus-within:border-accent">
             <input
@@ -131,17 +131,17 @@ export function StudioPercentGuideControls({
         <button
           type="submit"
           disabled={disabled || directPosition === null}
-          className="min-h-11 shrink-0 rounded-md bg-accent px-3 text-[0.68rem] font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+          className="min-h-11 shrink-0 rounded-md bg-accent px-3 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
         >
           추가
         </button>
       </form>
       {input.length > 0 && parsedPercent === null ? (
-        <p role="alert" className="text-[0.62rem] leading-relaxed text-bad">
+        <p role="alert" className="text-xs leading-relaxed text-bad">
           {r3c07StatusText("studio.panelStatus.r3c07.percentGuide.invalidRange", "0보다 크고 100보다 작은 퍼센트를 입력해 주세요.")}
         </p>
       ) : directPosition !== null ? (
-        <p role="status" className="text-[0.62rem] tabular-nums text-fg-3">
+        <p role="status" className="text-xs tabular-nums text-fg-3">
           {parsedPercent}% → {Math.round(directPosition)}px
         </p>
       ) : null}

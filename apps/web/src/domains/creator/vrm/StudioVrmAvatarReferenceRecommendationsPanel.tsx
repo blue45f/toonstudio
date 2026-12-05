@@ -273,16 +273,16 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
               <ScanSearch size={15} className="text-accent" aria-hidden />
               참고 이미지로 스타일 찾기
             </h3>
-            <p className="mt-1 max-w-[34rem] text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-1 max-w-[34rem] text-xs leading-relaxed text-fg-3">
               이미지 전체 특징과 프리셋 기준을 비교해 가까운 시작점을 제안해요. 추천은 자동 적용되지 않아요.
             </p>
           </div>
-          <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-[0.58rem] font-bold text-fg-3">
+          <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-bold text-fg-3">
             MediaPipe
           </span>
         </div>
 
-        <div className="mt-3 flex items-start gap-2 rounded-xl bg-panel/70 p-2.5 text-[0.62rem] leading-relaxed text-fg-3">
+        <div className="mt-3 flex items-start gap-2 rounded-xl bg-panel/70 p-2.5 text-xs leading-relaxed text-fg-3">
           <ShieldCheck size={14} className="mt-0.5 shrink-0 text-good" aria-hidden />
           <p>
             JPG, PNG, WebP를 메모리의 전용 Worker에서만 분석해요. 원본 이미지와 픽셀은 프로젝트·브라우저 저장소·서버에 남기지 않아요.
@@ -295,7 +295,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
           <div
             role="status"
             aria-live="polite"
-            className="flex items-start gap-2 rounded-xl border border-line bg-panel/55 p-3 text-[0.65rem] leading-relaxed text-fg-2"
+            className="flex items-start gap-2 rounded-xl border border-line bg-panel/55 p-3 text-xs leading-relaxed text-fg-2"
           >
             <LoaderCircle
               size={15}
@@ -308,7 +308,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
             </div>
           </div>
         ) : effectiveCatalogueStatus === "unavailable" || !catalogue ? (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-line bg-panel/55 p-3 text-[0.65rem] leading-relaxed text-fg-2">
+          <div role="status" className="flex items-start gap-2 rounded-xl border border-line bg-panel/55 p-3 text-xs leading-relaxed text-fg-2">
             <TriangleAlert size={15} className="mt-0.5 shrink-0 text-warn" aria-hidden />
             <div className="min-w-0 flex-1">
               <p>
@@ -320,7 +320,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                   type="button"
                   disabled={disabled}
                   onClick={onCatalogueRetry}
-                  className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-[0.64rem] font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
+                  className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
                 >
                   <RotateCcw size={13} aria-hidden />
                   {t("studio.vrmPanelStatus.avatarRecommendations.catalogueRetry", "추천 기준 다시 불러오기")}
@@ -329,14 +329,14 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
             </div>
           </div>
         ) : !runtimeSupported ? (
-          <div role="status" className="flex items-start gap-2 rounded-xl border border-line bg-panel/55 p-3 text-[0.65rem] leading-relaxed text-fg-2">
+          <div role="status" className="flex items-start gap-2 rounded-xl border border-line bg-panel/55 p-3 text-xs leading-relaxed text-fg-2">
             <TriangleAlert size={15} className="mt-0.5 shrink-0 text-warn" aria-hidden />
             <p>{t("studio.vrmPanelStatus.avatarRecommendations.runtimeUnsupported", "이 브라우저는 전용 이미지 Worker와 OffscreenCanvas 전처리를 지원하지 않아요.")}</p>
           </div>
         ) : (
           <>
             <div className="mb-3 rounded-xl border border-line bg-panel/55 p-3">
-              <label className="flex min-h-11 cursor-pointer items-start gap-2.5 text-[0.65rem] font-bold leading-relaxed text-fg-2">
+              <label className="flex min-h-11 cursor-pointer items-start gap-2.5 text-xs font-bold leading-relaxed text-fg-2">
                 <input
                   type="checkbox"
                   checked={mediaPipeConsentGranted}
@@ -349,7 +349,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
               </label>
               <p
                 id={mediaPipeConsentDescriptionId}
-                className="mt-1.5 text-[0.6rem] leading-relaxed text-fg-3"
+                className="mt-1.5 text-xs leading-relaxed text-fg-3"
               >
                 이미지 픽셀은 이 기기의 메모리 Worker에서 처리되고 업로드되지 않아요. Google
                 MediaPipe API는 앱 식별자, 처리 매체의 일반적 특성, 추론·세션 수, 호스트 환경 같은
@@ -378,7 +378,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
               type="button"
               disabled={disabled || busy || !mediaPipeConsentGranted}
               onClick={() => inputRef.current?.click()}
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 text-[0.7rem] font-extrabold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 text-xs font-extrabold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40"
             >
               <ImagePlus size={16} aria-hidden />
               {busy ? "이미지 비교 중" : receipt ? "다른 이미지 비교" : "참고 이미지 선택"}
@@ -386,7 +386,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
 
             {busy ? (
               <div role="status" aria-live="polite" className="mt-3">
-                <div className="flex items-center justify-between gap-2 text-[0.62rem] text-fg-3">
+                <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
                   <span>{progressLabel(progress, t)}</span>
                   <span className="tabular-nums">{Math.round((progress?.progress ?? 0) * 100)}%</span>
                 </div>
@@ -396,12 +396,12 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                     style={{ width: `${Math.round((progress?.progress ?? 0) * 100)}%` }}
                   />
                 </div>
-                {fileName ? <p className="mt-1.5 truncate text-[0.58rem] text-fg-3">{fileName}</p> : null}
+                {fileName ? <p className="mt-1.5 truncate text-xs text-fg-3">{fileName}</p> : null}
               </div>
             ) : null}
 
             {error ? (
-              <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-bad/40 bg-bad/10 p-3 text-[0.64rem] leading-relaxed text-fg-2">
+              <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-bad/40 bg-bad/10 p-3 text-xs leading-relaxed text-fg-2">
                 <TriangleAlert size={15} className="mt-0.5 shrink-0 text-bad" aria-hidden />
                 <p>{error}</p>
               </div>
@@ -414,14 +414,14 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                     role="status"
                     className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-accent/35 bg-accent-soft p-2.5"
                   >
-                    <p className="text-[0.62rem] leading-relaxed text-fg-2">
+                    <p className="text-xs leading-relaxed text-fg-2">
                       추천 스타일을 임시로 보고 있어요. 아직 프로젝트와 되돌리기 기록에는 반영되지 않았어요.
                     </p>
                     <button
                       type="button"
                       disabled={disabled || busy}
                       onClick={onPreviewClear}
-                      className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[0.62rem] font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                      className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                     >
                       <RotateCcw size={13} aria-hidden />
                       원래대로
@@ -430,10 +430,10 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                 ) : null}
                 <div className="flex items-end justify-between gap-3 border-b border-line/70 pb-2">
                   <div>
-                    <p className="text-[0.68rem] font-extrabold text-fg">가까운 프리셋</p>
-                    <p className="mt-0.5 text-[0.58rem] text-fg-3">전체 이미지 특징 기준 · 인물 식별 용도 아님</p>
+                    <p className="text-xs font-extrabold text-fg">가까운 프리셋</p>
+                    <p className="mt-0.5 text-xs text-fg-3">전체 이미지 특징 기준 · 인물 식별 용도 아님</p>
                   </div>
-                  <span className="text-[0.58rem] tabular-nums text-fg-3">
+                  <span className="text-xs tabular-nums text-fg-3">
                     기준 {receipt.cataloguePresetIds.length}개
                   </span>
                 </div>
@@ -456,17 +456,17 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-baseline justify-between gap-2">
-                              <p className="truncate text-[0.68rem] font-extrabold text-fg">
+                              <p className="truncate text-xs font-extrabold text-fg">
                                 {recommendation.rank}. {preset.label}
                               </p>
-                              <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-[0.58rem] font-bold tabular-nums text-fg-3">
+                              <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-bold tabular-nums text-fg-3">
                                 {Math.round(recommendation.similarity * 100)}% 유사
                               </span>
                             </div>
-                            <p className="mt-0.5 line-clamp-2 text-[0.6rem] leading-relaxed text-fg-3">{preset.hint}</p>
+                            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3">{preset.hint}</p>
                             <div className="mt-1.5 flex flex-wrap gap-1">
                               {[visual.face, visual.hair, visual.body].map((label) => (
-                                <span key={label} className="rounded-full border border-line bg-panel px-1.5 py-0.5 text-[0.55rem] font-semibold text-fg-3">
+                                <span key={label} className="rounded-full border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-3">
                                   {label}
                                 </span>
                               ))}
@@ -476,7 +476,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                                 type="button"
                                 disabled={disabled || busy}
                                 onClick={() => emitSelection(recommendation.presetId, onPreview)}
-                                className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel text-[0.64rem] font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                                className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                                 aria-label={`${preset.label} 프리셋 미리 보기`}
                               >
                                 <Eye size={14} aria-hidden />
@@ -486,7 +486,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                                 type="button"
                                 disabled={disabled || busy}
                                 onClick={() => emitSelection(recommendation.presetId, onApply)}
-                                className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft text-[0.64rem] font-extrabold text-accent transition-colors hover:bg-accent hover:text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                                className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft text-xs font-extrabold text-accent transition-colors hover:bg-accent hover:text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                                 aria-label={`${preset.label} 프리셋 적용`}
                               >
                                 <Check size={14} aria-hidden />
@@ -499,7 +499,7 @@ export function StudioVrmAvatarReferenceRecommendationsPanel({
                     );
                   })}
                 </ol>
-                <details className="border-t border-line/70 pt-2 text-[0.56rem] leading-relaxed text-fg-3">
+                <details className="border-t border-line/70 pt-2 text-xs leading-relaxed text-fg-3">
                   <summary className="min-h-8 cursor-pointer font-semibold text-fg-3">분석 기술 정보</summary>
                   <p className="mt-1 break-all">
                     {receipt.modelId} r{receipt.modelRevision} · model sha256 {receipt.modelSha256.slice(0, 12)}… · catalogue {receipt.catalogueRevision}

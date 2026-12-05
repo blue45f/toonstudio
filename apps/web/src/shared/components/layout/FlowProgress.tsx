@@ -91,7 +91,7 @@ export function FlowProgress({
               <a
                 href={step.href}
                 className={cx(
-                  "mt-2 flex min-h-11 items-center gap-1 py-2 text-[0.6875rem] font-semibold hover:underline",
+                  "mt-2 flex min-h-11 items-center gap-1 py-2 text-xs font-semibold hover:underline",
                   STEP_LABEL_CLASS[step.state],
                 )}
               >
@@ -101,7 +101,7 @@ export function FlowProgress({
             ) : (
               <p
                 className={cx(
-                  "mt-2 flex min-h-11 items-center gap-1 py-2 text-[0.6875rem] font-semibold",
+                  "mt-2 flex min-h-11 items-center gap-1 py-2 text-xs font-semibold",
                   STEP_LABEL_CLASS[step.state],
                 )}
               >
@@ -114,7 +114,7 @@ export function FlowProgress({
       </ol>
       {nextAction ? (
         <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          {nextPrefix ? <span className="font-black text-fg">{nextPrefix}</span> : null}
+          {nextPrefix ? <span className="font-bold text-fg">{nextPrefix}</span> : null}
           <a
             href={nextAction.href}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3 font-bold text-on-accent hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

@@ -266,7 +266,7 @@ function NumberControl({
           className="h-full min-w-0 flex-1 bg-transparent text-right text-xs font-semibold tabular-nums text-fg outline-none"
           aria-label={`${label} 숫자`}
         />
-        {suffix ? <span className="ml-1 text-[0.65rem] text-fg-3">{suffix}</span> : null}
+        {suffix ? <span className="ml-1 text-xs text-fg-3">{suffix}</span> : null}
       </label>
     </div>
   );
@@ -1049,7 +1049,7 @@ export function StudioFilterDialog({
             <h2 id="studio-filter-dialog-title" className="truncate text-sm font-bold tracking-tight text-fg">
               {title}
             </h2>
-            <p id={descriptionId} className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-3">
+            <p id={descriptionId} className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {targetDescription}
             </p>
           </div>
@@ -1070,7 +1070,7 @@ export function StudioFilterDialog({
         <div data-studio-filter-scroll-region="true" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:thin]">
           <div className="space-y-4">
             {effectPreferenceAuthority === "memory-only" ? (
-              <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-[0.65rem] text-fg-2">
+              <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-fg-2">
                 즐겨찾기와 최근 필터는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요.
               </p>
             ) : null}
@@ -1104,7 +1104,7 @@ export function StudioFilterDialog({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">다른 필터 둘러보기</span>
-                  <span className="block truncate text-[0.62rem] font-normal text-fg-3">
+                  <span className="block truncate text-xs font-normal text-fg-3">
                     {STUDIO_FILTER_DIALOG_CATALOG.length}개 필터 · 용도별 분류, 검색, 즐겨찾기
                   </span>
                 </span>
@@ -1144,7 +1144,7 @@ export function StudioFilterDialog({
                     />
                   </label>
 
-                  <p className="text-[0.65rem] leading-relaxed text-fg-3">
+                  <p className="text-xs leading-relaxed text-fg-3">
                     카드 이미지는 효과 예시예요. 실제 결과는 선택 후 작업 이미지의 미리보기에서 확인하세요.
                   </p>
 
@@ -1170,7 +1170,7 @@ export function StudioFilterDialog({
                         onKeyDown={moveGalleryViewWithKey}
                         onClick={() => setGalleryView(view.id)}
                         className={cn(
-                          "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border px-3 text-[0.68rem] font-semibold",
+                          "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border px-3 text-xs font-semibold",
                           galleryView === view.id
                             ? "border-accent/55 bg-accent-soft text-accent"
                             : "border-line bg-panel text-fg-2 hover:border-line-strong hover:bg-raised",
@@ -1185,7 +1185,7 @@ export function StudioFilterDialog({
                     ))}
                   </div>
 
-                  <p className="text-[0.62rem] text-fg-3" aria-live="polite">
+                  <p className="text-xs text-fg-3" aria-live="polite">
                     {visibleGalleryItems.length}개 필터
                   </p>
 
@@ -1240,17 +1240,17 @@ export function StudioFilterDialog({
                             >
                               <span
                                 aria-hidden
-                                className="relative block h-12 w-full overflow-hidden rounded-lg border border-white/10"
+                                className="relative block h-12 w-full overflow-hidden rounded-lg border border-on-scrim/10"
                                 style={studioFilterDialogPreviewStyle(entry)}
                               >
-                                <span className="absolute inset-x-0 bottom-0 truncate bg-black/50 px-1.5 py-0.5 text-[0.55rem] font-semibold text-white">
+                                <span className="absolute inset-x-0 bottom-0 truncate bg-scrim/50 px-1.5 py-0.5 text-xs font-semibold text-on-scrim">
                                   {studioFilterGroupLabel(entry.group)}
                                 </span>
                               </span>
-                              <span className="mt-1.5 block truncate pr-8 text-[0.68rem] font-bold text-fg">
+                              <span className="mt-1.5 block truncate pr-8 text-xs font-bold text-fg">
                                 {entryTitle}
                               </span>
-                              <span className="mt-0.5 block overflow-hidden text-[0.58rem] leading-tight text-fg-3 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
+                              <span className="mt-0.5 block overflow-hidden text-xs leading-tight text-fg-3 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
                                 {entry.description}
                               </span>
                             </button>
@@ -1268,7 +1268,7 @@ export function StudioFilterDialog({
                               tabIndex={entry.kind === rovingGalleryKind ? 0 : -1}
                               onClick={() => toggleGalleryFavorite(entry.kind)}
                               className={cn(
-                                "absolute right-1 top-1 grid size-11 place-items-center rounded-lg border border-white/20 bg-black/55 text-white shadow-sm hover:bg-black/75",
+                                "absolute right-1 top-1 grid size-11 place-items-center rounded-lg border border-on-scrim/20 bg-scrim/55 text-on-scrim shadow-sm hover:bg-scrim/75",
                                 favorite && "text-[oklch(0.83_0.16_80)]",
                                 STUDIO_EASE,
                                 STUDIO_FOCUS_RING,
@@ -1297,7 +1297,7 @@ export function StudioFilterDialog({
               <p
                 id={compositeNoticeId}
                 role="note"
-                className="rounded-lg border border-accent/25 bg-accent-soft/55 px-3 py-2 text-[0.7rem] leading-relaxed text-fg-2"
+                className="rounded-lg border border-accent/25 bg-accent-soft/55 px-3 py-2 text-xs leading-relaxed text-fg-2"
               >
                 <strong className="font-semibold text-fg">원본은 그대로 유지돼요.</strong>{" "}
                 적용 후 실행 취소 한 번으로 새 합성 레이어만 제거할 수 있어요.
@@ -1310,7 +1310,7 @@ export function StudioFilterDialog({
                   role={filterLibraryAuthority === "error" ? "alert" : "status"}
                   data-studio-filter-library-authority={filterLibraryAuthority}
                   className={cn(
-                    "rounded-lg border px-3 py-2 text-[0.64rem] font-semibold",
+                    "rounded-lg border px-3 py-2 text-xs font-semibold",
                     filterLibraryAuthority === "error"
                       ? "border-bad/30 bg-bad/10 text-bad"
                       : "border-line bg-card/70 text-fg-3",
@@ -1329,12 +1329,12 @@ export function StudioFilterDialog({
                     aria-label="설치한 Creator Pack 필터 프리셋"
                     className="rounded-lg border border-accent/25 bg-accent-soft/35 p-2.5"
                   >
-                    <p className="text-[0.68rem] font-bold text-fg">
+                    <p className="text-xs font-bold text-fg">
                       {filterLibraryAuthority === "memory-session"
                         ? "현재 세션 Creator Pack 필터 프리셋"
                         : "설치한 Creator Pack 필터 프리셋"}
                     </p>
-                    <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
+                    <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                       {filterLibraryAuthority === "memory-session"
                         ? "현재 세션에만 유지돼요. 선택하면 비파괴 미리보기에 즉시 반영돼요."
                         : "선택하면 현재 다이얼로그 값과 비파괴 미리보기에 즉시 반영돼요."}
@@ -1349,7 +1349,7 @@ export function StudioFilterDialog({
                             values: { ...preset.values },
                           })}
                           className={cn(
-                            "min-h-11 rounded-lg border border-line bg-card px-3 text-[0.68rem] font-semibold text-fg-2 hover:border-accent/45 hover:bg-raised",
+                            "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:border-accent/45 hover:bg-raised",
                             STUDIO_EASE,
                             STUDIO_FOCUS_RING,
                           )}
@@ -1364,7 +1364,7 @@ export function StudioFilterDialog({
                         disabled={filterLibraryPageLoading}
                         onClick={() => void loadMoreInstalledFilterPresets()}
                         className={cn(
-                          "mt-2 min-h-11 rounded-lg border border-line bg-card px-3 text-[0.68rem] font-semibold text-fg-2 hover:border-accent/45 hover:bg-raised disabled:cursor-wait disabled:opacity-60",
+                          "mt-2 min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:border-accent/45 hover:bg-raised disabled:cursor-wait disabled:opacity-60",
                           STUDIO_EASE,
                           STUDIO_FOCUS_RING,
                         )}
@@ -1379,7 +1379,7 @@ export function StudioFilterDialog({
                 {isStudioFilterUnionWaveKind(draft.kind) ? (
                   <p
                     role="note"
-                    className="rounded-lg border border-line bg-card/70 px-3 py-2 text-[0.68rem] leading-relaxed text-fg-3"
+                    className="rounded-lg border border-line bg-card/70 px-3 py-2 text-xs leading-relaxed text-fg-3"
                   >
                     가장자리는 반복 없이 고정해 빈 틈을 막고, 투명도는 원본 그대로
                     보존해요. 같은 시드는 언제나 같은 결과를 만들어요.
@@ -1510,7 +1510,7 @@ export function StudioFilterDialog({
               className="mb-3 mt-4 min-w-0 space-y-1.5"
               aria-describedby="studio-filter-selection-scope-note"
             >
-              <legend className="text-[0.68rem] font-bold text-fg-2">적용 범위</legend>
+              <legend className="text-xs font-bold text-fg-2">적용 범위</legend>
               <div className="grid min-w-0 grid-cols-3 gap-1.5">
                 {([
                   ["whole", "전체 이미지"],
@@ -1540,7 +1540,7 @@ export function StudioFilterDialog({
               </div>
               <p
                 id="studio-filter-selection-scope-note"
-                className="text-[0.66rem] leading-relaxed text-fg-3"
+                className="text-xs leading-relaxed text-fg-3"
               >
                 현재 선택{selectionInverted ? "(반전)" : ""}
                 {selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}를 마스크로
@@ -1555,7 +1555,7 @@ export function StudioFilterDialog({
               role="status"
               aria-live="polite"
               aria-atomic="true"
-              className="mb-2 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-[0.7rem] font-semibold leading-relaxed text-warn"
+              className="mb-2 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs font-semibold leading-relaxed text-warn"
             >
               {lockMessage}
             </p>

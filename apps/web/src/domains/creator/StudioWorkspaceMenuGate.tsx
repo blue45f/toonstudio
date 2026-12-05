@@ -123,13 +123,13 @@ function StudioWorkspaceMenuTrigger({
         </span>
         {" "}
         {dirty ? (
-          <span className="shrink-0 rounded-full bg-warn/15 px-1.5 py-0.5 text-[0.6875rem] font-bold text-warn max-[359px]:hidden">
+          <span className="shrink-0 rounded-full bg-warn/15 px-1.5 py-0.5 text-xs font-bold text-warn max-[359px]:hidden">
             변경됨
           </span>
         ) : null}
         {" "}
         {sessionOnly ? (
-          <span className="shrink-0 rounded-full bg-cool/15 px-1.5 py-0.5 text-[0.6875rem] font-bold text-cool max-[359px]:hidden">
+          <span className="shrink-0 rounded-full bg-cool/15 px-1.5 py-0.5 text-xs font-bold text-cool max-[359px]:hidden">
             세션
           </span>
         ) : null}

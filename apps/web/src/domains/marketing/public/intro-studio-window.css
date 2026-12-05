@@ -33,7 +33,7 @@
   border-bottom: 1px solid var(--color-line);
   background: var(--color-card);
   color: var(--color-fg-2);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 .isw-bar strong { color: var(--color-fg); font-size: 0.78rem; }
@@ -105,9 +105,9 @@
   border-left: 1px solid var(--color-line);
   background: var(--color-card);
   color: var(--color-fg-2);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
-.isw-layers strong { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.1rem; color: var(--color-fg); font-size: 0.72rem; }
+.isw-layers strong { display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.1rem; color: var(--color-fg); font-size: 0.75rem; }
 .isw-layers span { display: flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.3rem; border-radius: 0.375rem; animation: isw-row 6s linear infinite; }
 .isw-layers span[data-row="2"] { animation-delay: 1.5s; }
 .isw-layers span[data-row="3"] { animation-delay: 3s; }
@@ -161,7 +161,7 @@
   border-radius: 999px;
   background: var(--color-canvas);
   color: var(--color-fg);
-  font: 800 0.74rem/1 var(--font-display, inherit);
+  font: 800 0.75rem/1 var(--font-display, inherit);
   cursor: pointer;
 }
 /* 눈에 보이는 핀은 작아도 손가락이 닿는 면적은 44px에 가깝게 넓힌다. */
@@ -198,7 +198,7 @@
   .isw-export,
   .isw-title { display: none; }
   .isw-tools span { width: 1.5rem; height: 1.5rem; }
-  .isw-bubble { top: 9%; left: 22%; font-size: 0.7rem; }
+  .isw-bubble { top: 9%; left: 22%; font-size: 0.75rem; }
   .isw-thumb { width: 2.2rem; }
 }
 

@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Cpu, Library, Search, SlidersHorizontal, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, Cpu, Library, Search, SlidersHorizontal, Compass } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -115,10 +115,10 @@ export function StudioBrushProductCataloguePanel({
     <section className="rounded-3xl border border-line bg-card/35 p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-[0.68rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <Library size={15} aria-hidden="true" /> STARTING BRUSHES
           </p>
-          <h2 className="mt-1 text-sm font-black text-fg">시작 브러시 {BRUSH_QUALITY_CATALOG.length}종</h2>
+          <h2 className="mt-1 text-sm font-bold text-fg">시작 브러시 {BRUSH_QUALITY_CATALOG.length}종</h2>
           <p className="mt-1 max-w-4xl text-xs leading-5 text-fg-3">
             실제 렌더 결과·손맛·재질이 구분되는 대표만 남겼어요. 비슷한 구현 변형과 이전
             설계명은 별도 브러시로 노출하지 않으며, 브러시 선택과 전체 편집이 같은 목록·엔진 설명·특성 정보를
@@ -149,7 +149,7 @@ export function StudioBrushProductCataloguePanel({
               <Cpu size={13} className="shrink-0 text-accent" aria-hidden="true" />
               {item.title}
             </p>
-            <p className="mt-1 text-[0.68rem] leading-4 text-fg-3">{item.detail}</p>
+            <p className="mt-1 text-xs leading-4 text-fg-3">{item.detail}</p>
           </div>
         ))}
       </div>
@@ -183,7 +183,7 @@ export function StudioBrushProductCataloguePanel({
                   : "border-line bg-panel text-fg-2 hover:bg-raised"
               }`}
             >
-              <Sparkles size={12} aria-hidden="true" />
+              <Compass size={12} aria-hidden="true" />
               입문자 필수 추천 ({BRUSH_QUALITY_CATALOG.filter((b) => b.quick).length})
             </button>
             {groups.map((group) => (
@@ -242,18 +242,18 @@ export function StudioBrushProductCataloguePanel({
                   <span className="flex items-start justify-between gap-3">
                     <span>
                       <strong className="block text-sm text-fg">{entry.name}</strong>
-                      <span className="mt-1 block text-[0.68rem] font-semibold text-accent">
+                      <span className="mt-1 block text-xs font-semibold text-accent">
                         {entry.group}
                       </span>
                     </span>
-                    <span className="rounded-full border border-line px-2 py-1 text-[0.62rem] font-bold text-fg-3">
+                    <span className="rounded-full border border-line px-2 py-1 text-xs font-bold text-fg-3">
                       {entry.quick ? "기본" : "전문"}
                     </span>
                   </span>
                   <span className="mt-2 block text-xs leading-5 text-fg-3">
                     {entry.signature}
                   </span>
-                  <span className="mt-2 block rounded-lg border border-line bg-card/70 px-2.5 py-1.5 text-[0.68rem] font-semibold text-fg-2">
+                  <span className="mt-2 block rounded-lg border border-line bg-card/70 px-2.5 py-1.5 text-xs font-semibold text-fg-2">
                     {entry.engine}
                   </span>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-accent">

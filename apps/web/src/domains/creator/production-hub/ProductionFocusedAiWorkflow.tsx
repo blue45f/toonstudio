@@ -5,8 +5,8 @@ import {
   CheckCircle2,
   ExternalLink,
   Palette,
-  Sparkles,
-  WandSparkles,
+  Compass,
+  Layers,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -186,10 +186,10 @@ export function ProductionFocusedAiWorkflow({
   return <section data-own-control-size="" className="rounded-3xl border border-accent/30 bg-card p-4 sm:p-6" aria-labelledby="focused-ai-title" data-production-focused-ai="">
     <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
       <div>
-        <p className="flex items-center gap-2 text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">
-          <Sparkles className="size-4" aria-hidden="true" /> FOCUSED AI ASSIST
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent">
+          <Compass className="size-4" aria-hidden="true" /> FOCUSED AI ASSIST
         </p>
-        <h2 id="focused-ai-title" className="mt-2 text-xl font-black text-fg">선택 영역 음영·광원 보조를 끝까지 안내해요</h2>
+        <h2 id="focused-ai-title" className="mt-2 text-xl font-bold text-fg">선택 영역 음영·광원 보조를 끝까지 안내해요</h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">범용 AI 메뉴가 아니라 반복 작업 하나를 준비해요. Production에서는 실행하지 않고, 편집기에서 대상 픽셀, 공급자, 비용, 외부 전송을 다시 확인한 뒤 새 레이어나 revision으로 적용해요.</p>
       </div>
       <span className="inline-flex min-h-9 items-center gap-2 rounded-full border border-good/30 bg-good/10 px-3 text-xs font-bold text-good">
@@ -227,18 +227,18 @@ export function ProductionFocusedAiWorkflow({
 
     <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">
       <article className="rounded-2xl border border-line bg-panel p-4">
-        <div className="flex items-center gap-2"><Palette className="size-4 text-accent" aria-hidden="true" /><h3 className="font-black text-fg">편집기로 전달할 작업 지시</h3></div>
+        <div className="flex items-center gap-2"><Palette className="size-4 text-accent" aria-hidden="true" /><h3 className="font-bold text-fg">편집기로 전달할 작업 지시</h3></div>
         <pre className="mt-3 whitespace-pre-wrap rounded-xl border border-line bg-card p-3 text-xs leading-5 text-fg-2">{prompt || "이미지 원고를 선택하면 작업 지시가 만들어져요."}</pre>
       </article>
       <article className="rounded-2xl border border-line bg-panel p-4">
-        <div className="flex items-center gap-2"><ExternalLink className="size-4 text-accent" aria-hidden="true" /><h3 className="font-black text-fg">실행 전 공개 사항</h3></div>
+        <div className="flex items-center gap-2"><ExternalLink className="size-4 text-accent" aria-hidden="true" /><h3 className="font-bold text-fg">실행 전 공개 사항</h3></div>
         <ul className="mt-3 space-y-2">{disclosures.map((item) => <li key={item} className="flex items-start gap-2 text-xs leading-5 text-fg-2"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />{item}</li>)}</ul>
       </article>
     </div>
 
     <div className="mt-4 rounded-2xl border border-line bg-panel p-4" data-testid="shading-assistant-detail-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-black text-fg">
+        <h3 className="text-sm font-bold text-fg">
           AI 음영 어시스턴트 세부 파라미터 (11종 광원 · 엣지 스타일 · 음영 양 · 2K/4K 토큰 추정 · Multiply 블렌딩)
         </h3>
         <span
@@ -420,7 +420,7 @@ export function ProductionFocusedAiWorkflow({
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
       <p className="text-xs text-fg-3">{t("productionHub.status.aiWorkflowFailurePolicyNote", "실패, 취소, 재시도와 중복 청구 방지는 실제 편집기에서 실행할 때 확인해요.")}</p>
       <button type="button" disabled={!process || !editorHref} onClick={launch} className={buttonClass({ className: "min-h-11 gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" })}>
-        <WandSparkles className="size-4" aria-hidden="true" /> 편집기에서 미리보기·비용 확인 <ArrowRight className="size-4" aria-hidden="true" />
+        <Layers className="size-4" aria-hidden="true" /> 편집기에서 미리보기·비용 확인 <ArrowRight className="size-4" aria-hidden="true" />
       </button>
     </div>
     {notice ? <p className="mt-3 text-xs text-fg-2" role="status">{notice}</p> : null}

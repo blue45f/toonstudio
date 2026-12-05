@@ -776,6 +776,7 @@ body[data-studio-app="true"] .route-stage::before,
   background: color-mix(in oklab, var(--color-panel) 98%, transparent);
   box-shadow: 0 20px 56px oklch(0.06 0.01 70 / 0.66);
   text-align: left;
+  -webkit-backdrop-filter: blur(24px);
   backdrop-filter: blur(24px);
 }
 
@@ -1107,6 +1108,7 @@ body[data-studio-app="true"] .route-stage::before,
   }
 
   [data-studio-tool-hint="true"] {
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
     border-width: 2px;
     box-shadow: 0 16px 36px oklch(0.02 0.01 70 / 0.82);

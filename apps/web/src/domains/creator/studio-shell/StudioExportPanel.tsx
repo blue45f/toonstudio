@@ -178,13 +178,13 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <FileCheck2 size={14} aria-hidden="true" />{" "}
             {bt("3단계 · 저장·내보내기 점검", "STEP 3 · EXPORT CHECK")}
           </p>
           <h2
             id="project-export-title"
-            className="mt-2 break-words text-2xl font-black tracking-tight text-fg"
+            className="mt-2 break-words text-2xl font-bold tracking-tight text-fg"
           >
             {bt(
               "올릴 곳을 고르면 알맞은 규격을 자동으로 맞춰 드려요",
@@ -282,7 +282,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
                   className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035] motion-reduce:transform-none"
                 />
                 <span
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-white/[0.04]"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-scrim/45 via-transparent to-on-scrim/[0.04]"
                   aria-hidden="true"
                 />
               </span>
@@ -326,7 +326,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
             </button>
           );
         })}
-        <span className="ml-auto text-[0.7rem] text-fg-3 break-keep">
+        <span className="ml-auto text-xs text-fg-3 break-keep">
           {unifiedPreflight.mobileLegibility.summaryKo}
         </span>
       </div>
@@ -370,13 +370,13 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
               type="button"
               data-testid="studio-export-reset-recommended"
               onClick={resetToRecommendedSpec}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/45 bg-accent-soft/45 px-3 py-1 text-[0.68rem] font-bold text-accent transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/45 bg-accent-soft/45 px-3 py-1 text-xs font-bold text-accent transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
             >
               <RotateCcw size={12} aria-hidden="true" />
               {bt("권장값으로 복원", "Restore recommended")}
             </button>
           ) : (
-            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[0.68rem] font-bold text-accent">
+            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
               {bt("자동 맞춤 적용됨", "Auto-matched")}
             </span>
           )}
@@ -415,7 +415,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
               )}
             </span>
           </span>
-          <span className="shrink-0 rounded-full border border-accent/35 bg-accent-soft/45 px-2.5 py-0.5 text-[0.68rem] font-bold text-accent">
+          <span className="shrink-0 rounded-full border border-accent/35 bg-accent-soft/45 px-2.5 py-0.5 text-xs font-bold text-accent">
             {bt("펼쳐서 사용", "Open tools")}
           </span>
         </summary>
@@ -485,7 +485,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
       <div className={cn("mt-5 min-w-0 rounded-2xl border p-4", resultTone(displayedResult))}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h3 className="flex items-center gap-2 break-words text-sm font-black text-fg">
+            <h3 className="flex items-center gap-2 break-words text-sm font-bold text-fg">
               {displayedResult?.status === "pass" ? (
                 <CheckCircle2 size={17} className="shrink-0 text-success" aria-hidden="true" />
               ) : (
@@ -513,7 +513,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
             <p
               data-testid="studio-export-commercial-gate-summary"
               className={cn(
-                "mt-1.5 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[0.68rem] font-bold",
+                "mt-1.5 inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold",
                 commercialGateReport.passed
                   ? commercialGateReport.warningCount > 0
                     ? "border-warn/40 bg-warn/10 text-warn"
@@ -543,7 +543,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
             </p>
             <p
               data-testid="studio-export-psd-timelapse-spec"
-              className="mt-1 break-words text-[0.68rem] text-fg-3"
+              className="mt-1 break-words text-xs text-fg-3"
             >
               {bt(
                 `비파괴 PSD ${psdAndTimelapseSpec.psdGroupCount}계층 그룹 · 과정 타임랩스(${psdAndTimelapseSpec.webmMime}, 0.5×~4×) 출고 지원`,

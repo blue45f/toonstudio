@@ -307,15 +307,15 @@ export function StudioReferenceOverlaySnapshotViewport({
         data-testid="reference-overlay-snapshot"
       >
         <ReferencePoseSilhouette preset={preset} className="h-full max-h-full w-auto py-2 text-fg" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/45 to-transparent px-2 pb-1.5 pt-4">
-          <p className="truncate text-xs font-bold text-white">{shortPresetName(preset.name)}</p>
-          <p className="truncate text-[0.65rem] text-white/75">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-scrim/45 to-transparent px-2 pb-1.5 pt-4">
+          <p className="truncate text-xs font-bold text-on-scrim">{shortPresetName(preset.name)}</p>
+          <p className="truncate text-xs text-on-scrim/75">
             {CATEGORY_LABELS[preset.category]} · {preset.figures === 2 ? copy.figureTwo : copy.figureOne}
           </p>
         </div>
       </div>
       <div className="mt-2 shrink-0">
-        <p className="mb-1 text-[0.68rem] font-semibold text-fg-3" id="reference-overlay-pose-label">
+        <p className="mb-1 text-xs font-semibold text-fg-3" id="reference-overlay-pose-label">
           {copy.poseSelect}
         </p>
         <div
@@ -349,7 +349,7 @@ export function StudioReferenceOverlaySnapshotViewport({
             );
           })}
         </div>
-        <p className="mt-1 text-[0.62rem] text-fg-3">{copy.storedNote}</p>
+        <p className="mt-1 text-xs text-fg-3">{copy.storedNote}</p>
       </div>
     </div>
   );
@@ -748,7 +748,7 @@ export function StudioReferenceOverlay({
             <div className="shrink-0 border-t border-line/70 pt-1.5">
               <StudioSliderRow
                 label={
-                  <span className="text-[0.7rem] font-semibold text-fg-3">
+                  <span className="text-xs font-semibold text-fg-3">
                     {copy.opacity}
                   </span>
                 }

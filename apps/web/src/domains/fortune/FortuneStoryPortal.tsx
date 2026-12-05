@@ -2,7 +2,7 @@ import { ComicCastPicker, ComicDialogue } from "@/shared/components/comic/ComicC
 import { comicCast } from "@/shared/components/comic/comic-cast";
 import type { ComicCastId } from "@/shared/components/comic/comic-cast";
 import { useState } from "react";
-import { ArrowRight, BookOpen, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, ShieldCheck, Compass } from "lucide-react";
 import { FORTUNE_EXPERIENCES, fortuneKstDate } from "@toonstudio/core/fortune";
 import { FortuneSceneArt } from "./FortuneSceneArt";
 import { fortuneStatusText } from "./fortune-status-i18n";
@@ -18,7 +18,7 @@ export function FortuneStoryPortal({ onNavigate, compact = false, cast = "ara", 
       <p className="fo-cinema-lead">운명을 정하는 대신, 이야기를 펼쳐요.<br />사주부터 타로까지, 나를 발견하는 웹툰 같은 시간.</p>
       <div className="fo-hero-actions">
         <button type="button" className="fo-button fo-primary" onClick={() => onNavigate("today")}>오늘의 웹툰 운세 <ArrowRight size={17} /></button>
-        <button type="button" className="fo-button" onClick={() => onNavigate("tarot-three")}><Sparkles size={16} />카드로 시작하기</button>
+        <button type="button" className="fo-button" onClick={() => onNavigate("tarot-three")}><Compass size={16} />카드로 시작하기</button>
       </div>
       {!compact && onCastChange && <ComicCastPicker value={cast} onChange={onCastChange} />}
       {!compact && <ComicDialogue cast={cast}>{comicCast(cast).intro}</ComicDialogue>}

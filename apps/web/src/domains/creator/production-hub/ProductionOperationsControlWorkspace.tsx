@@ -118,7 +118,7 @@ function toneClass(tone: Tone): string {
 
 function Pill({ children, tone = "neutral" }: { readonly children: ReactNode; readonly tone?: Tone }) {
   return (
-    <span className={cn("inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums", toneClass(tone))}>
+    <span className={cn("inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums", toneClass(tone))}>
       {children}
     </span>
   );
@@ -210,24 +210,24 @@ function ExternalReviewAccessCard({ access, nowMs, canManage, disabled, onUpdate
         <p className="text-xs font-semibold text-fg">{access.label}</p>
         <Pill tone={expired ? "danger" : access.status === "active" ? "success" : "neutral"}>{expired ? "만료됨" : access.status === "active" ? "활성" : access.status === "revoked" ? "회수됨" : "만료됨"}</Pill>
       </div>
-      <p className="mt-1 text-[0.6875rem] text-fg-3">
+      <p className="mt-1 text-xs text-fg-3">
         만료 {formatDate(access.expiresAt)} · 제출본 {access.submissionIds.length}개 · 권한 {reviewPresetLabel(initialPermission)} · 원본 링크 {access.permissions.includes("download") ? "허용" : "차단"}
       </p>
-      <p className="mt-2 text-[0.6875rem] text-fg-2">응답 {access.responses.length}건 · 최근 접근 {formatDate(access.lastAccessedAt)}</p>
+      <p className="mt-2 text-xs text-fg-2">응답 {access.responses.length}건 · 최근 접근 {formatDate(access.lastAccessedAt)}</p>
       <div className="mt-3 grid gap-2 border-t border-line pt-3">
-        <label className="text-[0.6875rem] font-semibold text-fg-2">권한
+        <label className="text-xs font-semibold text-fg-2">권한
           <select className="mt-1 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-xs text-fg" value={permission} disabled={!canManage || disabled} onChange={(event) => setPermission(event.target.value as ReviewPermissionPreset)}>
             <option value="viewer">보기 전용</option>
             <option value="commenter">댓글 가능 (보기·댓글)</option>
             <option value="approver">승인 가능 (보기, 댓글, 승인)</option>
           </select>
         </label>
-        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-[0.6875rem] text-fg-2">
+        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-xs text-fg-2">
           <input type="checkbox" className="size-4 shrink-0" checked={allowDownload} disabled={!canManage || disabled} onChange={(event) => setAllowDownload(event.target.checked)} />
           원본 자료 링크 허용
         </label>
         <div>
-          <label className="text-[0.6875rem] font-semibold text-fg-2">만료 시각
+          <label className="text-xs font-semibold text-fg-2">만료 시각
             <input className="mt-1 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-xs text-fg" type="datetime-local" value={expiresAt} disabled={!canManage || disabled} onChange={(event) => setExpiresAt(event.target.value)} />
           </label>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="기한 연장">
@@ -665,7 +665,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
   const renderTab = ({ id: itemId, label, description, icon: Icon }: (typeof VIEWS)[number]) => (
     <button key={itemId} type="button" aria-pressed={view === itemId} className={cn("flex min-h-12 items-center gap-2 rounded-xl px-3 text-left transition-colors", view === itemId ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg")} onClick={() => setView(itemId)}>
       <Icon className="size-4 shrink-0" aria-hidden="true" />
-      <span><span className="block text-xs font-semibold">{label}</span><span className={cn("mt-0.5 block text-[0.625rem]", view === itemId ? "text-on-accent/75" : "text-fg-3")}>{description}</span></span>
+      <span><span className="block text-xs font-semibold">{label}</span><span className={cn("mt-0.5 block text-xs", view === itemId ? "text-on-accent/75" : "text-fg-3")}>{description}</span></span>
     </button>
   );
 
@@ -764,12 +764,12 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                         <Pill tone={tone}>{baseline ? "기준안" : `${Math.round(scenario.savedHours)}h 단축`}</Pill>
                         <h4 className="mt-2 text-sm font-semibold text-fg">{scenario.label}</h4>
                       </div>
-                      <span className="text-right text-[0.6875rem] tabular-nums text-fg-3">
+                      <span className="text-right text-xs tabular-nums text-fg-3">
                         {scenario.confidencePercent === null ? "신뢰도 —" : `신뢰도 ${scenario.confidencePercent}%`}
                       </span>
                     </div>
                     <p className="mt-2 text-xs leading-5 text-fg-2">{scenario.description}</p>
-                    <dl className="mt-3 grid grid-cols-2 gap-2 text-[0.6875rem]">
+                    <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
                       <div className="rounded-lg border border-line/70 bg-card/70 p-2">
                         <dt className="text-fg-3">예상 완료</dt>
                         <dd className="mt-1 font-bold text-fg">{formatDate(scenario.projectFinishAt)}</dd>
@@ -779,7 +779,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                         <dd className="mt-1 font-bold text-fg">{scenario.costImpact}</dd>
                       </div>
                     </dl>
-                    <ul className="mt-3 space-y-1 text-[0.6875rem] leading-5 text-fg-2">
+                    <ul className="mt-3 space-y-1 text-xs leading-5 text-fg-2">
                       {scenario.tradeoffs.map((tradeoff) => (
                         <li key={tradeoff} className="flex gap-2">
                           <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warn" aria-hidden="true" />
@@ -895,7 +895,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                         className="block rounded-xl border border-line bg-card p-3 transition-colors hover:border-accent/40 hover:bg-raised"
                       >
                         <p className="text-xs font-bold text-fg">{task.title}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-fg-3">
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-fg-3">
                           <span>{task.processKey}</span>
                           <span aria-hidden="true">·</span>
                           <span>{formatDate(task.dueAt)}</span>
@@ -1001,10 +1001,10 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                 <div key={exception.id} className="rounded-xl border border-line bg-panel p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Pill tone={exception.type === "time-off" || exception.type === "holiday" ? "warning" : "accent"}>{exception.type}</Pill>
-                    <span className="text-[0.6875rem] text-fg-3">{exception.availableHours}h</span>
+                    <span className="text-xs text-fg-3">{exception.availableHours}h</span>
                   </div>
                   <p className="mt-2 text-xs font-bold text-fg">{exception.reason}</p>
-                  <p className="mt-1 text-[0.6875rem] text-fg-3">{formatDate(exception.startsAt)} → {formatDate(exception.endsAt)}</p>
+                  <p className="mt-1 text-xs text-fg-3">{formatDate(exception.startsAt)} → {formatDate(exception.endsAt)}</p>
                 </div>
               ))}
               {((aggregate.resourceCalendars ?? []).find((entry) => entry.assignmentId === selectedAssignmentId)?.exceptions.length ?? 0) === 0 ? (
@@ -1047,7 +1047,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                 return (
                   <div key={cut.cutId} className={cn("rounded-xl border p-3", selected ? "border-accent/40 bg-accent-soft" : "border-line bg-panel opacity-65")}>
                     <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold tabular-nums text-fg">{cut.order}컷 · {cut.cutId}</span><Pill tone={selected ? "accent" : "neutral"}>{cut.estimatedHours}h</Pill></div>
-                    <p className="mt-1 text-[0.6875rem] tabular-nums text-fg-2">{cut.framing} · {cut.camera} · {cut.layerRequirements.length}개 레이어 요구</p>
+                    <p className="mt-1 text-xs tabular-nums text-fg-2">{cut.framing} · {cut.camera} · {cut.layerRequirements.length}개 레이어 요구</p>
                   </div>
                 );
               })}
@@ -1106,7 +1106,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               {(aggregate.releasePlans ?? []).filter((plan) => plan.episodeId === releaseEpisodeId).map((plan) => (
                 <div key={plan.id} className="rounded-xl border border-line bg-panel p-3">
                   <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-fg">{plan.platformKey} · {plan.locale}</span><Pill tone={plan.status === "scheduled" || plan.status === "published" ? "success" : plan.status === "failed" ? "danger" : "accent"}>{plan.status}</Pill></div>
-                  <p className="mt-1 text-[0.6875rem] text-fg-3">{formatDate(plan.scheduledAt)}</p>
+                  <p className="mt-1 text-xs text-fg-3">{formatDate(plan.scheduledAt)}</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     <button type="button" className={buttonClass({ variant: "ghost", size: "sm" })} onClick={() => downloadReleaseManifest(plan)}>manifest</button>
                     {plan.status === "scheduled" || plan.status === "failed" ? <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} disabled={!canEdit || busyKey !== null} onClick={() => void updateReleaseStatus(plan, "published")}>공개 완료</button> : null}
@@ -1154,7 +1154,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
             {generatedReviewLink ? (
               <div className="mt-4 rounded-xl border border-good/35 bg-good/10 p-3">
                 <p className="text-xs font-semibold text-fg">이번 한 번만 표시되는 링크</p>
-                <p className="mt-2 break-all rounded-lg bg-card p-2 font-mono text-[0.6875rem] text-fg-2">{generatedReviewLink}</p>
+                <p className="mt-2 break-all rounded-lg bg-card p-2 font-mono text-xs text-fg-2">{generatedReviewLink}</p>
                 <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-2")} onClick={() => void globalThis.navigator?.clipboard?.writeText(generatedReviewLink)}><Copy className="size-3.5" aria-hidden="true" />복사</button>
               </div>
             ) : null}
@@ -1197,7 +1197,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
 
           <div className="space-y-4">
             <Section title="등록된 규칙" description="실행 근거와 마지막 평가 시각을 확인해요.">
-              <div className="space-y-2">{(aggregate.automationRules ?? []).map((rule) => <div key={rule.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-fg">{rule.name}</p><Pill tone={rule.enabled ? "success" : "neutral"}>{rule.enabled ? "활성" : "중지"}</Pill></div><p className="mt-1 text-[0.6875rem] tabular-nums text-fg-3">{rule.trigger} · 행동 {rule.actions.length}개</p><p className="mt-1 text-[0.6875rem] tabular-nums text-fg-3">최근 평가 {formatDate(rule.lastEvaluatedAt)}</p></div>)}{(aggregate.automationRules ?? []).length === 0 ? <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-fg-3">{t("productionHub.operations.emptyRules", "등록된 규칙이 없어요.")}</div> : null}</div>
+              <div className="space-y-2">{(aggregate.automationRules ?? []).map((rule) => <div key={rule.id} className="rounded-xl border border-line bg-panel p-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold text-fg">{rule.name}</p><Pill tone={rule.enabled ? "success" : "neutral"}>{rule.enabled ? "활성" : "중지"}</Pill></div><p className="mt-1 text-xs tabular-nums text-fg-3">{rule.trigger} · 행동 {rule.actions.length}개</p><p className="mt-1 text-xs tabular-nums text-fg-3">최근 평가 {formatDate(rule.lastEvaluatedAt)}</p></div>)}{(aggregate.automationRules ?? []).length === 0 ? <div className="rounded-xl border border-dashed border-line p-6 text-center text-xs text-fg-3">{t("productionHub.operations.emptyRules", "등록된 규칙이 없어요.")}</div> : null}</div>
             </Section>
             <Section title="알림 받은함" description="선택한 담당자의 알림을 같은 원인별로 묶고 안전한 작품 경로로 이동해요.">
               <ProductionNotificationDigest aggregate={aggregate} assignmentId={selectedAssignmentId} disabled={!canEdit || busyKey !== null} onRead={markNotificationRead} />
@@ -1229,7 +1229,7 @@ export function ProductionOperationsControlWorkspace({  aggregate,
               </table></div>
             </Section>
             <Section title="예산·정산 전망" description="계약, 승인 변경, 청구서와 검증된 지급을 통화별로 분리해 계산해요.">
-              <div className="space-y-3">{financialForecast.currencies.map((forecast) => <article key={forecast.currency} className="rounded-xl border border-line bg-panel p-4"><div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Coins className="size-4 text-accent" aria-hidden="true" /><p className="text-sm font-semibold text-fg">{forecast.currency}</p></div><Pill tone={forecast.overdueInvoiceCount > 0 ? "danger" : "success"}>기한 초과 {forecast.overdueInvoiceCount}</Pill></div><dl className="mt-3 grid grid-cols-2 gap-2 text-[0.6875rem] tabular-nums"><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">계약+변경 전망</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.forecastMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">청구</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.invoicedMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">검증 지급</dt><dd className="mt-1 font-semibold text-good">{formatMoney(forecast.currency, forecast.verifiedPaidMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">미지급 잔액</dt><dd className="mt-1 font-semibold text-warn">{formatMoney(forecast.currency, forecast.outstandingMinor)}</dd></div></dl></article>)}
+              <div className="space-y-3">{financialForecast.currencies.map((forecast) => <article key={forecast.currency} className="rounded-xl border border-line bg-panel p-4"><div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Coins className="size-4 text-accent" aria-hidden="true" /><p className="text-sm font-semibold text-fg">{forecast.currency}</p></div><Pill tone={forecast.overdueInvoiceCount > 0 ? "danger" : "success"}>기한 초과 {forecast.overdueInvoiceCount}</Pill></div><dl className="mt-3 grid grid-cols-2 gap-2 text-xs tabular-nums"><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">계약+변경 전망</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.forecastMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">청구</dt><dd className="mt-1 font-semibold text-fg">{formatMoney(forecast.currency, forecast.invoicedMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">검증 지급</dt><dd className="mt-1 font-semibold text-good">{formatMoney(forecast.currency, forecast.verifiedPaidMinor)}</dd></div><div className="rounded-lg border border-line bg-card p-2"><dt className="text-fg-3">미지급 잔액</dt><dd className="mt-1 font-semibold text-warn">{formatMoney(forecast.currency, forecast.outstandingMinor)}</dd></div></dl></article>)}
                 {financialForecast.currencies.length === 0 ? <div className="rounded-xl border border-dashed border-line p-7 text-center text-xs text-fg-3">{t("productionHub.operations.emptyFinanceData", "등록된 계약·청구 데이터가 없어요.")}</div> : null}
                 {financialForecast.warnings.map((warning) => <div key={warning} className="flex gap-2 rounded-xl border border-warn/35 bg-warn/10 p-3 text-xs text-fg-2"><AlertTriangle className="size-4 shrink-0 text-warn" aria-hidden="true" /><span>{warning}</span></div>)}
               </div>
@@ -1255,8 +1255,8 @@ export function ProductionOperationsControlWorkspace({  aggregate,
                 <article key={savedView.id} className="rounded-2xl border border-line bg-panel p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold text-fg">{savedView.name}</h4><Pill tone={savedView.shared ? "accent" : "neutral"}>{savedView.shared ? "팀 공유" : "개인"}</Pill></div>
                   <p className="mt-2 text-xs text-fg-2">{savedView.resource} · {savedView.density}</p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">{savedView.dashboardWidgets.map((widget) => <span key={widget} className="rounded-full border border-line bg-card px-2 py-1 text-[0.625rem] font-semibold text-fg-2">{widget}</span>)}</div>
-                  <p className="mt-3 text-[0.6875rem] tabular-nums text-fg-3">열 {savedView.columns.length}개 · {formatDate(savedView.updatedAt)}</p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">{savedView.dashboardWidgets.map((widget) => <span key={widget} className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2">{widget}</span>)}</div>
+                  <p className="mt-3 text-xs tabular-nums text-fg-3">열 {savedView.columns.length}개 · {formatDate(savedView.updatedAt)}</p>
                 </article>
               ))}
               {(aggregate.savedViews ?? []).length === 0 ? <div className="rounded-xl border border-dashed border-line p-8 text-center text-xs text-fg-3 sm:col-span-2">{t("productionHub.operations.emptySavedViews", "저장된 운영 보기가 없어요.")}</div> : null}

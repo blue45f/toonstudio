@@ -68,7 +68,7 @@ describe("StudioCommunityMarketplacePanel", () => {
     expect(html).toContain("이름, 설명, 태그 검색");
     expect(html).toContain("검색");
     expect(source).not.toContain("<h5");
-    expect(source).toContain('<h3 className="text-[0.7rem] font-black text-fg">');
+    expect(source).toContain('<h3 className="text-xs font-bold text-fg">');
   });
 
   it("share 딥링크는 패널을 연 채 자료 게시 탭을 최초 선택한다", () => {

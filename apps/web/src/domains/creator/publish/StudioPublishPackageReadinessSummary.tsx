@@ -15,7 +15,7 @@ export function StudioPublishPackageReadinessSummary({
   const bt = useBilingual("StudioPublishPackageReadinessSummary");
   const hasRequiredChecks = !readiness.checksAvailable
     || readiness.structuralErrors.length + readiness.humanConfirmationErrors.length > 0;
-  return <section aria-label={bt("패키지 생성 준비", "Package creation readiness")} className="mt-3 space-y-2 text-[0.7rem] leading-relaxed">
+  return <section aria-label={bt("패키지 생성 준비", "Package creation readiness")} className="mt-3 space-y-2 text-xs leading-relaxed">
     <div role="status" aria-live="polite" className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${readiness.canExport
       ? "border-good/30 bg-good/10 text-good" : "border-bad/30 bg-bad/10 text-bad"}`}>
       {readiness.canExport ? <CheckCircle2 size={15} className="mt-0.5 shrink-0" aria-hidden />

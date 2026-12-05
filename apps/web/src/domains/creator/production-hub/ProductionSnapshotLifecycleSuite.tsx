@@ -440,7 +440,7 @@ export function ProductionSnapshotLifecycleSuite() {
                 padding: "0.2rem 0.55rem",
                 borderRadius: "999px",
                 background: "#e2e8f0",
-                fontSize: "0.74rem",
+                fontSize: "0.75rem",
               }}
             >
               {worker.workerName} ({worker.workHours}h) → <strong>{worker.contributionPercent}%</strong>
@@ -501,7 +501,7 @@ export function ProductionSnapshotLifecycleSuite() {
                       background: badge.bg,
                       color: badge.color,
                       fontWeight: 600,
-                      fontSize: "0.72rem",
+                      fontSize: "0.75rem",
                     }}
                   >
                     {badge.label}
@@ -521,7 +521,7 @@ export function ProductionSnapshotLifecycleSuite() {
                     max={100}
                     value={page.cutCount}
                     onChange={(e) => handlePageCutChange(page.pageNumber, Number(e.target.value) || 0)}
-                    style={{ width: "3.5rem", padding: "0.12rem 0.3rem", fontSize: "0.74rem" }}
+                    style={{ width: "3.5rem", padding: "0.12rem 0.3rem", fontSize: "0.75rem" }}
                   />
                 </label>
               </div>
@@ -554,7 +554,7 @@ export function ProductionSnapshotLifecycleSuite() {
         </div>
 
         {copiedBlockLink && (
-          <p data-testid="copied-block-deeplink-readout" style={{ margin: 0, fontSize: "0.74rem", color: "#0369a1" }}>
+          <p data-testid="copied-block-deeplink-readout" style={{ margin: 0, fontSize: "0.75rem", color: "#0369a1" }}>
             복사된 블록 URL: <code>{copiedBlockLink}</code>
           </p>
         )}
@@ -573,7 +573,7 @@ export function ProductionSnapshotLifecycleSuite() {
                 borderRadius: "6px",
                 background: "#ffffff",
                 border: "1px solid #cbd5e1",
-                fontSize: "0.74rem",
+                fontSize: "0.75rem",
               }}
             >
               <div>
@@ -589,7 +589,7 @@ export function ProductionSnapshotLifecycleSuite() {
                           borderRadius: "4px",
                           background: "#fee2e2",
                           color: "#991b1b",
-                          fontSize: "0.7rem",
+                          fontSize: "0.75rem",
                         }}
                       >
                         원본 컨텐츠 삭제됨 ({row.left.orphanedFeedbackCount})
@@ -613,7 +613,7 @@ export function ProductionSnapshotLifecycleSuite() {
                 type="button"
                 data-testid={`copy-block-url-${row.right?.blockId ?? row.left?.blockId ?? row.rowIndex}`}
                 onClick={() => handleCopyBlockUrl(row.right?.blockId ?? row.left?.blockId ?? `row-${row.rowIndex}`)}
-                style={{ padding: "0.18rem 0.45rem", fontSize: "0.72rem", borderRadius: "4px", border: "1px solid #94a3b8" }}
+                style={{ padding: "0.18rem 0.45rem", fontSize: "0.75rem", borderRadius: "4px", border: "1px solid #94a3b8" }}
               >
                 블록 URL 복사
               </button>

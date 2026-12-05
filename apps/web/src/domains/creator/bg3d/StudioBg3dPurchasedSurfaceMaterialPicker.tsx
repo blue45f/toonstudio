@@ -76,10 +76,10 @@ export function StudioBg3dPurchasedSurfaceMaterialPicker({
     >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h4 id={`${sectionId}-heading`} className="text-[0.68rem] font-bold text-fg">
+          <h4 id={`${sectionId}-heading`} className="text-xs font-bold text-fg">
             {heading} ({materialCount})
           </h4>
-          <p className="text-[0.6rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             {copy(`EmacEArt · ${materialCount}개 재질 · ${variantCount}개 원본 선택`, `EmacEArt · ${materialCount} materials · ${variantCount} source variants`)}
           </p>
         </div>
@@ -90,7 +90,7 @@ export function StudioBg3dPurchasedSurfaceMaterialPicker({
           aria-controls={`${sectionId}-materials`}
           data-testid="bg3d-purchased-surface-material-toggle"
           onClick={() => setExpanded((current) => !current)}
-          className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-[0.62rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 sm:min-h-9"
+          className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 sm:min-h-9"
         >
           {expanded ? copy("플라스티신 재질 접기", "Collapse Plasticine materials") : copy("플라스티신 재질 열기", "Browse Plasticine materials")}
         </button>
@@ -98,7 +98,7 @@ export function StudioBg3dPurchasedSurfaceMaterialPicker({
 
       {expanded ? (
         <div id={`${sectionId}-materials`} className="mt-2.5 space-y-2.5 border-t border-line/70 pt-2.5">
-          <p className="text-[0.6rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             {copy("확보한 최고 해상도가 기본값이에요. 다른 원본을 고른 뒤 적용할 수 있어요.", "The highest available resolution is selected by default. Choose another source before applying if needed.")}
           </p>
           <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
@@ -111,11 +111,11 @@ export function StudioBg3dPurchasedSurfaceMaterialPicker({
               const variantInputId = `${sectionId}-${material.id}-variant`;
               return (
                 <fieldset key={material.id} data-testid={`bg3d-purchased-material-${material.id}`} className="min-w-0 rounded-lg border border-line bg-panel p-2">
-                  <legend className="max-w-full px-1 text-[0.62rem] font-bold text-fg">{label}</legend>
+                  <legend className="max-w-full px-1 text-xs font-bold text-fg">{label}</legend>
                   <div className="flex items-center gap-2">
                     <PurchasedMaterialPreview url={material.previewUrl} label={label} disabled={disabled} />
                     <div className="min-w-0 flex-1">
-                      <label htmlFor={variantInputId} className="mb-1 block text-[0.58rem] font-semibold text-fg-3">
+                      <label htmlFor={variantInputId} className="mb-1 block text-xs font-semibold text-fg-3">
                         {copy("원본 선택", "Source variant")}
                       </label>
                       <select
@@ -127,7 +127,7 @@ export function StudioBg3dPurchasedSurfaceMaterialPicker({
                           const variantId = event.currentTarget.value;
                           setVariantIds((current) => ({ ...current, [material.id]: variantId }));
                         }}
-                        className="min-h-11 w-full min-w-0 rounded border border-line bg-card px-1.5 text-[0.6rem] text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 sm:min-h-9"
+                        className="min-h-11 w-full min-w-0 rounded border border-line bg-card px-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 sm:min-h-9"
                       >
                         {material.variants.map((source) => (
                           <option key={source.id} value={source.id}>
@@ -148,7 +148,7 @@ export function StudioBg3dPurchasedSurfaceMaterialPicker({
                       onSelectMaterial(variant, override);
                     }}
                     className={cx(
-                      "mt-2 min-h-11 w-full rounded-lg border px-2 text-[0.62rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 sm:min-h-9",
+                      "mt-2 min-h-11 w-full rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 sm:min-h-9",
                       selectedMaterialId === variant.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >

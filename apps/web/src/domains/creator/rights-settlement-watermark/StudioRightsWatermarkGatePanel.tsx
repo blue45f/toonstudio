@@ -325,7 +325,7 @@ export function StudioRightsWatermarkGatePanel({
                     <tr key={entry.contributorId} className="border-b border-line last:border-b-0">
                       <td className="px-3 py-2.5">
                         <div className="font-semibold text-fg">{entry.displayName}</div>
-                        <div className="text-[11px] text-fg-3">{pick(roleMeta.labelKo, roleMeta.labelEn)}</div>
+                        <div className="text-xs text-fg-3">{pick(roleMeta.labelKo, roleMeta.labelEn)}</div>
                       </td>
                       <td className="px-3 py-2.5">
                         <label htmlFor={`${uid}-bps-${entry.contributorId}`} className="sr-only">{`${entry.displayName} bps`}</label>
@@ -355,19 +355,19 @@ export function StudioRightsWatermarkGatePanel({
                 <input id={`${uid}-deriv-gross`} type="number" min={0} step={1000000} value={derivativeGrossKrw} onChange={(e) => setDerivativeGrossKrw(Math.max(0, Number.parseInt(e.target.value || "0", 10) || 0))} className={`${INPUT_CLS} tabular-nums`} />
               </div>
               <div className="rounded-lg bg-raised p-3">
-                <div className="text-[11px] text-fg-3">{pick("원본 팀 로열티 풀", "Original Team Pool")}</div>
+                <div className="text-xs text-fg-3">{pick("원본 팀 로열티 풀", "Original Team Pool")}</div>
                 <div className="mt-1 text-sm font-bold text-accent tabular-nums">{formatKrw(derivativeSettlement.upstreamOriginalPoolKrw, isKo)}</div>
-                <div className="text-[11px] text-fg-2 tabular-nums">{(derivativeSettlement.rule.upstreamOriginalRoyaltyBps / 100).toFixed(2)}%</div>
+                <div className="text-xs text-fg-2 tabular-nums">{(derivativeSettlement.rule.upstreamOriginalRoyaltyBps / 100).toFixed(2)}%</div>
               </div>
               <div className="rounded-lg bg-raised p-3">
-                <div className="text-[11px] text-fg-3">{pick("2차 제작자 배분 풀", "Derivative Creator Pool")}</div>
+                <div className="text-xs text-fg-3">{pick("2차 제작자 배분 풀", "Derivative Creator Pool")}</div>
                 <div className="mt-1 text-sm font-bold text-fg tabular-nums">{formatKrw(derivativeSettlement.derivativeCreatorPoolKrw, isKo)}</div>
-                <div className="text-[11px] text-fg-2 tabular-nums">{(derivativeSettlement.rule.derivativeCreatorShareBps / 100).toFixed(2)}%</div>
+                <div className="text-xs text-fg-2 tabular-nums">{(derivativeSettlement.rule.derivativeCreatorShareBps / 100).toFixed(2)}%</div>
               </div>
               <div className="rounded-lg bg-raised p-3">
-                <div className="text-[11px] text-fg-3">{pick("원본 팀 세후 실지급 합계", "Team Net Payout Total")}</div>
+                <div className="text-xs text-fg-3">{pick("원본 팀 세후 실지급 합계", "Team Net Payout Total")}</div>
                 <div className="mt-1 text-sm font-bold text-good tabular-nums">{formatKrw(derivativeSettlement.upstreamTeamStatement.totalNetPayoutKrw, isKo)}</div>
-                <div className="text-[11px] text-fg-2">{pick("AI 2차 생성 금지 적용", "AI Derivative Disallowed")}</div>
+                <div className="text-xs text-fg-2">{pick("AI 2차 생성 금지 적용", "AI Derivative Disallowed")}</div>
               </div>
             </div>
           ) : null}
@@ -385,7 +385,7 @@ export function StudioRightsWatermarkGatePanel({
                     ? pick(`SHA-256 해시 체인 무결성 통과 (${ledgerVerification.checkedBlocks}개 블록)`, `SHA-256 Hash Chain Verified Intact (${ledgerVerification.checkedBlocks} blocks)`)
                     : pick(`원장 변조 감지됨 — 블록 #${ledgerVerification.tamperedBlockIndices.join(", #")}`, `Ledger Tamper Detected — Block #${ledgerVerification.tamperedBlockIndices.join(", #")}`)}
                 </div>
-                <div className="font-mono text-[11px] text-fg-3">HEAD: {ledgerVerification.headHash.slice(0, 24)}…</div>
+                <div className="font-mono text-xs text-fg-3">HEAD: {ledgerVerification.headHash.slice(0, 24)}…</div>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -407,11 +407,11 @@ export function StudioRightsWatermarkGatePanel({
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg tabular-nums">
                       <Link2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />#{block.index} · {block.eventType}
                     </span>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${isTampered ? "bg-bad-soft text-bad" : "bg-good-soft text-good"}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${isTampered ? "bg-bad-soft text-bad" : "bg-good-soft text-good"}`}>
                       {isTampered ? pick("변조 감지", "Tampered") : pick("무결", "Intact")}
                     </span>
                   </div>
-                  <div className="mt-2 space-y-1 font-mono text-[11px] text-fg-2">
+                  <div className="mt-2 space-y-1 font-mono text-xs text-fg-2">
                     <div>prev: {block.prevHash.slice(0, 20)}…</div>
                     <div>hash: {block.blockHash.slice(0, 20)}…</div>
                   </div>
@@ -468,17 +468,17 @@ export function StudioRightsWatermarkGatePanel({
 
           <div className="grid gap-3 md:grid-cols-4">
             <div className="rounded-xl border border-line bg-card p-3.5">
-              <div className="text-[11px] text-fg-3">{pick("전체 비가시 화질 (기준 >= 38 dB)", "Overall PSNR (Floor >= 38 dB)")}</div>
+              <div className="text-xs text-fg-3">{pick("전체 비가시 화질 (기준 >= 38 dB)", "Overall PSNR (Floor >= 38 dB)")}</div>
               <div className="mt-1 text-lg font-bold text-good tabular-nums">{watermarkEmbed.overallPsnrDb} dB</div>
-              <div className="text-[11px] text-fg-2">{watermarkEmbed.psnrPass ? pick(`>= ${INVISIBLE_PSNR_FLOOR_DB} dB 통과`, `>= ${INVISIBLE_PSNR_FLOOR_DB} dB Passed`) : pick("기준 미달", "Below Floor")}</div>
+              <div className="text-xs text-fg-2">{watermarkEmbed.psnrPass ? pick(`>= ${INVISIBLE_PSNR_FLOOR_DB} dB 통과`, `>= ${INVISIBLE_PSNR_FLOOR_DB} dB Passed`) : pick("기준 미달", "Below Floor")}</div>
             </div>
             {watermarkEmbed.regionMetrics.map((metric) => {
               const lbl = REGION_LABELS[metric.region];
               return (
                 <div key={metric.region} className="rounded-xl border border-line bg-card p-3.5">
-                  <div className="text-[11px] text-fg-3">{pick(lbl.ko, lbl.en)}</div>
+                  <div className="text-xs text-fg-3">{pick(lbl.ko, lbl.en)}</div>
                   <div className="mt-1 text-base font-bold text-fg tabular-nums">{metric.psnrDb} dB</div>
-                  <div className="text-[11px] text-fg-2 tabular-nums">
+                  <div className="text-xs text-fg-2 tabular-nums">
                     {pick(`엔트로피 ${metric.meanEntropy} · 수위 ${metric.meanAdaptiveMargin}`, `Entropy ${metric.meanEntropy} · Margin ${metric.meanAdaptiveMargin}`)}
                   </div>
                 </div>
@@ -505,10 +505,10 @@ export function StudioRightsWatermarkGatePanel({
             </div>
             <p className="text-xs text-fg-2">{pick(attackReport.summaryKo, attackReport.summaryEn)}</p>
             <div className="grid gap-2 text-xs md:grid-cols-4">
-              <div className="rounded-lg bg-raised p-2.5"><div className="text-[11px] text-fg-3">{pick("추출 작성자 ID", "Extracted Author")}</div><div className="font-mono font-semibold text-fg">{attackReport.extraction.extractedAuthorId || "—"}</div></div>
-              <div className="rounded-lg bg-raised p-2.5"><div className="text-[11px] text-fg-3">{pick("추출 작품 ID", "Extracted Work")}</div><div className="font-mono font-semibold text-fg">{attackReport.extraction.extractedWorkId || "—"}</div></div>
-              <div className="rounded-lg bg-raised p-2.5"><div className="text-[11px] text-fg-3">{pick("CRC-16 · 비트 정확도", "CRC-16 · Bit Accuracy")}</div><div className="font-semibold tabular-nums text-fg">{attackReport.extraction.crcValid ? "PASS" : "FAIL"} · {Math.round(attackReport.extraction.bitAccuracy * 100)}%</div></div>
-              <div className="rounded-lg bg-raised p-2.5"><div className="text-[11px] text-fg-3">{pick("변조 의심 블록 비율", "Suspect Tamper Area")}</div><div className="font-semibold tabular-nums text-fg">{Math.round(attackReport.extraction.tamperedBlockRatio * 100)}% ({attackReport.extraction.suspectBlockCount}/{attackReport.extraction.evaluatedBlocks})</div></div>
+              <div className="rounded-lg bg-raised p-2.5"><div className="text-xs text-fg-3">{pick("추출 작성자 ID", "Extracted Author")}</div><div className="font-mono font-semibold text-fg">{attackReport.extraction.extractedAuthorId || "—"}</div></div>
+              <div className="rounded-lg bg-raised p-2.5"><div className="text-xs text-fg-3">{pick("추출 작품 ID", "Extracted Work")}</div><div className="font-mono font-semibold text-fg">{attackReport.extraction.extractedWorkId || "—"}</div></div>
+              <div className="rounded-lg bg-raised p-2.5"><div className="text-xs text-fg-3">{pick("CRC-16 · 비트 정확도", "CRC-16 · Bit Accuracy")}</div><div className="font-semibold tabular-nums text-fg">{attackReport.extraction.crcValid ? "PASS" : "FAIL"} · {Math.round(attackReport.extraction.bitAccuracy * 100)}%</div></div>
+              <div className="rounded-lg bg-raised p-2.5"><div className="text-xs text-fg-3">{pick("변조 의심 블록 비율", "Suspect Tamper Area")}</div><div className="font-semibold tabular-nums text-fg">{Math.round(attackReport.extraction.tamperedBlockRatio * 100)}% ({attackReport.extraction.suspectBlockCount}/{attackReport.extraction.evaluatedBlocks})</div></div>
             </div>
           </div>
 
@@ -529,7 +529,7 @@ export function StudioRightsWatermarkGatePanel({
                   <div key={chk.id} className="rounded-lg border border-line bg-raised p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-fg">{pick(chk.titleKo, chk.titleEn)}</span>
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase ${badgeCls}`}>{chk.status}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold uppercase ${badgeCls}`}>{chk.status}</span>
                     </div>
                     <p className="mt-1 text-xs text-fg-2">{pick(chk.detailKo, chk.detailEn)}</p>
                   </div>

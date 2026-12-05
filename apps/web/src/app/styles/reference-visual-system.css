@@ -1,6 +1,6 @@
 /* 별빛 테마의 창작 도구 표면. 다른 팔레트와 문서/캔버스의 배치 권위는 유지한다. */
 :root[data-design-theme="starlight"] {
-  --reference-violet: #b39bff;
+  --reference-violet: oklch(0.70 0.15 215);
   --reference-violet-2: #cdbaff;
   --reference-cyan: #6edaff;
   --reference-pink: #ffaad2;
@@ -453,6 +453,7 @@
     background: Canvas !important;
     color: CanvasText;
     box-shadow: none;
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
   :root[data-design-theme="starlight"] :is(

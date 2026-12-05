@@ -60,7 +60,7 @@ const FOCUS_RING =
 const BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING}`;
 const BTN_ACTIVE = `${BTN_BASE} border border-accent bg-accent px-3 py-2 text-on-accent hover:bg-accent-2`;
 const BTN_OUTLINE = `${BTN_BASE} border border-line bg-card px-3 py-2 text-fg hover:border-line-strong hover:bg-raised`;
-const BTN_CHIP = `${BTN_BASE} border border-line bg-canvas px-2.5 py-2 text-[11px] text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg`;
+const BTN_CHIP = `${BTN_BASE} border border-line bg-canvas px-2.5 py-2 text-xs text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg`;
 
 /** 순수 OKLCH 팔레트 (원시 hex/rgb/hsl 0건, 바이올렛 휴 270~320° 미사용). */
 const SVG_OKLCH = {
@@ -303,7 +303,7 @@ export function StudioWebRtcMirrorAndVoicePanel({
         <span
           data-testid="non-biometric-badge"
           data-biometric={String(adaptiveChrome.isBiometricOrMedical)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-good bg-good-soft px-2.5 py-1 text-[11px] font-semibold text-good [word-break:keep-all]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-good bg-good-soft px-2.5 py-1 text-xs font-semibold text-good [word-break:keep-all]"
         >
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
           비생체 · 카메라/시선 추적 미사용
@@ -357,14 +357,14 @@ export function StudioWebRtcMirrorAndVoicePanel({
           >
             <div className="flex items-center justify-between gap-2 font-semibold text-fg">
               <span>{modeState.labelKo}</span>
-              <span className="tabular-nums text-[11px] text-accent">
+              <span className="tabular-nums text-xs text-accent">
                 {qrSession.verified.ok
                   ? `방 ${qrSession.offer.payload.roomCode} · 남은 ${Math.round(qrSession.verified.remainingTtlMs / 1000)}초`
                   : "페어링 만료"}
               </span>
             </div>
-            <p className="mt-1 text-[11px] text-fg-2 [word-break:keep-all]">{modeState.descriptionKo}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-fg-3 tabular-nums">
+            <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">{modeState.descriptionKo}</p>
+            <div className="mt-2 flex flex-wrap gap-1.5 text-xs text-fg-3 tabular-nums">
               <span className="rounded border border-line bg-card px-2 py-0.5">
                 신뢰 제어: {WEBRTC_DUAL_CHANNEL_TOPOLOGY["reliable-control"].ordered ? "순서 보장" : "비순서"}
               </span>
@@ -414,7 +414,7 @@ export function StudioWebRtcMirrorAndVoicePanel({
 
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${uid}-voice-cmd`} className="text-[11px] font-medium text-fg-2">
+              <label htmlFor={`${uid}-voice-cmd`} className="text-xs font-medium text-fg-2">
                 한국어·영어 음성 명령 문구
               </label>
               <input
@@ -437,7 +437,7 @@ export function StudioWebRtcMirrorAndVoicePanel({
             </div>
 
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${uid}-voice-conf`} className="text-[11px] font-medium text-fg-2 tabular-nums">
+              <label htmlFor={`${uid}-voice-conf`} className="text-xs font-medium text-fg-2 tabular-nums">
                 신뢰도 {Math.round(voiceConfidence * 100)}%
               </label>
               <input
@@ -462,7 +462,7 @@ export function StudioWebRtcMirrorAndVoicePanel({
             <div className="font-semibold">
               {voiceResult.intent ? `명령: ${voiceResult.intent.kind}` : "실행 보류 또는 미인식"}
             </div>
-            <p className="mt-0.5 text-[11px]">{voiceResult.summaryKo}</p>
+            <p className="mt-0.5 text-xs">{voiceResult.summaryKo}</p>
           </div>
         </div>
       </div>
@@ -477,7 +477,7 @@ export function StudioWebRtcMirrorAndVoicePanel({
             </div>
             <span
               data-testid="adaptive-viewport-ratio"
-              className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent tabular-nums"
+              className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent tabular-nums"
             >
               캔버스 {Math.round(adaptiveChrome.canvasViewportRatio * 100)}%
             </span>
@@ -499,7 +499,7 @@ export function StudioWebRtcMirrorAndVoicePanel({
 
           <div className="rounded-lg border border-line bg-canvas p-2.5 text-xs">
             <p className="text-fg [word-break:keep-all]">{adaptiveChrome.rationaleKo}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] text-fg-2 tabular-nums">
+            <div className="mt-2 flex flex-wrap gap-1.5 text-xs text-fg-2 tabular-nums">
               <span className="rounded border border-line bg-card px-2 py-0.5">
                 노출 컨트롤 {adaptiveChrome.visibleControlCount}개
               </span>
@@ -524,8 +524,8 @@ export function StudioWebRtcMirrorAndVoicePanel({
               data-measured={String(pulseAndLayout.isMeasuredData)}
               className={
                 pulseAndLayout.isMeasuredData
-                  ? "rounded border border-good bg-good-soft px-2 py-0.5 text-[11px] font-semibold text-good"
-                  : "rounded border border-warn bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warn"
+                  ? "rounded border border-good bg-good-soft px-2 py-0.5 text-xs font-semibold text-good"
+                  : "rounded border border-warn bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warn"
               }
             >
               {pulseAndLayout.sourceDisclosureBadgeKo}
@@ -631,8 +631,8 @@ export function StudioWebRtcMirrorAndVoicePanel({
           <span
             className={
               cdnPlan.allowed
-                ? "rounded border border-good bg-good-soft px-2 py-0.5 text-[11px] text-good"
-                : "rounded border border-warn bg-warning-soft px-2 py-0.5 text-[11px] text-warn"
+                ? "rounded border border-good bg-good-soft px-2 py-0.5 text-xs text-good"
+                : "rounded border border-warn bg-warning-soft px-2 py-0.5 text-xs text-warn"
             }
           >
             {cdnPlan.allowed ? `피어 오프로드 ${Math.round(cdnPlan.p2pOffloadRatio * 100)}%` : "미공개 원고 차단(Fail-Closed)"}
@@ -657,7 +657,7 @@ export function StudioWebRtcMirrorAndVoicePanel({
               공개 회차
             </button>
           </div>
-          <p className="text-[11px] text-fg-2 [word-break:keep-all]">{cdnPlan.summaryKo}</p>
+          <p className="text-xs text-fg-2 [word-break:keep-all]">{cdnPlan.summaryKo}</p>
         </div>
       </details>
     </section>

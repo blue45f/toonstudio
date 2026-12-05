@@ -67,14 +67,14 @@ function RecipeCard({
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line/70 pb-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-xs font-black text-on-accent">
+            <span className="inline-flex items-center rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent">
               레시피 0{recipe.order}
             </span>
             <span className="inline-flex items-center rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-bold text-fg-2">
               {recipe.badge}
             </span>
           </div>
-          <h4 className="mt-2.5 text-balance break-keep text-xl font-black tracking-tight text-fg sm:text-2xl">
+          <h4 className="mt-2.5 text-balance break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl">
             {recipe.title}
           </h4>
         </div>
@@ -96,7 +96,7 @@ function RecipeCard({
             aria-controls={notesPanelId}
             onClick={onToggleSpeakerNotes}
             className={cx(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
               speakerNotesOpen
                 ? "border-accent bg-accent text-on-accent"
                 : "border-accent/40 bg-accent-soft/45 text-accent hover:bg-accent hover:text-on-accent",
@@ -111,14 +111,14 @@ function RecipeCard({
       {/* ① 쉬운 비유 + 한 줄 요약 */}
       <div className="grid gap-3 md:grid-cols-2">
         <div className="rounded-2xl border border-accent/25 bg-accent-soft/25 p-4">
-          <p className="flex items-center gap-1.5 text-xs font-black text-accent">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-accent">
             <Lightbulb size={15} aria-hidden="true" />
             쉬운 비유
           </p>
           <p className="mt-1.5 break-keep text-sm leading-7 text-fg">{recipe.analogy}</p>
         </div>
         <div className="rounded-2xl border border-line bg-panel/80 p-4">
-          <p className="flex items-center gap-1.5 text-xs font-black text-fg-2">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-fg-2">
             <CheckCircle2 size={15} className="text-good" aria-hidden="true" />
             핵심 한 줄 요약
           </p>
@@ -136,7 +136,7 @@ function RecipeCard({
           data-seminar-speaker-notes={recipe.id}
           className="rounded-2xl border border-accent/40 bg-raised p-4 sm:p-5"
         >
-          <p className="flex items-center gap-2 text-xs font-black text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold text-accent">
             <Mic size={15} aria-hidden="true" />
             현장 발표자 대본 (약 2분 분량 · 그대로 읽어도 자연스러운 구어체)
           </p>
@@ -146,7 +146,7 @@ function RecipeCard({
                 key={line}
                 className="flex items-start gap-3 rounded-xl border border-line/70 bg-card/80 px-3.5 py-2.5 text-sm leading-7 text-fg"
               >
-                <span className="mt-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-[0.72rem] font-black text-on-accent">
+                <span className="mt-1 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">
                   {index + 1}
                 </span>
                 <span className="break-keep">{line}</span>
@@ -161,18 +161,18 @@ function RecipeCard({
 
       {/* ③ API · 인터페이스 명세 표 */}
       <section aria-labelledby={`recipe-api-${recipe.id}`} className="grid gap-2.5">
-        <h5 id={`recipe-api-${recipe.id}`} className="text-sm font-black text-fg">
+        <h5 id={`recipe-api-${recipe.id}`} className="text-sm font-bold text-fg">
           API · 핵심 인터페이스 명세
         </h5>
         <div className="overflow-x-auto rounded-2xl border border-line/80 bg-panel/60">
           <table className="w-full min-w-[680px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-line bg-raised/70 text-fg-2">
-                <th scope="col" className="px-3.5 py-2.5 font-black">엔드포인트 / 심볼</th>
-                <th scope="col" className="px-3.5 py-2.5 font-black">구분</th>
-                <th scope="col" className="px-3.5 py-2.5 font-black">요청 · 입력 계약</th>
-                <th scope="col" className="px-3.5 py-2.5 font-black">응답 · 출력 계약</th>
-                <th scope="col" className="px-3.5 py-2.5 font-black">실패 · 보안 경계</th>
+                <th scope="col" className="px-3.5 py-2.5 font-bold">엔드포인트 / 심볼</th>
+                <th scope="col" className="px-3.5 py-2.5 font-bold">구분</th>
+                <th scope="col" className="px-3.5 py-2.5 font-bold">요청 · 입력 계약</th>
+                <th scope="col" className="px-3.5 py-2.5 font-bold">응답 · 출력 계약</th>
+                <th scope="col" className="px-3.5 py-2.5 font-bold">실패 · 보안 경계</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line/60 text-fg-2">
@@ -193,14 +193,14 @@ function RecipeCard({
       {/* ④ 실제 ToonStudio 핵심 소스 코드 발췌 + 원본 파일 칩 */}
       <section aria-labelledby={`recipe-code-${recipe.id}`} className="grid gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h5 id={`recipe-code-${recipe.id}`} className="text-sm font-black text-fg">
+          <h5 id={`recipe-code-${recipe.id}`} className="text-sm font-bold text-fg">
             실제 ToonStudio 핵심 소스 코드
           </h5>
           <div className="flex flex-wrap gap-1.5">
             {recipe.repoEvidencePaths.map((path) => (
               <span
                 key={path}
-                className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2 py-1 font-mono text-[0.68rem] text-fg-3"
+                className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-2 py-1 font-mono text-xs text-fg-3"
               >
                 <FileCode2 size={12} aria-hidden="true" />
                 {path}
@@ -218,7 +218,7 @@ function RecipeCard({
 
       {/* ⑤ 타 사이트 표준 도입 3단계 가이드 */}
       <section aria-labelledby={`recipe-adopt-${recipe.id}`} className="grid gap-3">
-        <h5 id={`recipe-adopt-${recipe.id}`} className="text-sm font-black text-fg">
+        <h5 id={`recipe-adopt-${recipe.id}`} className="text-sm font-bold text-fg">
           다른 웹 프로젝트에 바로 옮기는 3단계 절차
         </h5>
         <ol className="grid gap-3 lg:grid-cols-3">
@@ -229,14 +229,14 @@ function RecipeCard({
             >
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex size-7 items-center justify-center rounded-full bg-accent text-xs font-black text-on-accent">
+                  <span className="inline-flex size-7 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">
                     {step.step}
                   </span>
-                  <span className="break-keep text-sm font-black text-fg">{step.title}</span>
+                  <span className="break-keep text-sm font-bold text-fg">{step.title}</span>
                 </div>
                 <p className="mt-2.5 break-keep text-xs leading-6 text-fg-2">{step.action}</p>
               </div>
-              <p className="rounded-xl border border-good/30 bg-good/10 px-3 py-2 text-[0.72rem] font-semibold leading-5 text-fg-2">
+              <p className="rounded-xl border border-good/30 bg-good/10 px-3 py-2 text-xs font-semibold leading-5 text-fg-2">
                 <strong className="mr-1 text-good">완료 기준</strong>
                 {step.check}
               </p>
@@ -253,7 +253,7 @@ function RecipeCard({
         >
           <h5
             id={`recipe-gotchas-${recipe.id}`}
-            className="flex items-center gap-1.5 text-sm font-black text-fg"
+            className="flex items-center gap-1.5 text-sm font-bold text-fg"
           >
             <AlertTriangle size={16} className="text-warn" aria-hidden="true" />
             현장에서 자주 밟는 실무 함정 (Gotcha)
@@ -277,7 +277,7 @@ function RecipeCard({
         >
           <h5
             id={`recipe-links-${recipe.id}`}
-            className="flex items-center gap-1.5 text-sm font-black text-fg"
+            className="flex items-center gap-1.5 text-sm font-bold text-fg"
           >
             <BookOpen size={16} className="text-accent" aria-hidden="true" />
             관련 공식 문서 · 표준 스펙
@@ -292,7 +292,7 @@ function RecipeCard({
                   className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs font-bold text-fg transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
                 >
                   <span className="min-w-0 truncate">{link.label}</span>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-[0.68rem] text-fg-3">
+                  <span className="inline-flex shrink-0 items-center gap-1 text-xs text-fg-3">
                     <span>{link.kind}</span>
                     <ExternalLink size={13} aria-hidden="true" />
                   </span>
@@ -342,13 +342,13 @@ export function TechSeminarReusableCodePanel({
         <div className="grid gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="eyebrow text-accent">REUSABLE PRODUCTION RECIPES</span>
-            <span className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.72rem] font-bold text-fg-2">
+            <span className="inline-flex items-center rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-bold text-fg-2">
               실무 표준 레시피 6선 · 실제 코드 검증 완료
             </span>
           </div>
           <h3
             id="seminar-recipes-title"
-            className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl"
+            className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl"
           >
             다른 웹 프로젝트에 바로 옮겨 쓰는 핵심 실무 레시피 6선
           </h3>
@@ -456,10 +456,10 @@ export function TechSeminarReusableCodePanel({
                     : "border-line bg-card text-fg-2 hover:border-accent/45 hover:text-fg",
                 )}
               >
-                <span className="text-[0.7rem] font-extrabold opacity-85">
+                <span className="text-xs font-extrabold opacity-85">
                   0{recipe.order} · {recipe.badge}
                 </span>
-                <span className="mt-0.5 line-clamp-1 break-keep text-sm font-black">
+                <span className="mt-0.5 line-clamp-1 break-keep text-sm font-bold">
                   {recipe.title}
                 </span>
               </button>

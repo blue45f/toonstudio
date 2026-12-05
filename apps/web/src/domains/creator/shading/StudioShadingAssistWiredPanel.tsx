@@ -11,7 +11,7 @@
  * (onCommitShading → studio-shading-layer-commit-plan). 프리셋·출력 결정은 studio-shading-assist-presets로 옮겼다.
  * REA 10회차: "선화 참조"(useStudioShadingLineArt)의 선 벽을 실루엣 엔진과 AI 입체 형태 필드에 넘겨 부위를 나눠 둥글게 읽는다.
  */
-import { Compass, Eye, Layers, Sparkles, WandSparkles } from "lucide-react";
+import { Compass, Eye, Layers, SlidersHorizontal, Palette } from "lucide-react";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
@@ -521,7 +521,7 @@ export function StudioShadingAssistWiredPanel({
 
       {/* 광원 분위기 4종 (OKLCH 스와치) */}
       <div className="flex flex-col gap-1.5">
-        <span className="text-[0.72rem] font-semibold text-fg-2">그림자 분위기</span>
+        <span className="text-xs font-semibold text-fg-2">그림자 분위기</span>
         <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="그림자 분위기 프리셋">
           {SHADING_MOOD_PRESETS.map((preset) => {
             const active = moodId === preset.id;
@@ -601,7 +601,7 @@ export function StudioShadingAssistWiredPanel({
 
       {/* 핵심 슬라이더 3종 */}
       <div className="flex flex-col gap-2 rounded-xl border border-line/70 bg-card/60 p-2.5">
-        <label className="flex flex-col gap-0.5 text-[0.72rem] text-fg-2">
+        <label className="flex flex-col gap-0.5 text-xs text-fg-2">
           <span className="flex justify-between tabular-nums">
             <span>음영 강도</span>
             <span className="font-semibold text-fg">{Math.round(options.strength)}%</span>
@@ -618,7 +618,7 @@ export function StudioShadingAssistWiredPanel({
             className="min-h-11 w-full cursor-pointer accent-accent"
           />
         </label>
-        <label className="flex flex-col gap-0.5 text-[0.72rem] text-fg-2">
+        <label className="flex flex-col gap-0.5 text-xs text-fg-2">
           <span className="flex justify-between tabular-nums">
             <span>음영 경계</span>
             <span className="font-semibold text-fg">{Math.round(options.coverage)}%</span>
@@ -635,7 +635,7 @@ export function StudioShadingAssistWiredPanel({
             className="min-h-11 w-full cursor-pointer accent-accent"
           />
         </label>
-        <label className="flex flex-col gap-0.5 text-[0.72rem] text-fg-2">
+        <label className="flex flex-col gap-0.5 text-xs text-fg-2">
           <span className="flex justify-between tabular-nums">
             <span>경계 부드러움</span>
             <span className="font-semibold text-fg">{Math.round(options.softness)}%</span>
@@ -664,15 +664,15 @@ export function StudioShadingAssistWiredPanel({
           )}
         >
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles size={14} className="text-accent" aria-hidden />
+            <SlidersHorizontal size={14} className="text-accent" aria-hidden />
             <span>{t("studio.shadingDepth.light.details", "빛 레이어 · 림라이트 · 고도 세부 설정")}</span>
           </span>
-          <span className="tabular-nums text-[0.7rem] text-fg-3">
+          <span className="tabular-nums text-xs text-fg-3">
             {lightLayerOn ? (rimStrength > 0 ? `${rimWidthPx}px` : t("studio.shadingDepth.light.detailsOn", "빛")) : t("studio.shadingDepth.light.detailsOff", "끔")}
           </span>
         </summary>
         <div className="mt-2 flex flex-col gap-2 px-1">
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[0.72rem] text-fg-2">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-fg-2">
             <input
               type="checkbox"
               checked={lightLayerOn}
@@ -683,7 +683,7 @@ export function StudioShadingAssistWiredPanel({
             <span>{t("studio.shadingDepth.light.toggle", "빛 레이어도 만들기")}</span>
           </label>
           {mode === "ai" ? (
-            <label className="flex flex-col gap-0.5 text-[0.72rem] text-fg-2">
+            <label className="flex flex-col gap-0.5 text-xs text-fg-2">
               <span className="flex justify-between tabular-nums">
                 <span>{t("studio.shadingDepth.light.strength", "빛 세기")}</span>
                 <span className="font-semibold text-fg">{lightStrength}%</span>
@@ -701,7 +701,7 @@ export function StudioShadingAssistWiredPanel({
               />
             </label>
           ) : null}
-          <label className="flex flex-col gap-0.5 text-[0.72rem] text-fg-2">
+          <label className="flex flex-col gap-0.5 text-xs text-fg-2">
             <span className="flex justify-between tabular-nums">
               <span>림라이트 두께</span>
               <span className="font-semibold text-fg">{rimWidthPx}px</span>
@@ -718,12 +718,12 @@ export function StudioShadingAssistWiredPanel({
               className="min-h-11 w-full cursor-pointer accent-accent"
             />
           </label>
-          <p className="text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             {t("studio.shadingDepth.light.colorNote", "빛 색은 분위기 프리셋을 따라요.")}{" "}
             {t("studio.shadingDepth.light.maskNote", "빛 레이어는 만든 순간의 그림 모양으로 잘려 있어요. 그림을 크게 고치면 다시 만들어 주세요.")}
           </p>
           {mode !== "ai" ? (
-            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[0.72rem] text-fg-2">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-fg-2">
               <input
                 type="checkbox"
                 checked={linkElevationCoverage}
@@ -762,7 +762,7 @@ export function StudioShadingAssistWiredPanel({
               "w-full border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
             )}
           >
-            <WandSparkles size={14} aria-hidden />
+            <Palette size={14} aria-hidden />
             <span>{t("studio.shadingDepth.commit.bake", "현재 레이어에 바로 합성(원본은 숨긴 레이어로 남겨요)")}</span>
           </button>
         ) : null}
@@ -772,7 +772,7 @@ export function StudioShadingAssistWiredPanel({
         <p
           role="status"
           aria-live="polite"
-          className="rounded-lg border border-accent/35 bg-accent-soft px-2.5 py-2 text-[0.72rem] leading-relaxed text-fg"
+          className="rounded-lg border border-accent/35 bg-accent-soft px-2.5 py-2 text-xs leading-relaxed text-fg"
         >
           {statusMessage}
         </p>

@@ -200,7 +200,7 @@
 
 .infra-svg__zone-label {
   fill: var(--infra-forest);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
 }
@@ -229,7 +229,7 @@
 
 .infra-svg__edge-label {
   fill: var(--infra-ink);
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -276,7 +276,7 @@
 
 .infra-svg__node-sub {
   fill: var(--infra-ink-2);
-  font-size: 10.5px;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -305,13 +305,13 @@
 
 .infra-svg__pill-text {
   fill: var(--infra-ink);
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 .infra-svg__metric-text {
   fill: var(--infra-forest-ink);
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 

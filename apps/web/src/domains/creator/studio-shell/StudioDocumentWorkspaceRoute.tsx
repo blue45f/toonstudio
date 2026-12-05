@@ -80,7 +80,7 @@ export function StudioDocumentWorkspaceRoute() {
         <span className="grid size-11 place-items-center rounded-xl bg-danger-soft/25 text-danger">
           <AlertTriangle size={21} aria-hidden="true" />
         </span>
-        <h1 className="mt-5 text-xl font-black text-fg">
+        <h1 className="mt-5 text-xl font-bold text-fg">
           {bi("문서 주소를 안전하게 열 수 없어요.", "This document address cannot be opened safely.")}
         </h1>
         <p className="mt-2 text-sm leading-6 text-fg-3">

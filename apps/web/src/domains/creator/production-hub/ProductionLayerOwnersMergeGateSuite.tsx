@@ -10,6 +10,7 @@ import {
   type LayerOwnerRule,
 } from "./production-layer-owners-merge-gate-model";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionLayerMergeBriefPerspectivesCard } from "./ProductionLayerMergeBriefPerspectivesCard";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -95,6 +96,14 @@ export function ProductionLayerOwnersMergeGateSuite() {
         </div>
       </div>
 
+      <ProductionLayerMergeBriefPerspectivesCard
+        rules={rules}
+        summary={summary}
+        onApproveBlockedRule={(ruleId) =>
+          setRules((prev) => approveAndPassLayerOwnerRule(prev, ruleId))
+        }
+      />
+
       {/* 반응형 LAYEROWNERS & Airtable Rollup 테이블 (modern-web-guidance: responsive-table) */}
       <div
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Modern Web Guidance responsive-table keyboard scrollable region
@@ -142,7 +151,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
                     className="sticky left-0 z-[1] bg-panel px-3 py-2.5 font-semibold text-fg"
                   >
                     <div>{bt(rule.stageLabelKo, rule.stageLabelEn)}</div>
-                    <code className="mt-0.5 block font-mono text-[0.6875rem] text-fg-3">
+                    <code className="mt-0.5 block font-mono text-xs text-fg-3">
                       {rule.pattern} ({rule.latestRevisionHash})
                     </code>
                   </th>
@@ -152,7 +161,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
                       {rule.currentApprovals} / {rule.requiredApprovals}
                     </span>
                     {rule.staleDismissedCount > 0 ? (
-                      <span className="ml-1.5 text-[0.6875rem] text-warn">
+                      <span className="ml-1.5 text-xs text-warn">
                         (
                         {bt(
                           `Stale 무효화 ${rule.staleDismissedCount}건`,
@@ -167,7 +176,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
                       {rule.linkedAssetIds.map((assetId) => (
                         <span
                           key={assetId}
-                          className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[0.6875rem] text-fg-2"
+                          className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-2"
                         >
                           {assetId}
                         </span>
@@ -255,7 +264,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
                 placeholder="rev_99f1a04"
                 className="mt-1 w-full rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-xs text-fg"
               />
-              <span id={revisionHelpId} className="mt-0.5 block text-[0.6875rem] text-fg-3">
+              <span id={revisionHelpId} className="mt-0.5 block text-xs text-fg-3">
                 {bt(
                   "식별자 해시 입력 시 기존 오너 승인이 0건으로 초기화되고 필드 잠금이 해제돼요.",
                   "Pushing a new revision resets existing approvals to 0 and unlocks the layer fields.",

@@ -52,7 +52,7 @@ export function LearningContractChecklistPage() {
           <span className="text-xs font-extrabold text-fg">
             {bt("계약에서 확인할 권리와 정산 조건을 비교해 보세요", "Compare rights and payment terms to review in a contract")}
           </span>
-          <span data-testid="contract-rea-mg-rs-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
+          <span data-testid="contract-rea-mg-rs-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
             {clauseFocus === "mg-recoup-net"
               ? bt(`작가:플랫폼 RS ${rsSplitRatio.replace("-", ":")} · 당월 MG 미회수분 이월 금지(비누적 차감) 권장`, `Creator:Platform RS ${rsSplitRatio.replace("-", ":")} · Non-cumulative monthly MG recoupment`)
               : clauseFocus === "secondary-ip-split"

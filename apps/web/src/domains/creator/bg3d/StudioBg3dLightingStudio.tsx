@@ -115,7 +115,7 @@ function StudioBg3dLightColorField({
       <span>{label}</span>
       <span className="flex min-w-0 items-center gap-2">
         <output
-          className="truncate font-mono text-[0.625rem] uppercase tabular-nums text-fg-3"
+          className="truncate font-mono text-xs uppercase tabular-nums text-fg-3"
         >
           {color}
         </output>
@@ -170,7 +170,7 @@ function StudioBg3dDirectionalLightEditor({
             <SunMedium size={14} className="shrink-0 text-accent" aria-hidden />
             {label}
           </h4>
-          <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             {description}
           </p>
         </div>
@@ -267,14 +267,14 @@ function StudioBg3dHdriLightingGallery({
           <h3 id={`${idPrefix}-hdri-title`} className="text-xs font-bold text-fg">
             {copy("HDRI 조명 프리셋", "HDRI lighting presets")}
           </h3>
-          <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             {copy(
               "시간대 무드에 맞는 조명과 노출을 한 번에 적용해요. 태양 시간·날씨와 함께 연동돼요.",
               "Apply lighting and exposure for a time-of-day mood in one tap. Syncs with sun time and weather.",
             )}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-[0.5625rem] font-semibold text-fg-3">
+        <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-3">
           {copy("원터치", "One-tap")}
         </span>
       </div>
@@ -317,11 +317,11 @@ function StudioBg3dHdriLightingGallery({
                 <span className="truncate text-xs font-bold">{label}</span>
                 {selected ? <Check size={12} className="shrink-0" aria-hidden /> : null}
               </span>
-              <span className="line-clamp-2 min-h-7 text-[0.625rem] leading-snug text-fg-3">
+              <span className="line-clamp-2 min-h-7 text-xs leading-snug text-fg-3">
                 {description}
               </span>
               {selected && weatherLinked ? (
-                <span className="w-fit rounded-full border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-accent">
+                <span className="w-fit rounded-full border border-accent/40 bg-accent/10 px-1.5 py-0.5 text-xs font-semibold text-accent">
                   {copy("날씨 연동 중", "Weather linked")}
                 </span>
               ) : null}
@@ -329,13 +329,13 @@ function StudioBg3dHdriLightingGallery({
           );
         })}
       </div>
-      <p className="mt-1.5 text-[0.625rem] leading-relaxed text-fg-3">
+      <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
         {copy(
           "프리셋을 고르면 아래 수동 조명 슬라이더도 함께 바뀌어요. 이후 직접 건드리면 '사용자 조명'으로 표시돼요.",
           "Picking a preset also moves the manual sliders below. Editing them afterwards marks the rig as custom.",
         )}
       </p>
-      <p className="mt-1 text-[0.625rem] leading-relaxed text-fg-3">
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">
         {copy("환경 이미지: Poly Haven (CC0)", "Environment images: Poly Haven (CC0)")}
       </p>
     </div>
@@ -426,7 +426,7 @@ export function StudioBg3dLightingStudio({
           </span>
           <span className="min-w-0">
             <span className="block truncate text-xs font-bold text-fg">조명 스튜디오</span>
-            <span className="block truncate text-[0.625rem] tabular-nums text-fg-3">
+            <span className="block truncate text-xs tabular-nums text-fg-3">
               {activeHdriPreset
                 ? copy(
                     `${activeHdriPreset.labelKo} 조명`,
@@ -462,7 +462,7 @@ export function StudioBg3dLightingStudio({
           onCommitLightingHistory={onCommitLightingHistory}
           onSync2dCharacterLight={onSync2dCharacterLight}
         />
-        <p className="mb-2.5 rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-[0.625rem] leading-relaxed text-fg-2">
+        <p className="mb-2.5 rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-xs leading-relaxed text-fg-2">
           {copy(
             "이 패널은 장면의 시간대와 분위기를 결정해요. 먼저 아래 HDRI 프리셋으로 큰 그림을 잡은 뒤, 필요하면 기존 조명 프리셋·슬라이더로 다듬으세요.",
             "This panel sets the time of day and mood. Start with an HDRI preset below, then refine with the lighting presets and sliders.",
@@ -493,14 +493,14 @@ export function StudioBg3dLightingStudio({
               <h3 id={`${panelId}-hdri-env-title`} className="text-xs font-bold text-fg">
                 {copy("HDRI 환경광(IBL) 맵 · 회전 · 세기", "HDRI IBL map · rotation · intensity")}
               </h3>
-              <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {copy(
                   "절차 파노라마 대신 실제 Poly Haven CC0 등거리 HDRI(.hdr 1k/2k)를 선택해 PBR 반사·환경광과 배경 하늘을 제어해요.",
                   "Switch from procedural panorama to bundled Poly Haven CC0 equirectangular HDRIs (.hdr 1k/2k) for PBR reflections and sky.",
                 )}
               </p>
             </div>
-            <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-[0.5625rem] font-semibold text-fg-3">
+            <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-3">
               Poly Haven CC0
             </span>
           </div>
@@ -529,7 +529,7 @@ export function StudioBg3dLightingStudio({
                 </span>
                 {envSettings.source === "procedural" ? <Check size={12} className="shrink-0" aria-hidden /> : null}
               </span>
-              <span className="truncate text-[0.625rem] text-fg-3">
+              <span className="truncate text-xs text-fg-3">
                 {copy("하늘 프리셋 합성 환경광", "Synthesized sky gradient IBL")}
               </span>
             </button>
@@ -560,7 +560,7 @@ export function StudioBg3dLightingStudio({
                     </span>
                     {selected ? <Check size={12} className="shrink-0" aria-hidden /> : null}
                   </span>
-                  <span className="truncate text-[0.625rem] text-fg-3">
+                  <span className="truncate text-xs text-fg-3">
                     {asset.polyHavenId} (1k/2k .hdr)
                   </span>
                 </button>
@@ -611,14 +611,14 @@ export function StudioBg3dLightingStudio({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-xs font-bold text-fg">스튜디오 라이트 프리셋</h3>
-            <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {copy(
                 "배경, 안개, 시간대는 유지하고 조명과 렌더 노출만 바꿔요. HDRI 프리셋의 다듬기 단계에서 사용하세요.",
                 "Changes only lighting and render exposure, keeping background, fog and time. Use this to refine after an HDRI preset.",
               )}
             </p>
           </div>
-          <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-[0.5625rem] font-semibold text-fg-3">
+          <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-3">
             비파괴
           </span>
         </div>
@@ -663,7 +663,7 @@ export function StudioBg3dLightingStudio({
           <h4 id={`${panelId}-ambient-title`} className="text-xs font-bold text-fg">
             주변광
           </h4>
-          <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             장면 전체의 어두운 면을 열어 주는 기본광이에요.
           </p>
           <StudioBg3dLightColorField
@@ -711,7 +711,7 @@ export function StudioBg3dLightingStudio({
           <h4 id={`${panelId}-render-title`} className="text-xs font-bold text-fg">
             렌더 노출
           </h4>
-          <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             라이트 세기는 유지한 채 최종 화면의 전체 밝기를 조정해요.
           </p>
           <LtRangeControl

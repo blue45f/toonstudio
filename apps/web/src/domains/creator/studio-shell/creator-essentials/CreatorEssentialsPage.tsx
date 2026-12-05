@@ -3,45 +3,101 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { Check, Copy, Link2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
 import { useI18n } from "@/shared/lib/i18n";
-import { CREATOR_ESSENTIALS, ESSENTIALS_KINDS, ESSENTIALS_LABELS, essentialsByteLabel, essentialsEditorHref, essentialsFormat, essentialsKind, filterCreatorEssentials, type CreatorEssential, type EssentialsLocale } from "./creator-essentials-catalog";
+import {
+  CREATOR_ESSENTIALS,
+  ESSENTIALS_KINDS,
+  ESSENTIALS_LABELS,
+  essentialsByteLabel,
+  essentialsEditorHref,
+  essentialsFormat,
+  essentialsKind,
+  filterCreatorEssentials,
+  type CreatorEssential,
+  type EssentialsLocale,
+} from "./creator-essentials-catalog";
 import { downloadCreatorEssential } from "./creator-essentials-download";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("CreatorEssentialsPage", ko, en);
 
+export type EssentialsDimensionFilter = "all" | "2d" | "3d";
+
+function parseDimensionFilter(raw: string | null): EssentialsDimensionFilter {
+  return raw === "2d" || raw === "3d" ? raw : "all";
+}
+
 const ModelPreview = lazy(() => import("./CreatorEssentialModelPreview"));
-const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50";
+const BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50";
+
 export default function CreatorEssentialsPage() {
   useBilingualI18nRevision();
   const language = useI18n((state) => state.lang);
   const locale: EssentialsLocale = language.toLowerCase().startsWith("ko") ? "ko" : "en";
+  const location = useLocation();
 
   useDocumentTitle(bi("무료 제작 소재", "Creator essentials"));
   const [params, setParams] = useSearchParams();
   const query = (params.get("q") ?? "").slice(0, 160);
   const kind = essentialsKind(params.get("category"));
-  const assets = filterCreatorEssentials(query, kind);
+  const dim = parseDimensionFilter(params.get("dim"));
+  const baseAssets = filterCreatorEssentials(query, kind);
+  const assets = baseAssets.filter((asset) => {
+    if (dim === "2d") return !asset.kind.endsWith("3d");
+    if (dim === "3d") return asset.kind.endsWith("3d");
+    return true;
+  });
+
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [linkCopied, setLinkCopied] = useState(false);
+  const [copiedCreditId, setCopiedCreditId] = useState<string | null>(null);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => () => { pending.current?.abort(); }, []);
-  const change = (key: "q" | "category", value: string) => {
+
+  const change = (key: "q" | "category" | "dim", value: string) => {
     const next = new URLSearchParams(params);
     if (!value || value === "all") next.delete(key); else next.set(key, value);
     setParams(next, { replace: true });
   };
   const clear = () => {
-    const next = new URLSearchParams(params); next.delete("q"); next.delete("category");
+    const next = new URLSearchParams(params);
+    next.delete("q");
+    next.delete("category");
+    next.delete("dim");
     setParams(next, { replace: true });
   };
+
+  async function copyFilteredUrl() {
+    try {
+      await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      setLinkCopied(false);
+    }
+  }
+
+  async function copyCreditSnippet(asset: CreatorEssential) {
+    const title = locale === "ko" ? asset.label.ko : asset.label.en;
+    const credit = `ToonStudio Creator Essentials — ${title} (${essentialsFormat(asset)}, CC0 1.0)`;
+    try {
+      await navigator.clipboard?.writeText(credit);
+      setCopiedCreditId(asset.id);
+      window.setTimeout(() => setCopiedCreditId((prev) => (prev === asset.id ? null : prev)), 1800);
+    } catch {
+      setCopiedCreditId(null);
+    }
+  }
+
   async function download(asset: CreatorEssential, png = false) {
     if (pending.current) return;
     const controller = new AbortController(); pending.current = controller;
@@ -62,7 +118,18 @@ export default function CreatorEssentialsPage() {
       <h1 className="mt-3 text-3xl font-bold tracking-tight text-fg sm:text-4xl">{bi("바로 꺼내 쓰는 무료 제작 소재", "Free construction assets, ready to use")}</h1>
       <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">{formatI18nTemplate(String(bi("{value0}개의 원본 SVG·GLB. 말풍선과 효과, 2D 포즈 시트, 3D 데생 인형·소품을 저장해 내 편집기에서 활용하세요. 회원가입이나 유료 생성 API가 필요하지 않아요.", "{value0} original SVG and GLB assets: balloons, effects, 2D pose sheets, 3D mannequins and props. Download for your editor, without an account or paid generation API.")), { value0: CREATOR_ESSENTIALS.length })}</p>
       <p className="mt-2 text-xs leading-6 text-fg-3">{bi("인형은 이름이 붙은 부품으로 구성한 데생 참고 모델이에요. 자동 2D→3D 복원, 스킨·본 리깅 또는 애니메이션이 포함되지 않아요. 다운로드만으로 현재 원고가 변경되지는 않아요.", "Mannequins are named-part drawing references, not automated 2D-to-3D reconstruction, skinned rigs or animations. Downloads never replace your current document.")}</p>
-      <a href="/creator-essentials/LICENSE.txt" download className={`${BUTTON} mt-3`}>{bi("소재 이용 조건 저장", "Download asset license")}</a>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <a href="/creator-essentials/LICENSE.txt" download className={BUTTON}>{bi("소재 이용 조건 저장", "Download asset license")}</a>
+        <button
+          type="button"
+          data-testid="essentials-copy-link"
+          onClick={() => void copyFilteredUrl()}
+          className={BUTTON}
+        >
+          {linkCopied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
+          {linkCopied ? bi("링크 복사됨", "Link copied") : bi("현재 목록 주소 복사", "Copy filtered link")}
+        </button>
+      </div>
     </header>
     <section className="mt-6 space-y-3" aria-label={bi("소재 찾기", "Find assets")}>
       <div className="flex flex-col gap-3 sm:flex-row">
@@ -77,8 +144,32 @@ export default function CreatorEssentialsPage() {
         </label>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p role="status" aria-live="polite" className="text-sm tabular-nums text-fg-2">{formatI18nTemplate(String(bi("{value0} / {value1}개 소재", "{value0} of {value1} assets")), { value0: assets.length, value1: CREATOR_ESSENTIALS.length })}</p>
-        {query || kind !== "all" ? <button type="button" onClick={clear} className={BUTTON}>{bi("검색·필터 초기화", "Clear search and filters")}</button> : null}
+        <div role="group" aria-label={bi("규격 구분", "Format dimension")} className="flex flex-wrap gap-1.5">
+          {([
+            ["all", bi("전체 규격", "All formats")],
+            ["2d", bi("2D 벡터·시트 (SVG/PNG)", "2D Vector & Sheets")],
+            ["3d", bi("3D 인형·소품 (GLB)", "3D Mannequins & Props")],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              data-testid={`essentials-dim-${key}`}
+              aria-pressed={dim === key}
+              onClick={() => change("dim", key)}
+              className={`min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors ${
+                dim === key
+                  ? "border-accent bg-accent text-on-accent"
+                  : "border-line bg-card text-fg-2 hover:border-accent/45"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status" aria-live="polite" className="text-sm tabular-nums text-fg-2">{formatI18nTemplate(String(bi("{value0} / {value1}개 소재", "{value0} of {value1} assets")), { value0: assets.length, value1: CREATOR_ESSENTIALS.length })}</p>
+          {query || kind !== "all" || dim !== "all" ? <button type="button" onClick={clear} className={BUTTON}>{bi("검색·필터 초기화", "Clear search and filters")}</button> : null}
+        </div>
       </div>
       <p className="text-xs leading-6 text-fg-3">{bi("2D: SVG 원본 또는 PNG를 저장한 뒤 캔버스의 이미지 가져오기를 사용하세요. 3D: GLB를 저장한 뒤 3D 배경 편집기에서 모델을 가져오세요. 길이 단위는 m이고, 위쪽은 Y예요.", "2D: download SVG or PNG and use image import in the canvas. 3D: download GLB and import it in the 3D background editor. Units: meters; Y up.")}</p>
       {notice ? <p role="status" className="rounded-xl border border-line p-3 text-sm text-fg-2">{notice}</p> : null}
@@ -89,7 +180,7 @@ export default function CreatorEssentialsPage() {
       <p className="mt-2 text-sm text-fg-2">{bi("다른 한글·영문 검색어를 쓰거나 위에서 검색·필터를 초기화하세요.", "Try another Korean or English term, or clear the filters above.")}</p>
     </section> : <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {assets.map((asset) => <article key={asset.id} className="min-w-0 rounded-2xl border border-line bg-card p-4" data-essentials-id={asset.id}>
-        <img src={asset.preview} alt={bi((asset.label).ko, (asset.label).en)} loading="lazy" decoding="async" width={480} height={480} className="aspect-square w-full rounded-xl border border-line bg-[#f4f1eb] object-contain" />
+        <img src={asset.preview} alt={bi((asset.label).ko, (asset.label).en)} loading="lazy" decoding="async" width={480} height={480} className="aspect-square w-full rounded-xl border border-line bg-panel object-contain" />
         <p className="mt-3 text-xs font-medium text-accent">{bi((ESSENTIALS_LABELS[asset.kind]).ko, (ESSENTIALS_LABELS[asset.kind]).en)}</p>
         <h2 className="mt-1 text-base font-bold text-fg">{bi((asset.label).ko, (asset.label).en)}</h2>
         <p className="mt-1 text-xs text-fg-3">{essentialsFormat(asset)} · {essentialsByteLabel(asset.bytes)} · CC0</p>
@@ -97,6 +188,15 @@ export default function CreatorEssentialsPage() {
           <button type="button" disabled={busyId !== null} className={BUTTON} onClick={() => void download(asset)} aria-label={`${bi((asset.label).ko, (asset.label).en)} ${essentialsFormat(asset)} ${bi("저장", "download")}`}>{busyId === asset.id ? (bi("처리 중…", "Working…")) : `${essentialsFormat(asset)} ${bi("저장", "download")}`}</button>
           {!asset.kind.endsWith("3d") ? <button type="button" disabled={busyId !== null} className={BUTTON} onClick={() => void download(asset, true)} aria-label={`${bi((asset.label).ko, (asset.label).en)} PNG ${bi("저장", "download")}`}>PNG {bi("저장", "download")}</button> : <button type="button" className={BUTTON} aria-expanded={previewId === asset.id} onClick={() => setPreviewId(previewId === asset.id ? null : asset.id)}>{previewId === asset.id ? (bi("미리보기 닫기", "Close preview")) : (bi("3D 미리보기", "3D preview"))}</button>}
           <Link href={essentialsEditorHref(asset)} className={BUTTON}>{bi("가져올 편집기 열기", "Open import editor")}</Link>
+          <button
+            type="button"
+            data-testid={`essentials-copy-credit-${asset.id}`}
+            onClick={() => void copyCreditSnippet(asset)}
+            className={BUTTON}
+          >
+            {copiedCreditId === asset.id ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
+            {copiedCreditId === asset.id ? bi("표기 복사됨", "Credit copied") : bi("CC0 표기 복사", "Copy CC0 note")}
+          </button>
         </div>
         {previewId === asset.id && asset.kind.endsWith("3d") ? <Suspense fallback={<p role="status" className="mt-3 text-xs text-fg-2">{bi("3D 도구 준비 중…", "Loading 3D tools…")}</p>}><ModelPreview asset={asset} locale={locale} /></Suspense> : null}
       </article>)}

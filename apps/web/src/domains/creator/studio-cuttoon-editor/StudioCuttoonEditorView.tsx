@@ -343,7 +343,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
             className={studioChromeIconClass({ tone: "accent" })}
           />
           {bt("도구막대 복원", "Show toolbars")}
-          <kbd className="hidden rounded border border-line bg-card px-1.5 py-0.5 text-[0.65rem] font-medium text-fg-3 lg:inline">Esc</kbd>
+          <kbd className="hidden rounded border border-line bg-card px-1.5 py-0.5 text-xs font-medium text-fg-3 lg:inline">Esc</kbd>
         </button>
       </div>
     ) : null}

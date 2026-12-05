@@ -185,33 +185,33 @@ export function StudioSoloDeadlineMeterPanel({
       {/* 핵심 지표 4칸 (tabular-nums) */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div className="rounded-lg border border-line bg-panel p-3">
-          <span className="block text-[0.6875rem] font-semibold text-fg-3">마감까지 남은 일수</span>
+          <span className="block text-xs font-semibold text-fg-3">마감까지 남은 일수</span>
           <strong className="mt-1 block text-lg font-extrabold tabular-nums text-fg" data-testid="deadline-meter-days">
             {forecast.isOverdue ? "마감 경과" : `D-${Math.max(0, forecast.daysRemaining - 1)} (${forecast.daysRemaining}일)`}
           </strong>
         </div>
         <div className="rounded-lg border border-line bg-panel p-3">
-          <span className="block text-[0.6875rem] font-semibold text-fg-3">하루 목표 컷 수</span>
+          <span className="block text-xs font-semibold text-fg-3">하루 목표 컷 수</span>
           <strong className="mt-1 block text-lg font-extrabold tabular-nums text-accent" data-testid="deadline-meter-daily-cuts">
             {forecast.dailyTargetCuts}컷 / 일
           </strong>
-          <span className="text-[0.6875rem] tabular-nums text-fg-3">잔여 {forecast.remainingCuts}컷</span>
+          <span className="text-xs tabular-nums text-fg-3">잔여 {forecast.remainingCuts}컷</span>
         </div>
         <div className="rounded-lg border border-line bg-panel p-3">
-          <span className="block text-[0.6875rem] font-semibold text-fg-3">컷당 학습 소요시간</span>
+          <span className="block text-xs font-semibold text-fg-3">컷당 학습 소요시간</span>
           <strong className="mt-1 block text-lg font-extrabold tabular-nums text-fg" data-testid="deadline-meter-min-per-cut">
             {forecast.learnedMinutesPerCutTotal.toFixed(1)}분
           </strong>
-          <span className="text-[0.6875rem] text-fg-3">
+          <span className="text-xs text-fg-3">
             {forecast.hasMeasuredData ? "실측 학습 반영" : "초기 기준치(추정)"}
           </span>
         </div>
         <div className="rounded-lg border border-line bg-panel p-3">
-          <span className="block text-[0.6875rem] font-semibold text-fg-3">일일 필요 작화시간</span>
+          <span className="block text-xs font-semibold text-fg-3">일일 필요 작화시간</span>
           <strong className="mt-1 block text-lg font-extrabold tabular-nums text-fg">
             {forecast.requiredDailyHours.toFixed(1)}시간
           </strong>
-          <span className="text-[0.6875rem] tabular-nums text-fg-3">
+          <span className="text-xs tabular-nums text-fg-3">
             잔여 총 {forecast.estimatedRemainingHours.toFixed(1)}시간 · 가용 {state.episode.dailyWorkHours}시간
           </span>
         </div>
@@ -414,7 +414,7 @@ export function StudioSoloDeadlineMeterPanel({
                 <span className="font-semibold text-fg">{item.labelKo}</span>
                 <span className="tabular-nums text-fg-2">
                   <strong className="text-fg">{item.minutesPerCut.toFixed(1)}분/컷</strong>
-                  <span className="ml-2 text-[0.6875rem] text-fg-3">
+                  <span className="ml-2 text-xs text-fg-3">
                     {item.source === "measured"
                       ? `실측 ${item.measuredCuts}컷`
                       : item.source === "blended"
@@ -469,7 +469,7 @@ export function StudioSoloDeadlineMeterPanel({
           <span>
             대형 스튜디오 PM 3~4화차 로테이션 · 난이도 정산 · 사전 QC &amp; 빈칸 제로 스마트 기본값 콘솔 열기
           </span>
-          <span className="text-[0.6875rem] font-semibold text-fg-3">
+          <span className="text-xs font-semibold text-fg-3">
             {pmConveyorOpen ? "접기" : "펼치기"}
           </span>
         </summary>

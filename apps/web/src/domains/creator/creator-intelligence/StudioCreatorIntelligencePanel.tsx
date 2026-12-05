@@ -12,9 +12,9 @@ import {
   ScanSearch,
   Search,
   ShieldCheck,
-  Sparkles,
+  Compass,
   UsersRound,
-  WandSparkles,
+  Layers,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -51,7 +51,7 @@ interface Props {
 const CARD = "rounded-3xl border border-line bg-panel p-5 shadow-sm";
 const INPUT = "min-h-10 w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-fg outline-none focus:border-accent";
 const BUTTON = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line bg-raised px-3 py-2 text-sm font-semibold text-fg transition hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-50";
-const PRIMARY = `${BUTTON} border-accent bg-accent text-white hover:bg-accent/90`;
+const PRIMARY = `${BUTTON} border-accent bg-accent text-on-scrim hover:bg-accent/90`;
 const EMPTY_SOUND_CAPTIONS = "data:text/vtt;charset=utf-8,WEBVTT%0A%0A";
 
 const REFERENCE_STARTERS = {
@@ -156,7 +156,7 @@ function ProviderBadge({
       ? "border-warn/30 bg-warn/10 text-warn"
       : "border-line bg-raised text-fg-3";
   return (
-    <span className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] font-bold ${tone}`}>
+    <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-bold ${tone}`}>
       {stateLabel(state, locale)}
     </span>
   );
@@ -430,7 +430,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent-soft px-3 py-1 text-xs font-bold text-accent">
-              <Sparkles size={14} aria-hidden="true" /> Creator Intelligence
+              <Compass size={14} aria-hidden="true" /> Creator Intelligence
             </div>
             <h2 className="mt-4 text-2xl font-bold tracking-tight text-fg">
               {locale === "ko" ? "창작 워크플로우를 프로젝트 하나로 연결" : "Connect the creative workflow in one project"}
@@ -444,7 +444,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
           <div className="grid grid-cols-5 gap-2">
             {savedCounts.map(([label, count]) => (
               <div key={label} className="min-w-20 rounded-2xl border border-line bg-canvas/80 p-3 text-center">
-                <p className="text-lg font-bold text-fg">{count}</p><p className="text-[10px] text-fg-3">{label}</p>
+                <p className="text-lg font-bold text-fg">{count}</p><p className="text-xs text-fg-3">{label}</p>
               </div>
             ))}
           </div>
@@ -534,7 +534,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
                 aria-pressed={referenceMediaType === mediaType}
                 className={`inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-xs font-bold transition ${
                   referenceMediaType === mediaType
-                    ? "bg-accent text-white shadow-sm"
+                    ? "bg-accent text-on-scrim shadow-sm"
                     : "text-fg-2 hover:bg-raised hover:text-fg"
                 }`}
                 onClick={() => {
@@ -695,7 +695,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
                       </span>
                     )}
                     {item.mediaType === "video" ? (
-                      <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
+                      <span className="absolute bottom-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-scrim/70 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">
                         <Film size={12} aria-hidden="true" />
                         {locale === "ko" ? "영상 레퍼런스" : "Motion reference"}
                         {item.durationSeconds !== null && item.durationSeconds !== undefined
@@ -718,7 +718,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
                             : ""}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-[10px] font-bold uppercase text-fg-3">
+                      <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-bold uppercase text-fg-3">
                         {item.provider} · {item.mediaType === "video" ? "video" : "image"}
                       </span>
                     </div>
@@ -822,7 +822,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
           </div>
           <div className="mt-5 border-t border-line pt-4">
             <p className="text-xs font-bold uppercase tracking-wide text-fg-3">Generate · paid provider</p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_6rem_auto]"><input className={INPUT} value={soundPrompt} onChange={(event) => setSoundPrompt(event.target.value)} placeholder={locale === "ko" ? "철문이 창고에서 세게 닫히는 소리" : "Heavy metal warehouse door slam"} /><input className={INPUT} type="number" min={0.5} max={15} step={0.5} value={soundDuration} onChange={(event) => setSoundDuration(Number(event.target.value))} /><button type="button" className={PRIMARY} disabled={paidExecutionChecking || !paidExecutionReady || busy === "sound-generate" || soundPrompt.trim().length < 2} onClick={generateSound}>{busy === "sound-generate" ? <Loader2 className="size-4 animate-spin" /> : <WandSparkles size={15} />} {locale === "ko" ? "생성" : "Generate"}</button></div>
+            <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_6rem_auto]"><input className={INPUT} value={soundPrompt} onChange={(event) => setSoundPrompt(event.target.value)} placeholder={locale === "ko" ? "철문이 창고에서 세게 닫히는 소리" : "Heavy metal warehouse door slam"} /><input className={INPUT} type="number" min={0.5} max={15} step={0.5} value={soundDuration} onChange={(event) => setSoundDuration(Number(event.target.value))} /><button type="button" className={PRIMARY} disabled={paidExecutionChecking || !paidExecutionReady || busy === "sound-generate" || soundPrompt.trim().length < 2} onClick={generateSound}>{busy === "sound-generate" ? <Loader2 className="size-4 animate-spin" /> : <Layers size={15} />} {locale === "ko" ? "생성" : "Generate"}</button></div>
             {generatedAudio ? <div className="mt-3 flex flex-wrap items-center gap-3"><audio controls src={generatedAudio}><track kind="captions" src={EMPTY_SOUND_CAPTIONS} srcLang="zxx" label="No speech" /></audio><a className={BUTTON} download="toonstudio-sfx.mp3" href={generatedAudio}>{locale === "ko" ? "음원 저장" : "Download"}</a></div> : null}
           </div>
         </section>        <section className={`${CARD} space-y-5`}>
@@ -849,7 +849,7 @@ export function StudioCreatorIntelligencePanel({ projectId, locale }: Props) {
 
       <div className={`${CARD} flex flex-wrap items-center justify-between gap-3`}>
         <div><p className="font-bold text-fg">{locale === "ko" ? "기존 제작 엔진 연결 완료" : "Existing production engines remain connected"}</p><p className="mt-1 text-sm text-fg-2">Pose · Continuity · Lettering · Localization QA · CRDT Review · Lift3D · Preflight · Timeline/Relations · Motion Comic</p></div>
-        <div className="flex flex-wrap gap-2"><Link className={BUTTON} to={`/studio/work/${encodeURIComponent(projectId)}/canvas`}><Sparkles size={15} /> Canvas</Link><Link className={BUTTON} to={studioProjectSectionHref(projectId, "review", "comments")}><UsersRound size={15} /> Review</Link><Link className={BUTTON} to={studioProjectSectionHref(projectId, "export", "preflight")}><ShieldCheck size={15} /> Preflight</Link></div>
+        <div className="flex flex-wrap gap-2"><Link className={BUTTON} to={`/studio/work/${encodeURIComponent(projectId)}/canvas`}><Compass size={15} /> Canvas</Link><Link className={BUTTON} to={studioProjectSectionHref(projectId, "review", "comments")}><UsersRound size={15} /> Review</Link><Link className={BUTTON} to={studioProjectSectionHref(projectId, "export", "preflight")}><ShieldCheck size={15} /> Preflight</Link></div>
       </div>
     </section>
   );

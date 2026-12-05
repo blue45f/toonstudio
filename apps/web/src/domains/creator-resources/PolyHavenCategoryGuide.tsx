@@ -86,10 +86,10 @@ function CategoryTile({ item, category, onRunSearch }: { item: CreatorResource; 
       <span className={`relative block w-full overflow-hidden bg-raised ${category.kind === "hdri" ? "aspect-[2/1]" : "aspect-[4/3]"}`}>
         {showImage ? <img src={item.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
           : <TypographicCover title={item.title} seed={item.id} className="absolute inset-0" />}
-        <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">{POLYHAVEN_KIND_LABELS[category.kind]}</span>
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-1.5 bg-gradient-to-t from-black/55 via-black/25 to-transparent p-3 pt-8">
-          <span className="rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">{RESOURCE_LABELS.polyhaven}</span>
-          <span className="rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white/90 backdrop-blur-sm">{resourceUsageLabel(item)}</span>
+        <span className="absolute left-3 top-3 rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">{POLYHAVEN_KIND_LABELS[category.kind]}</span>
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-1.5 bg-gradient-to-t from-scrim/55 via-scrim/25 to-transparent p-3 pt-8">
+          <span className="rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">{RESOURCE_LABELS.polyhaven}</span>
+          <span className="rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-semibold text-on-scrim/90 backdrop-blur-sm">{resourceUsageLabel(item)}</span>
         </span>
       </span>
       <span className="flex flex-1 flex-col gap-1 p-4">

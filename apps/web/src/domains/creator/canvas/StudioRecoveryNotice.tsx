@@ -231,12 +231,12 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
             }}
             className={cn(actionClass, "border border-line bg-card text-fg-2 hover:bg-raised", busy && "pointer-events-none opacity-50")}
           >
-            {bt("새 그림 그리기", "Start a new drawing")} <span className="text-[0.65rem]">{bt("새 탭", "New tab")}</span>
+            {bt("새 그림 그리기", "Start a new drawing")} <span className="text-xs">{bt("새 탭", "New tab")}</span>
           </a>}
         </div>
       </div>
       {!isCompact && <>
-        <p className="mt-2 text-[0.7rem] leading-relaxed text-fg-3">
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">
           {bt("새 탭에서 시작해요. 현재 그림과 남겨 둔 작업은 유지돼요.", "The new tab opens a blank drawing. Both existing drawings stay here.")}
         </p>
         <button
@@ -259,7 +259,7 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
                 <Trash2 size={14} aria-hidden /> {busy === "delete" ? t("studio.brushCanvasStatus.canvas.recoveryDeletingCheck", "삭제 확인 중…") : bt("이전 그림 삭제…", "Delete earlier drawing…")}
               </button>
             </div>
-            <p className="mt-2 text-[0.7rem] leading-relaxed text-fg-3">{bt("백업에는 이전 그림이 담겨요. 삭제는 현재 캔버스가 아닌 이전 그림에 적용되며, 확인 후 되돌릴 수 없어요.", "The backup contains the earlier drawing. Deleting it is permanent once confirmed. Your current canvas stays here.")}</p>
+            <p className="mt-2 text-xs leading-relaxed text-fg-3">{bt("백업에는 이전 그림이 담겨요. 삭제는 현재 캔버스가 아닌 이전 그림에 적용되며, 확인 후 되돌릴 수 없어요.", "The backup contains the earlier drawing. Deleting it is permanent once confirmed. Your current canvas stays here.")}</p>
           </div>
         )}
       </>}

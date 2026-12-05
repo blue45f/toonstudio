@@ -15,7 +15,7 @@ import {
   Palette,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Wand2,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
@@ -290,8 +290,8 @@ export function StudioNoCodeShaderGridPanel({
       className={`rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
       <header className="space-y-1 border-b border-line pb-3">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
-          <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+          <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span>{pick("노코드 WGSL · 분산 타일 그리드 · 로컬 작업 리듬 코치", "No-Code WGSL · Distributed Tile Grid · Local Rhythm Coach")}</span>
         </div>
         <h2 className="text-base font-bold text-fg">
@@ -379,7 +379,7 @@ export function StudioNoCodeShaderGridPanel({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-fg-2">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2">
                 <Palette className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("레퍼런스 스와치:", "Reference Swatch:")}
               </span>
@@ -430,7 +430,7 @@ export function StudioNoCodeShaderGridPanel({
             <div className="rounded-xl border border-line bg-card p-3 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-fg">{pick("결정론적 CPU 프리뷰 버퍼", "Deterministic CPU Preview Buffer")}</span>
-                <span data-testid="shader-digest-badge" className="rounded-md border border-line bg-canvas px-2 py-0.5 font-mono text-[11px] tabular-nums text-fg-2">
+                <span data-testid="shader-digest-badge" className="rounded-md border border-line bg-canvas px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2">
                   ID {shaderBundle.preview.digestHex.slice(0, 10)}
                 </span>
               </div>
@@ -467,13 +467,13 @@ export function StudioNoCodeShaderGridPanel({
                   <div data-testid="shader-recipe-summary" className="font-semibold text-fg">
                     {pick(shaderBundle.recipe.summaryKo, shaderBundle.recipe.summaryEn)}
                   </div>
-                  <div className="text-[11px] tabular-nums text-fg-2">
+                  <div className="text-xs tabular-nums text-fg-2">
                     {pick("평균 휘도", "Mean Luma")}: {shaderBundle.preview.stats.meanLuma} · {pick("대비", "Contrast")}: {shaderBundle.preview.stats.contrastStdDev}
                   </div>
-                  <div className="text-[11px] tabular-nums text-fg-2">
+                  <div className="text-xs tabular-nums text-fg-2">
                     {pick("림라이트 비중", "Rim Ratio")}: {Math.round(shaderBundle.preview.stats.rimPixelRatio * 100)}% · Uniform {activeValidation.uniformByteLength}B
                   </div>
-                  <div className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${activeValidation.valid ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
+                  <div className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${activeValidation.valid ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
                     <span>{activeValidation.valid ? pick("WGSL 정적 검증 통과", "WGSL Validated") : pick("WGSL 오류", "WGSL Error")}</span>
                     <span className="tabular-nums">({activeValidation.lineCount}L)</span>
                   </div>
@@ -487,13 +487,13 @@ export function StudioNoCodeShaderGridPanel({
                   <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                   <span>{pick("생성된 WGSL 코드", "Generated WGSL Source")}</span>
                 </span>
-                <span className="text-[11px] tabular-nums text-fg-3">
+                <span className="text-xs tabular-nums text-fg-3">
                   {activeValidation.entryPoint} · {activeValidation.bindingCount} bindings
                 </span>
               </div>
               <pre
                 data-testid="nocode-wgsl-code"
-                className="max-h-36 overflow-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-[11px] leading-relaxed text-fg-2"
+                className="max-h-36 overflow-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-xs leading-relaxed text-fg-2"
               >
                 <code>{shaderBundle.primaryWgsl}</code>
               </pre>
@@ -569,7 +569,7 @@ export function StudioNoCodeShaderGridPanel({
                   <span>{pick("콜드 캐시 새 렌더", "Cold Cache Render")}</span>
                 </button>
                 <button type="button" onClick={() => runGridPass("warm")} className={BTN_PRIMARY}>
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{pick("동일 장면 재렌더 (캐시 검증)", "Warm Re-Render (Cache Hit)")}</span>
                 </button>
               </div>
@@ -577,24 +577,24 @@ export function StudioNoCodeShaderGridPanel({
 
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
               <div data-testid="grid-cache-hit-rate" className="rounded-lg border border-line bg-canvas px-2.5 py-2">
-                <div className="text-[11px] text-fg-3">{pick("캐시 적중률", "Cache Hit Rate")}</div>
+                <div className="text-xs text-fg-3">{pick("캐시 적중률", "Cache Hit Rate")}</div>
                 <div className="font-bold tabular-nums text-fg">
                   {Math.round(gridState.report.cacheHitRate * 100)}% ({gridState.report.cacheHits}/{gridState.report.totalTiles})
                 </div>
               </div>
               <div data-testid="grid-speedup" className="rounded-lg border border-line bg-canvas px-2.5 py-2">
-                <div className="text-[11px] text-fg-3">{pick("병렬 가속 배율", "Parallel Speedup")}</div>
+                <div className="text-xs text-fg-3">{pick("병렬 가속 배율", "Parallel Speedup")}</div>
                 <div className="font-bold tabular-nums text-accent">{gridState.report.parallelSpeedup}x</div>
               </div>
               <div data-testid="grid-work-steals" className="rounded-lg border border-line bg-canvas px-2.5 py-2">
-                <div className="text-[11px] text-fg-3">{pick("워크스틸링", "Work Steals")}</div>
+                <div className="text-xs text-fg-3">{pick("워크스틸링", "Work Steals")}</div>
                 <div className="font-bold tabular-nums text-fg">{gridState.report.workStealCount}{pick("회", " steals")}</div>
               </div>
               <div
                 data-testid="grid-failover-status"
                 className={`rounded-lg border px-2.5 py-2 ${gridState.report.allTilesRecovered ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}
               >
-                <div className="text-[11px] opacity-85">{pick("장애 자동 재할당", "Auto Failover")}</div>
+                <div className="text-xs opacity-85">{pick("장애 자동 재할당", "Auto Failover")}</div>
                 <div className="font-bold tabular-nums">
                   {gridState.report.failoverCount}{pick("건", "")} · {gridState.report.completedTiles}/{gridState.report.totalTiles}
                 </div>
@@ -618,7 +618,7 @@ export function StudioNoCodeShaderGridPanel({
                       ? pick("스틸", "STL")
                       : tile.executedByNodeId?.replace("worker-", "W") ?? "-";
                 return (
-                  <div key={tile.tileId} className={`rounded-md border px-2 py-1.5 text-[11px] tabular-nums ${tone}`}>
+                  <div key={tile.tileId} className={`rounded-md border px-2 py-1.5 text-xs tabular-nums ${tone}`}>
                     <div className="flex items-center justify-between font-semibold">
                       <span>{tile.tileId}</span>
                       <span>{tag}</span>
@@ -629,7 +629,7 @@ export function StudioNoCodeShaderGridPanel({
               })}
             </div>
 
-            <div className="text-[11px] tabular-nums text-fg-3">
+            <div className="text-xs tabular-nums text-fg-3">
               {pick("스티치 다이제스트", "Stitched Digest")}: <span data-testid="grid-stitched-digest" className="font-mono text-fg-2">{gridState.report.stitchedDigestHex}</span> ·{" "}
               {pick("부하 균형 효율", "Load Balance")}: {Math.round(gridState.report.loadBalanceEfficiency * 100)}%
             </div>
@@ -651,7 +651,7 @@ export function StudioNoCodeShaderGridPanel({
                 <Activity className="h-4 w-4 text-accent" aria-hidden="true" />
                 <span>{pick("로컬 입력 케이던스 기반 휴식 리듬 코치", "Local Input Cadence Break Coach")}</span>
               </div>
-              <span data-testid="ergo-privacy-badge" className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good">
+              <span data-testid="ergo-privacy-badge" className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{pick("외부 전송 0 B · 로컬 메모리 전용", "0 B Sent · Local Memory Only")}</span>
               </span>
@@ -762,12 +762,12 @@ export function StudioNoCodeShaderGridPanel({
                     <span>{pick(routine.titleKo, routine.titleEn)}</span>
                     <span className="tabular-nums text-fg-3">{routine.durationSeconds}s</span>
                   </div>
-                  <p className="mt-1 text-[11px] text-fg-2">{pick(routine.stepsKo, routine.stepsEn)}</p>
+                  <p className="mt-1 text-xs text-fg-2">{pick(routine.stepsKo, routine.stepsEn)}</p>
                 </div>
               ))}
             </div>
 
-            <p data-testid="ergo-disclaimer" className="text-[11px] text-fg-3">
+            <p data-testid="ergo-disclaimer" className="text-xs text-fg-3">
               {pick(cadenceReport.disclaimerKo, cadenceReport.disclaimerEn)}
             </p>
           </div>

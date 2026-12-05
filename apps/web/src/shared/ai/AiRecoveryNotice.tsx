@@ -118,8 +118,8 @@ export function AiRecoveryNotice({
           <Icon size={15} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <strong className="block text-xs font-black text-fg">{aiSharedStatusText(META_TITLE_KEYS[recoveryCode], meta.title)}</strong>
-          <p className="mt-1 text-[0.67rem] leading-relaxed text-fg-2">{message}</p>
+          <strong className="block text-xs font-bold text-fg">{aiSharedStatusText(META_TITLE_KEYS[recoveryCode], meta.title)}</strong>
+          <p className="mt-1 text-xs leading-relaxed text-fg-2">{message}</p>
           {(recoveryCode === "login_required" || showSettings || showRetry) ? (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {recoveryCode === "login_required" ? (

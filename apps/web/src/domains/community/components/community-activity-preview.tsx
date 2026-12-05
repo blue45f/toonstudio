@@ -99,7 +99,7 @@ function ActivityArtCard({
             <TypographicCover title={post.title} seed={post.id} eyebrow={post.targetLabel} className="h-full w-full" />
           )}
           {badge ? (
-            <span className="absolute left-2.5 top-2.5 rounded-md bg-black/65 px-2 py-0.5 text-[11px] font-medium text-white">
+            <span className="absolute left-2.5 top-2.5 rounded-md bg-scrim/65 px-2 py-0.5 text-xs font-medium text-on-scrim">
               {badge}
             </span>
           ) : null}

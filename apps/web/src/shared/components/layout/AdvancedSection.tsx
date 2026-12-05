@@ -74,7 +74,7 @@ export function AdvancedSection({
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">{icon}</span>
           )}
           <span className="min-w-0">
-            <span className="block text-sm font-black text-fg">{title}</span>
+            <span className="block text-sm font-bold text-fg">{title}</span>
             {description != null && <span className="block truncate text-xs text-fg-3">{description}</span>}
           </span>
         </span>

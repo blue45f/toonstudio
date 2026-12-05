@@ -14,7 +14,7 @@ export function MessageDayDivider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3" role="separator" aria-label={label}>
       <span className="h-px flex-1 bg-line" aria-hidden="true" />
-      <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.6875rem] font-medium text-fg-3">
+      <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-medium text-fg-3">
         {label}
       </span>
       <span className="h-px flex-1 bg-line" aria-hidden="true" />
@@ -35,7 +35,7 @@ export function MessageBubble({
   if (message.type === "system") {
     return (
       <div className="flex justify-center">
-        <p className="rounded-full bg-panel px-3 py-1 text-center text-[0.6875rem] leading-relaxed text-fg-3">
+        <p className="rounded-full bg-panel px-3 py-1 text-center text-xs leading-relaxed text-fg-3">
           {message.body}
         </p>
       </div>
@@ -95,7 +95,7 @@ export function MessageBubble({
         )}>
           {message.body}
         </div>
-        <div className={cn("mt-1 flex items-center gap-1.5 text-[0.6875rem] text-fg-3", message.mine ? "justify-end" : "justify-start")}>
+        <div className={cn("mt-1 flex items-center gap-1.5 text-xs text-fg-3", message.mine ? "justify-end" : "justify-start")}>
           <time dateTime={message.createdAt}>{formatMessageTime(message.createdAt)}</time>
           {message.mine && message.readByOther && <span>읽음</span>}
           {!message.mine && (

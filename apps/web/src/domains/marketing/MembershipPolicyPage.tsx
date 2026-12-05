@@ -88,15 +88,15 @@ export function MembershipPolicyPage() {
           <dl className="grid grid-cols-3 gap-3">
             <div>
               <dt className="text-xs font-semibold text-fg-3">{t(COPY.summaryPlans)}</dt>
-              <dd className="mt-1 text-2xl font-black tabular-nums text-fg">{formatter.format(plans.length)}</dd>
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-fg">{formatter.format(plans.length)}</dd>
             </div>
             <div>
               <dt className="text-xs font-semibold text-fg-3">{t(COPY.summaryActivities)}</dt>
-              <dd className="mt-1 text-2xl font-black tabular-nums text-fg">{formatter.format(activities.length)}</dd>
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-fg">{formatter.format(activities.length)}</dd>
             </div>
             <div>
               <dt className="text-xs font-semibold text-fg-3">{t(COPY.summaryExpiry)}</dt>
-              <dd className="mt-1 text-2xl font-black tabular-nums text-fg">
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-fg">
                 {pointExpiryDays == null ? t(COPY.summaryExpiryIndefinite) : t(COPY.summaryExpiryDays, { days: formatter.format(pointExpiryDays) })}
               </dd>
             </div>
@@ -123,7 +123,7 @@ export function MembershipPolicyPage() {
             </>
           ) : id === "limits" ? (
             <section aria-labelledby="membership-plan-title">
-              <h2 id="membership-plan-title" className="text-2xl font-black tracking-tight text-fg sm:text-3xl">{t(COPY.resourceTitle)}</h2>
+              <h2 id="membership-plan-title" className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">{t(COPY.resourceTitle)}</h2>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
                 {t(COPY.resourceDescription)}{" "}
                 <Link href="/pricing" className="font-bold text-accent">{t(COPY.resourceLink)}</Link>

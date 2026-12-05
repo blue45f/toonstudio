@@ -168,7 +168,7 @@ export function StudioColorQuickPicker({
         onPointerCancel={(event) => finishSv(event, true)}
         onLostPointerCapture={(event) => finishSv(event, true)}
         onKeyDown={handleSvKeyDown}
-        className="relative h-36 w-full touch-none overflow-hidden rounded-xl border border-white/15 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.14),0_8px_20px_rgba(0,0,0,0.18)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="relative h-36 w-full touch-none overflow-hidden rounded-xl border border-on-scrim/15 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.14),0_8px_20px_rgba(0,0,0,0.18)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         style={{ backgroundColor: pureHue }}
       >
         <span
@@ -182,14 +182,14 @@ export function StudioColorQuickPicker({
           aria-hidden
         />
         <span
-          className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_1px_4px_rgba(0,0,0,0.9),0_0_0_1px_rgba(0,0,0,0.45)]"
+          className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-on-scrim shadow-[0_1px_4px_rgba(0,0,0,0.9),0_0_0_1px_rgba(0,0,0,0.45)]"
           style={{ left: `${hsv.s}%`, top: `${100 - hsv.v}%`, background: value }}
           aria-hidden
         />
       </button>
 
       <div className="space-y-1">
-        <div className="flex items-center justify-between text-[0.6rem] font-medium text-fg-3">
+        <div className="flex items-center justify-between text-xs font-medium text-fg-3">
           <span>색조</span>
           <span className="font-mono tabular-nums">H {Math.round(hsv.h)}° · S {Math.round(hsv.s)} · V {Math.round(hsv.v)}</span>
         </div>
@@ -223,7 +223,7 @@ export function StudioColorQuickPicker({
             }
           }}
           onBlur={() => { if (!hueDragRef.current) commitHue(); }}
-          className="h-6 w-full touch-none cursor-pointer appearance-none rounded-full bg-transparent pointer-coarse:h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-transparent [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-transparent [&::-webkit-slider-thumb]:shadow-[0_1px_4px_rgba(0,0,0,0.8)]"
+          className="h-6 w-full touch-none cursor-pointer appearance-none rounded-full bg-transparent pointer-coarse:h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-on-scrim [&::-moz-range-thumb]:bg-transparent [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-on-scrim [&::-webkit-slider-thumb]:bg-transparent [&::-webkit-slider-thumb]:shadow-[0_1px_4px_rgba(0,0,0,0.8)]"
           style={{
             backgroundImage:
               "linear-gradient(to right,#f00 0%,#ff0 16.66%,#0f0 33.33%,#0ff 50%,#00f 66.66%,#f0f 83.33%,#f00 100%)",

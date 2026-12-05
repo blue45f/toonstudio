@@ -62,7 +62,7 @@
   border: 1px solid oklch(0.8 0.02 70 / 0.55);
   background: oklch(0.18 0.01 68 / 0.9);
   color: oklch(0.95 0.01 85);
-  font: 600 0.7rem var(--font-display);
+  font: 600 0.75rem var(--font-display);
   letter-spacing: 0.12em;
 }
 .public-story-hero__views {

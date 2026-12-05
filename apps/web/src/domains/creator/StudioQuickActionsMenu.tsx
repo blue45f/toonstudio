@@ -482,10 +482,10 @@ export function StudioQuickActionsMenu({
                       aria-hidden
                       className={studioChromeIconClass({ tone: "default" })}
                     />
-                    <span className="max-w-full truncate text-[0.68rem] font-bold leading-tight">
+                    <span className="max-w-full truncate text-xs font-bold leading-tight">
                       {actionPresentation.label}
                     </span>
-                    <span className="max-w-full truncate text-[0.58rem] font-medium leading-tight opacity-75">
+                    <span className="max-w-full truncate text-xs font-medium leading-tight opacity-75">
                       {disabled ? r3c07StatusText("studio.panelStatus.r3c07.quickActions.unavailable", "사용 불가") : slotPresentation.label}
                     </span>
                   </button>
@@ -519,7 +519,7 @@ export function StudioQuickActionsMenu({
                 aria-hidden
                 className={studioChromeIconClass({ tone: "accent" })}
               />
-              <span className="text-[0.6rem] font-bold">드래그</span>
+              <span className="text-xs font-bold">드래그</span>
             </span>
           </button>
           <p id="quick-actions-drag-hint" className="sr-only">

@@ -200,7 +200,7 @@ export function LibraryView({
                     title={t.title}
                   >
                     <MiniPoster title={t} className="w-full" />
-                    <p className="mt-1.5 truncate text-[0.7rem] text-fg-3 group-hover:text-accent">
+                    <p className="mt-1.5 truncate text-xs text-fg-3 group-hover:text-accent">
                       {t.title}
                     </p>
                   </Link>
@@ -285,7 +285,7 @@ export function LibraryView({
                             <Stars value={r} size="sm" />
                             <span className="numeral text-sm text-accent">{r.toFixed(1)}</span>
                           </span>
-                          <span className="text-[0.7rem] text-fg-3">
+                          <span className="text-xs text-fg-3">
                             평균 {statsAreEstimated(t) ? "≈" : ""}
                             {t.stats.ratingAvg.toFixed(1)}
                           </span>
@@ -387,7 +387,7 @@ export function LibraryView({
                     {recs.map(({ title, reason }, index) => (
                       <div key={title.id} className="flex flex-col gap-1.5">
                         <TitleCard title={title} size="sm" index={index} />
-                        <p className="text-[0.7rem] leading-snug text-accent">{reason}</p>
+                        <p className="text-xs leading-snug text-accent">{reason}</p>
                       </div>
                     ))}
                   </div>
@@ -441,7 +441,7 @@ export function LibraryView({
                       >
                         <span className="font-display">{day}요일</span>
                         <span className="text-xs font-normal text-fg-3">{list.length}편</span>
-                        {isToday && <span className="text-[0.65rem]">· 오늘</span>}
+                        {isToday && <span className="text-xs">· 오늘</span>}
                       </h4>
                       <div className="grid gap-2 sm:grid-cols-2">
                         {list.map((t) => (

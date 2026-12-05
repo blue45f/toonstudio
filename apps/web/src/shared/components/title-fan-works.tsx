@@ -73,7 +73,7 @@ export function TitleFanWorks({ titleId }: { titleId: string }) {
                   {work.title}
                 </h3>
                 <span className="truncate text-xs text-fg-3">{work.author.name}</span>
-                <div className="mt-auto flex items-center gap-3 pt-1 text-[0.72rem] text-fg-3">
+                <div className="mt-auto flex items-center gap-3 pt-1 text-xs text-fg-3">
                   <span className="inline-flex items-center gap-1">
                     <Heart size={12} className={cn(work.liked && "fill-accent text-accent")} />
                     <span className="numeral">{formatCount(work.likes)}</span>

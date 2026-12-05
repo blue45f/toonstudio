@@ -99,7 +99,7 @@ export function StudioPanelSplitPanel({
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
       {/* 헤더 + 모드 토글 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.72rem] font-semibold text-fg-3 uppercase tracking-wider">자유선 분할</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">자유선 분할</p>
         <StudioToggleChip
           active={active}
           onClick={onToggle}
@@ -124,13 +124,13 @@ export function StudioPanelSplitPanel({
             readout={`${gutterPx}px`}
           />
 
-          <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+          <p className="text-xs leading-relaxed text-fg-3" role="status">
             패널 위를 가로질러 드래그하면 그은 선을 따라 정확히 둘로 나뉩니다. 대각선도 가능해요.
             이미 나뉜 칸을 다시 드래그하면 계속 잘라나갈 수 있어요.
           </p>
 
           {hint && (
-            <p className="text-bad text-[0.72rem] leading-relaxed" role="status">
+            <p className="text-bad text-xs leading-relaxed" role="status">
               {hint}
             </p>
           )}

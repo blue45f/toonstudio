@@ -10,7 +10,7 @@ import { useExampleCallback } from "./use-example-callback";
 
 import {
   Accessibility, AlertTriangle, CheckCircle2, Download, FlipHorizontal2, Hand,
-  Keyboard, RotateCcw, ShieldCheck, Sparkles, Upload, Wrench,
+  Keyboard, RotateCcw, ShieldCheck, Compass, Upload, Wrench,
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
@@ -254,7 +254,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-fg">
               {pick("단축키·배치·가독성 입력 예제", "Shortcut, Layout & Readability Input Examples")}
             </h2>
@@ -370,7 +370,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
                     }`}
                   >
                     <span className="truncate font-medium">{isKo ? cmd.labelKo : cmd.labelEn}</span>
-                    <kbd data-testid={`cmd-kbd-${cmd.id}`} className="shrink-0 rounded border border-line bg-canvas px-2 py-0.5 font-mono text-[11px] font-semibold text-fg tabular-nums">
+                    <kbd data-testid={`cmd-kbd-${cmd.id}`} className="shrink-0 rounded border border-line bg-canvas px-2 py-0.5 font-mono text-xs font-semibold text-fg tabular-nums">
                       {norm.displayLabel}
                     </kbd>
                   </button>
@@ -397,7 +397,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
               id={`${uid}-json-box`} data-testid="textarea-shortcut-json" rows={4}
               value={jsonBuffer} onChange={(e) => setJsonBuffer(e.target.value)}
               placeholder={pick("JSON 내보내기를 눌러 프로필을 생성하거나 외부 프로필 JSON을 붙여넣으세요.", "Click Export JSON or paste a v1 shortcut profile JSON here.")}
-              className={`w-full rounded-lg border border-line bg-canvas p-2.5 font-mono text-[11px] text-fg ${FOCUS_RING}`}
+              className={`w-full rounded-lg border border-line bg-canvas p-2.5 font-mono text-xs text-fg ${FOCUS_RING}`}
             />
             {jsonNotice ? <p data-testid="json-import-notice" className={`text-xs font-medium ${jsonNotice.tone === "good" ? "text-good" : "text-bad"}`}>{jsonNotice.text}</p> : null}
           </div>
@@ -443,19 +443,19 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("가정식 엄지 도달 비율", "Model Thumb Coverage")}</div>
+              <div className="text-xs text-fg-3">{pick("가정식 엄지 도달 비율", "Model Thumb Coverage")}</div>
               <div data-testid="metric-thumb-coverage" className="mt-1 text-lg font-bold text-accent tabular-nums">{handednessPlan.thumbReachCoveragePct.toFixed(1)}%</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("예제 캔버스 면적", "Example Canvas Share")}</div>
+              <div className="text-xs text-fg-3">{pick("예제 캔버스 면적", "Example Canvas Share")}</div>
               <div data-testid="metric-canvas-share" className={`mt-1 text-lg font-bold tabular-nums ${handednessPlan.meetsCanvasBudget ? "text-good" : "text-warn"}`}>{handednessPlan.canvasViewportSharePct.toFixed(1)}%</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("가정식 오터치 지수", "Model Palm Index")}</div>
+              <div className="text-xs text-fg-3">{pick("가정식 오터치 지수", "Model Palm Index")}</div>
               <div data-testid="metric-palm-risk" className="mt-1 text-lg font-bold text-cool tabular-nums">{handednessPlan.palmCollisionRiskPct.toFixed(1)}%</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("좌우 미러 상태", "Mirror Orientation")}</div>
+              <div className="text-xs text-fg-3">{pick("좌우 미러 상태", "Mirror Orientation")}</div>
               <div data-testid="metric-mirror-state" className="mt-1 text-sm font-bold text-fg">
                 {handednessPlan.mirroredHorizontally ? pick("우측 배치 예제", "Example: Mirrored Right") : pick("좌측 조작 표준", "Standard Left")}
               </div>
@@ -481,13 +481,13 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
                 {handednessPlan.slots.map((slot) => (
                   <li key={slot.id} className="flex items-center justify-between gap-2 rounded-md border border-line bg-raised px-2.5 py-1.5">
                     <span className="font-medium text-fg">{isKo ? slot.labelKo : slot.labelEn}</span>
-                    <span className="font-mono text-[11px] text-fg-2 tabular-nums">
+                    <span className="font-mono text-xs text-fg-2 tabular-nums">
                       {slot.dockEdge} · {slot.inThumbZone ? pick("엄지권 내", "In Arc") : pick("보조영역", "Far")}
                     </span>
                   </li>
                 ))}
               </ul>
-              <ul className="space-y-1 pt-1 text-[11px] text-fg-2">
+              <ul className="space-y-1 pt-1 text-xs text-fg-2">
                 {(isKo ? handednessPlan.recommendationsKo : handednessPlan.recommendationsEn).map((tip) => (<li key={tip}>• {tip}</li>))}
               </ul>
             </div>
@@ -557,7 +557,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
             <div className="space-y-2 rounded-lg border border-line bg-card p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-fg">{pick("참고 기준별 입력값 판정", "Input Checks Against Reference Rules")}</span>
-                <span data-testid="a11y-grade-pill" className={`rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums ${gradeBadgeClass(auditReport.grade)}`}>
+                <span data-testid="a11y-grade-pill" className={`rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${gradeBadgeClass(auditReport.grade)}`}>
                   {auditReport.grade} · {auditReport.overallScore}/100
                 </span>
               </div>
@@ -566,12 +566,12 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
                   <li key={check.criterionCode} className={`flex items-start justify-between gap-2 rounded-md border px-2.5 py-2 ${check.passed ? "border-line bg-raised text-fg" : "border-bad bg-bad-soft text-fg"}`}>
                     <div className="space-y-0.5">
                       <div className="font-semibold">
-                        <span className="mr-1.5 font-mono text-[10px] text-fg-3">{check.criterionCode}</span>
+                        <span className="mr-1.5 font-mono text-xs text-fg-3">{check.criterionCode}</span>
                         {isKo ? check.labelKo : check.labelEn}
                       </div>
-                      <div className="text-[11px] text-fg-2 tabular-nums">{check.measuredText}</div>
+                      <div className="text-xs text-fg-2 tabular-nums">{check.measuredText}</div>
                     </div>
-                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold ${check.passed ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>
+                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs font-bold ${check.passed ? "bg-good-soft text-good" : "bg-bad-soft text-bad"}`}>
                       {check.passed ? pick("통과", "PASS") : pick("보완", "FAIL")}
                     </span>
                   </li>
@@ -601,7 +601,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
                 )}
               </div>
               {auditReport.remediationStepsKo.length > 0 ? (
-                <div className="space-y-1 rounded-md border border-warn bg-warning-soft p-2.5 text-[11px] text-fg">
+                <div className="space-y-1 rounded-md border border-warn bg-warning-soft p-2.5 text-xs text-fg">
                   <div className="font-semibold text-warn">{pick("권장 보정 처방", "Recommended Remediations")}</div>
                   {(isKo ? auditReport.remediationStepsKo : auditReport.remediationStepsEn).map((step) => (<p key={step}>• {step}</p>))}
                 </div>

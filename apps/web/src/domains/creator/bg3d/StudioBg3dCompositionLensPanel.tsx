@@ -38,13 +38,13 @@ export function StudioBg3dCompositionLensPanel({ disabled = false }: { readonly 
               className={cx(STUDIO_BG3D_CONTROL_BUTTON, "flex-col items-start text-left", selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg hover:bg-raised")}
               onClick={() => { if (!locked && runtime?.onComposeLens) setCompositionError(runtime.onComposeLens(lens.fov, preserveSubjectSize)); }}>
               <span>{lens.label} <span className="tabular-nums">{lens.fov}°</span></span>
-              <span className="text-[0.68rem] font-normal leading-relaxed text-fg-2">{lens.description}</span>
+              <span className="text-xs font-normal leading-relaxed text-fg-2">{lens.description}</span>
             </button>
           );
         })}
       </div>
       {compositionError && <p role="alert" className="text-xs leading-relaxed text-warn">{compositionError}</p>}
-      <p className="text-[0.68rem] leading-relaxed text-fg-3">크기 유지는 초점 지점 깊이를 기준으로 해요. 앞뒤에 떨어진 인물과 배경의 크기는 원근에 따라 달라져요.</p>
+      <p className="text-xs leading-relaxed text-fg-3">크기 유지는 초점 지점 깊이를 기준으로 해요. 앞뒤에 떨어진 인물과 배경의 크기는 원근에 따라 달라져요.</p>
       {runtime?.sceneSummary && <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
         <button type="button" className={cx(STUDIO_BG3D_CONTROL_BUTTON, "border-line bg-card text-fg")}
           disabled={locked || !runtime.onSetLineArtPreview} aria-pressed={runtime.sceneSummary.lineArtPreview}

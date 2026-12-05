@@ -280,7 +280,7 @@ function ToggleCard({
       </span>
       <span className="min-w-0">
         <span className="block text-xs font-bold text-fg">{label}</span>
-        <span className="mt-0.5 block text-[0.6875rem] leading-relaxed text-fg-3">
+        <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
           {detail}
         </span>
       </span>
@@ -313,7 +313,7 @@ function ActionCard({
       )}
     >
       <span className="block text-xs font-bold text-fg">{label}</span>
-      <span className="mt-0.5 block text-[0.6875rem] leading-relaxed text-fg-3">
+      <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
         {detail}
       </span>
     </button>
@@ -692,7 +692,7 @@ export function StudioWorkspaceInterchangeDialog({
               </h2>
               <span
                 className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold",
+                  "rounded-full px-1.5 py-0.5 text-xs font-bold",
                   persistence.status === "persisted"
                     ? "bg-good/15 text-good"
                     : "bg-warn/15 text-warn",
@@ -701,7 +701,7 @@ export function StudioWorkspaceInterchangeDialog({
                 {persistence.status === "persisted" ? "기기 저장" : "세션 전용"}
               </span>
             </span>
-            <p id={descriptionId} className="mt-1 text-[0.6875rem] leading-relaxed text-fg-3">
+            <p id={descriptionId} className="mt-1 text-xs leading-relaxed text-fg-3">
               패널, 팔레트, 명령 배치만 옮겨요. 작품, 프로젝트, 계정, AI 설정은 넣지 않아요.
             </p>
           </span>
@@ -790,11 +790,11 @@ export function StudioWorkspaceInterchangeDialog({
                   <h3 id={`${titleId}-export-list`} className="text-xs font-bold text-fg">
                     내보낼 작업공간
                   </h3>
-                  <p className="mt-1 text-[0.6875rem] text-fg-3">
+                  <p className="mt-1 text-xs text-fg-3">
                     현재 배치와 저장본을 합쳐 최대 24개까지 고를 수 있어요.
                   </p>
                 </div>
-                <span className="rounded-full bg-raised px-2 py-1 text-[0.6875rem] font-bold text-fg-2">
+                <span className="rounded-full bg-raised px-2 py-1 text-xs font-bold text-fg-2">
                   {selectedExportKeys.length}/{STUDIO_WORKSPACE_INTERCHANGE_MAX_WORKSPACES}
                 </span>
                 <span className="flex basis-full flex-wrap gap-1.5 sm:basis-auto sm:justify-end">
@@ -805,7 +805,7 @@ export function StudioWorkspaceInterchangeDialog({
                       resetMessages();
                     }}
                     className={cn(
-                      "min-h-9 rounded-lg border border-line bg-panel px-2.5 text-[0.6875rem] font-bold text-fg-2 hover:bg-raised hover:text-fg",
+                      "min-h-9 rounded-lg border border-line bg-panel px-2.5 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg",
                       FOCUS_CLASS,
                     )}
                   >
@@ -823,7 +823,7 @@ export function StudioWorkspaceInterchangeDialog({
                     }}
                     disabled={!exportCandidates.some(({ source }) => source === "saved")}
                     className={cn(
-                      "min-h-9 rounded-lg border border-line bg-panel px-2.5 text-[0.6875rem] font-bold text-fg-2 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45",
+                      "min-h-9 rounded-lg border border-line bg-panel px-2.5 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-45",
                       FOCUS_CLASS,
                     )}
                   >
@@ -883,7 +883,7 @@ export function StudioWorkspaceInterchangeDialog({
               </div>
             </section>
 
-            <aside className="flex items-start gap-2 rounded-xl border border-good/30 bg-good/10 px-3 py-2 text-[0.6875rem] leading-relaxed text-good">
+            <aside className="flex items-start gap-2 rounded-xl border border-good/30 bg-good/10 px-3 py-2 text-xs leading-relaxed text-good">
               <ShieldCheck size={STUDIO_ICON_SIZE.contextMenu} strokeWidth={STUDIO_ICON_STROKE} aria-hidden />
               <span>
                 프로젝트 문서, 그림, 소재, 댓글, 계정, 토큰 필드는 막혀 있고 JSON은 64KB까지만 돼요.
@@ -951,7 +951,7 @@ export function StudioWorkspaceInterchangeDialog({
                   <h3 id={`${titleId}-import-file`} className="text-xs font-bold text-fg">
                     작업공간 파일
                   </h3>
-                  <p className="mt-1 truncate text-[0.6875rem] text-fg-3">
+                  <p className="mt-1 truncate text-xs text-fg-3">
                     {importFileName || "툰스튜디오 작업공간 JSON · 최대 64KB · 선택하거나 이 영역에 놓기"}
                   </p>
                 </div>
@@ -993,7 +993,7 @@ export function StudioWorkspaceInterchangeDialog({
             </section>
 
             {hasStandaloneQuickAccess ? (
-              <aside className="flex items-start gap-2 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-[0.6875rem] leading-relaxed text-warn">
+              <aside className="flex items-start gap-2 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn">
                 <AlertTriangle size={STUDIO_ICON_SIZE.contextMenu} strokeWidth={STUDIO_ICON_STROKE} aria-hidden />
                 <span>
                   따로 저장한 빠른 액세스 세트는 전역 저장 영역에 있어서 건너뛰어요. 방사형 빠른 실행과 상단 커맨드 바는 계획대로 적용돼요.
@@ -1009,11 +1009,11 @@ export function StudioWorkspaceInterchangeDialog({
                       <h3 id={`${titleId}-import-list`} className="text-xs font-bold text-fg">
                         가져올 작업공간
                       </h3>
-                      <p className="mt-1 text-[0.6875rem] text-fg-3">
+                      <p className="mt-1 text-xs text-fg-3">
                         파일 안의 항목을 하나씩 고를 수 있어요.
                       </p>
                     </div>
-                    <span className="rounded-full bg-raised px-2 py-1 text-[0.6875rem] font-bold text-fg-2">
+                    <span className="rounded-full bg-raised px-2 py-1 text-xs font-bold text-fg-2">
                       {selectedImportIds.length}/{importDocument.workspaces.length}
                     </span>
                   </div>
@@ -1077,7 +1077,7 @@ export function StudioWorkspaceInterchangeDialog({
                     <div className="mt-3">
                       <label
                         htmlFor={`${titleId}-apply-workspace`}
-                        className="text-[0.6875rem] font-bold text-fg-2"
+                        className="text-xs font-bold text-fg-2"
                       >
                         바로 적용할 작업공간
                       </label>
@@ -1124,7 +1124,7 @@ export function StudioWorkspaceInterchangeDialog({
                       />
                     ))}
                   </div>
-                  <p className="mt-2 text-[0.6875rem] leading-relaxed text-fg-3">
+                  <p className="mt-2 text-xs leading-relaxed text-fg-3">
                     파일에 없는 범위는 현재 배치를 그대로 둬요. 기기별 오버라이드는 바꿀 대상에는 남기고, 새 항목에는 복사하지 않아요.
                   </p>
                 </section>
@@ -1135,12 +1135,12 @@ export function StudioWorkspaceInterchangeDialog({
                       <h3 id={`${titleId}-plan`} className="text-xs font-bold text-fg">
                         적용 전 계획
                       </h3>
-                      <p className="mt-1 text-[0.6875rem] text-fg-3">
+                      <p className="mt-1 text-xs text-fg-3">
                         실제로 저장하기 전에 충돌과 이름, ID 재매핑을 계산해요.
                       </p>
                     </div>
                     {plan ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-good/15 px-2 py-1 text-[0.6875rem] font-bold text-good">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-good/15 px-2 py-1 text-xs font-bold text-good">
                         <Check size={STUDIO_ICON_SIZE.subtab} strokeWidth={STUDIO_ICON_STROKE} aria-hidden />
                         검증 완료
                       </span>
@@ -1168,7 +1168,7 @@ export function StudioWorkspaceInterchangeDialog({
                             <span className="block truncate text-xs font-bold text-fg">
                               {operation.workspace.name}
                             </span>
-                            <span className="mt-0.5 block truncate text-[0.6875rem] text-fg-3">
+                            <span className="mt-0.5 block truncate text-xs text-fg-3">
                               {operation.kind === "replace" ? "같은 이름 저장본 교체" : "새 작업공간 추가"}
                               {operation.renamed ? " · 이름 자동 구분" : ""}
                               {operation.idRemapped ? " · ID 안전 재매핑" : ""}
@@ -1218,7 +1218,7 @@ export function StudioWorkspaceInterchangeDialog({
                   <span className="mt-3 block text-sm font-bold text-fg">
                     파일을 선택해 먼저 안전 검사를 실행하세요.
                   </span>
-                  <span className="mt-1 block text-[0.6875rem] leading-relaxed text-fg-3">
+                  <span className="mt-1 block text-xs leading-relaxed text-fg-3">
                     형식, 버전, 용량, 중복, 민감 필드를 검증한 뒤에만 적용 계획을 보여 줘요.
                   </span>
                 </span>

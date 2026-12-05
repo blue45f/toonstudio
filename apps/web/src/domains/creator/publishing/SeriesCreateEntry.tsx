@@ -38,7 +38,7 @@ function SeriesLaunchedNotice({ series, onDismiss }: { readonly series: SeriesSu
     <section aria-labelledby={headingId} className="rounded-2xl border border-good/40 bg-good/10 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 id={headingId} className="break-keep text-base font-black text-fg">
+          <h3 id={headingId} className="break-keep text-base font-bold text-fg">
             {formatI18nTemplate(bt("‘{title}’ 시리즈를 열었어요", "“{title}” is open"), { title: series.title })}
           </h3>
           <p className="mt-1 break-keep text-sm leading-6 text-fg-2">

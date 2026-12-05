@@ -129,7 +129,7 @@
   background: var(--color-raised);
   text-align: center;
 }
-.space-lobby__nameplate small { color: var(--color-fg-2); font-size: 11px; font-weight: 700; }
+.space-lobby__nameplate small { color: var(--color-fg-2); font-size: 0.75rem; font-weight: 700; }
 .space-lobby__nameplate strong {
   max-width: 100%;
   overflow: hidden;
@@ -372,7 +372,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-accent) 16%, transparent);
   color: var(--color-accent);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 900;
 }
 .space-lobby__onboarding-steps li[data-done] .space-lobby__onboarding-step-icon { background: var(--color-accent); color: var(--color-on-accent, #fff); }
@@ -381,7 +381,7 @@
 .space-lobby__onboarding-step-text small {
   overflow: hidden;
   color: var(--color-fg-3);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -437,7 +437,7 @@
     text-align: left;
   }
   .space-lobby__chips { grid-area: chips; gap: 6px; }
-  .space-lobby__chips li { font-size: 11px; }
+  .space-lobby__chips li { font-size: 0.75rem; }
   .space-lobby__form { max-height: none; overflow: visible; padding: 16px; }
   .space-lobby__heading h1 { font-size: 24px; }
   .space-lobby__heading p { font-size: 13px; }
@@ -481,10 +481,10 @@
   .space-lobby[data-entry-variant="character-onboarding"] .space-lobby__placeholder { width: 56px; height: 72px; }
   .space-lobby__place { font-size: 13px; }
   .space-lobby__nameplate { padding: 4px 10px; border-radius: 10px; }
-  .space-lobby__nameplate small { font-size: 10px; }
+  .space-lobby__nameplate small { font-size: 0.75rem; }
   .space-lobby__nameplate strong { font-size: 14px; }
   .space-lobby__chips { gap: 4px 12px; }
-  .space-lobby__chips li { font-size: 11px; }
+  .space-lobby__chips li { font-size: 0.75rem; }
   .space-lobby__form { padding: 14px; gap: 12px; border-radius: 12px; }
   .space-lobby__heading h1 { font-size: 21px; }
 }

@@ -45,7 +45,7 @@ export function StudioAnnotatedTour() {
                   pressed ? "border-accent bg-card font-bold text-fg" : "border-line bg-card font-semibold text-fg-2 hover:border-line-strong hover:text-fg",
                 )}
               >
-                <span aria-hidden="true" className={cx("grid size-6 place-items-center rounded-full text-xs font-black", pressed ? "bg-accent text-on-accent" : "bg-raised text-fg-2")}>{index + 1}</span>
+                <span aria-hidden="true" className={cx("grid size-6 place-items-center rounded-full text-xs font-bold", pressed ? "bg-accent text-on-accent" : "bg-raised text-fg-2")}>{index + 1}</span>
                 {bi(item.ko, item.en).label}
               </button>
             );

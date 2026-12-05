@@ -597,10 +597,10 @@ export function StudioRulersPanel({
               <Icon size={14} aria-hidden="true" className="shrink-0 text-fg-2" />
               {kindName(kind)}
             </span>
-            <span className="mt-0.5 block text-[0.68rem] leading-4 text-fg-3">
+            <span className="mt-0.5 block text-xs leading-4 text-fg-3">
               {kindDesc(kind)}
             </span>
-            <span className="mt-1 inline-flex items-center gap-1 text-[0.68rem] font-semibold text-[#4f9cf9]">
+            <span className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#4f9cf9]">
               <Plus size={12} aria-hidden="true" />
               {tx("올리기", "Add")}
             </span>
@@ -608,7 +608,7 @@ export function StudioRulersPanel({
         ))}
       </div>
       {maxedOut && (
-        <p className="mt-2 text-[0.68rem] text-fg-3">
+        <p className="mt-2 text-xs text-fg-3">
           {tx("자는 최대 12개까지 올릴 수 있어요", "Up to 12 rulers can be placed.")}
         </p>
       )}
@@ -616,7 +616,7 @@ export function StudioRulersPanel({
       {/* 올려놓은 자 목록 */}
       <h3 className="mt-4 text-xs font-bold text-fg-2">{tx("올려놓은 자", "Rulers on canvas")}</h3>
       {rulers.length === 0 ? (
-        <p className="mt-1.5 rounded-xl border border-dashed border-line p-3 text-center text-[0.72rem] leading-5 text-fg-3">
+        <p className="mt-1.5 rounded-xl border border-dashed border-line p-3 text-center text-xs leading-5 text-fg-3">
           {tx(
             "아직 올린 자가 없어요. 위에서 자를 골라 올려보세요.",
             "No rulers yet — pick one above.",
@@ -731,7 +731,7 @@ export function StudioRulersPanel({
           {perspectiveEnabled ? tx("켜짐", "On") : tx("꺼짐", "Off")}
         </button>
       </div>
-      <p className="mt-1 text-[0.72rem] leading-5 text-fg-3">
+      <p className="mt-1 text-xs leading-5 text-fg-3">
         {tx(
           "켜면 소실점 격자가 보이고, 선이 소실점 방향으로 착 달라붙어요",
           "Turn it on to see the vanishing-point grid — strokes snap toward the vanishing points.",
@@ -814,7 +814,7 @@ export function StudioRulersPanel({
             ))}
           </div>
           {activePerspectivePreset && (
-            <p className="text-[0.68rem] leading-4 text-fg-3">
+            <p className="text-xs leading-4 text-fg-3">
               {tx(
                 activePerspectivePreset.descriptionKo,
                 activePerspectivePreset.descriptionEn,
@@ -961,7 +961,7 @@ export function StudioRulersPanel({
                 />
               ))}
           </svg>
-          <p className="text-[0.68rem] leading-4 text-fg-3">
+          <p className="text-xs leading-4 text-fg-3">
             {tx(
               "격자는 캔버스에 그대로 표시되고, 그리기 스냅을 켜면 펜 선이 소실점 방향으로 정렬돼요",
               "The grid appears on the canvas, and with drawing snap on, pen strokes align toward the vanishing points.",
@@ -973,7 +973,7 @@ export function StudioRulersPanel({
       {!perspectiveOnly && (<>
       {/* 대칭 그리기 */}
       <h3 className="mt-4 text-xs font-bold text-fg-2">{tx("대칭 그리기", "Mirror drawing")}</h3>
-      <p className="mt-1 text-[0.72rem] leading-5 text-fg-3">
+      <p className="mt-1 text-xs leading-5 text-fg-3">
         {tx(
           "한 번 그리면 대칭 위치에 똑같이 그려져요",
           "Draw once — it appears mirrored everywhere",
@@ -1059,7 +1059,7 @@ export function StudioRulersPanel({
               />
             </>
           )}
-          <p className="text-[0.68rem] leading-4 text-fg-3">
+          <p className="text-xs leading-4 text-fg-3">
             {tx(
               "캔버스에서 축·중심점을 드래그해도 이동해요",
               "You can also drag the axis or center on the canvas",

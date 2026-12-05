@@ -89,7 +89,7 @@ export function ProductionUnifiedManuscriptFlow({
   if (!process) {
     return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center">
       <FileCheck2 className="mx-auto size-8 text-fg-3" aria-hidden="true" />
-      <h2 className="mt-3 text-lg font-black text-fg">원고 공정을 먼저 선택하세요</h2>
+      <h2 className="mt-3 text-lg font-bold text-fg">원고 공정을 먼저 선택하세요</h2>
       <p className="mt-1 text-sm text-fg-2">작업, 제출, 검수, 승인, 출력 흐름을 한 화면에서 이어갈 수 있어요.</p>
     </section>;
   }
@@ -111,8 +111,8 @@ export function ProductionUnifiedManuscriptFlow({
     )} aria-labelledby="next-safe-action-title">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">NEXT SAFE ACTION</p>
-          <h2 id="next-safe-action-title" className="mt-2 text-xl font-black text-fg">{action.title}</h2>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">NEXT SAFE ACTION</p>
+          <h2 id="next-safe-action-title" className="mt-2 text-xl font-bold text-fg">{action.title}</h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{action.detail}</p>
         </div>
         {action.kind === "editor" && editorHref ? (
@@ -148,21 +148,21 @@ export function ProductionUnifiedManuscriptFlow({
           <BookOpenText className="size-5" aria-hidden="true" />
         </span>
         <div>
-          <h2 id="text-lifecycle-title" className="font-black text-fg">텍스트 공정도 같은 제출, 검수, 승인 기준을 사용해요</h2>
+          <h2 id="text-lifecycle-title" className="font-bold text-fg">텍스트 공정도 같은 제출, 검수, 승인 기준을 사용해요</h2>
           <p className="mt-1 text-sm leading-6 text-fg-2">대본, 식자, 현지화 문서는 별도 저장소를 만들지 않아요. 완료본은 읽기 기준으로 보존하고, 수정은 새 체크포인트·제출본으로 이어가요.</p>
         </div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-line bg-panel p-3">
-          <p className="text-[0.625rem] font-black text-fg-3">현재 의미</p>
+          <p className="text-xs font-bold text-fg-3">현재 의미</p>
           <p className="mt-1 text-sm font-bold text-fg">{readOnlyComplete ? "완료 기준본 · 읽기 우선" : "편집 가능한 작업본"}</p>
         </div>
         <div className="rounded-xl border border-line bg-panel p-3">
-          <p className="text-[0.625rem] font-black text-fg-3">수정 방법</p>
+          <p className="text-xs font-bold text-fg-3">수정 방법</p>
           <p className="mt-1 text-sm font-bold text-fg">새 체크포인트 또는 제출본</p>
         </div>
         <div className="rounded-xl border border-line bg-panel p-3">
-          <p className="text-[0.625rem] font-black text-fg-3">승인 보호</p>
+          <p className="text-xs font-bold text-fg-3">승인 보호</p>
           <p className="mt-1 text-sm font-bold text-fg">이전 FINAL 자동 교체 금지</p>
         </div>
       </div>
@@ -179,8 +179,8 @@ export function ProductionUnifiedManuscriptFlow({
     <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="review-workflow-title">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">REVIEW WORKFLOW</p>
-          <h2 id="review-workflow-title" className="mt-2 text-xl font-black text-fg">고정 검수본에서 의견, 수정, 승인을 처리해요</h2>
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">REVIEW WORKFLOW</p>
+          <h2 id="review-workflow-title" className="mt-2 text-xl font-bold text-fg">고정 검수본에서 의견, 수정, 승인을 처리해요</h2>
           <p className="mt-1 text-sm leading-6 text-fg-2">댓글 초안, 묶음 발행, 담당자·기한, 해결·재열기와 승인 결정을 같은 revision에 남겨요.</p>
         </div>
         <button type="button" onClick={() => onOpen("workbench")} className={buttonClass({ variant: "outline", size: "sm" })}>

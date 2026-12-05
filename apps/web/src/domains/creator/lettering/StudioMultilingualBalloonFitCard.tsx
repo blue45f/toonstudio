@@ -1,12 +1,14 @@
 /**
- * Studio Multilingual Balloon Fit Card — 다국어 말풍선 넘침·390px 가독성 사전 진단 요약 카드.
+ * Studio Multilingual Balloon Fit Card — 다국어 말풍선 넘침·390px 가독성 사전 진단 + Konva 말풍선·다중 꼬리 동시 재스냅 카드.
  *
  * `StudioLocalizationPanel` 안에서 현재 선택한 대사의 한국어 원문과 말풍선 박스 크기를
  * 바탕으로 en(1.35x)·ja(1.12x)·th(1.28x)·es(1.42x)·zh(0.85x) 번역 시 넘침 위험도,
- * 권장 폰트 축소율, 말풍선 최소 확장 px, 390px 모바일 최소 폰트 가드를 즉시 보여 준다.
+ * 권장 폰트 축소율, 말풍선 최소 확장 px, 390px 모바일 최소 폰트 가드, 그리고
+ * `ko | en | ja(세로쓰기) | es` 리플로우 시 Konva 2D 말풍선 크기 자동 확장 + 화자(1~3인 합창)
+ * 꼬리(`tailDirection`/`extraTails`) 동시 재스냅 실벡터 결과를 즉시 보여 준다.
  */
 
-import { ArrowUpRight, FileSpreadsheet, Globe2, Layers, ShieldAlert } from "lucide-react";
+import { ArrowUpRight, Crosshair, FileSpreadsheet, Globe2, Layers, ShieldAlert } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import {
@@ -27,6 +29,14 @@ import {
   type BubbleReflowLocale,
   type DialogueInterchangeEntry,
 } from "./multilingual-bubble-reflow-solver";
+import { computeBubbleShapeGeometry } from "./studio-bubble-custom-shape";
+import {
+  inferMultiSpeakerAnchorPoints,
+  reflowAndSnapLocalizedBubble,
+  type LocalizedBubbleReflowSnapPatch,
+} from "./studio-bubble-multitail-reflow-sync";
+import { bubblePathData, bubblePathDataMulti } from "./studio-bubble-path";
+import { inferPanelSpeakerAnchorPoint } from "./studio-bubble-viewport-tail-snap";
 import {
   diagnoseMultilingualBalloonFit,
   normalizeMultilingualTargetLocale,
@@ -48,11 +58,14 @@ export interface StudioMultilingualBalloonFitCardProps {
   readonly speaker?: string;
   /** 언어별 번역 초안(제공 시 4개 국어 리플로우·CSV/XLIFF 추출에 그대로 사용). */
   readonly localizedTexts?: Readonly<Partial<Record<BubbleReflowLocale, string>>>;
-  /** 권장 말풍선 높이/폰트 크기를 편집 초안에 반영할 때 호출되는 선택 콜백. */
+  /** 권장 말풍선 폭/높이/폰트 크기를 편집 초안에 반영할 때 호출되는 선택 콜백. */
   readonly onApplyRecommendation?: (patch: {
+    readonly availableWidth?: number;
     readonly availableHeight: number;
     readonly actualFontSize: number;
   }) => void;
+  /** 리플로우된 말풍선 크기·세로쓰기·다중 꼬리 스냅 패치를 호스트 Konva 요소에 직접 전달하는 선택 콜백. */
+  readonly onApplyGeometryAndTailPatch?: (patch: LocalizedBubbleReflowSnapPatch) => void;
   /** CSV/XLIFF 역주입 완료 시 편집기에 결과를 전달하는 선택 콜백. */
   readonly onReinjectDialogue?: (entries: readonly DialogueInterchangeEntry[]) => void;
 }
@@ -93,6 +106,7 @@ export function StudioMultilingualBalloonFitCard({
   speaker = "화자",
   localizedTexts,
   onApplyRecommendation,
+  onApplyGeometryAndTailPatch,
   onReinjectDialogue,
 }: StudioMultilingualBalloonFitCardProps): ReactElement | null {
   const activeNormalizedLocale = activeTargetLocale
@@ -106,6 +120,7 @@ export function StudioMultilingualBalloonFitCard({
 
   const [reflowLocale, setReflowLocale] = useState<BubbleReflowLocale>(initialReflowLocale);
   const [jaTategakiEnabled, setJaTategakiEnabled] = useState(true);
+  const [speakerCount, setSpeakerCount] = useState<1 | 2 | 3>(1);
   const [interchangeFormat, setInterchangeFormat] = useState<"csv" | "xliff" | null>(null);
   const [interchangePayload, setInterchangePayload] = useState("");
   const [reinjectSummaryKo, setReinjectSummaryKo] = useState<string | null>(null);
@@ -158,17 +173,21 @@ export function StudioMultilingualBalloonFitCard({
     );
   }, [boxHeightPx, boxWidthPx, bubbleId, cutId, effectiveLocalizedTexts, fontSizePx, jaTategakiEnabled, report]);
 
-  const activeReflow = useMemo(() => {
-    if (!report) return null;
-    const textForPreview =
+  const previewTextForLocale = useMemo(
+    () =>
       reflowLocale === "ja" && jaTategakiEnabled && !localizedTexts?.ja
         ? `${effectiveLocalizedTexts.ja}「ー…—」`
-        : effectiveLocalizedTexts[reflowLocale];
+        : effectiveLocalizedTexts[reflowLocale],
+    [effectiveLocalizedTexts, jaTategakiEnabled, localizedTexts?.ja, reflowLocale],
+  );
+
+  const activeReflow = useMemo(() => {
+    if (!report) return null;
     return solveMultilingualBubbleReflow({
       cutId,
       bubbleId,
       locale: reflowLocale,
-      text: textForPreview,
+      text: previewTextForLocale,
       boxWidthPx,
       boxHeightPx,
       baseFontSizePx: fontSizePx,
@@ -180,13 +199,73 @@ export function StudioMultilingualBalloonFitCard({
     boxWidthPx,
     bubbleId,
     cutId,
-    effectiveLocalizedTexts,
     fontSizePx,
     jaTategakiEnabled,
     lineHeight,
-    localizedTexts?.ja,
+    previewTextForLocale,
     reflowLocale,
     report,
+  ]);
+
+  const konvaResnapPreview = useMemo(() => {
+    if (!report) return null;
+    const panel = { x: 48, y: 24, width: 624, height: 500 };
+    const startX = Math.round(panel.x + (panel.width - Math.min(boxWidthPx, 560)) * 0.5);
+    const startY = panel.y + 28;
+    const speakerTargets =
+      speakerCount === 1
+        ? [
+            {
+              point: inferPanelSpeakerAnchorPoint({
+                frame: panel,
+                dialogueIndex: 0,
+                preset: "left",
+              }),
+            },
+          ]
+        : inferMultiSpeakerAnchorPoints({
+            frame: panel,
+            speakerCount,
+            dialogueIndex: 0,
+          }).map((pt) => ({ point: pt }));
+
+    const snapped = reflowAndSnapLocalizedBubble({
+      cutId,
+      bubbleId,
+      text: previewTextForLocale,
+      locale: reflowLocale,
+      jaTategaki: jaTategakiEnabled,
+      bubble: {
+        x: startX,
+        y: startY,
+        width: Math.min(boxWidthPx, 560),
+        height: Math.min(boxHeightPx, 360),
+        fontSize: fontSizePx,
+        lineHeight,
+        vertical: false,
+        tail: "left",
+        tailDirection: "bottom",
+        tailXRatio: 0.35,
+        tailHeight: 30,
+      },
+      panel,
+      speakerTargets,
+      canvasWidth: canvasWidthPx ?? 720,
+    });
+    return { panel, speakerTargets, snapped };
+  }, [
+    boxHeightPx,
+    boxWidthPx,
+    bubbleId,
+    canvasWidthPx,
+    cutId,
+    fontSizePx,
+    jaTategakiEnabled,
+    lineHeight,
+    previewTextForLocale,
+    reflowLocale,
+    report,
+    speakerCount,
   ]);
 
   const sfxMetadata = useMemo(() => {
@@ -220,7 +299,7 @@ export function StudioMultilingualBalloonFitCard({
     [bubbleId, cutId, effectiveLocalizedTexts, jaTategakiEnabled, reflowLocale, sfxMetadata, speaker],
   );
 
-  if (!report || !activeReflow || !reflowBatch) return null;
+  if (!report || !activeReflow || !reflowBatch || !konvaResnapPreview) return null;
 
   const handleExportCsv = () => {
     const csv = exportDialogueToCsv(baseInterchangeEntries);
@@ -267,6 +346,25 @@ export function StudioMultilingualBalloonFitCard({
     ? report.minCanvasFontSizeForMobilePx
     : activeDiagnosis?.recommendedFontSizePx ?? fontSizePx;
 
+  const { panel: simPanel, speakerTargets: simTargets, snapped: simSnap } = konvaResnapPreview;
+  const simGeom = computeBubbleShapeGeometry({
+    width: simSnap.width,
+    height: simSnap.height,
+    theme: "classic",
+    tail: simSnap.tail,
+    tailDirection: simSnap.tailDirection,
+    tailXRatio: simSnap.tailXRatio,
+    tailHeight: simSnap.tailHeight,
+    extraTails: simSnap.extraTails,
+  });
+  const simPathD =
+    simGeom.extraTails.length > 0
+      ? bubblePathDataMulti(simSnap.width, simSnap.height, simGeom.radius, [
+          ...(simGeom.tailSpec ? [simGeom.tailSpec] : []),
+          ...simGeom.extraTails,
+        ])
+      : bubblePathData(simSnap.width, simSnap.height, simGeom.radius, simGeom.tailSpec);
+
   return (
     <section
       data-testid="multilingual-balloon-fit-card"
@@ -275,7 +373,7 @@ export function StudioMultilingualBalloonFitCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="flex items-center gap-1.5 text-[0.65rem] font-bold tracking-[0.08em] text-accent">
+          <p className="flex items-center gap-1.5 text-xs font-bold tracking-[0.08em] text-accent">
             <Globe2 size={13} aria-hidden="true" />
             다국어 말풍선 사전 진단
           </p>
@@ -283,7 +381,7 @@ export function StudioMultilingualBalloonFitCard({
         </div>
         <span
           className={cn(
-            "shrink-0 rounded-full border px-2.5 py-0.5 text-[0.65rem] font-bold tabular-nums",
+            "shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums",
             RISK_META[report.worstRisk].badgeClass,
           )}
         >
@@ -291,7 +389,7 @@ export function StudioMultilingualBalloonFitCard({
         </span>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-line bg-panel px-3 py-2 text-[0.68rem] text-fg-3 tabular-nums">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-3 tabular-nums">
         <span>원문 {report.sourceCharCount}자</span>
         <span>
           박스 {Math.round(report.boxWidthPx)}×{Math.round(report.boxHeightPx)}px
@@ -305,7 +403,7 @@ export function StudioMultilingualBalloonFitCard({
       {report.currentFontBelowMobileFloor || report.guardedLocaleCount > 0 ? (
         <p
           role="status"
-          className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-warning/35 bg-warning-soft/15 px-3 py-2 text-[0.68rem] leading-5 text-warning"
+          className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-warning/35 bg-warning-soft/15 px-3 py-2 text-xs leading-5 text-warning"
         >
           <ShieldAlert size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span>
@@ -338,13 +436,13 @@ export function StudioMultilingualBalloonFitCard({
               <div className="flex items-center justify-between gap-1">
                 <span className="font-bold text-fg">
                   {item.labelKo}
-                  <span className="ml-1 text-[0.62rem] font-normal tabular-nums text-fg-3">
+                  <span className="ml-1 text-xs font-normal tabular-nums text-fg-3">
                     {item.expansionFactor}x
                   </span>
                 </span>
                 <span
                   className={cn(
-                    "rounded-full border px-1.5 py-0.5 text-[0.58rem] font-bold leading-none",
+                    "rounded-full border px-1.5 py-0.5 text-xs font-bold leading-none",
                     riskMeta.badgeClass,
                   )}
                 >
@@ -352,7 +450,7 @@ export function StudioMultilingualBalloonFitCard({
                 </span>
               </div>
 
-              <dl className="mt-2 space-y-1 text-[0.64rem] text-fg-3 tabular-nums">
+              <dl className="mt-2 space-y-1 text-xs text-fg-3 tabular-nums">
                 <div className="flex justify-between gap-1">
                   <dt>예상 길이</dt>
                   <dd className="text-fg-2">
@@ -377,7 +475,7 @@ export function StudioMultilingualBalloonFitCard({
               </dl>
 
               {item.mobileReadabilityGuarded ? (
-                <p className="mt-1.5 text-[0.58rem] font-semibold text-warning">
+                <p className="mt-1.5 text-xs font-semibold text-warning">
                   390px 가독성 가드 ({item.effectiveMobileFontPx}px)
                 </p>
               ) : null}
@@ -431,7 +529,7 @@ export function StudioMultilingualBalloonFitCard({
             data-testid="reflow-overflow-badge"
             data-badge-tone={activeReflow.badgeTone}
             className={cn(
-              "rounded-full border px-2.5 py-1 text-[0.66rem] font-bold tabular-nums",
+              "rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums",
               REFLOW_BADGE_CLASS[activeReflow.badgeTone],
             )}
           >
@@ -439,7 +537,7 @@ export function StudioMultilingualBalloonFitCard({
           </span>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.68rem] text-fg-3 tabular-nums">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-3 tabular-nums">
           <span>
             세이프 패딩 {Math.round(activeReflow.safePaddingRatio * 100)}% (내부{" "}
             {Math.round(activeReflow.innerWidthPx)}×{Math.round(activeReflow.innerHeightPx)}px)
@@ -457,7 +555,7 @@ export function StudioMultilingualBalloonFitCard({
         {activeReflow.tategaki ? (
           <div
             data-testid="reflow-tategaki-summary"
-            className="mt-2 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.68rem] text-fg-2"
+            className="mt-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2"
           >
             <p className="font-semibold text-fg">
               세로쓰기 글리프 경계 처리 · 90° 회전 {activeReflow.tategaki.transform.rotatedGlyphCount}자 ·
@@ -467,15 +565,123 @@ export function StudioMultilingualBalloonFitCard({
               {activeReflow.tategaki.transform.bracketCount} · 대시{" "}
               {activeReflow.tategaki.transform.dashCount})
             </p>
-            <p className="mt-1 truncate font-mono text-[0.65rem] text-fg-3">
+            <p className="mt-1 truncate font-mono text-xs text-fg-3">
               {activeReflow.tategaki.transform.verticalSubstitutedText}
             </p>
           </div>
         ) : null}
 
+        {/* Konva 2D 말풍선 자동 크기 확장 + 화자(1~3인 합창) 다중 꼬리 동시 재스냅 시뮬레이터 */}
+        <div
+          data-testid="multilingual-konva-tail-resnap-panel"
+          className="mt-2.5 rounded-lg border border-line bg-card p-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
+              <Crosshair size={13} className="text-accent" aria-hidden="true" />
+              Konva 말풍선 리사이즈 · 다중 꼬리 동시 재스냅
+            </span>
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="합창 화자 꼬리 갈래 수">
+              {([1, 2, 3] as const).map((cnt) => (
+                <button
+                  key={cnt}
+                  type="button"
+                  aria-pressed={speakerCount === cnt}
+                  data-testid={`reflow-speaker-count-${cnt}`}
+                  onClick={() => setSpeakerCount(cnt)}
+                  className={cn(
+                    "inline-flex min-h-11 items-center rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    speakerCount === cnt
+                      ? "border-accent bg-accent-soft/15 text-accent"
+                      : "border-line bg-panel text-fg-2 hover:text-fg",
+                  )}
+                >
+                  {cnt === 1 ? "1인 단독 꼬리" : `${cnt}인 합창 꼬리`}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-2 grid items-center gap-2.5 sm:grid-cols-[11rem_1fr]">
+            <svg
+              viewBox={`0 0 ${simPanel.width} ${simPanel.height}`}
+              role="img"
+              aria-label="다국어 리플로우 말풍선 및 다중 꼬리 실벡터 미리보기"
+              data-testid="multilingual-konva-tail-svg"
+              className="h-auto max-h-36 w-full rounded-md border border-line bg-panel"
+            >
+              {simTargets.map((target, tIdx) => {
+                const tx = target.point.x - simPanel.x;
+                const ty = target.point.y - simPanel.y;
+                const bx = simSnap.x - simPanel.x + simSnap.width * 0.5;
+                const by = simSnap.y - simPanel.y + simSnap.height * 0.5;
+                return (
+                  <g key={tIdx}>
+                    <line
+                      x1={bx}
+                      y1={by}
+                      x2={tx}
+                      y2={ty}
+                      stroke="currentColor"
+                      strokeOpacity={0.3}
+                      strokeWidth={2}
+                      strokeDasharray="6 5"
+                    />
+                    <circle cx={tx} cy={ty} r={8} fill="var(--color-accent)" opacity={0.85} />
+                  </g>
+                );
+              })}
+              <g transform={`translate(${simSnap.x - simPanel.x}, ${simSnap.y - simPanel.y})`}>
+                <path
+                  d={simPathD}
+                  fill="var(--color-raised)"
+                  stroke="var(--color-fg)"
+                  strokeWidth={3}
+                  strokeLinejoin="round"
+                />
+              </g>
+            </svg>
+
+            <div className="flex flex-col gap-1.5 text-xs text-fg-2 tabular-nums">
+              <p data-testid="multilingual-konva-tail-summary" className="font-semibold text-fg">
+                박스 {Math.round(boxWidthPx)}×{Math.round(boxHeightPx)}px → 리플로우{" "}
+                {simSnap.width}×{simSnap.height}px
+                {simSnap.vertical ? " (세로쓰기 종횡비 전환)" : ""} · 총 꼬리 {simSnap.totalTailCount}갈래
+              </p>
+              <p className="text-fg-3">
+                주 꼬리 {simSnap.tailDirection} (비율 {simSnap.tailXRatio}, {simSnap.tailHeight}px)
+                {simSnap.extraTails.length > 0
+                  ? ` · 보조 꼬리 ${simSnap.extraTails.map((t) => `${t.direction}(${t.ratio})`).join(", ")}`
+                  : ""}
+                {simSnap.speakerMouthProtected ? " · 화자 입 가림 회피 적용" : ""}
+              </p>
+              {onApplyRecommendation || onApplyGeometryAndTailPatch ? (
+                <div>
+                  <button
+                    type="button"
+                    data-testid="multilingual-apply-konva-resnap-btn"
+                    onClick={() => {
+                      onApplyGeometryAndTailPatch?.(simSnap);
+                      onApplyRecommendation?.({
+                        availableWidth: simSnap.width,
+                        availableHeight: simSnap.height,
+                        actualFontSize: simSnap.fontSize,
+                      });
+                    }}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/45 bg-panel px-3 text-xs font-bold text-accent transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <span>리플로우 크기·꼬리 스냅 동시 반영</span>
+                    <ArrowUpRight size={13} aria-hidden="true" />
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
         <div
           data-testid="reflow-sfx-metadata-strip"
-          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.66rem] text-fg-3"
+          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-3"
         >
           <span className="flex items-center gap-1.5 font-semibold text-fg-2">
             <Layers size={13} aria-hidden="true" />
@@ -519,14 +725,14 @@ export function StudioMultilingualBalloonFitCard({
         {interchangePayload ? (
           <pre
             data-testid="reflow-interchange-preview"
-            className="mt-2 max-h-28 overflow-auto rounded-lg border border-line bg-card p-2 font-mono text-[0.65rem] text-fg-3"
+            className="mt-2 max-h-28 overflow-auto rounded-lg border border-line bg-card p-2 font-mono text-xs text-fg-3"
           >
             {interchangePayload}
           </pre>
         ) : null}
 
         {reinjectSummaryKo ? (
-          <p data-testid="reflow-reinject-status" className="mt-1.5 text-[0.68rem] font-semibold text-success">
+          <p data-testid="reflow-reinject-status" className="mt-1.5 text-xs font-semibold text-success">
             {reinjectSummaryKo}
           </p>
         ) : null}
@@ -534,7 +740,7 @@ export function StudioMultilingualBalloonFitCard({
 
       {onApplyRecommendation && needsAdjustment ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-          <p className="text-[0.66rem] leading-5 text-fg-3 tabular-nums">
+          <p className="text-xs leading-5 text-fg-3 tabular-nums">
             권장 반영값 · 말풍선 높이 {recommendedHeightPx}px · 폰트 {recommendedSafeFontPx}px
           </p>
           <button

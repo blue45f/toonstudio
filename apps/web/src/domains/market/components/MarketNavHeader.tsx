@@ -173,7 +173,7 @@ export function MarketNavHeader({ className }: MarketNavHeaderProps) {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "numeral tnum hidden rounded-[5px] px-1.5 py-0.5 text-[0.65rem] font-medium leading-none tabular-nums sm:inline-block",
+                      "numeral tnum hidden rounded-[5px] px-1.5 py-0.5 text-xs font-medium leading-none tabular-nums sm:inline-block",
                       active ? "bg-on-accent/20 text-on-accent" : "bg-accent/15 text-accent",
                     )}
                   >
@@ -209,7 +209,7 @@ export function MarketNavHeader({ className }: MarketNavHeaderProps) {
                     {toolBadge > 0 ? (
                       <span
                         aria-hidden="true"
-                        className="numeral tnum rounded-[5px] bg-accent/15 px-1.5 py-0.5 text-[0.65rem] font-medium text-accent tabular-nums"
+                        className="numeral tnum rounded-[5px] bg-accent/15 px-1.5 py-0.5 text-xs font-medium text-accent tabular-nums"
                       >
                         {toolBadge}
                       </span>
@@ -237,7 +237,7 @@ export function MarketNavHeader({ className }: MarketNavHeaderProps) {
                 {compareCount > 0 ? (
                   <span
                     aria-hidden="true"
-                    className="numeral tnum rounded-[5px] bg-accent/15 px-1.5 py-0.5 text-[0.65rem] font-medium text-accent tabular-nums"
+                    className="numeral tnum rounded-[5px] bg-accent/15 px-1.5 py-0.5 text-xs font-medium text-accent tabular-nums"
                   >
                     {compareCount}
                   </span>
@@ -273,7 +273,7 @@ export function MarketNavHeader({ className }: MarketNavHeaderProps) {
                       {toolBadge > 0 ? (
                         <span
                           aria-hidden="true"
-                          className="numeral tnum rounded-[5px] bg-accent/15 px-1.5 py-0.5 text-[0.65rem] font-medium text-accent tabular-nums"
+                          className="numeral tnum rounded-[5px] bg-accent/15 px-1.5 py-0.5 text-xs font-medium text-accent tabular-nums"
                         >
                           {toolBadge}
                         </span>

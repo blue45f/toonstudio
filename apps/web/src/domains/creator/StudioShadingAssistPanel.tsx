@@ -7,7 +7,7 @@
  * 돌려주면 패널 하단에 표시한다. 옵션 state는 호스트가 소유하는 제어형 패널
  * (StudioShadowHighlightPanel과 같은 패턴), 생성 콜백은 요약 1회 호출.
  */
-import { Sun, WandSparkles } from "lucide-react";
+import { Sun, Compass } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { StudioPanelChip, StudioSectionHeader, StudioSliderRow } from "./studio-panel-ui";
@@ -95,7 +95,7 @@ export function StudioShadingAssistPanel({
             <DirectionButton key={dir.azimuthDeg} dir={dir} options={options} onPatch={onPatch} />
           ))}
           <DirectionButton dir={LIGHT_DIRECTIONS[3]!} options={options} onPatch={onPatch} />
-          <span className="flex items-center justify-center text-[0.62rem] font-medium text-fg-3">
+          <span className="flex items-center justify-center text-xs font-medium text-fg-3">
             {LIGHT_DIRECTIONS.find((d) => d.azimuthDeg === options.azimuthDeg)?.label ?? "직접 지정"}
           </span>
           <DirectionButton dir={LIGHT_DIRECTIONS[4]!} options={options} onPatch={onPatch} />
@@ -156,10 +156,10 @@ export function StudioShadingAssistPanel({
         className={buttonClass({ size: "sm", variant: "solid", className: "w-full gap-1" })}
         title="현재 광원 방향·설정으로 음영 초안 레이어를 만듭니다."
       >
-        <WandSparkles size={13} aria-hidden /> 음영 초안 만들기
+        <Compass size={13} aria-hidden /> 음영 초안 만들기
       </button>
       {visibleResult ? (
-        <p className="text-[0.7rem] leading-relaxed text-fg-3" role="status">
+        <p className="text-xs leading-relaxed text-fg-3" role="status">
           {visibleResult}
         </p>
       ) : null}

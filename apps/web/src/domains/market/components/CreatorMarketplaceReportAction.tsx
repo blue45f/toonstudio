@@ -137,7 +137,7 @@ function CreatorMarketplaceReportActionState({
             aria-describedby={eligibilityMessage ? eligibilityId : undefined}
             className={cx(
               "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line font-semibold text-fg-2 transition-colors hover:border-bad/40 hover:bg-bad/10 hover:text-bad focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:cursor-not-allowed disabled:opacity-55",
-              compact ? "px-2.5 text-[0.58rem]" : "w-full px-3 text-xs",
+              compact ? "px-2.5 text-xs" : "w-full px-3 text-xs",
             )}
           >
             <Flag size={compact ? 12 : 14} aria-hidden />
@@ -231,7 +231,7 @@ function CreatorMarketplaceReportActionState({
                     <label htmlFor={detailsId} className="text-xs font-semibold text-fg-2">
                       상세 설명 (선택)
                     </label>
-                    <span className="text-[0.68rem] tabular-nums text-fg-3" aria-hidden="true">
+                    <span className="text-xs tabular-nums text-fg-3" aria-hidden="true">
                       {details.length}/{CREATOR_MARKETPLACE_RESOURCE_REPORT_DETAILS_MAX_CHARACTERS}
                     </span>
                   </div>
@@ -255,7 +255,7 @@ function CreatorMarketplaceReportActionState({
                   </p>
                 ) : null}
 
-                <p className="text-[0.68rem] leading-relaxed text-fg-3">
+                <p className="text-xs leading-relaxed text-fg-3">
                   신고 계정과 사유는 운영 검수에만 사용돼요. 허위 또는 반복 신고는 제한될 수 있어요.
                 </p>
                 <div className="flex justify-end gap-2">
@@ -309,7 +309,7 @@ function CreatorMarketplaceReportActionState({
           aria-live={settled ? "polite" : undefined}
           className={cx(
             "mt-1.5 leading-relaxed text-fg-3",
-            compact ? "text-[0.52rem]" : "text-center text-[0.68rem]",
+            compact ? "text-xs" : "text-center text-xs",
           )}
         >
           {eligibilityMessage}

@@ -207,9 +207,9 @@ function CharacterShaperShelfContent({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-bold tracking-tight text-fg">{slotLabel}</h3>
-            {meta?.hint ? <p className="mt-0.5 line-clamp-1 text-[0.7rem] leading-snug text-fg-3">{meta.hint}</p> : null}
+            {meta?.hint ? <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-fg-3">{meta.hint}</p> : null}
           </div>
-          <span role="status" className="shrink-0 rounded-md border border-line/70 bg-card px-1.5 py-0.5 text-[0.66rem] font-semibold tabular-nums text-fg-3">
+          <span role="status" className="shrink-0 rounded-md border border-line/70 bg-card px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
             {filtering ? `${visible.length}/${slotEntries.length}` : `${slotEntries.length}개`}
           </span>
         </div>
@@ -247,7 +247,7 @@ function CharacterShaperShelfContent({
         <div id={filtersId} hidden={!showDiscoveryTools} className="px-3 pb-2">
         {hasExperimentalGarments ? (
           <div className="mt-2 rounded-xl border border-line bg-card p-2">
-            <p className="text-[0.68rem] leading-relaxed text-fg-3">원본 의상을 기본으로 사용해요. 실험 의상은 체형과 포즈에 따라 연결부나 관통 문제가 남아 있어요.</p>
+            <p className="text-xs leading-relaxed text-fg-3">원본 의상을 기본으로 사용해요. 실험 의상은 체형과 포즈에 따라 연결부나 관통 문제가 남아 있어요.</p>
             <button type="button" aria-pressed={showExperimentalGarments}
               onClick={() => { clearAuditionTimer(); activeAuditionRef.current = null; binding.cancelPreview?.(); setShowExperimentalGarments((value) => !value); }}
               className={cn(studioSegmentChipClass(showExperimentalGarments), "mt-1 min-h-11 w-full")}>실험 의상 표시</button>
@@ -262,15 +262,15 @@ function CharacterShaperShelfContent({
         <button type="button" aria-pressed={onlyAvailable} onClick={() => setOnlyAvailable((current) => !current)}
           className={cn(studioSegmentChipClass(onlyAvailable), "mt-1 min-h-11 w-full justify-between gap-1")}
           title="부분 적용과 적용 불가 항목을 제외해요. 모델이 바뀌면 다시 계산해요.">
-          <span>완전 지원만</span><span className="text-[0.65rem] tabular-nums">지원 {counts.available}개</span>
+          <span>완전 지원만</span><span className="text-xs tabular-nums">지원 {counts.available}개</span>
         </button>
-        <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3" data-character-capability-counts="true">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3" data-character-capability-counts="true">
           완전 지원 {counts.available} · 일부 적용 {counts.partial} · 적용 불가 {counts.unavailable}
         </p>
         <CharacterShaperGenreStarters binding={binding} disabled={lockReason !== null} compact={compact} />
         <div
           data-testid="shaper-tripo-visual-studio"
-          className="character-shader-options mt-2 rounded-xl border border-line bg-card p-2 text-[0.66rem]"
+          className="character-shader-options mt-2 rounded-xl border border-line bg-card p-2 text-xs"
         >
           <div className="flex items-center justify-between gap-1.5">
             <span className="font-semibold text-fg">3D 툰 셰이더</span>
@@ -280,7 +280,7 @@ function CharacterShaperShelfContent({
               aria-expanded={showTripoPlan}
               onClick={() => setShowTripoPlan((prev) => !prev)}
               className={cn(
-                "rounded-md border border-line px-1.5 py-0.5 text-[0.62rem] font-semibold text-fg-2 hover:bg-raised",
+                "rounded-md border border-line px-1.5 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised",
                 STUDIO_FOCUS_RING,
               )}
             >
@@ -305,7 +305,7 @@ function CharacterShaperShelfContent({
                   }));
                 }}
                 className={cn(
-                  "rounded-lg border px-2 py-1 text-left text-[0.64rem] font-semibold transition-colors",
+                  "rounded-lg border px-2 py-1 text-left text-xs font-semibold transition-colors",
                   STUDIO_FOCUS_RING,
                   visualStyleId === profile.id
                     ? "border-accent bg-accent-soft text-accent"
@@ -313,7 +313,7 @@ function CharacterShaperShelfContent({
                 )}
               >
                 <span className="block truncate">{profile.label}</span>
-                <span className="block truncate text-[0.58rem] font-normal text-fg-3">{profile.badge}</span>
+                <span className="block truncate text-xs font-normal text-fg-3">{profile.badge}</span>
               </button>
             ))}
           </div>
@@ -331,7 +331,7 @@ function CharacterShaperShelfContent({
               <>
                 <p
                   data-testid="shaper-tripo-visual-readout"
-                  className="mt-1.5 text-[0.62rem] leading-snug text-fg-3"
+                  className="mt-1.5 text-xs leading-snug text-fg-3"
                 >
                   Toony {(plan.visualProfile.shadeToonyFactor * 100).toFixed(0)}% · MatCap {(plan.visualProfile.matcapIntensity * 100).toFixed(0)}% · 림 {(plan.visualProfile.rimLightingMix * 100).toFixed(0)}% · 주선 {(plan.visualProfile.outlineWidthWorld * 1000).toFixed(1)}mm · Delight {plan.textureDelight ? "ON" : "OFF"}
                 </p>
@@ -435,22 +435,22 @@ function CharacterShaperShelfContent({
           <div role="group" aria-label="적용할 손" className="mx-3 mt-2 grid grid-cols-3 gap-1 rounded-xl border border-line bg-card p-1">
             {CHARACTER_HAND_SIDE_OPTIONS.map((option) => <button key={option.value} type="button" disabled={lockReason !== null}
               aria-pressed={binding.handSide === option.value} onClick={() => binding.setHandSide(option.value)}
-              className={cn("min-h-11 rounded-lg text-[0.74rem] font-semibold transition-colors disabled:opacity-45 motion-reduce:transition-none", STUDIO_FOCUS_RING, binding.handSide === option.value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg")}>{option.label}</button>)}
+              className={cn("min-h-11 rounded-lg text-xs font-semibold transition-colors disabled:opacity-45 motion-reduce:transition-none", STUDIO_FOCUS_RING, binding.handSide === option.value ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg")}>{option.label}</button>)}
           </div>
         ) : null}
-        {lockReason ? <p role="status" className="m-3 rounded-lg border border-warn/45 bg-warn/10 p-2 text-[0.7rem] text-warn">{lockReason}</p> : null}
+        {lockReason ? <p role="status" className="m-3 rounded-lg border border-warn/45 bg-warn/10 p-2 text-xs text-warn">{lockReason}</p> : null}
         {binding.previewEntryId && binding.catalog.entries.some(entry => entry.id === binding.previewEntryId) ? (
-          <p role="status" className="mx-3 mt-2 rounded-xl border border-accent/45 bg-accent-soft px-3 py-2 text-[0.7rem] font-semibold text-accent">
+          <p role="status" className="mx-3 mt-2 rounded-xl border border-accent/45 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent">
             실제 3D 화면에서 후보를 미리 보는 중이에요. 클릭하면 한 번만 기록되고, Esc로 원래 상태로 돌아가요.
           </p>
         ) : null}
         {favorites.notice ? (
           <div className="mx-3 mt-2 space-y-1.5">
-            <p role="status" className="text-[0.65rem] text-warn">{favorites.notice}</p>
+            <p role="status" className="text-xs text-warn">{favorites.notice}</p>
             {favorites.hasPendingChanges ? (
               <button type="button" onClick={favorites.retrySave}
                 aria-label={t("studio.r3c04Status.shaper.shelf.favoritesRetryAria", "즐겨찾기 저장 다시 시도")}
-                className={cn("min-h-11 w-full rounded-lg border border-line bg-card px-3 text-[0.72rem] font-semibold text-fg-2 hover:bg-raised", STUDIO_FOCUS_RING)}>
+                className={cn("min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised", STUDIO_FOCUS_RING)}>
                 {t("studio.r3c04Status.shaper.shelf.favoritesRetry", "저장 다시 시도")}
               </button>
             ) : null}
@@ -458,9 +458,9 @@ function CharacterShaperShelfContent({
         ) : null}
         {showDiscoveryTools && multi && equipped.length > 0 ? (
           <section aria-label="장착 중" className="border-b border-line/70 px-3 py-2.5">
-            <p className="mb-1.5 text-[0.66rem] font-semibold tracking-wide text-fg-3">장착 중 · {equipped.length}</p>
+            <p className="mb-1.5 text-xs font-semibold tracking-wide text-fg-3">장착 중 · {equipped.length}</p>
             <ul className="flex flex-wrap gap-1.5">
-              {equipped.map((entry) => <li key={entry.id} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft pl-3 pr-1 text-[0.72rem] font-semibold text-fg">
+              {equipped.map((entry) => <li key={entry.id} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft pl-3 pr-1 text-xs font-semibold text-fg">
                 <span className="max-w-[9rem] truncate">{entry.label}</span>
                 <button type="button" disabled={lockReason !== null} aria-label={`${entry.label} 해제`}
                   onClick={() => { if (!lockReason) binding.remove(slot, entry.id); }}
@@ -471,7 +471,7 @@ function CharacterShaperShelfContent({
         ) : null}
         {showDiscoveryTools && !filtering && featured.length > 0 ? (
           <section aria-label="추천" className="border-b border-line/70 px-3 py-2.5">
-            <p className="mb-1.5 inline-flex items-center gap-1 text-[0.68rem] font-semibold tracking-wide text-fg-3"><Bookmark size={12} aria-hidden className="text-accent" />추천</p>
+            <p className="mb-1.5 inline-flex items-center gap-1 text-xs font-semibold tracking-wide text-fg-3"><Bookmark size={12} aria-hidden className="text-accent" />추천</p>
             <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {featured.map((entry) => {
                 const status = presentAvailability(entry);
@@ -492,7 +492,7 @@ function CharacterShaperShelfContent({
               const isFavorite = favoriteSet.has(entry.id);
               return (
                 <div key={entry.id} className="group/card relative min-w-0">
-                  {entry.apply.kind === "wardrobe" ? <p className="mb-1 text-[0.68rem] font-semibold text-warn">실험 의상 · 원고 적용 전 형태 확인</p> : null}
+                  {entry.apply.kind === "wardrobe" ? <p className="mb-1 text-xs font-semibold text-warn">실험 의상 · 원고 적용 전 형태 확인</p> : null}
                   <CharacterSlotCard entry={entry} availability={presentAvailability(entry)} selected={isCharacterEntrySelected(binding.recipe, entry)}
                     previewed={binding.previewEntryId === entry.id} compact={compact}
                     tabIndex={index === rovingIndex ? 0 : -1} onCommit={commitEntry} onHover={onHoverEntry}
@@ -526,7 +526,7 @@ function CharacterShaperShelfContent({
               );
             })}
           </div>}
-        <p className={cn("px-3 pb-3 leading-relaxed text-fg-3 [word-break:keep-all]", compact ? "text-xs" : "text-[0.68rem]")}>
+        <p className={cn("px-3 pb-3 leading-relaxed text-fg-3 [word-break:keep-all]", compact ? "text-xs" : "text-xs")}>
           {t("studio.character.shelf.interactionHint", "탭하면 바로 적용돼요. 찜한 항목은 이 브라우저에 저장돼요.")}
         </p>
       </div>
@@ -544,7 +544,7 @@ function FeaturedCharacterSlotCard({
   return <button type="button" aria-pressed={selected} aria-disabled={unavailable || undefined}
     title={availability.reason ?? entry.hint} data-character-shaper-featured={entry.id}
     {...interaction}
-    className={cn("flex min-h-11 shrink-0 items-center gap-2 rounded-xl border py-1 pl-1 pr-3 text-left text-[0.72rem] font-semibold", STUDIO_FOCUS_RING, selected ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg", unavailable && "cursor-not-allowed opacity-55")}>
+    className={cn("flex min-h-11 shrink-0 items-center gap-2 rounded-xl border py-1 pl-1 pr-3 text-left text-xs font-semibold", STUDIO_FOCUS_RING, selected ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg", unavailable && "cursor-not-allowed opacity-55")}>
     <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas/70"><CharacterSlotPreview spec={entry.preview} size={36} selected={selected} title={entry.label} /></span>
     <span className="max-w-[7.5rem] truncate">{entry.label}</span>
   </button>;

@@ -238,7 +238,7 @@ function SliderControl(props: {
 }): ReactElement {
   return (
     <div className="space-y-1">
-      <div className="flex items-center justify-between gap-2 text-[11px]">
+      <div className="flex items-center justify-between gap-2 text-xs">
         <label htmlFor={props.id} className="font-semibold text-fg-2 [word-break:keep-all]">{props.label}</label>
         <span className="font-mono font-bold text-fg tabular-nums">{props.valueText}</span>
       </div>
@@ -277,7 +277,7 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
             <h2 id={headingId} className="text-sm font-bold tracking-tight text-fg [word-break:keep-all]">
               {pick("CPU 조명 예제 · Radiance Cascades GPU 설계 & SDF 그림자", "CPU Lighting Example · Radiance Cascades GPU Design & SDF Shadows")}
             </h2>
-            <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-[10px] font-semibold text-fg-2">Wave 56C</span>
+            <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs font-semibold text-fg-2">Wave 56C</span>
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
@@ -320,7 +320,7 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
                   <span className="h-2.5 w-2.5 rounded-full border border-line-strong" style={{ backgroundColor: formatOklch(sc.fillLightColor) }} />
                 </span>
               </div>
-              <span className="text-[11px] leading-snug text-fg-2">{isEn ? sc.moodEn : sc.moodKo}</span>
+              <span className="text-xs leading-snug text-fg-2">{isEn ? sc.moodEn : sc.moodKo}</span>
             </button>
           );
         })}
@@ -340,7 +340,7 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
               <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("캐스케이드 · 반그림자 · 림라이트 · 바운스 GI", "Cascades · Penumbra · Rim Cut · Bounce GI")}
             </span>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">{cascadeLevels}C · {maxRays}r</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">{cascadeLevels}C · {maxRays}r</span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pick("캐스케이드 단계 선택", "Cascade levels")}>
             {[3, 4, 5, 6].map((lv) => (
@@ -372,7 +372,7 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
               <button key={preset.id} type="button" data-testid={`temp-preset-${preset.id}`} aria-pressed={temperaturePresetId === preset.id} onClick={() => handleSelectTemp(preset.id)} className={temperaturePresetId === preset.id ? BTN_ACTIVE : BTN_OUTLINE}>
                 {preset.color && <span className="h-2.5 w-2.5 rounded-full border border-line-strong" style={{ backgroundColor: formatOklch(preset.color) }} />}
                 <span>{isEn ? preset.labelEn : preset.labelKo}</span>
-                <span className="font-mono text-[10px] text-fg-3 tabular-nums">{preset.kelvinLabel}</span>
+                <span className="font-mono text-xs text-fg-3 tabular-nums">{preset.kelvinLabel}</span>
               </button>
             ))}
           </div>
@@ -382,27 +382,27 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
       {/* 4종 실측 KPI 요약 */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3"><Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("캐스케이드 · 각도 해상도", "Cascades & Angular Rays")}</span></div>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3"><Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("캐스케이드 · 각도 해상도", "Cascades & Angular Rays")}</span></div>
           <div data-testid="kpi-cascade-summary" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{pick(`${cascadeLevels}단계 · 최대 ${maxRays.toLocaleString("en-US")}광선`, `${cascadeLevels} Levels · ${maxRays.toLocaleString("en-US")} Rays`)}</div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{pick(`JFA SDF ${gridMetrics.jfaPassCount}패스 · Storage ${gridMetrics.totalCascadeStorageKb.toLocaleString("en-US")}KB`, `JFA SDF ${gridMetrics.jfaPassCount} passes · ${gridMetrics.totalCascadeStorageKb.toLocaleString("en-US")}KB`)}</div>
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{pick(`JFA SDF ${gridMetrics.jfaPassCount}패스 · Storage ${gridMetrics.totalCascadeStorageKb.toLocaleString("en-US")}KB`, `JFA SDF ${gridMetrics.jfaPassCount} passes · ${gridMetrics.totalCascadeStorageKb.toLocaleString("en-US")}KB`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3"><Contrast className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("CPU 반그림자 · 바운스 예제", "CPU Penumbra & Bounce Example")}</span></div>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3"><Contrast className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("CPU 반그림자 · 바운스 예제", "CPU Penumbra & Bounce Example")}</span></div>
           <div data-testid="kpi-penumbra-summary" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{pick(`반그림자 ${gridMetrics.penumbraCellCount} · 림 ${gridMetrics.rimActiveCellCount}`, `Penumbra ${gridMetrics.penumbraCellCount} · Rim ${gridMetrics.rimActiveCellCount}`)}</div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{pick(`평균 바운스 ${gridMetrics.meanBounceGiEnergy.toFixed(3)} · 최대 림 ${gridMetrics.maxRimLightIntensity.toFixed(2)}`, `Mean Bounce ${gridMetrics.meanBounceGiEnergy.toFixed(3)} · Peak Rim ${gridMetrics.maxRimLightIntensity.toFixed(2)}`)}</div>
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{pick(`평균 바운스 ${gridMetrics.meanBounceGiEnergy.toFixed(3)} · 최대 림 ${gridMetrics.maxRimLightIntensity.toFixed(2)}`, `Mean Bounce ${gridMetrics.meanBounceGiEnergy.toFixed(3)} · Peak Rim ${gridMetrics.maxRimLightIntensity.toFixed(2)}`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3"><Cpu className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("가정한 GPU/WebGL2 구조 비교", "Planned GPU/WebGL2 Structure")}</span></div>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3"><Cpu className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("가정한 GPU/WebGL2 구조 비교", "Planned GPU/WebGL2 Structure")}</span></div>
           <div data-testid="kpi-arch-delta" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{pick(`렌더패스 전환 0 vs ${architectureComparison.legacyWebgl2.renderPassSwitches}회`, `0 vs ${architectureComparison.legacyWebgl2.renderPassSwitches} Render Switches`)}</div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{pick(`공유메모리 ${architectureComparison.webgpu.workgroupSharedMemoryBytes}B · FBO 0개`, `Shared Mem ${architectureComparison.webgpu.workgroupSharedMemoryBytes}B · 0 FBOs`)}</div>
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{pick(`공유메모리 ${architectureComparison.webgpu.workgroupSharedMemoryBytes}B · FBO 0개`, `Shared Mem ${architectureComparison.webgpu.workgroupSharedMemoryBytes}B · 0 FBOs`)}</div>
         </div>
         <div className={`rounded-xl border p-3 ${wgslContracts.valid ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}>
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
             {wgslContracts.valid ? <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>{pick("WGSL 3종 계약 · Uniform 정렬", "WGSL 3-Pass & Uniform Gate")}</span>
           </div>
           <div data-testid="kpi-wgsl-contract" className="mt-1 font-mono text-sm font-bold tabular-nums">{wgslContracts.valid ? `3/3 PASS · ${wgslContracts.uniformByteSize}B` : "CONTRACT FAIL"}</div>
-          <div className="mt-0.5 text-[11px] tabular-nums [word-break:keep-all]">{pick(`바인딩 최대 ${wgslContracts.maxBindingCount}/8 · 예약어 충돌 ${wgslContracts.totalReservedKeywordCollisions}`, `Max ${wgslContracts.maxBindingCount}/8 bindings · ${wgslContracts.totalReservedKeywordCollisions} keyword hits`)}</div>
+          <div className="mt-0.5 text-xs tabular-nums [word-break:keep-all]">{pick(`바인딩 최대 ${wgslContracts.maxBindingCount}/8 · 예약어 충돌 ${wgslContracts.totalReservedKeywordCollisions}`, `Max ${wgslContracts.maxBindingCount}/8 bindings · ${wgslContracts.totalReservedKeywordCollisions} keyword hits`)}</div>
         </div>
       </div>
 
@@ -410,12 +410,12 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
       <div className="space-y-2 rounded-xl border border-line bg-card p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs font-bold text-fg [word-break:keep-all]">{pick("전면 WebGPU Compute vs 레거시 WebGL2 Fragment Ping-Pong 파이프라인 구조 비교", "Full WebGPU Compute vs Legacy WebGL2 Fragment Ping-Pong Architecture")}</div>
-          <span data-testid="architecture-model-kind" className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-[10px] text-fg-3">{architectureComparison.modelKind}</span>
+          <span data-testid="architecture-model-kind" className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs text-fg-3">{architectureComparison.modelKind}</span>
         </div>
         <div className="overflow-x-auto">
           <table data-testid="architecture-comparison-table" className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[11px] text-fg-3">
+              <tr className="border-b border-line text-xs text-fg-3">
                 <th scope="col" className="px-2 py-2 font-semibold">{pick("백엔드 파이프라인", "Backend Pipeline")}</th>
                 <th scope="col" className="px-2 py-2 font-semibold">{pick("프레임 패스", "Passes/Frame")}</th>
                 <th scope="col" className="px-2 py-2 font-semibold">{pick("렌더패스 전환", "Pass Switches")}</th>
@@ -428,22 +428,22 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
                 <tr key={row.backendNameEn} data-testid={idx === 0 ? "arch-row-webgpu" : "arch-row-webgl2"} className="align-top">
                   <td className="px-2 py-2 font-semibold text-fg [word-break:keep-all]">
                     <div>{isEn ? row.backendNameEn : row.backendNameKo}</div>
-                    <div className="mt-0.5 text-[11px] font-normal text-fg-3">{isEn ? row.summaryEn : row.summaryKo}</div>
+                    <div className="mt-0.5 text-xs font-normal text-fg-3">{isEn ? row.summaryEn : row.summaryKo}</div>
                   </td>
-                  <td className="px-2 py-2 font-mono text-[11px] font-bold text-fg tabular-nums">{row.totalPassesPerFrame}</td>
-                  <td className="px-2 py-2 font-mono text-[11px] text-fg-2 tabular-nums">{row.renderPassSwitches}</td>
-                  <td className="px-2 py-2 text-[11px]">
-                    <span className={`inline-block rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold ${row.storageTextureWriteSupport ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
+                  <td className="px-2 py-2 font-mono text-xs font-bold text-fg tabular-nums">{row.totalPassesPerFrame}</td>
+                  <td className="px-2 py-2 font-mono text-xs text-fg-2 tabular-nums">{row.renderPassSwitches}</td>
+                  <td className="px-2 py-2 text-xs">
+                    <span className={`inline-block rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${row.storageTextureWriteSupport ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
                       {row.storageTextureWriteSupport ? "SUPPORTED" : "NONE"}
                     </span>
                   </td>
-                  <td className="px-2 py-2 font-mono text-[11px] text-fg-2 tabular-nums">{`${row.workgroupSharedMemoryBytes}B · ${row.pingPongFboCount} FBO`}</td>
+                  <td className="px-2 py-2 font-mono text-xs text-fg-2 tabular-nums">{`${row.workgroupSharedMemoryBytes}B · ${row.pingPongFboCount} FBO`}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div className="grid grid-cols-1 gap-2 text-[11px] text-fg-2 md:grid-cols-2 [word-break:keep-all]">
+        <div className="grid grid-cols-1 gap-2 text-xs text-fg-2 md:grid-cols-2 [word-break:keep-all]">
           <p className="rounded-lg border border-line bg-canvas px-3 py-2">{isEn ? evaluation.honestScopeDisclosure.currentImplementationEn : evaluation.honestScopeDisclosure.currentImplementationKo}</p>
           <p className="rounded-lg border border-line bg-canvas px-3 py-2">{isEn ? evaluation.honestScopeDisclosure.targetRuntimeEn : evaluation.honestScopeDisclosure.targetRuntimeKo}</p>
         </div>
@@ -466,12 +466,12 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
           {wgslContracts.shaders.map((shader) => (
             <button key={shader.id} type="button" data-testid={`wgsl-tab-${shader.id}`} aria-pressed={activeShaderTab === shader.id} onClick={() => setActiveShaderTab(shader.id)} className={activeShaderTab === shader.id ? BTN_ACTIVE : BTN_OUTLINE}>
               <span>{isEn ? shader.labelEn : shader.labelKo}</span>
-              <span className="font-mono text-[10px] text-fg-3 tabular-nums">{shader.bindingCount}B</span>
+              <span className="font-mono text-xs text-fg-3 tabular-nums">{shader.bindingCount}B</span>
             </button>
           ))}
         </div>
-        <pre data-testid="wgsl-code-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">{SHADER_SOURCES[activeShaderTab]}</pre>
-        {showJsonPreview && <pre data-testid="radiance-json-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">{manifestJson}</pre>}
+        <pre data-testid="wgsl-code-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">{SHADER_SOURCES[activeShaderTab]}</pre>
+        {showJsonPreview && <pre data-testid="radiance-json-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">{manifestJson}</pre>}
       </div>
 
       {statusMessage && (

@@ -13,7 +13,7 @@ import {
   Search,
   Settings2,
   ShieldCheck,
-  Sparkles,
+  Compass,
   X,
 } from "lucide-react";
 import {
@@ -84,7 +84,7 @@ function Card({
     <section className="rounded-2xl border border-line bg-card/35 p-3.5">
       <h3 className="text-xs font-semibold text-fg">{title}</h3>
       {description ? (
-        <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">{description}</p>
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">{description}</p>
       ) : null}
       <div className="mt-3">{children}</div>
     </section>
@@ -299,7 +299,7 @@ export function StudioAppSettingsPanel({
                   </h2>
                   <span
                     className={cn(
-                      "rounded-full border px-2 py-0.5 text-[0.62rem] font-semibold",
+                      "rounded-full border px-2 py-0.5 text-xs font-semibold",
                       changedCount > 0
                         ? "border-accent/25 bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-3",
@@ -310,7 +310,7 @@ export function StudioAppSettingsPanel({
                       : t("studio.settings.center.defaultBadge")}
                   </span>
                 </div>
-                <p className="mt-0.5 text-[0.68rem] text-fg-3">
+                <p className="mt-0.5 text-xs text-fg-3">
                   {t("studio.settings.center.subtitle")}
                 </p>
               </div>
@@ -367,7 +367,7 @@ export function StudioAppSettingsPanel({
                           <span className="block truncate text-xs font-medium text-fg">
                             {resultLabel}
                           </span>
-                          <span className="block truncate text-[0.64rem] text-fg-3">
+                          <span className="block truncate text-xs text-fg-3">
                             {studioAppSettingsTabLabel(result.tab, t)} · {resultDescription}
                           </span>
                         </span>
@@ -377,7 +377,7 @@ export function StudioAppSettingsPanel({
                   })}
                 </div>
               ) : (
-                <p className="px-2 py-3 text-center text-[0.7rem] text-fg-3">
+                <p className="px-2 py-3 text-center text-xs text-fg-3">
                   {t("studio.settings.center.searchEmpty")}
                 </p>
               )}
@@ -387,7 +387,7 @@ export function StudioAppSettingsPanel({
           {notice ? (
             <p
               className={cn(
-                "mt-2 rounded-lg border px-3 py-2 text-[0.68rem]",
+                "mt-2 rounded-lg border px-3 py-2 text-xs",
                 notice.tone === "error"
                   ? "border-bad/30 bg-bad/5 text-bad"
                   : "border-good/30 bg-good/5 text-good",
@@ -403,13 +403,13 @@ export function StudioAppSettingsPanel({
           <section className="rounded-2xl border border-accent/20 bg-accent-soft/45 p-4">
             <div className="flex items-start gap-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-panel text-accent shadow-sm">
-                <Sparkles className="size-4" aria-hidden />
+                <Compass className="size-4" aria-hidden />
               </span>
               <div>
                 <h3 className="text-sm font-semibold text-fg">
                   {t("studio.settings.center.quickTitle")}
                 </h3>
-                <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-2">
+                <p className="mt-1 text-xs leading-relaxed text-fg-2">
                   {t("studio.settings.center.quickDescription")}
                 </p>
               </div>
@@ -431,10 +431,10 @@ export function StudioAppSettingsPanel({
                       aria-hidden
                     />
                   </span>
-                  <span className="mt-1.5 block text-[0.64rem] font-medium text-accent">
+                  <span className="mt-1.5 block text-xs font-medium text-accent">
                     {t(studioAppSettingsCenterProfileCopyKey(profile.id, "recommendedFor"))}
                   </span>
-                  <span className="mt-2 block text-[0.66rem] leading-relaxed text-fg-3">
+                  <span className="mt-2 block text-xs leading-relaxed text-fg-3">
                     {t(studioAppSettingsCenterProfileCopyKey(profile.id, "description"))}
                   </span>
                 </button>
@@ -461,7 +461,7 @@ export function StudioAppSettingsPanel({
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block text-xs font-semibold text-fg">{tabLabel}</span>
-                        <span className="mt-0.5 block text-[0.64rem] text-fg-3">
+                        <span className="mt-0.5 block text-xs text-fg-3">
                           {changes > 0
                             ? tx("studio.settings.center.tabChanged", { count: changes })
                             : t("studio.settings.center.tabDefault")}
@@ -473,7 +473,7 @@ export function StudioAppSettingsPanel({
                       type="button"
                       className={cn(
                         buttonClass({ size: "sm", variant: "quiet" }),
-                        "mt-1 min-h-11 w-full justify-center text-[0.66rem] sm:min-h-8 pointer-coarse:min-h-11",
+                        "mt-1 min-h-11 w-full justify-center text-xs sm:min-h-8 pointer-coarse:min-h-11",
                       )}
                       disabled={changes === 0}
                       onClick={() => {
@@ -498,7 +498,7 @@ export function StudioAppSettingsPanel({
               title={t("studio.settings.center.diagnosticsTitle")}
               description={t("studio.settings.center.diagnosticsDescription")}
             >
-              <dl className="grid grid-cols-2 gap-2 text-[0.68rem]">
+              <dl className="grid grid-cols-2 gap-2 text-xs">
                 {diagnosticRows.map(([label, value]) => (
                   <div key={label} className="rounded-xl border border-line bg-panel p-2.5">
                     <dt className="text-fg-3">{label}</dt>
@@ -548,7 +548,7 @@ export function StudioAppSettingsPanel({
                 <p className="text-xs font-semibold text-fg">
                   {t("studio.settings.center.resetTitle")}
                 </p>
-                <p className="mt-1 text-[0.66rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   {t("studio.settings.center.resetDescription")}
                 </p>
                 <button
@@ -579,7 +579,7 @@ export function StudioAppSettingsPanel({
             {persistenceState === "session-only" ? (
               <div
                 role="alert"
-                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.68rem] leading-snug text-warning"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-snug text-warning"
               >
                 <span>{t("studio.settings.other.persistenceSessionWarning")}</span>
                 {onRetryPersistence ? (
@@ -594,13 +594,13 @@ export function StudioAppSettingsPanel({
               </div>
             ) : persistenceState === "loading" ? (
               <p
-                className="text-[0.68rem] text-fg-3"
+                className="text-xs text-fg-3"
                 data-studio-app-settings-persistence="loading"
               >
                 {t("studio.settings.center.persistenceLoading")}
               </p>
             ) : (
-              <p className="flex items-center gap-1.5 text-[0.68rem] text-fg-3">
+              <p className="flex items-center gap-1.5 text-xs text-fg-3">
                 <ShieldCheck className="size-3.5 text-good" aria-hidden />
                 {t("studio.settings.other.persistenceSaved")}
               </p>

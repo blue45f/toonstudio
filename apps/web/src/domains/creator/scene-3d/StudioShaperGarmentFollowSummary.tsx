@@ -22,13 +22,13 @@ export function StudioShaperGarmentFollowSummary({
 }: StudioShaperGarmentFollowSummaryProps) {
   return (
     <>
-      <p className="flex items-start gap-1.5 rounded-xl border border-line bg-panel/55 p-2.5 text-[0.6rem] leading-relaxed text-fg-2">
+      <p className="flex items-start gap-1.5 rounded-xl border border-line bg-panel/55 p-2.5 text-xs leading-relaxed text-fg-2">
         <Info size={12} className="mt-0.5 shrink-0 text-fg-3" aria-hidden />
         {ko
           ? "이 탭의 코디는 데생 인형에 적용되지 않아요. SVG 미리보기로 확인하고 저장하세요."
           : "Outfits are not applied to the mannequin. Preview them as SVG and save."}
       </p>
-      <div className="rounded-xl border border-line bg-panel/55 p-2.5 text-[0.6rem] leading-relaxed text-fg-2">
+      <div className="rounded-xl border border-line bg-panel/55 p-2.5 text-xs leading-relaxed text-fg-2">
         <p className="font-bold text-fg">
           {ko ? "의복 따라가기 바인딩 (현재 체형 기준)" : "Garment follow binding (current body)"}
         </p>

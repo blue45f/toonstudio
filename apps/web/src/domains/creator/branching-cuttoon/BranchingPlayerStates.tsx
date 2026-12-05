@@ -20,7 +20,7 @@ export function PlayerStateNotice({ title, body, actionLabel, onAction }: Player
   const headingId = useId().replace(/:/gu, "");
   return (
     <section aria-labelledby={headingId} role="status" className={BC_SURFACE}>
-      <h3 id={headingId} className="text-lg font-black text-fg">{title}</h3>
+      <h3 id={headingId} className="text-lg font-bold text-fg">{title}</h3>
       <p className="mt-2 text-sm leading-6 text-fg-2">{body}</p>
       {actionLabel && onAction ? (
         <button type="button" onClick={onAction} className={`${BC_PRIMARY_BUTTON} mt-4`}>{actionLabel}</button>

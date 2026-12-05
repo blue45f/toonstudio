@@ -23,9 +23,9 @@ import { cn } from "@/shared/lib/utils";
 // 공용 라벨 + 슬라이더 한 줄. 우측 readout은 항상 같은 폭으로 정렬한다(가중치 -2..2·상수 -1..1, 소수 2자리 수용).
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-9 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-9 text-right text-xs tabular-nums text-fg-3";
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 // 한 출력 채널 안의 슬라이더 4줄 — 소스 가중치 3개(가중치 범위)와 상수 1개(상수 범위).
 // gain은 r·g·b 소스 비중, constant는 0..255 기준 오프셋(소수 2자리로 표시).
@@ -66,7 +66,7 @@ export function StudioChannelMixerPanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">채널 믹서 (Channel Mixer)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">채널 믹서 (Channel Mixer)</p>
         <button
           type="button"
           onClick={onReset}
@@ -111,7 +111,7 @@ export function StudioChannelMixerPanel({
       {/* 출력 채널별 소스 가중치(r·g·b)와 상수 슬라이더 — 범위는 가중치/상수 RANGE에서. */}
       {sections.map(({ channel, label }) => (
         <div key={channel} className="space-y-1.5">
-          <p className="text-[0.66rem] font-semibold text-fg-2">{label}</p>
+          <p className="text-xs font-semibold text-fg-2">{label}</p>
           {MIXER_ROWS.map(({ key, label: rowLabel, constant }) => {
             const range = constant ? CHANNEL_MIXER_CONST_RANGE : CHANNEL_MIXER_GAIN_RANGE;
             const current = value[channel][key];

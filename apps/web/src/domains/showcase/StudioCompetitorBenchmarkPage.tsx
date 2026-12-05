@@ -36,6 +36,7 @@ import {
 } from "./nextgen-web-platform-enhancer";
 import { BENCHMARK_PAGE_COPY } from "./showcase-ui-copy";
 import { StudioBrushFilterMatrixSection } from "./StudioBrushFilterMatrixSection";
+import { StudioMarketUpdateBriefSection } from "./StudioMarketUpdateBriefSection";
 import { StudioNextGenInnovationsStrip } from "./StudioNextGenInnovationsStrip";
 
 import { UiUxDesignComparisonSection } from "@/domains/marketing/public/ui-ux-design-comparison";
@@ -299,6 +300,8 @@ export function StudioCompetitorBenchmarkPage() {
           </div>
         </header>
 
+        <StudioMarketUpdateBriefSection locale={locale} />
+
         {/* 2. 한눈에 보는 7×9 시각 히트맵 · 1:1 맞대결 · SVG 커버리지 도표 · 툴 체인 전환 */}
         <BenchmarkVisualMatrixSection locale={locale} onSelectAxis={handleSelectAxis} />
 
@@ -376,14 +379,14 @@ export function StudioCompetitorBenchmarkPage() {
                   <span
                     data-testid={`benchmark-probe-status-${item.id}`}
                     className={cn(
-                      "shrink-0 whitespace-nowrap text-[11px] font-bold leading-4",
+                      "shrink-0 whitespace-nowrap text-xs font-bold leading-4",
                       item.supported ? "text-good" : "text-warn",
                     )}
                   >
                     {item.supported ? copy.probeSupported : copy.probeFallback}
                   </span>
                 </div>
-                <p className="mt-1.5 font-mono text-[11px] text-fg-3">{item.detail}</p>
+                <p className="mt-1.5 font-mono text-xs text-fg-3">{item.detail}</p>
               </div>
             ))}
           </div>
@@ -546,7 +549,7 @@ export function StudioCompetitorBenchmarkPage() {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <h4 className="text-sm font-bold text-fg">{tool.name}</h4>
-                          <p className="text-[11px] text-fg-3">{pick(tool.category, locale)}</p>
+                          <p className="text-xs text-fg-3">{pick(tool.category, locale)}</p>
                         </div>
                         <span className={cn("ts-status-pill shrink-0 whitespace-nowrap", meta.toneClass)}>
                           <span aria-hidden="true">{renderStatusSymbol(cell.status)}</span>
@@ -556,7 +559,7 @@ export function StudioCompetitorBenchmarkPage() {
                       <p className="mt-3 text-sm font-semibold text-fg">{pick(cell.badge, locale)}</p>
                       <p className="mt-1 text-xs leading-5 text-fg-2">{pick(cell.note, locale)}</p>
                     </div>
-                    <dl className="mt-3 space-y-1 border-t border-line/60 pt-2.5 text-[11px] text-fg-3">
+                    <dl className="mt-3 space-y-1 border-t border-line/60 pt-2.5 text-xs text-fg-3">
                       <div>
                         <dt className="inline font-semibold text-fg-2">{copy.toolBilling}: </dt>
                         <dd className="inline">{pick(tool.officialBilling, locale)}</dd>
@@ -600,7 +603,7 @@ export function StudioCompetitorBenchmarkPage() {
                         {pick(meta.label, locale)}
                       </span>
                     </div>
-                    <p className="mt-1 font-mono text-[11px] text-cool">{device.webApi}</p>
+                    <p className="mt-1 font-mono text-xs text-cool">{device.webApi}</p>
                     <p className="mt-1.5 text-xs leading-5 text-fg-2">{pick(device.role, locale)}</p>
                   </div>
                 </article>

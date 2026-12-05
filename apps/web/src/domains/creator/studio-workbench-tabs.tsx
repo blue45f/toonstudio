@@ -146,7 +146,7 @@ export function StudioWorkbenchTabStrip({
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
               "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5",
-              "text-[0.72rem] font-semibold tracking-tight",
+              "text-xs font-semibold tracking-tight",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               STUDIO_TOUCH_TARGET,

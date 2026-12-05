@@ -1,11 +1,15 @@
-import { engagementStatusText } from "./engagement-status-i18n"; import { r44EngagementStatusText } from "./r44-cat1-status-i18n";
-import { useSyncExternalStore } from "react";
+import { engagementStatusText } from "./engagement-status-i18n";
+import { r44EngagementStatusText } from "./r44-cat1-status-i18n";
+import { BellOff, FileSpreadsheet, Search, Compass } from "lucide-react";
+import { useMemo, useSyncExternalStore } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useEngagement } from "./engagement-store";
 import {
   NOTIFICATION_CATEGORY_META,
   NOTIFICATION_CATEGORY_ORDER,
 } from "./notification-categories";
+import { buildNotificationSettingsCsv } from "./notification-settings-csv";
 import { useRoleNotificationSettings } from "./use-role-notification-settings";
 
 import type { EngagementNotificationCategory } from "./engagement-model";
@@ -20,11 +24,12 @@ import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
-/**
- * engagement 스토어는 IndexedDB 비동기 persist라, 복원이 끝나기 전에는
- * 기본값(전부 켜짐)이 저장값처럼 보인다. 복원 전 토글을 허용하면 복원값에
- * 덮이거나 기본값으로 저장될 수 있어, 하이드레이션 완료를 게이트로 쓴다.
- */
+const ESSENTIAL_CATEGORIES: ReadonlySet<EngagementNotificationCategory> = new Set([
+  "release",
+  "production",
+  "system",
+]);
+
 function useEngagementHydrated(): boolean {
   return useSyncExternalStore(
     (cb) => useEngagement.persist.onFinishHydration(cb),
@@ -59,26 +64,25 @@ function CategorySwitch({
         enabled ? "border-line bg-card" : "border-line/70 bg-panel/60",
       )}
     >
-      <span className={cn(
-        "grid size-9 shrink-0 place-items-center rounded-lg",
-        enabled ? "bg-accent-soft text-accent" : "bg-raised text-fg-3",
-      )}>
+      <span
+        className={cn(
+          "grid size-9 shrink-0 place-items-center rounded-lg",
+          enabled ? "bg-accent-soft text-accent" : "bg-raised text-fg-3",
+        )}
+      >
         <Icon size={16} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn("block text-sm font-bold", enabled ? "text-fg" : "text-fg-3")}>{meta.label}</span>
+        <span className={cn("block text-sm font-bold", enabled ? "text-fg" : "text-fg-3")}>
+          {meta.label}
+        </span>
         <span className="block text-xs leading-4 text-fg-3">{meta.description}</span>
       </span>
-      {/* 행 전체가 히트 타깃인 행 스위치의 정본 비주얼 — 수제 트랙/썸 기하를 직접 굴리지 않는다. */}
       <SwitchIndicator checked={enabled} />
     </button>
   );
 }
 
-/**
- * 직군 알림 이벤트 10종의 표시 이름 — 개인화 센터(StudioRolePersonalizationCenter)의
- * NOTIFICATION_LABELS와 같은 문구를 쓴다. 직군 알림은 제작 알림에만 적용된다.
- */
 const ROLE_NOTIFICATION_EVENT_ORDER: readonly CreatorRoleNotificationEvent[] = [
   "assignment",
   "handoff-ready",
@@ -105,11 +109,6 @@ const ROLE_NOTIFICATION_EVENT_LABELS: Readonly<Record<CreatorRoleNotificationEve
   question: "담당자 질문",
 };
 
-/**
- * 직군 알림 층의 현재 상태를 보여 주는 읽기 전용 요약.
- * 종류별 설정과 직군 설정은 숨김 방향으로만 합성되므로, 왜 알림이 안 보이는지를
- * 이 화면에서 바로 알 수 있게 한다. 편집은 개인화 센터(내 직군 · 작업환경)에서 한다.
- */
 function RoleNotificationSummary() {
   const { settings, state, reload } = useRoleNotificationSettings();
   const disabledEvents = settings
@@ -121,7 +120,7 @@ function RoleNotificationSummary() {
     <section aria-label="직군 알림 안내" className="mt-4 rounded-2xl border border-line bg-panel/60 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-black text-fg">직군 알림 (제작 알림에 함께 적용)</h2>
+          <h2 className="text-sm font-bold text-fg">직군 알림 (제작 알림에 함께 적용)</h2>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">
             종류별 설정과 직군 알림은 함께 적용돼요. 어느 한쪽에서 끈 알림은 목록과 알림 뱃지에서 숨겨지고,
             저장된 알림은 삭제되지 않아요.
@@ -129,7 +128,7 @@ function RoleNotificationSummary() {
         </div>
         <Link
           href="/settings/role?tab=workspace"
-          className={buttonClass({ variant: "outline", size: "sm", className: "shrink-0" })}
+          className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 shrink-0" })}
         >
           내 직군 · 작업환경에서 바꾸기
         </Link>
@@ -144,7 +143,7 @@ function RoleNotificationSummary() {
               {disabledEvents.map((event) => (
                 <li
                   key={event}
-                  className="inline-flex min-h-8 items-center rounded-full border border-line bg-panel px-2.5 text-xs font-medium text-fg-3"
+                  className="inline-flex items-center rounded-full border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-fg-3"
                 >
                   {ROLE_NOTIFICATION_EVENT_LABELS[event]} 끔
                 </li>
@@ -155,12 +154,15 @@ function RoleNotificationSummary() {
       ) : state === "error" ? (
         <div className="mt-3">
           <p role="alert" className="text-xs leading-5 text-danger">
-            {engagementStatusText("engagement.status.notificationSettings.roleLoadFailed", "직군 알림 설정을 불러오지 못했어요. 지금은 직군으로 거르지 않고 모든 제작 알림을 보여줘요.")}
+            {engagementStatusText(
+              "engagement.status.notificationSettings.roleLoadFailed",
+              "직군 알림 설정을 불러오지 못했어요. 지금은 직군으로 거르지 않고 모든 제작 알림을 보여줘요.",
+            )}
           </p>
           <button
             type="button"
             onClick={() => void reload()}
-            className={buttonClass({ variant: "outline", size: "sm", className: "mt-2" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 min-h-11" })}
           >
             {engagementStatusText("engagement.status.notificationSettings.retry", "다시 시도")}
           </button>
@@ -182,16 +184,59 @@ function RoleNotificationSummary() {
   );
 }
 
-/** 종류별 알림 수신 설정 — 알림 센터에서 분리한 전용 화면(/settings/notifications). */
 export function NotificationSettingsPage() {
   useDocumentTitle("알림 설정");
   useMetaRobots(NOINDEX_PRIVATE_ROBOTS);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoryQuery = searchParams.get("q") ?? "";
+
   const categorySettings = useEngagement((state) => state.notificationCategorySettings);
   const setNotificationCategoryEnabled = useEngagement((state) => state.setNotificationCategoryEnabled);
   const hydrated = useEngagementHydrated();
   const enabledCategoryCount = NOTIFICATION_CATEGORY_ORDER.filter(
     (category) => categorySettings[category] !== false,
   ).length;
+
+  const visibleCategories = useMemo(() => {
+    const needle = categoryQuery.trim().toLowerCase();
+    if (!needle) return NOTIFICATION_CATEGORY_ORDER;
+    return NOTIFICATION_CATEGORY_ORDER.filter((category) => {
+      const meta = NOTIFICATION_CATEGORY_META[category];
+      return `${category} ${meta.label} ${meta.description}`.toLowerCase().includes(needle);
+    });
+  }, [categoryQuery]);
+
+  const updateQuery = (nextQ: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (!nextQ.trim()) next.delete("q");
+    else next.set("q", nextQ);
+    setSearchParams(next, { replace: true });
+  };
+
+  const applyEssentialPreset = () => {
+    for (const category of NOTIFICATION_CATEGORY_ORDER) {
+      setNotificationCategoryEnabled(category, ESSENTIAL_CATEGORIES.has(category));
+    }
+  };
+
+  const applyMuteAllPreset = () => {
+    for (const category of NOTIFICATION_CATEGORY_ORDER) {
+      setNotificationCategoryEnabled(category, false);
+    }
+  };
+
+  const exportCsv = () => {
+    const csv = buildNotificationSettingsCsv(categorySettings);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-notification-settings-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   return (
     <Container size="wide" className="py-8 sm:py-12">
@@ -207,14 +252,13 @@ export function NotificationSettingsPage() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl">
             <p className="eyebrow text-accent">NOTIFICATION SETTINGS</p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">알림 설정</h1>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">알림 설정</h1>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               어떤 알림을 받을지 종류별로 정해요. 여기서 끈 종류는 알림 센터 목록과 알림 뱃지에서
               숨겨지지만, 이미 받은 알림이 삭제되지는 않아요. 제작 알림에는 아래 직군 알림 설정도
               함께 적용돼요.
             </p>
           </div>
-          {/* 설정 화면 헤더 템플릿 통일 (디자인 웨이브 7) — API 키 허브와 같은 아트 어사이드 문법. */}
           <div className="hidden w-full max-w-sm shrink-0 lg:block">
             <SitePageArt
               kind="community"
@@ -227,12 +271,14 @@ export function NotificationSettingsPage() {
       <section aria-label="알림 종류별 설정" className="rounded-2xl border border-line bg-panel/60 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-black text-fg">종류별 알림 받기</h2>
-            <p className="mt-1 text-xs leading-5 text-fg-3">끄면 해당 종류의 알림은 목록과 알림 뱃지에서 숨겨져요. 저장된 알림은 삭제되지 않아요.</p>
+            <h2 className="text-sm font-bold text-fg">종류별 알림 받기</h2>
+            <p className="mt-1 text-xs leading-5 text-fg-3">
+              끄면 해당 종류의 알림은 목록과 알림 뱃지에서 숨겨져요. 저장된 알림은 삭제되지 않아요.
+            </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {hydrated ? (
-              <p role="status" className="text-xs font-bold text-fg-2">
+              <p role="status" className="mr-1 text-xs font-bold text-fg-2">
                 {NOTIFICATION_CATEGORY_ORDER.length}개 중 {enabledCategoryCount}개 켜짐
               </p>
             ) : null}
@@ -240,35 +286,95 @@ export function NotificationSettingsPage() {
               type="button"
               disabled={!hydrated}
               onClick={() => {
-                for (const category of NOTIFICATION_CATEGORY_ORDER) setNotificationCategoryEnabled(category, true);
+                for (const category of NOTIFICATION_CATEGORY_ORDER) {
+                  setNotificationCategoryEnabled(category, true);
+                }
               }}
-              className={buttonClass({ variant: "ghost", size: "sm" })}
+              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}
             >
               전부 켜기
             </button>
+            <button
+              type="button"
+              data-testid="notification-preset-essential"
+              disabled={!hydrated}
+              onClick={applyEssentialPreset}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1" })}
+            >
+              <Compass size={13} aria-hidden="true" />
+              핵심만 받기
+            </button>
+            <button
+              type="button"
+              data-testid="notification-preset-mute-all"
+              disabled={!hydrated}
+              onClick={applyMuteAllPreset}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1" })}
+            >
+              <BellOff size={13} aria-hidden="true" />
+              모두 끄기
+            </button>
+            <button
+              type="button"
+              data-testid="notification-settings-export-csv"
+              disabled={!hydrated}
+              onClick={exportCsv}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1" })}
+            >
+              <FileSpreadsheet size={13} aria-hidden="true" />
+              설정 CSV
+            </button>
           </div>
         </div>
+
+        <div className="mt-3 max-w-xs">
+          <label className="relative block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="notification-category-search"
+              value={categoryQuery}
+              onChange={(event) => updateQuery(event.target.value)}
+              placeholder="알림 종류·설명 검색"
+              aria-label="알림 종류·설명 검색"
+              className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
+            />
+          </label>
+        </div>
+
         {hydrated && enabledCategoryCount === 0 ? (
           <p role="alert" className="mt-3 text-xs leading-5 text-warn">
-            {r44EngagementStatusText("r44cat1.engagement.notificationSettings.allCategoriesOff", "지금은 모든 종류가 꺼져 있어 알림 센터에 새 알림이 표시되지 않아요. 필요한 종류만 골라 켜도 돼요.")}
+            {r44EngagementStatusText(
+              "r44cat1.engagement.notificationSettings.allCategoriesOff",
+              "지금은 모든 종류가 꺼져 있어 알림 센터에 새 알림이 표시되지 않아요. 필요한 종류만 골라 켜도 돼요.",
+            )}
           </p>
         ) : null}
         {!hydrated ? (
           <p role="status" className="mt-3 text-xs leading-5 text-fg-3">
-            {engagementStatusText("engagement.status.notificationSettings.savedLoading", "저장된 알림 설정을 불러오는 중이에요…")}
+            {engagementStatusText(
+              "engagement.status.notificationSettings.savedLoading",
+              "저장된 알림 설정을 불러오는 중이에요…",
+            )}
           </p>
         ) : null}
-        <div className="mt-3 grid gap-2 sm:grid-cols-2" aria-busy={!hydrated}>
-          {NOTIFICATION_CATEGORY_ORDER.map((category) => (
-            <CategorySwitch
-              key={category}
-              category={category}
-              enabled={categorySettings[category] !== false}
-              disabled={!hydrated}
-              onChange={setNotificationCategoryEnabled}
-            />
-          ))}
-        </div>
+        {visibleCategories.length === 0 ? (
+          <p className="mt-3 rounded-xl border border-dashed border-line bg-card/50 p-5 text-center text-xs text-fg-3">
+            검색어와 일치하는 알림 종류가 없어요.
+          </p>
+        ) : (
+          <div className="mt-3 grid gap-2 sm:grid-cols-2" aria-busy={!hydrated}>
+            {visibleCategories.map((category) => (
+              <CategorySwitch
+                key={category}
+                category={category}
+                enabled={categorySettings[category] !== false}
+                disabled={!hydrated}
+                onChange={setNotificationCategoryEnabled}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       <RoleNotificationSummary />

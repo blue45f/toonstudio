@@ -242,7 +242,7 @@ export function CompetitorComparisonPage() {
                     <p className="mt-0.5 break-keep text-xs text-fg-3">{pick(profile.role, locale)}</p>
                   </div>
                   {isToonStudio ? (
-                    <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">
+                    <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
                       ₩0 Beta
                     </span>
                   ) : null}
@@ -302,7 +302,7 @@ export function CompetitorComparisonPage() {
                   {pick(scenario.situation, locale)}
                 </h3>
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-fg-3">{copy.recommendedLabel}:</span>
+                  <span className="text-xs font-semibold text-fg-3">{copy.recommendedLabel}:</span>
                   {scenario.recommendedTools.map((toolId) => {
                     const tool = getCompetitorProfile(toolId);
                     return (
@@ -359,7 +359,7 @@ export function CompetitorComparisonPage() {
             <div key={item.id} className="grid gap-4 py-4 lg:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1fr)]">
               <div>
                 <h3 className="break-keep text-sm font-bold text-fg">{pick(item.area, locale)}</h3>
-                <ul className="mt-2 space-y-1 font-mono text-[11px] text-fg-3">
+                <ul className="mt-2 space-y-1 font-mono text-xs text-fg-3">
                   {item.repoPaths.map((repoPath) => (
                     <li key={repoPath} className="break-all">
                       {repoPath}

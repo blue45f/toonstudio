@@ -8,7 +8,7 @@ import {
   Link2,
   RefreshCcw,
   ShieldAlert,
-  Sparkles,
+  Compass,
   UserCheck,
   UserPlus,
 } from "lucide-react";
@@ -120,7 +120,7 @@ export function ProductionCollabHubInviteCard({
       </div>
       <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={bt("참여 중인 협업 멤버", "Active collaborators")}>
         {invitedMembers.map((member) => (
-          <li key={member.id} className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-1 text-[0.68rem] text-fg-2">
+          <li key={member.id} className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-1 text-xs text-fg-2">
             <strong className="font-bold text-fg">{member.handle}</strong>
             <span>· {bt(member.roleKo, member.roleEn)}</span>
           </li>
@@ -279,7 +279,7 @@ export function ProductionCollabHubStageAndResubmitBar({
           </span>
           <span
             data-testid="collab-hub-approval-tally"
-            className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.68rem] tabular-nums text-fg-2"
+            className="rounded-full border border-line bg-card px-2 py-0.5 text-xs tabular-nums text-fg-2"
           >
             {bt(`현재 리비전 승인 ${currentApprovedCount}/${requiredCount}`, `Current rev approvals ${currentApprovedCount}/${requiredCount}`)}
           </span>
@@ -322,7 +322,7 @@ export function ProductionCollabHubStageAndResubmitBar({
               type="button"
               data-testid="collab-hub-switch-concurrent-latest"
               onClick={onSwitchToConcurrentLatest}
-              className={buttonClass({ size: "sm", className: "min-h-8 px-2.5 text-[0.7rem]" })}
+              className={buttonClass({ size: "sm", className: "min-h-8 px-2.5 text-xs" })}
             >
               {bt(`최신본(${concurrentNewerVersionId}) 열기`, `Open latest (${concurrentNewerVersionId})`)}
             </button>
@@ -337,7 +337,7 @@ export function ProductionCollabHubStageAndResubmitBar({
           className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning/50 bg-warning-soft/25 p-3 text-xs text-fg"
         >
           <div className="min-w-0 flex-1 space-y-1">
-            <p className="flex items-center gap-1.5 font-black text-warning">
+            <p className="flex items-center gap-1.5 font-bold text-warning">
               <ShieldAlert size={14} aria-hidden="true" />
               {staleMutationNotice.actionKind === "approved"
                 ? bt(
@@ -349,7 +349,7 @@ export function ProductionCollabHubStageAndResubmitBar({
                     `Late response on older revision (${staleMutationNotice.staleVersionId}) · latest (${staleMutationNotice.latestVersionId}) state preserved`,
                   )}
             </p>
-            <p className="text-[0.7rem] leading-5 text-fg-2">
+            <p className="text-xs leading-5 text-fg-2">
               {bt(
                 `뒤늦게 도착한 ${staleMutationNotice.staleVersionId} 변경은 이전 리비전 보관 이력에만 남겼으며, 현재 최신본(${staleMutationNotice.latestVersionId})의 검수 상태와 승인 집계(${currentApprovedCount}/${requiredCount})는 덮어쓰지 않았어요.`,
                 `The late update for ${staleMutationNotice.staleVersionId} stayed on the archived revision only; latest (${staleMutationNotice.latestVersionId}) status and approvals (${currentApprovedCount}/${requiredCount}) were preserved.`,
@@ -360,7 +360,7 @@ export function ProductionCollabHubStageAndResubmitBar({
             <button
               type="button"
               onClick={onDismissStaleNotice}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-8 px-2.5 text-[0.7rem]" })}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-8 px-2.5 text-xs" })}
             >
               {bt("확인", "Dismiss")}
             </button>
@@ -374,11 +374,11 @@ export function ProductionCollabHubStageAndResubmitBar({
           className="rounded-xl border border-accent/40 bg-accent-soft/35 p-3 text-xs text-fg"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong className="flex items-center gap-1.5 font-black text-fg">
+            <strong className="flex items-center gap-1.5 font-bold text-fg">
               <RefreshCcw size={14} className="text-accent" aria-hidden="true" />
               {bt("수정 요청 반영 후 새 리비전 재제출", "Resubmit new revision after changes")}
             </strong>
-            <span className="text-[0.68rem] font-semibold text-fg-2">
+            <span className="text-xs font-semibold text-fg-2">
               {bt(
                 `해결 ${resolvedThreads.length + validResolveThreadIds.length}건 · 미해결 ${Math.max(0, openThreads.length - validResolveThreadIds.length)}건`,
                 `${resolvedThreads.length + validResolveThreadIds.length} resolved · ${Math.max(0, openThreads.length - validResolveThreadIds.length)} open`,
@@ -386,7 +386,7 @@ export function ProductionCollabHubStageAndResubmitBar({
             </span>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="text-[0.68rem] font-bold text-fg-2">{bt("변경된 컷:", "Changed cuts:")}</span>
+            <span className="text-xs font-bold text-fg-2">{bt("변경된 컷:", "Changed cuts:")}</span>
             {hubCuts.map((cut) => {
               const checked = changedCutIds.includes(cut.cutId);
               return (
@@ -398,7 +398,7 @@ export function ProductionCollabHubStageAndResubmitBar({
                   disabled={!canEditManuscript}
                   onClick={() => toggleCut(cut.cutId)}
                   className={cn(
-                    "min-h-7 rounded-lg border px-2 text-[0.68rem] font-bold",
+                    "min-h-7 rounded-lg border px-2 text-xs font-bold",
                     checked ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2",
                   )}
                 >
@@ -411,14 +411,14 @@ export function ProductionCollabHubStageAndResubmitBar({
               data-testid="collab-hub-resubmit-select-all-cuts"
               disabled={!canEditManuscript || changedCutIds.length === allHubCutIds.length}
               onClick={() => setChangedCutIds(allHubCutIds)}
-              className="min-h-7 rounded-lg border border-line bg-panel px-2 text-[0.65rem] font-bold text-fg-2 hover:text-fg disabled:opacity-45"
+              className="min-h-7 rounded-lg border border-line bg-panel px-2 text-xs font-bold text-fg-2 hover:text-fg disabled:opacity-45"
             >
               {bt("전체 컷", "All cuts")}
             </button>
           </div>
           {openThreads.length > 0 ? (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="text-[0.68rem] font-bold text-fg-2">{bt("해결 반영할 핀:", "Resolve pins:")}</span>
+              <span className="text-xs font-bold text-fg-2">{bt("해결 반영할 핀:", "Resolve pins:")}</span>
               {openThreads.map((thread) => {
                 const marked = validResolveThreadIds.includes(thread.id);
                 return (
@@ -430,7 +430,7 @@ export function ProductionCollabHubStageAndResubmitBar({
                     disabled={!canEditManuscript}
                     onClick={() => toggleResolveThread(thread.id)}
                     className={cn(
-                      "min-h-7 rounded-lg border px-2 text-[0.65rem] font-bold",
+                      "min-h-7 rounded-lg border px-2 text-xs font-bold",
                       marked
                         ? "border-success/45 bg-success-soft/25 text-success"
                         : "border-line bg-card text-fg-2",
@@ -445,7 +445,7 @@ export function ProductionCollabHubStageAndResubmitBar({
                 data-testid="collab-hub-resubmit-resolve-all"
                 disabled={!canEditManuscript || validResolveThreadIds.length === openThreads.length}
                 onClick={() => setResolveThreadIds(openThreads.map((t) => t.id))}
-                className="min-h-7 rounded-lg border border-line bg-panel px-2 text-[0.65rem] font-bold text-fg-2 hover:text-fg disabled:opacity-45"
+                className="min-h-7 rounded-lg border border-line bg-panel px-2 text-xs font-bold text-fg-2 hover:text-fg disabled:opacity-45"
               >
                 {bt("모두 해결 반영", "Resolve all")}
               </button>
@@ -489,7 +489,7 @@ export function ProductionCollabHubStageAndResubmitBar({
               }
               className={buttonClass({ variant: "outline", size: "sm", className: "min-h-9 shrink-0 gap-1 text-xs" })}
             >
-              <Sparkles size={13} aria-hidden="true" />
+              <Compass size={13} aria-hidden="true" />
               {bt("자동 요약", "Auto-fill")}
             </button>
             <button
@@ -512,7 +512,7 @@ export function ProductionCollabHubStageAndResubmitBar({
           className="space-y-2 rounded-xl border border-accent/40 bg-card p-3 text-xs text-fg"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong className="flex items-center gap-1.5 font-black text-fg">
+            <strong className="flex items-center gap-1.5 font-bold text-fg">
               <FileDiff size={14} className="text-accent" aria-hidden="true" />
               {bt(
                 `${viewedSession.versionId} 재제출 브리핑 (이전 ${meta.previousVersionId} 대체)`,
@@ -524,14 +524,14 @@ export function ProductionCollabHubStageAndResubmitBar({
                 type="button"
                 data-testid="collab-hub-resubmit-copy-brief"
                 onClick={() => { void handleCopyHubBrief(); }}
-                className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-bold text-fg-2 hover:text-fg"
+                className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-bold text-fg-2 hover:text-fg"
               >
                 {briefCopied ? <Check size={12} className="text-success" aria-hidden="true" /> : <ClipboardCopy size={12} aria-hidden="true" />}
                 {briefCopied ? bt("복사됨", "Copied") : bt("브리핑 복사", "Copy brief")}
               </button>
               <span
                 data-testid="collab-hub-prior-approval-reset"
-                className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning-soft/20 px-2 py-0.5 text-[0.65rem] font-bold text-warning"
+                className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning-soft/20 px-2 py-0.5 text-xs font-bold text-warning"
               >
                 <ShieldAlert size={12} aria-hidden="true" />
                 {meta.previousApprovedReviewerIds.length > 0
@@ -548,21 +548,21 @@ export function ProductionCollabHubStageAndResubmitBar({
           </div>
 
           {meta.note ? (
-            <p className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[0.68rem] text-fg-2">
+            <p className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2">
               <strong className="text-fg">{bt("수정 요약:", "Revision note:")}</strong> {meta.note}
             </p>
           ) : null}
 
           <div className="grid gap-2 sm:grid-cols-3">
             <div className="rounded-lg border border-line bg-panel p-2">
-              <p className="text-[0.68rem] font-bold text-fg">{bt("변경된 컷", "Changed cuts")}</p>
+              <p className="text-xs font-bold text-fg">{bt("변경된 컷", "Changed cuts")}</p>
               <div className="mt-1 flex flex-wrap gap-1">
                 {meta.changedCutIds.map((cutId) => (
                   <button
                     key={cutId}
                     type="button"
                     onClick={() => onSelectCut(cutId)}
-                    className="rounded-md border border-accent/45 bg-accent-soft px-2 py-0.5 text-[0.65rem] font-bold text-accent"
+                    className="rounded-md border border-accent/45 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
                   >
                     {cutId} · {bt("변경됨", "Changed")}
                   </button>
@@ -571,13 +571,13 @@ export function ProductionCollabHubStageAndResubmitBar({
             </div>
 
             <div className="rounded-lg border border-line bg-panel p-2">
-              <p className="text-[0.68rem] font-bold text-fg">
+              <p className="text-xs font-bold text-fg">
                 {bt(
                   `해결 ${resolvedThreads.length}건 · 미해결 ${openThreads.length}건`,
                   `${resolvedThreads.length} resolved · ${openThreads.length} open`,
                 )}
               </p>
-              <div className="mt-1 flex flex-wrap gap-1.5 text-[0.65rem]">
+              <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
                 <span className="inline-flex items-center gap-1 text-success">
                   <CheckCircle2 size={12} aria-hidden="true" />
                   {bt(`해결됨 ${resolvedThreads.length}`, `Resolved ${resolvedThreads.length}`)}
@@ -590,11 +590,11 @@ export function ProductionCollabHubStageAndResubmitBar({
             </div>
 
             <div className="rounded-lg border border-line bg-panel p-2">
-              <p className="flex items-center gap-1 text-[0.68rem] font-bold text-fg">
+              <p className="flex items-center gap-1 text-xs font-bold text-fg">
                 <UserCheck size={12} className="text-accent" aria-hidden="true" />
                 {bt("다음 검수 담당자", "Next reviewers")}
               </p>
-              <ul className="mt-1 space-y-0.5 text-[0.65rem] text-fg-2">
+              <ul className="mt-1 space-y-0.5 text-xs text-fg-2">
                 {meta.nextReviewerIds.map((id) => {
                   const approvedNow = viewedSession.decisions.some((d) => d.reviewerId === id && d.decision === "approved");
                   return (

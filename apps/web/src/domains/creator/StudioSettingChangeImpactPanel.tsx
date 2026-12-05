@@ -52,7 +52,7 @@ export function StudioSettingChangeImpactBadge({
   if (summary.unacknowledgedCount === 0) return null;
   const label = `설정 변경 영향 ${summary.unacknowledgedCount}건 미확인`;
   const className =
-    "inline-flex min-h-7 items-center gap-1 rounded-full border border-warn/35 bg-warn/10 px-2 text-[0.62rem] font-semibold text-warn";
+    "inline-flex min-h-7 items-center gap-1 rounded-full border border-warn/35 bg-warn/10 px-2 text-xs font-semibold text-warn";
   if (!onClick) {
     return (
       <span data-studio-setting-change-impact-badge="true" className={className}>
@@ -86,7 +86,7 @@ function ImpactRow({
   const Icon = meta.icon;
   const body = (
     <>
-      <span className="inline-flex shrink-0 items-center gap-1 rounded bg-raised px-1.5 py-0.5 text-[0.6rem] font-semibold text-fg-2">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">
         <Icon size={10} aria-hidden />
         {meta.label}
       </span>
@@ -97,7 +97,7 @@ function ImpactRow({
             <span className="ml-1.5 font-normal text-fg-3">{impact.detail}</span>
           ) : null}
         </span>
-        <span className="mt-0.5 block text-[0.65rem] leading-relaxed text-fg-3">
+        <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
           {impact.reasonKo}
         </span>
       </span>
@@ -146,17 +146,17 @@ export function StudioSettingChangeImpactPanel({
       <div className="flex flex-wrap items-center gap-2 px-3 py-2.5 sm:px-5">
         <h3 className="text-sm font-bold text-fg">설정 변경 영향</h3>
         {summary.unacknowledgedCount > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-warn/35 bg-warn/10 px-2 py-0.5 text-[0.62rem] font-semibold text-warn">
+          <span className="inline-flex items-center gap-1 rounded-full border border-warn/35 bg-warn/10 px-2 py-0.5 text-xs font-semibold text-warn">
             <BellRing size={11} aria-hidden />
             미확인 {summary.unacknowledgedCount}건
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-[0.62rem] font-semibold text-good">
+          <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-xs font-semibold text-good">
             <Check size={11} aria-hidden />
             모두 확인함
           </span>
         )}
-        <span className="text-[0.65rem] tabular-nums text-fg-3">
+        <span className="text-xs tabular-nums text-fg-3">
           회차 {summary.impactedEpisodeCount} · 소재 {summary.impactedAssetCount} · 복선{" "}
           {summary.impactedForeshadowCount}
         </span>
@@ -165,7 +165,7 @@ export function StudioSettingChangeImpactPanel({
             <button
               type="button"
               onClick={() => setShowAcknowledged((value) => !value)}
-              className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {showAcknowledged ? "확인한 항목 숨기기" : `확인한 항목 ${done.length}건 보기`}
             </button>
@@ -174,7 +174,7 @@ export function StudioSettingChangeImpactPanel({
             <button
               type="button"
               onClick={onAcknowledgeAll}
-              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Check size={12} aria-hidden />
               전부 확인
@@ -182,7 +182,7 @@ export function StudioSettingChangeImpactPanel({
           )}
         </span>
       </div>
-      <p className="px-3 pb-2 text-[0.68rem] leading-relaxed text-fg-3 sm:px-5">
+      <p className="px-3 pb-2 text-xs leading-relaxed text-fg-3 sm:px-5">
         설정을 바꿔도 작업이 막히지는 않아요. 대신 그 설정을 이미 쓴 회차, 소재, 복선을 모아 두니,
         한 번씩 눈으로 확인하고 넘기세요.
       </p>
@@ -196,7 +196,7 @@ export function StudioSettingChangeImpactPanel({
                 ? r3c07StatusText("studio.panelStatus.r3c07.settingImpact.changesEmpty", "아직 영향을 주는 설정 변경이 없어요")
                 : r3c07StatusText("studio.panelStatus.r3c07.settingImpact.unconfirmedEmpty", "미확인 영향이 없어요")}
             </p>
-            <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               바이블의 사실, 의상, 외형, 장소가 바뀌면 여기에 영향 목록이 쌓여요.
             </p>
           </div>
@@ -226,7 +226,7 @@ export function StudioSettingChangeImpactPanel({
                     </span>
                   </p>
                   {isDone ? (
-                    <span className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-good">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-good">
                       <Check size={12} aria-hidden />
                       확인함
                     </span>
@@ -234,7 +234,7 @@ export function StudioSettingChangeImpactPanel({
                     <button
                       type="button"
                       onClick={() => onAcknowledge(notice.change.id)}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-accent/50 bg-accent-soft px-2.5 text-[0.68rem] font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-accent/50 bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                       <Check size={12} aria-hidden />
                       확인

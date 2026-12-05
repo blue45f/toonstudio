@@ -66,12 +66,12 @@ export function StudioFeatureOperationsPanel({
           <Archive size={18} aria-hidden="true" />
         </span>
         <div>
-          <p className="text-[0.62rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">
             CAPABILITY OPERATIONS
           </p>
           <h2
             id="studio-feature-operations-title"
-            className="mt-1 text-xl font-black tracking-tight text-fg"
+            className="mt-1 text-xl font-bold tracking-tight text-fg"
           >
             {bt("프로젝트 기능과 실제 작업 연결", "Connected project operations")}
           </h2>
@@ -107,11 +107,11 @@ export function StudioFeatureOperationsPanel({
                 >
                   <Icon size={17} aria-hidden="true" />
                 </span>
-                <span className="rounded-full border border-line bg-card px-2.5 py-1 text-[0.62rem] font-bold text-fg-3">
+                <span className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-bold text-fg-3">
                   {bt(`검증 연산 ${operationCount}개`, `${operationCount} validated operations`)}
                 </span>
               </div>
-              <h3 className="mt-4 text-base font-black text-fg">
+              <h3 className="mt-4 text-base font-bold text-fg">
                 {bt(registration.titleKo, registration.titleEn)}
               </h3>
               <p className="mt-2 flex-1 text-sm leading-6 text-fg-2">

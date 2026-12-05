@@ -14,7 +14,7 @@ export interface StudioBg3dBuildNoticeProps {
 }
 
 const ACTION_BUTTON =
-  "inline-flex min-h-9 items-center rounded-md border border-line bg-card px-2.5 text-[0.66rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-9 items-center rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 export function StudioBg3dBuildNotice({
   message,
@@ -28,7 +28,7 @@ export function StudioBg3dBuildNotice({
         role="status"
         aria-live="polite"
         data-testid="studio-bg3d-build-notice"
-        className="min-h-4 text-[0.65rem] leading-relaxed text-fg-3"
+        className="min-h-4 text-xs leading-relaxed text-fg-3"
       >
         {message}
       </p>

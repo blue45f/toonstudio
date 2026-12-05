@@ -150,10 +150,10 @@ function QuickComicPreflightPanel({
           </div>
         </div>
         <div className="rounded-xl border border-line bg-panel px-3 py-2 text-right shadow-sm">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-fg-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-fg-3">
             가독성
           </p>
-          <p className="text-lg font-black tabular-nums text-fg">
+          <p className="text-lg font-bold tabular-nums text-fg">
             {report.score}<span className="text-xs font-semibold text-fg-3">/100</span>
           </p>
         </div>
@@ -161,25 +161,25 @@ function QuickComicPreflightPanel({
 
       <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-panel px-2.5 py-2">
-          <dt className="text-[0.68rem] text-fg-3">컷</dt>
+          <dt className="text-xs text-fg-3">컷</dt>
           <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">
             {report.metrics.panelCount}개
           </dd>
         </div>
         <div className="rounded-xl border border-line bg-panel px-2.5 py-2">
-          <dt className="text-[0.68rem] text-fg-3">대사</dt>
+          <dt className="text-xs text-fg-3">대사</dt>
           <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">
             {report.metrics.total}개
           </dd>
         </div>
         <div className="rounded-xl border border-line bg-panel px-2.5 py-2">
-          <dt className="text-[0.68rem] text-fg-3">컷당 최대</dt>
+          <dt className="text-xs text-fg-3">컷당 최대</dt>
           <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">
             {report.metrics.maxDialogueInPanel}개
           </dd>
         </div>
         <div className="rounded-xl border border-line bg-panel px-2.5 py-2">
-          <dt className="text-[0.68rem] text-fg-3">가장 긴 대사</dt>
+          <dt className="text-xs text-fg-3">가장 긴 대사</dt>
           <dd className="mt-0.5 text-sm font-bold tabular-nums text-fg">
             {report.metrics.maxCharacters}자
           </dd>
@@ -206,7 +206,7 @@ function QuickComicPreflightPanel({
               추천 레이아웃 적용
             </button>
           ) : (
-            <span className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2.5 text-[0.68rem] font-bold text-accent">
+            <span className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2.5 text-xs font-bold text-accent">
               <Check size={14} aria-hidden="true" />
               추천 구성 사용 중
             </span>
@@ -236,7 +236,7 @@ function QuickComicPreflightPanel({
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-bold text-fg">{issue.title}</span>
-                  <span className="rounded-full border border-line px-1.5 py-0.5 text-[0.62rem] font-semibold text-fg-3">
+                  <span className="rounded-full border border-line px-1.5 py-0.5 text-xs font-semibold text-fg-3">
                     {severityLabel(issue.severity)}
                   </span>
                 </span>
@@ -254,7 +254,7 @@ function QuickComicPreflightPanel({
         </p>
       )}
       {hiddenIssueCount > 0 ? (
-        <p className="mt-2 text-right text-[0.68rem] text-fg-3">
+        <p className="mt-2 text-right text-xs text-fg-3">
           미리보기 단계에서 검수 항목 {hiddenIssueCount}개를 더 보여 줘요.
         </p>
       ) : null}
@@ -580,7 +580,7 @@ export function StudioQuickComicWizard({
                             <Check size={15} className="text-accent" aria-hidden="true" />
                           ) : null}
                           {recommended ? (
-                            <span className="rounded-full bg-panel px-1.5 py-0.5 text-[0.62rem] font-bold text-accent">
+                            <span className="rounded-full bg-panel px-1.5 py-0.5 text-xs font-bold text-accent">
                               추천
                             </span>
                           ) : null}
@@ -872,7 +872,7 @@ export function StudioQuickComicWizard({
             <ChevronLeft size={17} aria-hidden="true" />
             이전
           </button>
-          <p className="hidden min-w-0 flex-1 text-center text-[0.68rem] text-fg-3 sm:block">
+          <p className="hidden min-w-0 flex-1 text-center text-xs text-fg-3 sm:block">
             Esc 취소 · Alt + ←/→ 이동
             {step === QUICK_COMIC_STEPS.length - 1 ? " · Ctrl/⌘ + Enter 적용" : ""}
           </p>

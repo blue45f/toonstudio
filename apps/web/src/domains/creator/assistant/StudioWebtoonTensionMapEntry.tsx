@@ -79,7 +79,7 @@ export function StudioWebtoonTensionMapEntry({ active, ...tabProps }: StudioWebt
             type="button"
             onClick={() => setAttempt((value) => value + 1)}
             className={cn(
-              "inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-raised px-3 text-[0.68rem] font-bold text-fg hover:bg-card",
+              "inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-raised px-3 text-xs font-bold text-fg hover:bg-card",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               STUDIO_TOUCH_TARGET,

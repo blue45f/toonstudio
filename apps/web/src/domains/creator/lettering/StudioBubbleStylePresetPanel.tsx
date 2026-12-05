@@ -125,8 +125,8 @@ export function StudioBubbleStylePresetPanel({
       className="mt-2.5 rounded-2xl border border-line/45 bg-gradient-to-b from-card/50 to-transparent p-2.5"
       data-studio-bubble-style-presets="true"
     >
-      <p className="mb-0.5 text-[0.72rem] font-semibold tracking-tight text-fg-2">분위기 스와치</p>
-      <p className="mb-2 text-[0.6rem] leading-snug text-fg-3">
+      <p className="mb-0.5 text-xs font-semibold tracking-tight text-fg-2">분위기 스와치</p>
+      <p className="mb-2 text-xs leading-snug text-fg-3">
         색·선·모양을 한 번에. 장면에 맞는 말투를 골라 보세요.
       </p>
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -175,10 +175,10 @@ export function StudioBubbleStylePresetPanel({
               <div className="flex items-center justify-center rounded-lg bg-canvas/45 py-1.5 ring-1 ring-line/35">
                 <BubbleStyleSwatch preset={preset} />
               </div>
-              <span className="truncate text-[0.65rem] font-semibold tracking-tight text-fg">
+              <span className="truncate text-xs font-semibold tracking-tight text-fg">
                 {preset.label}
               </span>
-              <span className="line-clamp-2 text-[0.55rem] leading-snug text-fg-3">
+              <span className="line-clamp-2 text-xs leading-snug text-fg-3">
                 {preset.description}
               </span>
             </button>

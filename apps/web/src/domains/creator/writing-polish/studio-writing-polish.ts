@@ -581,3 +581,23 @@ export function analyzeStudioDialoguePolishPack(
     sfxAdaptationsByDocId: Object.freeze(sfxMap),
   });
 }
+
+export {
+  applyTerminologyUnificationToText,
+  auditKoreanAiAndTranslationese,
+  extractPreservedLockTokens,
+  inspectKoreanOrthography,
+  inspectKoreanStyleConsistency,
+  runKoreanThreeStagePipeline,
+  verifyLockTokensPreserved,
+  type DocumentHumanizerAuditReport,
+  type DocumentOrthographyReport,
+  type DocumentRegisterMixWarning,
+  type HumanizerSignalSeverity,
+  type KoreanNaturalnessGrade,
+  type KoreanOrthographyIssue,
+  type KoreanStyleConsistencyReport,
+  type OrthographyConfidence,
+  type SpanGroundedHumanizerEdit,
+  type TerminologyDriftItem,
+} from "./korean-editorial-humanizer-style-engine";

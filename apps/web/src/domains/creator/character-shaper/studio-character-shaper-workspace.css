@@ -1,4 +1,19 @@
 /* 편집 문서는 바꾸지 않고 화면 크기와 입력 방식에 따라 작업 공간만 재배치한다. */
+/* 전체 화면 캐릭터 작업실 포털이 열린 동안 뒤에 깔린 2D 스튜디오 셸과 부유 크롬이 겹쳐 노출되지 않게 감춘다. */
+body:has(> [data-character-shaper="true"]:not([hidden])) :is(
+  #studio-app-shell[data-studio-editor="true"],
+  [data-studio-shell-view-options="true"],
+  [data-studio-shell-view-options-panel="true"],
+  [data-studio-mobile-full-edit-notice="true"],
+  [data-studio-shell-floating-target],
+  [data-studio-operation-sync-placement="floating"],
+  [data-studio-draft-save-placement="floating"],
+  [data-studio-view-inspector],
+  [data-studio-floating-controls]
+) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 [data-character-shaper="true"] {
   top: var(--studio-3d-viewport-top, 0px);
   bottom: auto;
@@ -317,6 +332,7 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 [data-character-shaper-layout="mobile"] [data-character-shaper-hud] > [data-character-hud-status="true"] {
@@ -555,6 +571,7 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 [data-character-shaper-landscape="true"] [data-character-shaper-drawer] { left: auto; width: min(52%, 26rem); }

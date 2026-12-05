@@ -1,4 +1,4 @@
-import { FileText, Link2, Plus, Sparkles } from "lucide-react";
+import { FileText, Link2, Plus, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { r4CreatorStatusText } from "./r4-cat1-status-i18n";
@@ -98,10 +98,10 @@ export function StoryBibleCrosslinkPanel({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4 sm:px-5">
-        <h3 className="inline-flex items-center gap-1.5 text-sm font-black text-fg">
+        <h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-fg">
           <Link2 size={15} aria-hidden /> 연결 지도
         </h3>
-        <span className="rounded-full bg-raised px-2 py-0.5 text-[0.65rem] font-semibold tabular-nums text-fg-2">
+        <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
           항목 {entities.length}개 · 언급 {index.mentions.length}곳 · 새 이름 후보 {index.candidates.length}개
         </span>
       </div>
@@ -141,13 +141,13 @@ export function StoryBibleCrosslinkPanel({
                       className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                       aria-pressed={active}
                     >
-                      <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[0.6rem] font-bold text-fg-2">
+                      <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-2">
                         {ENTITY_KIND_LABELS[entity.kind]}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-xs font-semibold text-fg">
                         {entity.name}
                       </span>
-                      <span className="shrink-0 text-[0.65rem] tabular-nums text-fg-3">
+                      <span className="shrink-0 text-xs tabular-nums text-fg-3">
                         {link && link.mentionCount > 0
                           ? `${link.backlinks.length}개 기록 · ${link.mentionCount}곳`
                           : "언급 없음"}
@@ -157,7 +157,7 @@ export function StoryBibleCrosslinkPanel({
                       <button
                         type="button"
                         onClick={() => onSelectEntity(entity.id)}
-                        className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line px-2.5 text-[0.65rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         열기
                       </button>
@@ -171,9 +171,9 @@ export function StoryBibleCrosslinkPanel({
           <div className="min-w-0 rounded-xl border border-line bg-card p-4">
             {selectedEntity ? (
               <>
-                <h4 className="text-xs font-black text-fg">
+                <h4 className="text-xs font-bold text-fg">
                   {selectedEntity.name}
-                  <span className="ml-2 text-[0.65rem] font-semibold text-fg-3">
+                  <span className="ml-2 text-xs font-semibold text-fg-3">
                     {ENTITY_KIND_LABELS[selectedEntity.kind]}
                     {selectedEntity.aliases.length > 0
                       ? ` · 별칭 ${selectedEntity.aliases.join(", ")}`
@@ -208,7 +208,7 @@ export function StoryBibleCrosslinkPanel({
                 )}
                 {selectedDocument ? (
                   <div className="mt-4 border-t border-line pt-3">
-                    <p className="text-[0.65rem] font-bold text-fg-3">
+                    <p className="text-xs font-bold text-fg-3">
                       {selectedDocument.kindLabel} · {selectedDocument.title}
                     </p>
                     <p className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed text-fg-2">
@@ -245,8 +245,8 @@ export function StoryBibleCrosslinkPanel({
 
       {index.candidates.length > 0 ? (
         <section aria-label="미등록 이름 후보" className="px-4 pb-5 sm:px-5">
-          <h4 className="inline-flex items-center gap-1.5 text-xs font-black text-fg">
-            <Sparkles size={13} aria-hidden /> 자주 나오는데 아직 항목이 없는 이름
+          <h4 className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
+            <Compass size={13} aria-hidden /> 자주 나오는데 아직 항목이 없는 이름
           </h4>
           <ul className="mt-2 space-y-1.5">
             {index.candidates.map((candidate) => {
@@ -257,7 +257,7 @@ export function StoryBibleCrosslinkPanel({
                   className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-3 py-2"
                 >
                   <span className="text-xs font-semibold text-fg">{candidate.term}</span>
-                  <span className="text-[0.65rem] tabular-nums text-fg-3">
+                  <span className="text-xs tabular-nums text-fg-3">
                     {candidate.documentIds.length}개 기록에서 {candidate.count}번
                   </span>
                   {onCreateEntry ? (

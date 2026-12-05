@@ -54,7 +54,7 @@ export function ProductionRiskResponseComposer({ aggregate, risk, action, actorA
   };
   return (
     <form className="space-y-3 rounded-xl border border-accent/35 bg-panel p-4" onSubmit={(event) => void submit(event)}>
-      <h3 className="text-sm font-black text-fg">대응안 작성</h3>
+      <h3 className="text-sm font-bold text-fg">대응안 작성</h3>
       <p className="text-xs text-fg-2">{action.title} · 관리자의 승인 이후 대응을 시작할 수 있어요.</p>
       <label className="block text-xs font-bold text-fg">예상 효과
         <textarea required maxLength={4000} value={expectedEffect} onChange={(event) => setExpectedEffect(event.target.value)} disabled={!canEdit || saving} rows={2} className="mt-1 w-full rounded-lg border border-line bg-card p-2 text-sm" />

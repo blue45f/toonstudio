@@ -9,7 +9,7 @@ import {
 import { getApiErrorMessage } from "@/platform/api";
 
 const inputClass = "min-h-10 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
-const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-white disabled:opacity-50";
+const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-scrim disabled:opacity-50";
 const outlineButtonClass = "min-h-10 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
 const checkClass = "flex min-h-10 items-center gap-2 text-sm text-fg";
 

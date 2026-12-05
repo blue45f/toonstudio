@@ -164,7 +164,7 @@ export function StudioCspTgcxsCertMdulCompanionSection(): ReactElement {
               type="button"
               data-testid={`csp-vec4-cut-mode-${mode}`}
               onClick={() => setVecEraserMode(mode)}
-              className={`rounded border px-2 py-0.5 text-[0.65rem] ${
+              className={`rounded border px-2 py-0.5 text-xs ${
                 vecEraserMode === mode
                   ? "border-accent bg-accent/15 font-semibold text-accent"
                   : "border-line bg-card text-fg-2"
@@ -186,7 +186,7 @@ export function StudioCspTgcxsCertMdulCompanionSection(): ReactElement {
           unit="lv"
           onChange={setVecSmoothLevel}
         />
-        <div className="mt-2 flex items-center justify-between gap-2 text-[0.66rem]">
+        <div className="mt-2 flex items-center justify-between gap-2 text-xs">
           <span>.cxs 합성 폰트 프리셋:</span>
           <select
             aria-label="CXS 합성 폰트 프리셋"
@@ -196,7 +196,7 @@ export function StudioCspTgcxsCertMdulCompanionSection(): ReactElement {
                 e.target.value as "ComicStudio-PGA" | "ComicStudio-GA" | "ComicStudio-EXP",
               )
             }
-            className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.65rem]"
+            className="rounded border border-line bg-card px-1.5 py-0.5 text-xs"
           >
             {CSP_TGCXS_DEFAULT_CONSTANTS.comicStudioPresets.map((preset) => (
               <option key={preset} value={preset}>
@@ -207,7 +207,7 @@ export function StudioCspTgcxsCertMdulCompanionSection(): ReactElement {
         </div>
         <div
           data-testid="csp-tgcxs-readout"
-          className="mt-2 space-y-1 rounded bg-card p-2 text-[0.64rem]"
+          className="mt-2 space-y-1 rounded bg-card p-2 text-xs"
         >
           <div>
             CSVec4Cut 결과: 입력 {vecCutSummary.inputStrokeCount}선 → 출력{" "}
@@ -239,7 +239,7 @@ export function StudioCspTgcxsCertMdulCompanionSection(): ReactElement {
           aria-label="ICC NamedColor 별색 선택"
           value={spotColorIdx}
           onChange={(e) => setSpotColorIdx(Number(e.target.value))}
-          className="mb-2 w-full rounded border border-line bg-card px-2 py-1 text-[0.66rem]"
+          className="mb-2 w-full rounded border border-line bg-card px-2 py-1 text-xs"
         >
           {SAMPLE_NAMED_SPOT_COLORS.map((sc, idx) => (
             <option key={sc.name} value={idx}>
@@ -257,7 +257,7 @@ export function StudioCspTgcxsCertMdulCompanionSection(): ReactElement {
         />
         <div
           data-testid="csp-certmdul-pcs-readout"
-          className="mt-2 space-y-1 rounded bg-card p-2 text-[0.64rem]"
+          className="mt-2 space-y-1 rounded bg-card p-2 text-xs"
         >
           <div>
             PCS 입력 Lab: L*{iccPcsResult.inputLab[0]} / a*{iccPcsResult.inputLab[1]} / b*
@@ -295,7 +295,7 @@ export function StudioCspTgcxsCertMdulCompanionSection(): ReactElement {
               type="button"
               data-testid={`csp-companion-tab-${tab}`}
               onClick={() => setCompanionState((prev) => ({ ...prev, selectedTab: tab as CspCompanionRemoteTabKind }))}
-              className={`rounded border px-1.5 py-0.5 text-[0.62rem] ${
+              className={`rounded border px-1.5 py-0.5 text-xs ${
                 companionState.selectedTab === tab
                   ? "border-accent bg-accent/15 font-semibold text-accent"
                   : "border-line bg-card text-fg-2"
@@ -317,7 +317,7 @@ export function StudioCspTgcxsCertMdulCompanionSection(): ReactElement {
                     applyCspCompanionNavigatorCommand(prev, cmd as CspCompanionNavigatorCommand),
                   )
                 }
-                className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.62rem] hover:border-accent"
+                className="rounded border border-line bg-card px-1.5 py-0.5 text-xs hover:border-accent"
               >
                 {cmd}
               </button>
@@ -334,7 +334,7 @@ export function StudioCspTgcxsCertMdulCompanionSection(): ReactElement {
         />
         <div
           data-testid="csp-companion-ai-readout"
-          className="mt-2 space-y-1 rounded bg-card p-2 text-[0.64rem]"
+          className="mt-2 space-y-1 rounded bg-card p-2 text-xs"
         >
           <div>
             PWTcpRemoteCommander({companionState.specVersion}): 활성 탭{" "}

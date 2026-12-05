@@ -6,7 +6,7 @@ import {
   FileDiff,
   RefreshCcw,
   ShieldAlert,
-  Sparkles,
+  Compass,
   UserCheck,
 } from "lucide-react";
 import { useState } from "react";
@@ -129,14 +129,14 @@ export function StudioReviewResubmitSection({
       {canShowComposer ? (
         <section
           data-testid="studio-review-resubmit-composer"
-          className="rounded-2xl border border-accent/40 bg-accent-soft/25 p-4 text-xs text-fg"
+          className="rounded-2xl bg-accent-soft/30 p-4 text-xs text-fg"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong className="flex items-center gap-1.5 text-sm font-black text-fg">
+            <strong className="flex items-center gap-1.5 text-sm font-bold text-fg">
               <RefreshCcw size={15} className="text-accent" aria-hidden="true" />
               {bt("수정 요청 반영 후 새 리비전 재제출", "Resubmit new revision after changes")}
             </strong>
-            <span className="rounded-full border border-warning/40 bg-warning-soft/20 px-2.5 py-0.5 text-[0.68rem] font-bold text-warning">
+            <span className="rounded-full bg-warning-soft/20 px-2.5 py-0.5 text-xs font-bold text-warning">
               {bt(
                 `해결 ${resolvedCount + validResolveThreadIds.length}건 · 미해결 ${Math.max(0, openCount - validResolveThreadIds.length)}건 · 새 리비전 0승인 재검수`,
                 `${resolvedCount + validResolveThreadIds.length} resolved · ${Math.max(0, openCount - validResolveThreadIds.length)} open · resets approvals to 0`,
@@ -145,7 +145,7 @@ export function StudioReviewResubmitSection({
           </div>
 
           {priorApprovedInDraft.length > 0 ? (
-            <p className="mt-2 rounded-xl border border-warning/35 bg-card px-3 py-2 text-xs text-fg-2">
+            <p className="mt-2 rounded-xl bg-card px-3 py-2 text-xs text-fg-2">
               {bt(
                 `이전 승인 ${priorApprovedInDraft.length}건(${priorApprovedInDraft.map((d) => personaName(d.reviewerId, bt)).join(", ")})은 ${session.versionId} 이력으로 보관되며 새 리비전 승인으로 승계되지 않아요.`,
                 `${priorApprovedInDraft.length} prior approval(s) stay archived on ${session.versionId} and never carry over to the new revision.`,
@@ -259,7 +259,7 @@ export function StudioReviewResubmitSection({
               }
               className={buttonClass({ variant: "outline", size: "sm", className: "min-h-10 shrink-0 gap-1 text-xs" })}
             >
-              <Sparkles size={14} aria-hidden="true" />
+              <Compass size={14} aria-hidden="true" />
               {bt("자동 요약", "Auto-fill")}
             </button>
             <button
@@ -279,10 +279,10 @@ export function StudioReviewResubmitSection({
       {meta ? (
         <section
           data-testid="studio-review-resubmission-summary"
-          className="space-y-2.5 rounded-2xl border border-accent/40 bg-panel p-4 text-xs text-fg"
+          className="space-y-2.5 rounded-2xl bg-raised/65 p-4 text-xs text-fg"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong className="flex items-center gap-1.5 text-sm font-black text-fg">
+            <strong className="flex items-center gap-1.5 text-sm font-bold text-fg">
               <FileDiff size={15} className="text-accent" aria-hidden="true" />
               {bt(
                 `${session.versionId} 재제출 검수 요약 (이전 ${meta.previousVersionId} 대체)`,
@@ -294,14 +294,14 @@ export function StudioReviewResubmitSection({
                 type="button"
                 data-testid="studio-resubmit-copy-brief"
                 onClick={() => { void handleCopyStudioBrief(); }}
-                className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.68rem] font-bold text-fg-2 hover:text-fg"
+                className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-0.5 text-xs font-bold text-fg-2 hover:text-fg"
               >
                 {briefCopied ? <Check size={13} className="text-success" aria-hidden="true" /> : <ClipboardCopy size={13} aria-hidden="true" />}
                 {briefCopied ? bt("복사됨", "Copied") : bt("브리핑 복사", "Copy brief")}
               </button>
               <span
                 data-testid="studio-review-prior-approval-reset"
-                className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning-soft/20 px-2.5 py-0.5 text-[0.68rem] font-bold text-warning"
+                className="inline-flex items-center gap-1 rounded-full bg-warning-soft/20 px-2.5 py-0.5 text-xs font-bold text-warning"
               >
                 <ShieldAlert size={13} aria-hidden="true" />
                 {meta.previousApprovedReviewerIds.length > 0
@@ -318,13 +318,13 @@ export function StudioReviewResubmitSection({
           </div>
 
           {meta.note ? (
-            <p className="rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-2">
+            <p className="rounded-xl bg-card px-3 py-2 text-xs text-fg-2">
               <strong className="text-fg">{bt("수정 요약:", "Revision note:")}</strong> {meta.note}
             </p>
           ) : null}
 
           <div className="grid gap-2.5 sm:grid-cols-3">
-            <div className="rounded-xl border border-line bg-card p-2.5">
+            <div className="rounded-xl bg-card p-2.5">
               <p className="font-bold text-fg">{bt("변경된 컷", "Changed cuts")}</p>
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {meta.changedCutIds.map((cutId) => (
@@ -332,7 +332,7 @@ export function StudioReviewResubmitSection({
                     key={cutId}
                     type="button"
                     onClick={() => onSelectCut(cutId)}
-                    className="rounded-lg border border-accent/45 bg-accent-soft px-2 py-0.5 text-[0.68rem] font-bold text-accent"
+                    className="rounded-lg bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
                   >
                     {cutId} · {bt("변경됨", "Changed")}
                   </button>
@@ -340,14 +340,14 @@ export function StudioReviewResubmitSection({
               </div>
             </div>
 
-            <div className="rounded-xl border border-line bg-card p-2.5">
+            <div className="rounded-xl bg-card p-2.5">
               <p className="font-bold text-fg">
                 {bt(
                   `해결 ${resolvedCount}건 · 미해결 ${openCount}건`,
                   `${resolvedCount} resolved · ${openCount} open`,
                 )}
               </p>
-              <div className="mt-1.5 flex flex-wrap gap-2 text-[0.68rem]">
+              <div className="mt-1.5 flex flex-wrap gap-2 text-xs">
                 <span className="inline-flex items-center gap-1 text-success">
                   <CheckCircle2 size={13} aria-hidden="true" />
                   {bt(`해결됨 ${resolvedCount}`, `Resolved ${resolvedCount}`)}
@@ -359,12 +359,12 @@ export function StudioReviewResubmitSection({
               </div>
             </div>
 
-            <div className="rounded-xl border border-line bg-card p-2.5">
+            <div className="rounded-xl bg-card p-2.5">
               <p className="flex items-center gap-1 font-bold text-fg">
                 <UserCheck size={13} className="text-accent" aria-hidden="true" />
                 {bt("다음 검수 담당자", "Next reviewers")}
               </p>
-              <ul className="mt-1.5 space-y-1 text-[0.68rem]">
+              <ul className="mt-1.5 space-y-1 text-xs">
                 {meta.nextReviewerIds.map((id) => {
                   const approvedNow = session.decisions.some((d) => d.reviewerId === id && d.decision === "approved");
                   return (

@@ -113,7 +113,7 @@ export function TrafficTrendChart({
               {t("admin.traffic.trend")}
             </h3>
           </div>
-          <div className="mt-2 flex items-center gap-4 text-[0.7rem] text-fg-3">
+          <div className="mt-2 flex items-center gap-4 text-xs text-fg-3">
             <span className="inline-flex items-center gap-1.5">
               <span className="size-2 rounded-full bg-accent" />
               {t("admin.traffic.pageViewsLegend")}
@@ -125,7 +125,7 @@ export function TrafficTrendChart({
           </div>
         </div>
         {points.length ? (
-          <p className="text-[0.7rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             {formatTrafficDateTime(points[0]?.bucket, locale)} —{" "}
             {formatTrafficDateTime(points.at(-1)?.bucket, locale)}
           </p>
@@ -198,7 +198,7 @@ export function TrafficTrendChart({
         </summary>
         <div className="mt-2 max-h-56 overflow-auto rounded-xl border border-line">
           <table className="w-full text-left">
-            <thead className="sticky top-0 bg-card text-[0.7rem]">
+            <thead className="sticky top-0 bg-card text-xs">
               <tr>
                 <th scope="col" className="px-3 py-2">{t("admin.traffic.time")}</th>
                 <th scope="col" className="px-3 py-2">{t("admin.traffic.pageViews")}</th>
@@ -242,7 +242,7 @@ export function TrafficRealtimeBars({
             {t("admin.traffic.realtime30m")}
           </h3>
         </div>
-        <span className="inline-flex items-center gap-1 text-[0.7rem] font-medium text-good">
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-good">
           <span className="size-1.5 rounded-full bg-good" />
           {t("admin.traffic.live")}
         </span>
@@ -261,7 +261,7 @@ export function TrafficRealtimeBars({
                 height: `${Math.max(4, (point.pageViews / maximum) * 100)}%`,
               }}
             >
-              <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg border border-line bg-canvas px-2 py-1 text-[0.65rem] text-fg shadow-lg group-hover:block">
+              <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg border border-line bg-canvas px-2 py-1 text-xs text-fg shadow-lg group-hover:block">
                 {formatTrafficDateTime(point.bucket, locale)} ·{" "}
                 {point.pageViews}
               </span>
@@ -468,7 +468,7 @@ function AdminTrafficContent({ uid }: { uid: string }) {
               </h2>
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold",
+                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
                   statusStale
                     ? "border-warn/40 text-warn"
                     : "border-good/30 text-good",
@@ -487,7 +487,7 @@ function AdminTrafficContent({ uid }: { uid: string }) {
             <p className="mt-1 max-w-3xl text-sm leading-relaxed text-fg-3">
               {t("admin.traffic.desc")}
             </p>
-            <p className="mt-2 text-[0.7rem] text-fg-3">
+            <p className="mt-2 text-xs text-fg-3">
               {t("admin.traffic.lastUpdated")} {" "}
               {formatTrafficDateTime(data.generatedAt, locale)}
               {coverage ? ` · ${coverage}` : ""}

@@ -96,7 +96,7 @@ export function CharacterFaceMatchManualPoints({ file, width, height, points, on
 
   return (
     <div className="space-y-2" data-character-face-match-manual="true">
-      <p className="text-[0.66rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         점을 끌거나, 아래 목록에서 점을 고른 뒤 이미지를 눌러 옮겨 주세요. 키보드는 점에서 화살표 키(Shift 는 크게)로 옮겨요.
       </p>
       <div
@@ -131,7 +131,7 @@ export function CharacterFaceMatchManualPoints({ file, width, height, points, on
               onPointerMove={onFramePointerMove}
               onPointerUp={endDrag}
               className={cn(
-                "absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-panel text-[0.58rem] font-bold text-on-accent shadow",
+                "absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-panel text-xs font-bold text-on-accent shadow",
                 POINT_TONE[id],
                 STUDIO_FOCUS_RING,
                 active === id && "ring-2 ring-fg",
@@ -143,7 +143,7 @@ export function CharacterFaceMatchManualPoints({ file, width, height, points, on
           );
         })}
       </div>
-      <p id={listId} className="text-[0.66rem] font-semibold text-fg-2">옮길 점</p>
+      <p id={listId} className="text-xs font-semibold text-fg-2">옮길 점</p>
       <div role="radiogroup" aria-labelledby={listId} className="grid grid-cols-2 gap-1">
         {FACE_MATCH_MANUAL_POINT_IDS.map((id) => (
           <button
@@ -153,7 +153,7 @@ export function CharacterFaceMatchManualPoints({ file, width, height, points, on
             aria-checked={active === id}
             onClick={() => setActive(id)}
             className={cn(
-              "flex min-h-11 items-center gap-1.5 rounded-lg border px-2 text-left text-[0.66rem] font-semibold",
+              "flex min-h-11 items-center gap-1.5 rounded-lg border px-2 text-left text-xs font-semibold",
               STUDIO_FOCUS_RING,
               active === id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised",
             )}
@@ -163,7 +163,7 @@ export function CharacterFaceMatchManualPoints({ file, width, height, points, on
           </button>
         ))}
       </div>
-      <p aria-live="polite" className="min-h-4 text-[0.64rem] text-fg-3">{announcement}</p>
+      <p aria-live="polite" className="min-h-4 text-xs text-fg-3">{announcement}</p>
     </div>
   );
 }

@@ -38,7 +38,7 @@ export function AuthorAvatar({
   className?: string;
 }) {
   // 이니셜은 장식(aria-hidden)이고 인접 닉네임 텍스트가 항상 함께 표기된다.
-  const sizes = { xs: "size-4 text-[0.55rem]", sm: "size-6 text-[0.7rem]", md: "size-9 text-sm" }; // a11y-exempt: 장식 이니셜
+  const sizes = { xs: "size-4 text-xs", sm: "size-6 text-xs", md: "size-9 text-sm" }; // a11y-exempt: 장식 이니셜
 
   return (
     <span
@@ -80,27 +80,27 @@ export function WorkCard({ work, showAuthor = true }: { work: WorkSummary; showA
           aria-hidden
           className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[oklch(0.14_0.01_70/0.55)] to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100"
         />
-        <span className="absolute left-2 top-2 inline-flex items-center rounded-full border border-line/60 bg-[oklch(0.16_0.01_70/0.7)] px-2 py-0.5 text-[0.72rem] font-medium text-fg-2 backdrop-blur-md">
+        <span className="absolute left-2 top-2 inline-flex items-center rounded-full border border-line/60 bg-[oklch(0.16_0.01_70/0.7)] px-2 py-0.5 text-xs font-medium text-fg-2 backdrop-blur-md">
           {work.community
             ? CREATOR_COMMUNITY_KIND_LABEL[work.community.kind]
             : FORMAT_LABEL[work.format]}
         </span>
         {/* 시리즈 회차 배지 */}
         {work.seriesId && (
-          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-cool/40 bg-[oklch(0.16_0.01_70/0.75)] px-2 py-0.5 text-[0.72rem] font-medium text-cool backdrop-blur-md">
+          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-cool/40 bg-[oklch(0.16_0.01_70/0.75)] px-2 py-0.5 text-xs font-medium text-cool backdrop-blur-md">
             <Layers size={10} />
             {work.episodeNo != null ? `${work.episodeNo}화` : "시리즈"}
           </span>
         )}
         {/* 챌린지 참여 배지 */}
         {work.challengeId && (
-          <span className="absolute bottom-2 left-2 inline-flex max-w-[calc(100%-1rem)] items-center gap-1 truncate rounded-full border border-accent/45 bg-[oklch(0.16_0.01_70/0.78)] px-2 py-0.5 text-[0.72rem] font-medium text-accent backdrop-blur-md">
+          <span className="absolute bottom-2 left-2 inline-flex max-w-[calc(100%-1rem)] items-center gap-1 truncate rounded-full border border-accent/45 bg-[oklch(0.16_0.01_70/0.78)] px-2 py-0.5 text-xs font-medium text-accent backdrop-blur-md">
             <Trophy size={10} className="shrink-0" />
             <span className="truncate">{work.challengeTitle ?? "챌린지"}</span>
           </span>
         )}
         {work.community && (work.community.provenance !== "human" || work.community.portfolio) && (
-          <span className="absolute bottom-2 right-2 inline-flex items-center rounded-full border border-cool/40 bg-[oklch(0.16_0.01_70/0.78)] px-2 py-0.5 text-[0.7rem] font-medium text-cool backdrop-blur-md">
+          <span className="absolute bottom-2 right-2 inline-flex items-center rounded-full border border-cool/40 bg-[oklch(0.16_0.01_70/0.78)] px-2 py-0.5 text-xs font-medium text-cool backdrop-blur-md">
             {work.community.portfolio
               ? "포트폴리오 · 전시"
               : CREATOR_COMMUNITY_PROVENANCE_LABEL[work.community.provenance]}
@@ -118,7 +118,7 @@ export function WorkCard({ work, showAuthor = true }: { work: WorkSummary; showA
             <span className="truncate">{work.author.name}</span>
           </div>
         )}
-        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-[0.72rem] text-fg-3">
+        <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-xs text-fg-3">
           <span className="inline-flex items-center gap-1">
             <Heart size={12} className={cn(work.liked && "fill-accent text-accent")} />
             <span className="numeral">{formatCount(work.likes)}</span>
@@ -185,13 +185,13 @@ export function SeriesCard({ series }: { series: SeriesSummary }) {
         <div className="flex items-center gap-2">
           <span
             className={cn(
-              "inline-flex items-center rounded-md border px-1.5 py-0.5 text-[0.72rem] font-medium leading-none",
+              "inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-medium leading-none",
               SERIES_STATUS_CLASS[series.status]
             )}
           >
             {SERIES_STATUS_LABEL[series.status]}
           </span>
-          <span className="numeral text-[0.7rem] text-fg-3">{series.episodes}화</span>
+          <span className="numeral text-xs text-fg-3">{series.episodes}화</span>
         </div>
         <h3 className="mt-1.5 line-clamp-1 text-sm font-semibold text-fg group-hover:text-accent">{series.title}</h3>
         {series.description && (
@@ -201,7 +201,7 @@ export function SeriesCard({ series }: { series: SeriesSummary }) {
           <AuthorAvatar name={series.author.name} avatar={series.author.avatar} size="xs" />
           <span className="truncate">{series.author.name}</span>
         </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.72rem] text-fg-3">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-3">
           <span className="inline-flex items-center gap-1">
             <Eye size={12} />
             <span className="numeral">{formatCount(series.views)}</span>

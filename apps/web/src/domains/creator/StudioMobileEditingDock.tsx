@@ -833,7 +833,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-[0.8rem] font-semibold text-fg">한 손으로 그려보세요</p>
-              <p className="mt-0.5 text-[0.72rem] leading-snug text-fg-3">
+              <p className="mt-0.5 text-xs leading-snug text-fg-3">
                 아래 막대에서 <span className="font-medium text-fg-2">펜·픽셀 펜·지우개·도형</span>을 고르고,{" "}
                 <span className="font-medium text-fg-2">브러시</span>를 눌러 굵기·색을 바꿔요.{" "}
                 {studioTouchGestureHint(touchPreferences)}
@@ -884,7 +884,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <div className="flex min-h-12 items-center justify-between">
                 <div>
                   <p className="text-sm font-bold text-fg">내 브러시 관리</p>
-                  <p className="text-[0.68rem] text-fg-3">저장·고정·복제·이름 변경·내보내기</p>
+                  <p className="text-xs text-fg-3">저장·고정·복제·이름 변경·내보내기</p>
                 </div>
                 <button
                   type="button"
@@ -979,7 +979,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             {/* 굵기 + 투명도 — 큰 터치 슬라이더 */}
             <div className="mb-2.5 space-y-2.5">
               {drawMode !== "pixel" ? <div>
-                <span className="mb-1 flex items-center justify-between text-[0.7rem] font-medium text-fg-3">
+                <span className="mb-1 flex items-center justify-between text-xs font-medium text-fg-3">
                   <span>{drawMode === "eraser" ? "지우개 굵기" : "굵기"}</span>
                   <span className="tabular-nums text-fg-2">{strokeWidth}px</span>
                 </span>
@@ -1018,7 +1018,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               </div> : null}
               {(drawMode !== "eraser" || eraserPresetActive) && (
                 <div>
-                  <span className="mb-1 flex items-center justify-between text-[0.7rem] font-medium text-fg-3">
+                  <span className="mb-1 flex items-center justify-between text-xs font-medium text-fg-3">
                     <span>{drawMode === "eraser" ? "지우기 강도" : "불투명도"}</span>
                     <span className="tabular-nums text-fg-2">{Math.round(brushOpacity * 100)}%</span>
                   </span>
@@ -1059,7 +1059,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                     />
                   </div>
                   {drawMode !== "eraser" ? (
-                    <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
                       100%는 색이 가장 또렷하고, 낮을수록 아래 색이 비쳐요.
                     </p>
                   ) : null}
@@ -1090,7 +1090,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 </span>
                 <span className="min-w-0">
                   <strong className="block text-xs font-extrabold text-fg">픽셀 펜 · 1px 고정</strong>
-                  <span className="mt-1 block text-[0.68rem] leading-relaxed text-fg-3">
+                  <span className="mt-1 block text-xs leading-relaxed text-fg-3">
                     격자 정렬 · 안티앨리어싱 없음 · 필압 없음 · 선 보정 없음
                   </span>
                 </span>
@@ -1130,7 +1130,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                     <strong className="block text-xs font-extrabold text-fg">
                       {STUDIO_ERASE_TO_INTERSECTION_LABEL}
                     </strong>
-                    <span className="mt-0.5 block text-[0.68rem] leading-relaxed text-fg-3">
+                    <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                       {eraseToIntersection
                         ? "켜져 있어요. 자유선 위를 탭하면 교차점 사이만 지워요"
                         : STUDIO_ERASE_TO_INTERSECTION_TIP}
@@ -1148,7 +1148,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 <div className="mb-2 flex items-center justify-between gap-2 px-1">
                   <div>
                     <p className="text-xs font-extrabold text-fg">{bt("지우개 종류", "Eraser presets")}</p>
-                    <p className="mt-0.5 text-[0.66rem] text-fg-3">
+                    <p className="mt-0.5 text-xs text-fg-3">
                       {bt("한 번에 지울 양과 남는 결과를 보고 선택하세요.", "Choose a tip and compare how much ink one stroke removes.")}
                     </p>
                   </div>
@@ -1210,8 +1210,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                     className="mb-2.5 rounded-2xl border border-line/70 bg-card/70 p-2"
                   >
                     <div className="mb-1.5 flex items-center justify-between gap-2 px-0.5">
-                      <p className="text-[0.68rem] font-bold text-fg-2">수채 번짐</p>
-                      <p className="text-[0.6rem] text-fg-3">안료 · 물 · 정착 · 지우기 · 크기·농도는 위와 동일</p>
+                      <p className="text-xs font-bold text-fg-2">수채 번짐</p>
+                      <p className="text-xs text-fg-3">안료 · 물 · 정착 · 지우기 · 크기·농도는 위와 동일</p>
                     </div>
                     <div className="overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                       <StudioLivingInkControls {...livingInk} />
@@ -1239,12 +1239,12 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             >
               <div className="flex items-center gap-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[0.7rem] font-semibold text-fg-2">
+                  <p className="truncate text-xs font-semibold text-fg-2">
                     {brushDefaultRestore.sourceName} 기본값
                   </p>
                   <p
                     id={brushDefaultRestoreDescriptionId}
-                    className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3"
+                    className="mt-0.5 text-xs leading-relaxed text-fg-3"
                   >
                     {brushDefaultRestoreDescription}
                   </p>
@@ -1267,7 +1267,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   }
                   onClick={restoreBrushDefaults}
                   className={cn(
-                    "flex min-h-11 min-w-[7rem] shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[0.68rem] font-bold",
+                    "flex min-h-11 min-w-[7rem] shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold",
                     STUDIO_EASE,
                     brushDefaultRestore.loading
                       ? "cursor-wait border-line bg-card text-fg-3"
@@ -1294,7 +1294,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   {brushDefaultRestoreModified ? (
                     <span
                       aria-hidden
-                      className="grid min-w-4 place-items-center rounded-full bg-current/10 px-1 text-[0.56rem] tabular-nums"
+                      className="grid min-w-4 place-items-center rounded-full bg-current/10 px-1 text-xs tabular-nums"
                     >
                       {brushDefaultRestore.modifiedCount}
                     </span>
@@ -1358,7 +1358,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             {/* 도형 모양 + 채우기 — Photopea/Canva glyph strip (mobile touch) */}
             {drawMode === "shape" && (
               <div className="mt-2.5 border-t border-line/60 pt-2.5">
-                <p className="mb-1.5 text-[0.7rem] font-semibold uppercase tracking-wider text-fg-3">
+                <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-fg-3">
                   도형 모양
                 </p>
                 <Suspense fallback={<div className="h-24 rounded-xl bg-raised/40" aria-hidden />}>
@@ -1507,7 +1507,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <button type="button" ref={colorToolsButtonRef}
                 aria-label={label.color} aria-controls={`${scrollDescriptionId}-colors`} aria-expanded={colorToolsOpen}
                 onClick={() => { setWorkspaceDockExpanded(false); setMobileSheet(null); setColorToolsOpen((open) => !open); }}
-                className={cn("flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", colorToolsOpen ? "bg-accent-soft" : "hover:bg-raised")}
+                className={cn("flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", colorToolsOpen ? "bg-accent-soft" : "hover:bg-raised")}
               >
                 <span aria-hidden className="relative h-5 w-7">
                   <span className="absolute bottom-0 right-0 size-4 rounded-md shadow-[0_0_0_2px_var(--color-panel),0_0_0_3.5px_var(--color-fg-2)]" style={{ backgroundColor: colorWorkspace?.secondary ?? "#ffffff" }} />
@@ -1523,7 +1523,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 data-studio-mobile-workspace-toggle="true"
                 onFocus={preloadStudioInspectorDrawingSurface} onPointerDown={preloadStudioInspectorDrawingSurface} onPointerEnter={preloadStudioInspectorDrawingSurface}
                 onClick={() => { setColorToolsOpen(false); setMobileSheet(null); setWorkspaceDockExpanded((expanded) => !expanded); }}
-                className={cn("relative flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", workspaceDockExpanded ? "bg-accent-soft text-accent" : "hover:bg-raised")}
+                className={cn("relative flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", workspaceDockExpanded ? "bg-accent-soft text-accent" : "hover:bg-raised")}
               >
                 <Grid3X3 size={18} aria-hidden />
                 <span>{workspaceDockExpanded ? label.collapse : label.workspaceToggle}</span>
@@ -1714,7 +1714,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               />
               {mobileControlSide === "left" ? (
                 <div
-                  className="flex size-11 min-h-11 min-w-11 shrink-0 [&>button]:min-h-11 [&>button]:min-w-11 [&>button]:text-[0.6875rem] [&>button]:leading-tight"
+                  className="flex size-11 min-h-11 min-w-11 shrink-0 [&>button]:min-h-11 [&>button]:min-w-11 [&>button]:text-xs [&>button]:leading-tight"
                   data-studio-mobile-quick-actions-slot="left"
                 >
                   {mobileQuickActionsButton}
@@ -1832,7 +1832,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   <button
                     type="button"
                     onClick={fitCanvasToWidth}
-                    className="min-h-11 min-w-11 flex-1 rounded-lg px-1 py-2 text-center text-[0.7rem] font-semibold tabular-nums text-fg transition-colors hover:bg-raised"
+                    className="min-h-11 min-w-11 flex-1 rounded-lg px-1 py-2 text-center text-xs font-semibold tabular-nums text-fg transition-colors hover:bg-raised"
                     aria-label="화면 폭에 맞춤"
                   >
                     {Math.round(zoom * 100)}%
@@ -1851,7 +1851,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               </div>
               {mobileControlSide === "right" ? (
                 <div
-                  className="flex size-11 min-h-11 min-w-11 shrink-0 [&>button]:min-h-11 [&>button]:min-w-11 [&>button]:text-[0.6875rem] [&>button]:leading-tight"
+                  className="flex size-11 min-h-11 min-w-11 shrink-0 [&>button]:min-h-11 [&>button]:min-w-11 [&>button]:text-xs [&>button]:leading-tight"
                   data-studio-mobile-quick-actions-slot="right"
                 >
                   {mobileQuickActionsButton}

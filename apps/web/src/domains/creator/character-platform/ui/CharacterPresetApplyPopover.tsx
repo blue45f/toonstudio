@@ -24,7 +24,7 @@ const CHOICES: readonly { readonly id: CharacterPresetInkChoice; readonly label:
 ];
 
 const BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.72rem] font-semibold text-fg-2",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
   "transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
@@ -84,8 +84,8 @@ export function CharacterPresetApplyPopover({ preset, onApply, onClose, register
       data-character-preset-apply-popover={preset.presetId}
       className="mt-2 rounded-xl border border-accent/50 bg-panel p-2.5 shadow-lg [word-break:keep-all]"
     >
-      <p id={titleId} className="text-[0.72rem] font-bold text-fg">펜선 처리 · {preset.name}</p>
-      <p id={descriptionId} className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">
+      <p id={titleId} className="text-xs font-bold text-fg">펜선 처리 · {preset.name}</p>
+      <p id={descriptionId} className="mt-0.5 text-xs leading-relaxed text-fg-3">
         이 프리셋에는 펜선 {strokes}획이 있어요. 적용은 실행 취소 한 번으로 되돌릴 수 있어요.
       </p>
       <form ref={formRef} className="mt-2 space-y-2" onSubmit={(event) => { event.preventDefault(); submit(); }}>
@@ -97,7 +97,7 @@ export function CharacterPresetApplyPopover({ preset, onApply, onClose, register
               <label
                 key={option.id}
                 className={cn(
-                  "flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 text-[0.7rem]",
+                  "flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border px-2.5 py-2 text-xs",
                   choice === option.id ? "border-accent/60 bg-accent-soft/40 text-fg" : "border-line bg-card text-fg-2",
                   disabled && "cursor-not-allowed opacity-50",
                 )}
@@ -113,7 +113,7 @@ export function CharacterPresetApplyPopover({ preset, onApply, onClose, register
                 />
                 <span className="min-w-0 font-semibold">
                   {option.label}
-                  <span className="block text-[0.62rem] font-normal leading-snug text-fg-3">
+                  <span className="block text-xs font-normal leading-snug text-fg-3">
                     {disabled ? "펜선만 담은 프리셋이라 바꿀 파츠가 없어요." : option.hint(parts)}
                   </span>
                 </span>

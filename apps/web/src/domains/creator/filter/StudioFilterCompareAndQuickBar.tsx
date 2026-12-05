@@ -5,7 +5,7 @@ import {
   PenTool,
   Redo2,
   RotateCcw,
-  Sparkles,
+  Compass,
   Undo2,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
@@ -161,10 +161,10 @@ export function StudioFilterCompareAndQuickBar({
               ) : item.kind === "difference-of-gaussians" ? (
                 <PenTool size={14} className="shrink-0 text-accent" aria-hidden="true" />
               ) : (
-                <Sparkles size={14} className="shrink-0 text-accent-2" aria-hidden="true" />
+                <Compass size={14} className="shrink-0 text-accent-2" aria-hidden="true" />
               )}
               <span>{item.label}</span>
-              <span className="text-[0.64rem] font-normal text-fg-3">{item.hint}</span>
+              <span className="text-xs font-normal text-fg-3">{item.hint}</span>
             </button>
           );
         })}
@@ -280,7 +280,7 @@ export function StudioFilterCompareAndQuickBar({
           data-studio-filter-kernel-count={kernelStats?.filterCount ?? 0}
           className="space-y-2 rounded-2xl border border-accent/35 bg-card/70 p-2.5"
         >
-          <div className="flex items-center justify-between gap-2 text-[0.7rem] text-fg-2">
+          <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
             <span className="font-semibold text-fg">실시간 픽셀 분할 비교 · {activeTitle}</span>
             <span className="tabular-nums text-fg-3">
               원본 {Math.round(splitRatio * 100)}% / 적용 후 {100 - Math.round(splitRatio * 100)}%
@@ -310,7 +310,7 @@ export function StudioFilterCompareAndQuickBar({
               />
             }
           />
-          <p className="text-[0.66rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             가운데 핸들을 좌우로 끌거나 방향키로 움직여 실제 필터 픽셀 차이를 확인하세요 (더블클릭 시 50% 복원)
           </p>
         </div>

@@ -20,7 +20,7 @@ export function PersonalContentPreferenceNotice({ title }: { readonly title: Tit
     <aside className="flex items-start gap-3 rounded-2xl border border-warn/35 bg-warn/10 p-4">
       <ShieldAlert className="mt-0.5 size-5 shrink-0 text-warn" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="text-sm font-black text-fg">내 감상 설정과 겹치는 정보가 있어요</p>
+        <p className="text-sm font-bold text-fg">내 감상 설정과 겹치는 정보가 있어요</p>
         <p className="mt-1 text-xs leading-5 text-fg-2">
           {matchingTags.length > 0 ? `카탈로그 태그: ${matchingTags.join(" · ")}. ` : ""}
           {intensityConflict ? `연령 등급: ${title.ageRating}세. ` : ""}

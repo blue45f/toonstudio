@@ -320,7 +320,7 @@ export function StudioBg3dShapesPanel({
                         onClick={() => addPrimitive(btn.kind)}
                       >
                         <BtnIcon size={16} aria-hidden />
-                        <span className="text-[0.65rem]">{PRIMITIVE_DEFS[btn.kind].label}</span>
+                        <span className="text-xs">{PRIMITIVE_DEFS[btn.kind].label}</span>
                       </button>
                     );
                   })}
@@ -336,7 +336,7 @@ export function StudioBg3dShapesPanel({
                   >
                     {showProceduralBlockouts ? "구도용 블록아웃 접기" : "구도용 블록아웃 프리셋 보기"}
                   </button>
-                  <p className="mt-2 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mt-2 text-xs leading-relaxed text-fg-3">
                     기본 도형으로 공간의 비율과 배치를 먼저 잡을 때 사용해요.
                   </p>
                   <div id="bg3d-procedural-blockouts" hidden={!showProceduralBlockouts} className="mt-3">
@@ -360,7 +360,7 @@ export function StudioBg3dShapesPanel({
 
                 <div className="mt-5 border-t border-line pt-4">
                   <h3 className="mb-2 text-sm font-bold text-fg">구도용 복합 도형</h3>
-                  <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
                     기본 도형을 조합해 건물, 나무, 차량, 소품의 비율과 배치를 잡아요. 세부 형태와 재질은 별도로 다듬어 주세요.
                   </p>
                   <button
@@ -380,7 +380,7 @@ export function StudioBg3dShapesPanel({
                     <button
                       type="button"
                       className={cx(
-                        "min-h-11 rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold transition-colors sm:min-h-0",
+                        "min-h-11 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-0",
                         compositeCategory === null
                           ? "border-accent/60 bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
@@ -394,7 +394,7 @@ export function StudioBg3dShapesPanel({
                         key={cat}
                         type="button"
                         className={cx(
-                          "min-h-11 rounded-full border px-2.5 py-1 text-[0.68rem] font-semibold transition-colors sm:min-h-0",
+                          "min-h-11 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors sm:min-h-0",
                           compositeCategory === cat
                             ? "border-accent/60 bg-accent-soft text-accent"
                             : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
@@ -424,7 +424,7 @@ export function StudioBg3dShapesPanel({
                           <span className="inline-block size-2.5 rounded-full" style={{ backgroundColor: preset.parts[0]?.color }} aria-hidden />
                           {preset.label}
                         </span>
-                        <span className="text-[0.65rem] font-normal leading-snug text-fg-3">{preset.description}</span>
+                        <span className="text-xs font-normal leading-snug text-fg-3">{preset.description}</span>
                       </button>
                     ))}
                   </div>
@@ -545,7 +545,7 @@ export function StudioBg3dShapesPanel({
                       </div>
 
                       {selectedIsLocked ? (
-                        <p className="rounded-lg border border-line bg-raised/60 px-2.5 py-2 text-[0.68rem] leading-relaxed text-fg-3">
+                        <p className="rounded-lg border border-line bg-raised/60 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
                           잠긴 객체예요. 위치, 회전, 크기를 바꾸려면 잠금을 해제하세요.
                         </p>
                       ) : null}
@@ -629,14 +629,14 @@ export function StudioBg3dShapesPanel({
                       </label>
 
                       <div>
-                        <p className="text-[0.65rem] font-semibold text-fg-3">표면 프리셋</p>
+                        <p className="text-xs font-semibold text-fg-3">표면 프리셋</p>
                         <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="표면 프리셋">
                           {surfacePresets.map((preset) => (
                             <button
                               key={preset.id}
                               type="button"
                               title={preset.description}
-                              className="min-h-8 rounded-full border border-line bg-card px-2 py-0.5 text-[0.62rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+                              className="min-h-8 rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
                               onClick={() => applySurfacePreset(selectedPrimitive.id, preset.id)}
                             >
                               {preset.label}
@@ -645,7 +645,7 @@ export function StudioBg3dShapesPanel({
                           <button
                             type="button"
                             aria-label="표면 프리셋 해제"
-                            className="min-h-8 rounded-full border border-line bg-panel px-2 py-0.5 text-[0.62rem] font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg"
+                            className="min-h-8 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg"
                             onClick={() => applySurfacePreset(selectedPrimitive.id, null)}
                           >
                             해제
@@ -705,7 +705,7 @@ export function StudioBg3dShapesPanel({
                             title="자동 맞춤 후 바닥에 붙여요 (다중 선택 지원)"
                             disabled={!canPlaceSelectedModelRecipe}
                             className={cx(
-                              "inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2 text-[0.65rem] font-semibold text-fg-3 transition-colors",
+                              "inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-3 transition-colors",
                               "hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                               "disabled:opacity-40 sm:min-h-9",
                             )}
@@ -754,7 +754,7 @@ export function StudioBg3dShapesPanel({
                       </div>
 
                       {selectedIsLocked ? (
-                        <p className="rounded-lg border border-line bg-raised/60 px-2.5 py-2 text-[0.68rem] leading-relaxed text-fg-3">
+                        <p className="rounded-lg border border-line bg-raised/60 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
                           잠긴 객체예요. 위치, 회전, 크기를 바꾸려면 잠금을 해제하세요.
                         </p>
                       ) : null}
@@ -839,7 +839,7 @@ export function StudioBg3dShapesPanel({
                           {selectedCustomModel.materialOverride ? (
                             <button
                               type="button"
-                              className="text-[0.68rem] font-semibold text-accent hover:underline"
+                              className="text-xs font-semibold text-accent hover:underline"
                               onClick={() => updateCustomModelMaterial(selectedCustomModel.id, null)}
                             >
                               원본 복원
@@ -849,7 +849,7 @@ export function StudioBg3dShapesPanel({
 
                         {selectedCustomModel.materialOverride ? (
                           <div className="space-y-2 border-t border-line/70 pt-2">
-                            <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2 text-[0.68rem] text-fg-3">
+                            <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2 text-xs text-fg-3">
                               색상 방식
                               <select
                                 className="h-8 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
@@ -867,7 +867,7 @@ export function StudioBg3dShapesPanel({
                                 <option value="replace">교체</option>
                               </select>
                             </label>
-                            <label className="grid grid-cols-[4.5rem_2.75rem_1fr] items-center gap-2 text-[0.68rem] text-fg-3">
+                            <label className="grid grid-cols-[4.5rem_2.75rem_1fr] items-center gap-2 text-xs text-fg-3">
                               재질 색
                               <input
                                 type="color"
@@ -893,7 +893,7 @@ export function StudioBg3dShapesPanel({
                                 )}
                               />
                             </label>
-                            <label className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-[0.68rem] text-fg-3">
+                            <label className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-xs text-fg-3">
                               불투명도
                               <input
                                 type="range"
@@ -910,7 +910,7 @@ export function StudioBg3dShapesPanel({
                                 {Math.round(selectedCustomModel.materialOverride.opacityMultiplier * 100)}%
                               </span>
                             </label>
-                            <div className="flex flex-wrap gap-x-4 gap-y-2 text-[0.68rem] text-fg-2">
+                            <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-fg-2">
                               <label className="flex items-center gap-1.5">
                                 <input
                                   type="checkbox"
@@ -936,7 +936,7 @@ export function StudioBg3dShapesPanel({
                             </div>
                           </div>
                         ) : (
-                          <p className="text-[0.68rem] leading-relaxed text-fg-3">
+                          <p className="text-xs leading-relaxed text-fg-3">
                             원본 재질과 텍스처는 보존한 채 이 배치에만 색, 투명도, 와이어 설정을 적용해요.
                           </p>
                         )}
@@ -949,12 +949,12 @@ export function StudioBg3dShapesPanel({
                         <div className="flex items-center justify-between gap-2">
                           <div>
                             <h4 className="text-xs font-semibold text-fg-2">의미 재질 분석</h4>
-                            <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">
+                            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                               재질·메시 이름을 로컬에서 분석해 캐릭터/배경 분리 패스 후보를 만들어요.
                             </p>
                           </div>
                           {selectedSemanticMaterials?.ok ? (
-                            <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-[0.6rem] font-semibold tabular-nums text-fg-3">
+                            <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold tabular-nums text-fg-3">
                               {selectedSemanticMaterials.counts.total} 재질
                             </span>
                           ) : null}
@@ -962,7 +962,7 @@ export function StudioBg3dShapesPanel({
 
                         {selectedSemanticMaterials?.ok ? (
                           <>
-                            <div className="grid grid-cols-2 gap-1.5 text-[0.65rem]">
+                            <div className="grid grid-cols-2 gap-1.5 text-xs">
                               <div className="rounded-lg border border-line/70 bg-panel px-2 py-1.5 text-fg-3">
                                 캐릭터 후보
                                 <strong className="ml-1 text-fg">
@@ -988,7 +988,7 @@ export function StudioBg3dShapesPanel({
                                 {selectedSemanticAssignments.slice(0, 24).map((assignment, index) => (
                                   <li
                                     key={assignment.materialKey}
-                                    className="flex items-center gap-2 rounded-lg border border-line/60 bg-panel px-2 py-1.5 text-[0.65rem]"
+                                    className="flex items-center gap-2 rounded-lg border border-line/60 bg-panel px-2 py-1.5 text-xs"
                                   >
                                     <span className="w-12 shrink-0 truncate text-fg-3">
                                       재질 {index + 1}
@@ -997,7 +997,7 @@ export function StudioBg3dShapesPanel({
                                       {SEMANTIC_MATERIAL_SLOT_LABELS[assignment.slot]}
                                     </span>
                                     <span className={cx(
-                                      "shrink-0 rounded-full px-1.5 py-0.5 text-[0.56rem] font-bold",
+                                      "shrink-0 rounded-full px-1.5 py-0.5 text-xs font-bold",
                                       assignment.confidence === "high" || assignment.confidence === "medium"
                                         ? "bg-accent-soft text-accent"
                                         : "bg-raised text-fg-3",
@@ -1008,25 +1008,25 @@ export function StudioBg3dShapesPanel({
                                 ))}
                               </ul>
                             ) : (
-                              <p className="rounded-lg border border-dashed border-line px-2 py-2 text-[0.65rem] text-fg-3">
+                              <p className="rounded-lg border border-dashed border-line px-2 py-2 text-xs text-fg-3">
                                 이 모델에는 분류할 렌더 재질이 없어요.
                               </p>
                             )}
                             {selectedSemanticAssignments.length > 24 ? (
-                              <p className="text-[0.62rem] text-fg-3">
+                              <p className="text-xs text-fg-3">
                                 화면이 느려지지 않게 앞의 24개만 보여 줘요. 전체 {selectedSemanticAssignments.length}개는 패스 계획에 반영돼요.
                               </p>
                             ) : null}
-                            <p className="text-[0.62rem] leading-relaxed text-fg-3">
+                            <p className="text-xs leading-relaxed text-fg-3">
                               자동 제안은 원본 모델이나 장면 문서에 덮어쓰지 않아요. 낮은 신뢰도의 재질은 분리 출력 전에 사용자 검토 대상으로 유지돼요.
                             </p>
                           </>
                         ) : selectedSemanticMaterials ? (
-                          <p className="rounded-lg border border-dashed border-line px-2 py-2 text-[0.65rem] leading-relaxed text-fg-3">
+                          <p className="rounded-lg border border-dashed border-line px-2 py-2 text-xs leading-relaxed text-fg-3">
                             안전한 이름·개수 예산 안에서 재질을 분석할 수 없어 자동 분류를 건너뛰었어요.
                           </p>
                         ) : (
-                          <p className="rounded-lg border border-dashed border-line px-2 py-2 text-[0.65rem] leading-relaxed text-fg-3">
+                          <p className="rounded-lg border border-dashed border-line px-2 py-2 text-xs leading-relaxed text-fg-3">
                             모델 렌더 준비가 끝나면 의미 재질 분석 결과가 표시돼요.
                           </p>
                         )}
@@ -1046,7 +1046,7 @@ export function StudioBg3dShapesPanel({
                             />
                             리그 제약
                           </label>
-                          <span className="text-[0.68rem] tabular-nums text-fg-3">
+                          <span className="text-xs tabular-nums text-fg-3">
                             {selectedAimConstraints.length} 에임 · {selectedTwoBoneIkConstraints.length} IK
                           </span>
                         </div>
@@ -1071,7 +1071,7 @@ export function StudioBg3dShapesPanel({
                               </select>
                               <button
                                 type="button"
-                                className="h-11 rounded-lg border border-line bg-panel px-2 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:h-8 pointer-coarse:h-11"
+                                className="h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:h-8 pointer-coarse:h-11"
                                 disabled={!selectedAimConstraint}
                                 onClick={() => commitSelectedAimConstraint(null)}
                               >
@@ -1098,7 +1098,7 @@ export function StudioBg3dShapesPanel({
                               }}
                             />
                             <div className="grid grid-cols-2 gap-2">
-                              <label className="space-y-1 text-[0.68rem] text-fg-3">
+                              <label className="space-y-1 text-xs text-fg-3">
                                 향할 로컬 축
                                 <select
                                   className="h-11 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg sm:h-8 pointer-coarse:h-11"
@@ -1115,7 +1115,7 @@ export function StudioBg3dShapesPanel({
                                   <option value="+z">+Z</option><option value="-z">−Z</option>
                                 </select>
                               </label>
-                              <label className="space-y-1 text-[0.68rem] text-fg-3">
+                              <label className="space-y-1 text-xs text-fg-3">
                                 강도 · {Math.round((selectedAimConstraint?.weight ?? 1) * 100)}%
                                 <input
                                   className="block h-11 w-full sm:h-8 pointer-coarse:h-11"
@@ -1134,16 +1134,16 @@ export function StudioBg3dShapesPanel({
                               </label>
                             </div>
                             {selectedAimSuppressedByIk ? (
-                              <p className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-[0.64rem] leading-relaxed text-warning">
+                              <p className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-warning">
                                 이 조인트의 에임은 손·발 타깃을 보존하기 위해 활성 IK 뒤에서 자동 중지돼요. 에임을 사용하려면 겹치는 IK를 먼저 해제해 주세요.
                               </p>
                             ) : null}
                             <div className="space-y-2 border-t border-line/70 pt-2">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[0.68rem] font-semibold text-fg-2">
+                                <span className="text-xs font-semibold text-fg-2">
                                   2본 IK · 손/발 위치
                                 </span>
-                                <span className="text-[0.64rem] text-fg-3">
+                                <span className="text-xs text-fg-3">
                                   팔꿈치·무릎 자동 계산
                                 </span>
                               </div>
@@ -1167,7 +1167,7 @@ export function StudioBg3dShapesPanel({
                                     </select>
                                     <button
                                       type="button"
-                                      className="h-11 rounded-lg border border-line bg-panel px-2 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:h-8 pointer-coarse:h-11"
+                                      className="h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:h-8 pointer-coarse:h-11"
                                       disabled={
                                         !selectedIkUpperJoint || !selectedIkMiddleJoint || !selectedIkEndJoint ||
                                         (!selectedTwoBoneIkConstraint && (
@@ -1193,21 +1193,21 @@ export function StudioBg3dShapesPanel({
                                       {selectedTwoBoneIkConstraint ? "IK 해제" : "IK 적용"}
                                     </button>
                                   </div>
-                                  <p className="text-[0.64rem] leading-relaxed text-fg-3">
+                                  <p className="text-xs leading-relaxed text-fg-3">
                                     {selectedIkUpperJoint?.name ?? "상위"} →{
                                       selectedIkMiddleJoint?.name ?? "중간"
                                     } → {selectedIkEndJoint?.name ?? "끝"}
                                   </p>
                                   {!selectedIkTransformSupported ? (
-                                    <p className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-[0.64rem] leading-relaxed text-warning">
+                                    <p className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-warning">
                                       현재 부모, 모델, 관절의 월드 변환에 비균일 크기, 반전 또는 전단이 있어 IK가 일시 중지돼요. 계층 전체를 균일 크기로 맞춰 주세요.
                                     </p>
                                   ) : selectedIkHasOverlap ? (
-                                    <p className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-[0.64rem] leading-relaxed text-warning">
+                                    <p className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-warning">
                                       다른 IK와 조인트를 공유하는 체인은 동시에 적용할 수 없어요.
                                     </p>
                                   ) : selectedIkLimitReached && !selectedTwoBoneIkConstraint ? (
-                                    <p className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-[0.64rem] leading-relaxed text-warning">
+                                    <p className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-warning">
                                       모델당 IK는 최대 {STUDIO_BG3D_MAX_TWO_BONE_IK_CONSTRAINTS}개까지 저장할 수 있어요.
                                     </p>
                                   ) : null}
@@ -1259,7 +1259,7 @@ export function StudioBg3dShapesPanel({
                                       });
                                     }}
                                   />
-                                  <label className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-[0.68rem] text-fg-3">
+                                  <label className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-xs text-fg-3">
                                     IK 강도
                                     <input
                                       className="h-11 w-full sm:h-8 pointer-coarse:h-11"
@@ -1286,12 +1286,12 @@ export function StudioBg3dShapesPanel({
                                   </label>
                                 </>
                               ) : (
-                                <p className="text-[0.66rem] leading-relaxed text-fg-3">
+                                <p className="text-xs leading-relaxed text-fg-3">
                                   같은 스킨 안에 부모, 중간, 끝 조인트가 차례로 이어진 체인이 없어요.
                                 </p>
                               )}
                             </div>
-                            <label className="flex min-h-11 items-center gap-1.5 text-[0.68rem] text-fg-2 sm:min-h-8 pointer-coarse:min-h-11">
+                            <label className="flex min-h-11 items-center gap-1.5 text-xs text-fg-2 sm:min-h-8 pointer-coarse:min-h-11">
                               <input
                                 type="checkbox"
                                 checked={selectedCustomModel.constraints.enabled}
@@ -1309,7 +1309,7 @@ export function StudioBg3dShapesPanel({
                                   ? "bg3d-rig-bake-disabled-reason"
                                   : "bg3d-rig-bake-description"
                               }
-                              className="min-h-11 w-full rounded-lg border border-accent/35 bg-accent-soft px-3 text-[0.7rem] font-semibold text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 pointer-coarse:min-h-11"
+                              className="min-h-11 w-full rounded-lg border border-accent/35 bg-accent-soft px-3 text-xs font-semibold text-accent hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9 pointer-coarse:min-h-11"
                               disabled={selectedRigBakeDisabledReason !== null}
                               onClick={() => bakeCustomModelRigConstraints(selectedCustomModel.id)}
                             >
@@ -1318,23 +1318,23 @@ export function StudioBg3dShapesPanel({
                             {selectedRigBakeDisabledReason ? (
                               <p
                                 id="bg3d-rig-bake-disabled-reason"
-                                className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-[0.64rem] leading-relaxed text-warning"
+                                className="rounded-lg border border-warning/30 bg-warning/10 px-2 py-1.5 text-xs leading-relaxed text-warning"
                               >
                                 {selectedRigBakeDisabledReason}
                               </p>
                             ) : null}
-                            <p id="bg3d-rig-bake-description" className="text-[0.64rem] leading-relaxed text-fg-3">
+                            <p id="bg3d-rig-bake-description" className="text-xs leading-relaxed text-fg-3">
                               지금 보이는 한 프레임을 weight 1 포즈로 고정하고 모든 리그 제약을 제거해요.
                               애니메이션은 비본 트랙을 보존한 채 현재 시각에서 일시정지되며, 3D 실행 취소로
                               원래 포즈와 제약을 되돌릴 수 있어요.
                             </p>
-                            <p className="text-[0.66rem] leading-relaxed text-fg-3">
+                            <p className="text-xs leading-relaxed text-fg-3">
                               에임은 눈, 머리, 무기 방향을, 2본 IK는 손·발 위치와 굽힘 평면을 비파괴
                               혼합해요. 원본 스켈레톤과 애니메이션 키는 수정하지 않아요.
                             </p>
                           </div>
                         ) : (
-                          <p className="text-[0.68rem] leading-relaxed text-fg-3">
+                          <p className="text-xs leading-relaxed text-fg-3">
                             모델에 스킨 조인트가 있으면 시선·머리 에임과 손·발 2본 IK를 추가할 수 있어요.
                           </p>
                         )}
@@ -1354,14 +1354,14 @@ export function StudioBg3dShapesPanel({
                             />
                             모델 애니메이션
                           </label>
-                          <span className="text-[0.68rem] tabular-nums text-fg-3">
+                          <span className="text-xs tabular-nums text-fg-3">
                             {selectedModelAnimations.length}개 클립
                           </span>
                         </div>
 
                         {selectedCustomModel.animation && selectedAnimationClip ? (
                           <div className="space-y-2 border-t border-line/70 pt-2">
-                            <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2 text-[0.68rem] text-fg-3">
+                            <label className="grid grid-cols-[4.5rem_1fr] items-center gap-2 text-xs text-fg-3">
                               클립
                               <select
                                 className="h-8 min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg"
@@ -1388,7 +1388,7 @@ export function StudioBg3dShapesPanel({
                             <div className="grid grid-cols-[4.5rem_1fr] items-center gap-2">
                               <button
                                 type="button"
-                                className="h-11 rounded-lg border border-line bg-panel px-2 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised sm:h-8 pointer-coarse:h-11"
+                                className="h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised sm:h-8 pointer-coarse:h-11"
                                 onClick={() => updateCustomModelAnimation(
                                   selectedCustomModel.id,
                                   (current) => ({ ...current, playing: !current.playing }),
@@ -1411,7 +1411,7 @@ export function StudioBg3dShapesPanel({
                               />
                             </div>
                             <div className="grid grid-cols-2 gap-2">
-                              <label className="space-y-1 text-[0.68rem] text-fg-3">
+                              <label className="space-y-1 text-xs text-fg-3">
                                 반복
                                 <select
                                   className="h-8 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg"
@@ -1429,7 +1429,7 @@ export function StudioBg3dShapesPanel({
                                   <option value="ping-pong">왕복</option>
                                 </select>
                               </label>
-                              <label className="space-y-1 text-[0.68rem] text-fg-3">
+                              <label className="space-y-1 text-xs text-fg-3">
                                 속도 · {selectedCustomModel.animation.timeScale.toFixed(1)}×
                                 <input
                                   className="block h-8 w-full"
@@ -1447,7 +1447,7 @@ export function StudioBg3dShapesPanel({
                             </div>
                           </div>
                         ) : (
-                          <p className="text-[0.68rem] leading-relaxed text-fg-3">
+                          <p className="text-xs leading-relaxed text-fg-3">
                             {selectedModelAnimations.length > 0
                               ? "활성화하면 클립 선택, 재생, 스크럽, 반복, 역재생 속도를 이 배치에 저장해요."
                               : "이 모델에는 재생 가능한 glTF 애니메이션 클립이 없어요."}
@@ -1469,7 +1469,7 @@ export function StudioBg3dShapesPanel({
                             />
                             비파괴 포즈 레이어
                           </label>
-                          <span className="text-[0.68rem] tabular-nums text-fg-3">
+                          <span className="text-xs tabular-nums text-fg-3">
                             {selectedModelJoints.length}개 조인트
                           </span>
                         </div>
@@ -1494,7 +1494,7 @@ export function StudioBg3dShapesPanel({
                               </select>
                               <button
                                 type="button"
-                                className="h-11 rounded-lg border border-line bg-panel px-2 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:h-8 pointer-coarse:h-11"
+                                className="h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50 sm:h-8 pointer-coarse:h-11"
                                 disabled={!selectedPoseJoint}
                                 onClick={() => commitSelectedPoseOverride(null)}
                               >
@@ -1514,7 +1514,7 @@ export function StudioBg3dShapesPanel({
                                 commitSelectedPoseOverride({ rotationOffset });
                               }}
                             />
-                            <label className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-[0.68rem] text-fg-3">
+                            <label className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-xs text-fg-3">
                               강도
                               <input
                                 type="range"
@@ -1532,7 +1532,7 @@ export function StudioBg3dShapesPanel({
                               </span>
                             </label>
                             <div className="flex items-center justify-between gap-2">
-                              <label className="flex items-center gap-1.5 text-[0.68rem] text-fg-2">
+                              <label className="flex items-center gap-1.5 text-xs text-fg-2">
                                 <input
                                   type="checkbox"
                                   checked={selectedCustomModel.pose.enabled}
@@ -1545,7 +1545,7 @@ export function StudioBg3dShapesPanel({
                               </label>
                               <button
                                 type="button"
-                                className="text-[0.68rem] font-semibold text-accent hover:underline"
+                                className="text-xs font-semibold text-accent hover:underline"
                                 onClick={() => updateCustomModelPose(
                                   selectedCustomModel.id,
                                   { ...DEFAULT_STUDIO_BG3D_POSE_LAYER },
@@ -1554,13 +1554,13 @@ export function StudioBg3dShapesPanel({
                                 전체 포즈 초기화
                               </button>
                             </div>
-                            <p className="text-[0.66rem] leading-relaxed text-fg-3">
+                            <p className="text-xs leading-relaxed text-fg-3">
                               애니메이션 또는 원본 휴지 자세를 먼저 계산한 뒤 로컬 회전 오프셋을 더해요.
                               원본 리깅과 클립은 변경하지 않아요.
                             </p>
                           </div>
                         ) : (
-                          <p className="text-[0.68rem] leading-relaxed text-fg-3">
+                          <p className="text-xs leading-relaxed text-fg-3">
                             {selectedModelJoints.length > 0
                               ? "활성화하면 본별 회전 오프셋과 혼합 강도를 이 배치에 저장해요."
                               : "이 모델에는 편집 가능한 스킨 조인트가 없어요."}
@@ -1582,7 +1582,7 @@ export function StudioBg3dShapesPanel({
                             />
                             표정·모프 레이어
                           </label>
-                          <span className="text-[0.68rem] tabular-nums text-fg-3">
+                          <span className="text-xs tabular-nums text-fg-3">
                             {selectedModelMorphTargets.length}개 타깃
                           </span>
                         </div>
@@ -1607,7 +1607,7 @@ export function StudioBg3dShapesPanel({
                               </select>
                               <button
                                 type="button"
-                                className="h-8 rounded-lg border border-line bg-panel px-2 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-50"
+                                className="h-8 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-50"
                                 disabled={!selectedMorphOverride}
                                 onClick={() => updateCustomModelMorph(
                                   selectedCustomModel.id,
@@ -1620,7 +1620,7 @@ export function StudioBg3dShapesPanel({
                                 타깃 초기화
                               </button>
                             </div>
-                            <label className="grid grid-cols-[4.5rem_1fr_3rem] items-center gap-2 text-[0.68rem] text-fg-3">
+                            <label className="grid grid-cols-[4.5rem_1fr_3rem] items-center gap-2 text-xs text-fg-3">
                               오프셋
                               <input
                                 type="range"
@@ -1646,7 +1646,7 @@ export function StudioBg3dShapesPanel({
                                 {(selectedMorphOverride?.weightOffset ?? 0).toFixed(2)}
                               </span>
                             </label>
-                            <label className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-[0.68rem] text-fg-3">
+                            <label className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-xs text-fg-3">
                               전체 강도
                               <input
                                 type="range"
@@ -1664,7 +1664,7 @@ export function StudioBg3dShapesPanel({
                               </span>
                             </label>
                             <div className="flex items-center justify-between gap-2">
-                              <label className="flex items-center gap-1.5 text-[0.68rem] text-fg-2">
+                              <label className="flex items-center gap-1.5 text-xs text-fg-2">
                                 <input
                                   type="checkbox"
                                   checked={selectedCustomModel.morph.enabled}
@@ -1677,7 +1677,7 @@ export function StudioBg3dShapesPanel({
                               </label>
                               <button
                                 type="button"
-                                className="text-[0.68rem] font-semibold text-accent hover:underline"
+                                className="text-xs font-semibold text-accent hover:underline"
                                 onClick={() => updateCustomModelMorph(
                                   selectedCustomModel.id,
                                   { ...DEFAULT_STUDIO_BG3D_MORPH_LAYER },
@@ -1686,12 +1686,12 @@ export function StudioBg3dShapesPanel({
                                 전체 모프 초기화
                               </button>
                             </div>
-                            <p className="text-[0.66rem] leading-relaxed text-fg-3">
+                            <p className="text-xs leading-relaxed text-fg-3">
                               애니메이션이 만든 모프 값에 오프셋을 더하고 0–1 범위로 제한해요.
                             </p>
                           </div>
                         ) : (
-                          <p className="text-[0.68rem] leading-relaxed text-fg-3">
+                          <p className="text-xs leading-relaxed text-fg-3">
                             {selectedModelMorphTargets.length > 0
                               ? "활성화하면 표정, 립싱크, 변형 타깃을 배치별로 조절할 수 있어요."
                               : "이 모델에는 편집 가능한 모프 타깃이 없어요."}

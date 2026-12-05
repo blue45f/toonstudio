@@ -183,7 +183,7 @@
 }
 
 .promo-library__rea-item code {
-  font-size: 11px;
+  font-size: 0.75rem;
   color: var(--mk-fg-3);
   word-break: break-all;
 }
@@ -363,7 +363,7 @@
   .promo-library__search-box { grid-column: 1 / -1; }
   .promo-library__heading .mk-title { font-size: 24px; }
   .promo-library__concept { font-size: 12px; }
-  .promo-library__facts { gap: 4px 8px; font-size: 11px; }
+  .promo-library__facts { gap: 4px 8px; font-size: 0.75rem; }
   .promo-library__related > summary { padding-inline: 10px; font-size: 12px; }
   .promo-library__controls-secondary { gap: 4px 8px; }
   .promo-library__guidance > summary, .promo-library__view-options > summary { font-size: 12px; }

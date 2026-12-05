@@ -1,4 +1,4 @@
-import { CheckCircle2, RotateCcw, Scissors, Sparkles, TriangleAlert } from "lucide-react";
+import { CheckCircle2, RotateCcw, Scissors, Compass, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { cx } from "@/shared/lib/cx";
@@ -188,7 +188,7 @@ export function StudioSliceBoundaryInspector({
   return (
     <div
       data-testid="studio-slice-boundary-inspector"
-      className="mt-2 space-y-2 rounded-lg border border-line bg-card/70 p-2 text-[10px]"
+      className="mt-2 space-y-2 rounded-lg border border-line bg-card/70 p-2 text-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1 font-bold text-fg">
@@ -233,7 +233,7 @@ export function StudioSliceBoundaryInspector({
             aria-pressed={effectiveScope === "current"}
             onClick={() => setScope("current")}
             className={cx(
-              "flex-1 rounded border px-1.5 py-1 text-[10px] font-semibold",
+              "flex-1 rounded border px-1.5 py-1 text-xs font-semibold",
               effectiveScope === "current"
                 ? "border-accent bg-accent-soft text-fg"
                 : "border-line bg-panel text-fg-3",
@@ -247,7 +247,7 @@ export function StudioSliceBoundaryInspector({
             aria-pressed={effectiveScope === "all"}
             onClick={() => setScope("all")}
             className={cx(
-              "flex-1 rounded border px-1.5 py-1 text-[10px] font-semibold",
+              "flex-1 rounded border px-1.5 py-1 text-xs font-semibold",
               effectiveScope === "all"
                 ? "border-accent bg-accent-soft text-fg"
                 : "border-line bg-panel text-fg-3",
@@ -308,7 +308,7 @@ export function StudioSliceBoundaryInspector({
           onClick={applySmartAutoAdjust}
           className="inline-flex min-h-7 flex-1 items-center justify-center gap-1 rounded border border-accent/40 bg-accent-soft/45 px-2 py-1 font-semibold text-accent hover:bg-accent-soft"
         >
-          <Sparkles size={11} aria-hidden />
+          <Compass size={11} aria-hidden />
           안전 여백 자동 맞춤
         </button>
         {hasCustom ? (
@@ -402,7 +402,7 @@ export function StudioSliceBoundaryInspector({
 
       <p
         data-testid="studio-slice-height-check"
-        className="tabular-nums text-[9.5px] text-fg-3"
+        className="tabular-nums text-xs text-fg-3"
       >
         출력 순서 1→{activeReport.slices.length}장 유지 · 전체 높이 합계 {formatNumber(sumHeight)} /{" "}
         {formatNumber(activeReport.totalHeight)} px 일치

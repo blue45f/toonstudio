@@ -50,12 +50,12 @@ export function TcoAndBenchmarkMatrix({ className }: TcoAndBenchmarkMatrixProps)
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-[0.68rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent">
             {showcaseBi("총소유비용(TCO) · 엔지니어링 대조표", "TCO & Engineering Comparison Matrix")}
           </p>
           <h3
             id={headingId}
-            className="mt-1.5 text-balance break-keep text-xl font-black tracking-tight text-fg sm:text-2xl"
+            className="mt-1.5 text-balance break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl"
           >
             {showcaseBi(
               "작업 위치별 저장·연산 방식",
@@ -82,7 +82,7 @@ export function TcoAndBenchmarkMatrix({ className }: TcoAndBenchmarkMatrixProps)
                 aria-pressed={active}
                 onClick={() => setFilter(item.id)}
                 className={cx(
-                  "tech-showcase-node min-h-11 rounded-xl border px-3.5 py-2 text-xs font-black break-keep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  "tech-showcase-node min-h-11 rounded-xl border px-3.5 py-2 text-xs font-bold break-keep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card/75 text-fg-2 hover:border-line-strong hover:text-fg",
@@ -112,7 +112,7 @@ export function TcoAndBenchmarkMatrix({ className }: TcoAndBenchmarkMatrixProps)
             )}
           </caption>
           <thead>
-            <tr className="border-b border-line-strong bg-panel/90 text-xs font-black text-fg">
+            <tr className="border-b border-line-strong bg-panel/90 text-xs font-bold text-fg">
               <th scope="col" className="px-4 py-3.5">
                 {showcaseBi("비교 차원 · 검증 구분", "Engineering Dimension & Basis")}
               </th>
@@ -132,12 +132,12 @@ export function TcoAndBenchmarkMatrix({ className }: TcoAndBenchmarkMatrixProps)
               const isMeasured = row.evidenceKind === "measured";
               return (
                 <tr key={row.id} className="align-top hover:bg-panel/45">
-                  <th scope="row" className="px-4 py-3.5 font-black text-fg">
+                  <th scope="row" className="px-4 py-3.5 font-bold text-fg">
                     <div className="grid gap-1.5">
                       <span className="break-keep">{pickShowcaseText(row.dimension)}</span>
                       <span
                         className={cx(
-                          "inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.68rem] font-extrabold",
+                          "inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-extrabold",
                           isMeasured
                             ? "border-cool/40 bg-info-soft text-cool"
                             : "border-good/40 bg-good-soft text-good",
@@ -152,7 +152,7 @@ export function TcoAndBenchmarkMatrix({ className }: TcoAndBenchmarkMatrixProps)
                           ? showcaseBi("실측 (Measured)", "Measured")
                           : showcaseBi("구현 구조", "Architecture")}
                       </span>
-                      <span className="text-[0.7rem] font-medium leading-5 break-keep text-fg-3">
+                      <span className="text-xs font-medium leading-5 break-keep text-fg-3">
                         {pickShowcaseText(row.evidenceNote)}
                       </span>
                     </div>

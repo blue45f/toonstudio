@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ReferencePage } from "./ReferencePage";
+import { REFERENCE_STORAGE_KEY } from "./reference-storage";
+
+vi.mock("./reference-api", () => ({
+  fetchReferenceResult: vi.fn().mockResolvedValue({
+    items: [],
+    total: 0,
+    hasNext: false,
+    cached: false,
+    fetchedAt: "2026-12-05T00:00:00.000Z",
+  }),
+}));
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+});
+
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  vi.restoreAllMocks();
+});
+
+describe("ReferencePage recent searches & notebook curation tools", () => {
+  it("records recent searches in sessionStorage without breaking single searchbox/combobox invariants", () => {
+    render(
+      <MemoryRouter initialEntries={["/references"]}>
+        <ReferencePage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    expect(screen.getByTestId("reference-fresh-ideas-link").getAttribute("href")).toBe(
+      "/studio?tool=fresh-ideas",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /대원씨아이/ }));
+    expect(screen.getByTestId("reference-recent-searches")).toBeTruthy();
+    expect(screen.getByTestId("reference-recent-chip-0").textContent).toContain("대원씨아이");
+
+    fireEvent.click(screen.getByTestId("reference-clear-recent-btn"));
+    expect(screen.queryByTestId("reference-recent-searches")).toBeNull();
+  });
+
+  it("sorts saved notes, filters by genre, and copies all filtered citations to clipboard", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    const storedPayload = {
+      version: 1,
+      notes: [
+        {
+          savedAt: "2026-12-01T00:00:00.000Z",
+          note: "액션 연출 참고",
+          item: {
+            id: "kmas-1",
+            title: "하늘의 검",
+            subtitle: "",
+            writer: "김작가",
+            illustrator: "박화백",
+            publisher: "다산코믹스",
+            platform: "",
+            genre: "무협",
+            age: "15세",
+            isbn: "9788900000001",
+            outline: "",
+          },
+        },
+        {
+          savedAt: "2026-12-04T00:00:00.000Z",
+          note: "일상 톤 참고",
+          item: {
+            id: "kmas-2",
+            title: "가을 골목길",
+            subtitle: "",
+            writer: "이작가",
+            illustrator: "이작가",
+            publisher: "학산문화사",
+            platform: "",
+            genre: "일상",
+            age: "전체",
+            isbn: "9788900000002",
+            outline: "",
+          },
+        },
+      ],
+    };
+    window.localStorage.setItem(REFERENCE_STORAGE_KEY, JSON.stringify(storedPayload));
+
+    render(
+      <MemoryRouter initialEntries={["/references?view=notes"]}>
+        <ReferencePage />
+      </MemoryRouter>,
+    );
+
+    const initialArticles = screen.getAllByTestId(/reference-note-item-/);
+    expect(initialArticles).toHaveLength(2);
+    expect(initialArticles[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas-2");
+
+    fireEvent.click(screen.getByTestId("reference-notes-sort-title"));
+    const byTitle = screen.getAllByTestId(/reference-note-item-/);
+    expect(byTitle[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas-2");
+
+    fireEvent.click(screen.getByTestId("reference-notes-genre-무협"));
+    const filteredArticles = screen.getAllByTestId(/reference-note-item-/);
+    expect(filteredArticles).toHaveLength(1);
+    expect(filteredArticles[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas-1");
+
+    fireEvent.click(screen.getByTestId("reference-copy-all-citations-btn"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(String(writeText.mock.calls[0]?.[0])).toContain("하늘의 검");
+    expect(String(writeText.mock.calls[0]?.[0])).not.toContain("가을 골목길");
+  });
+});

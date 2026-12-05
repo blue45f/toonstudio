@@ -28,6 +28,7 @@ import {
   type RewardPeriod,
   type RewardSettlement,
 } from "./cuts-rewards";
+import { buildCutsRewardsCsv } from "./cuts-rewards-csv";
 import { buildSeedClips } from "./cuts-seed";
 import { formatCutsCount, useCutsStore } from "./cuts-store";
 
@@ -56,41 +57,6 @@ function roleLabel(role: RewardClipBreakdown["role"], t: (ko: string, en: string
   if (role === "remix-original") return t("팬 리믹스의 원작", "Original of a fan remix");
   if (role === "remix-creator") return t("내가 만든 리믹스", "My fan remix");
   return t("내 작품", "My title");
-}
-
-function escapeCsvCell(value: string | number): string {
-  const str = String(value);
-  return /[",\n\r]/u.test(str) ? `"${str.replaceAll('"', '""')}"` : str;
-}
-
-export function buildCutsRewardsCsv(
-  period: RewardPeriod,
-  recipientName: string,
-  clips: readonly RewardClipBreakdown[],
-): string {
-  const rows = [
-    ["period", "status", "recipient", "clip_id", "title", "episode", "role", "qualified_views", "amount_krw"]
-      .map(escapeCsvCell)
-      .join(","),
-  ];
-  for (const row of clips) {
-    rows.push(
-      [
-        period.id,
-        period.status,
-        recipientName,
-        row.clipId,
-        row.title,
-        row.episodeNumber,
-        row.role,
-        row.qualifiedViews,
-        row.amountKrw,
-      ]
-        .map(escapeCsvCell)
-      .join(","),
-    );
-  }
-  return `\uFEFF${rows.join("\n")}`;
 }
 
 export function CutsRewardsPage() {
@@ -229,11 +195,11 @@ export function CutsRewardsPage() {
       ? selectRecipientSettlement(selectedSettlement, recipientKey)
       : null;
 
-  const filteredClips = useMemo(() => {
-    if (!mySettlement) return [];
-    if (roleFilter === "all") return mySettlement.clips;
-    return mySettlement.clips.filter((row) => row.role === roleFilter);
-  }, [mySettlement, roleFilter]);
+  const filteredClips = !mySettlement
+    ? []
+    : roleFilter === "all"
+      ? mySettlement.clips
+      : mySettlement.clips.filter((row) => row.role === roleFilter);
 
   const handleExportCsv = () => {
     if (!selectedPeriod || !mySettlement) return;
@@ -295,7 +261,7 @@ export function CutsRewardsPage() {
           <span className="text-xs font-extrabold text-fg">
             {t("ToonStudio 70:30 · TikTok Creator Rewards · YouTube Shorts · Super Like 정산 시뮬레이터", "ToonStudio 70:30 / TikTok Creator Rewards / YouTube Shorts / Super Like Payout Simulator")}
           </span>
-          <span data-testid="cuts-rewards-rea-rpm-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
+          <span data-testid="cuts-rewards-rea-rpm-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
             {payoutModel === "toonstudio-70-30"
               ? t(`팬 리믹스 70% · 원작자 30% 자동 귀속 (${retentionTier === "qualified-50" ? "50%+ 적격 조회 ×1.0" : retentionTier === "completion-75" ? "75%+ 완주 부스트 ×1.35" : "100% 루프 리플레이 ×1.60"})`, `Fan 70% · Original 30% split (${retentionTier})`)
               : payoutModel === "tiktok-creator-rewards"

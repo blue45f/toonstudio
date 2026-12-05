@@ -3,7 +3,7 @@
  * Calm Atelier 시맨틱 토큰 전용 (원시 색상 미사용 · 명시적 transition 속성만 사용 · 500줄 이하 · KO/EN 지원).
  */
 
-import { Box, Download, Eraser, Eye, EyeOff, Grid3x3, Layers, Paintbrush, RotateCcw, Sparkles } from "lucide-react";
+import { Box, Download, Eraser, Eye, EyeOff, Grid3x3, Layers, Paintbrush, RotateCcw, Compass } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -33,7 +33,7 @@ const VIEWPORT_PX = 192;
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const BTN_BASE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
 const BTN_ACCENT = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-accent bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`;
-const BTN_COMPACT = `inline-flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-md border border-line bg-card px-2.5 py-1.5 text-[11px] font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised hover:text-fg ${FOCUS_RING}`;
+const BTN_COMPACT = `inline-flex min-h-9 cursor-pointer items-center justify-center gap-1 rounded-md border border-line bg-card px-2.5 py-1.5 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised hover:text-fg ${FOCUS_RING}`;
 const ICON_BTN = `inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-line bg-card text-fg-2 transition-colors motion-reduce:transition-none hover:bg-raised hover:text-fg ${FOCUS_RING}`;
 
 const MESH_PRESETS: readonly { readonly id: SurfacePaintMeshPresetId; readonly ko: string; readonly en: string }[] = [
@@ -246,14 +246,14 @@ export function Model3dSurfacePaintPanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Paintbrush className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("3D UV 표면 직접 페인팅 · 4층 비파괴 텍스처", "3D UV Direct Surface Paint · 4-Layer Non-Destructive Stack")}</span>
           </div>
           <h2 className="text-sm font-bold text-fg">{pick("3D 메쉬 직접 드로잉 & 2D UV 베이크 스튜디오", "3D Mesh Direct Painting & 2D UV Bake Studio")}</h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
           <span
             data-testid="mesh-manifold-badge"
             className={`rounded-full border px-2.5 py-0.5 font-semibold ${meshIntegrity.isCleanManifold ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}
@@ -288,7 +288,7 @@ export function Model3dSurfacePaintPanel({
           </div>
 
           <div className="rounded-xl border border-line bg-canvas p-3">
-            <div className="mb-2 flex items-center justify-between text-[11px] text-fg-2">
+            <div className="mb-2 flex items-center justify-between text-xs text-fg-2">
               <span className="font-semibold text-fg">{pick(mesh.nameKo, mesh.nameEn)}</span>
               <span data-testid="surface-hit-readout" className="tabular-nums text-fg-3">
                 {lastHit ? `UV (${lastHit.u.toFixed(2)}, ${lastHit.v.toFixed(2)}) · Z ${lastHit.depth.toFixed(2)}` : pick("3D 표면을 클릭·드래그해 직접 칠하세요", "Click or drag directly on the 3D surface")}
@@ -372,7 +372,7 @@ export function Model3dSurfacePaintPanel({
                 <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
                 <span>{pick("4층 비파괴 텍스처 레이어 스택", "4-Layer Non-Destructive Texture Stack")}</span>
               </div>
-              <span className="tabular-nums text-[11px] text-fg-3">
+              <span className="tabular-nums text-xs text-fg-3">
                 {pick(`표시 ${composited.visibleLayerCount}/4층 · 스트로크 ${strokeCount}회`, `${composited.visibleLayerCount}/4 visible · ${strokeCount} strokes`)}
               </span>
             </div>
@@ -380,7 +380,7 @@ export function Model3dSurfacePaintPanel({
             <div className="mb-2.5 flex flex-wrap gap-1.5">
               {STAMP_BUTTONS.map((stamp) => (
                 <button key={stamp.kind} type="button" data-testid={`quick-stamp-${stamp.kind}`} onClick={() => handleApplyPresetStamp(stamp.kind, stamp.role)} className={BTN_COMPACT}>
-                  <Sparkles className="h-3 w-3 text-accent" aria-hidden="true" />
+                  <Compass className="h-3 w-3 text-accent" aria-hidden="true" />
                   <span>{pick(`1클릭 ${stamp.ko}`, `1-Click ${stamp.en}`)}</span>
                 </button>
               ))}
@@ -406,8 +406,8 @@ export function Model3dSurfacePaintPanel({
                       </div>
                     </div>
 
-                    <div className="mt-2 grid grid-cols-12 items-center gap-2 text-[11px]">
-                      <select aria-label={pick(`${layer.nameKo} 블렌드 모드`, `${layer.nameEn} blend mode`)} data-testid={`blend-mode-${layer.role}`} value={layer.blendMode} onChange={(e) => commitLayers(layers.map((item) => (item.role === layer.role ? { ...item, blendMode: e.target.value as TextureBlendMode } : item)))} className={`col-span-5 rounded-md border border-line bg-card px-2 py-1 text-[11px] font-medium text-fg ${FOCUS_RING}`}>
+                    <div className="mt-2 grid grid-cols-12 items-center gap-2 text-xs">
+                      <select aria-label={pick(`${layer.nameKo} 블렌드 모드`, `${layer.nameEn} blend mode`)} data-testid={`blend-mode-${layer.role}`} value={layer.blendMode} onChange={(e) => commitLayers(layers.map((item) => (item.role === layer.role ? { ...item, blendMode: e.target.value as TextureBlendMode } : item)))} className={`col-span-5 rounded-md border border-line bg-card px-2 py-1 text-xs font-medium text-fg ${FOCUS_RING}`}>
                         {BLEND_MODES.map((m) => <option key={m.value} value={m.value}>{pick(m.ko, m.en)}</option>)}
                       </select>
                       <div className="col-span-7 flex items-center gap-2">
@@ -435,7 +435,7 @@ export function Model3dSurfacePaintPanel({
                 <p className="leading-relaxed text-fg-2">
                   {pick("4층 비파괴 스택을 실시간 합성해 2D 캔버스·외부 3D 툴로 바로 가져갈 수 있는 무손실 PNG UV 시트를 베이크해요.", "Composites the 4 non-destructive layers into a lossless local PNG UV sheet ready for 2D retouching or 3D export.")}
                 </p>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] tabular-nums text-fg-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-fg-3">
                   <span>{bakedSheet.width}×{bakedSheet.height}px</span>
                   <span>·</span>
                   <span data-testid="uv-bake-bytes">{bakedSheet.byteLength.toLocaleString("en-US")} bytes</span>

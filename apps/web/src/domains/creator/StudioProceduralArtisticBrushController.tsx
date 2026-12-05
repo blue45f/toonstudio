@@ -9,7 +9,7 @@ import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
 import {
   ChevronDown,
   LoaderCircle,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import {
   useEffect,
@@ -306,13 +306,13 @@ export function StudioProceduralArtisticBrushController({
           aria-hidden
           className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-accent/25 bg-accent-soft/40 text-accent"
         >
-          <Sparkles size={15} />
+          <Compass size={15} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-xs font-bold text-fg">
             절차적 질감 생성기
           </span>
-          <span className="block truncate text-[0.6rem] text-fg-3">
+          <span className="block truncate text-xs text-fg-3">
             흐름장 · 해칭 · 매스 · 수채 채움 · 플랫 워시
           </span>
         </span>
@@ -320,7 +320,7 @@ export function StudioProceduralArtisticBrushController({
           role="status"
           aria-live="polite"
           className={cn(
-            "shrink-0 rounded-full border px-1.5 py-0.5 text-[0.56rem] font-semibold",
+            "shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-semibold",
             capabilityStatus === "ready" && !busy
               ? "border-good/30 bg-good/10 text-good"
               : capabilityStatus === "unavailable"
@@ -385,7 +385,7 @@ export function StudioProceduralArtisticBrushController({
             <p
               role="status"
               aria-live="polite"
-              className="mt-2 rounded-lg border border-good/30 bg-good/10 px-2.5 py-2 text-[0.66rem] leading-relaxed text-fg-2"
+              className="mt-2 rounded-lg border border-good/30 bg-good/10 px-2.5 py-2 text-xs leading-relaxed text-fg-2"
             >
               {message}
             </p>

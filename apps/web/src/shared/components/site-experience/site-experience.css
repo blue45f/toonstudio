@@ -84,7 +84,7 @@
 /* Creator chapters preserve the page's own hero, search, filters and data. */
 [data-site-experience] .cf-capability-demo { margin: 0 0 30px; }
 
-[data-site-experience] .public-story-hero__study-mark { position: absolute; inset: 20px 23px auto; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-family: var(--font-display); font-size: 0.54rem; letter-spacing: 0.11em; color: oklch(0.95 0.01 85); }
+[data-site-experience] .public-story-hero__study-mark { position: absolute; inset: 20px 23px auto; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-family: var(--font-display); font-size: 0.75rem; letter-spacing: 0.11em; color: oklch(0.95 0.01 85); }
 [data-site-experience] .public-story-hero__study-mark span { padding: 6px 8px; border: 1px solid oklch(0.8 0.025 78 / 0.35); background: oklch(0.2 0.02 68 / 0.78); }
 [data-site-experience] .public-story-hero__registration { position: absolute; inset: 70px 24px 68px; pointer-events: none; opacity: 0.7; }
 [data-site-experience] .public-story-hero__registration i { position: absolute; width: 20px; height: 20px; border-style: solid; border-color: oklch(0.93 0.025 78); border-width: 1px 0 0 1px; }

@@ -56,13 +56,13 @@ const LINK_CHANNELS: readonly ShareChannelOption[] = [
     channel: "naver",
     labelKey: "share.social.naver",
     badge: "N",
-    badgeClassName: "bg-[#03c75a] text-white",
+    badgeClassName: "bg-[#03c75a] text-on-scrim",
   },
   {
     channel: "line",
     labelKey: "share.social.line",
     badge: "L",
-    badgeClassName: "bg-[#06c755] text-white",
+    badgeClassName: "bg-[#06c755] text-on-scrim",
   },
   {
     channel: "x",
@@ -74,19 +74,19 @@ const LINK_CHANNELS: readonly ShareChannelOption[] = [
     channel: "facebook",
     labelKey: "share.social.facebook",
     badge: "f",
-    badgeClassName: "bg-[#1877f2] text-white",
+    badgeClassName: "bg-[#1877f2] text-on-scrim",
   },
   {
     channel: "linkedin",
     label: "LinkedIn",
     badge: "in",
-    badgeClassName: "bg-[#0a66c2] text-white",
+    badgeClassName: "bg-[#0a66c2] text-on-scrim",
   },
   {
     channel: "telegram",
     labelKey: "share.social.telegram",
     badge: "T",
-    badgeClassName: "bg-[#229ed9] text-white",
+    badgeClassName: "bg-[#229ed9] text-on-scrim",
   },
   {
     channel: "email",
@@ -303,7 +303,7 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
                   {previewText}
                 </p>
               )}
-              <p className="mt-1 truncate text-[0.68rem] text-fg-3">
+              <p className="mt-1 truncate text-xs text-fg-3">
                 {shareHost(payload.url)}
               </p>
             </div>
@@ -333,7 +333,7 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
                 onClick={() => void runKakaoShare()}
                 className={CHANNEL_CLASS}
               >
-                <span className="grid size-9 place-items-center rounded-full bg-[#fee500] text-sm font-black text-[#191919]">
+                <span className="grid size-9 place-items-center rounded-full bg-[#fee500] text-sm font-bold text-[#191919]">
                   {busy === "kakao" ? (
                     <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
                   ) : (
@@ -351,18 +351,16 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
                 onClick={() => void runAppShare(channel)}
                 className={CHANNEL_CLASS}
               >
-                {/* eslint-disable shadcn/no-raw-colors -- 인스타그램 브랜드 그라디언트 아이콘: 외부 서비스 브랜드 색이라 토큰으로 바꾸면 브랜드 표현이 달라진다. 예외 원장: docs/SHADCN_RAW_COLORS_EXCEPTIONS.md */}
                 <span className={cn(
-                  "grid size-9 place-items-center rounded-full text-sm font-black text-white",
+                  "grid size-9 place-items-center rounded-full text-sm font-bold text-on-scrim",
                   channel === "instagram"
-                    ? "bg-gradient-to-br from-fuchsia-500 via-rose-500 to-amber-400"
-                    : "bg-black",
+                    ? "bg-gradient-to-br from-accent via-pigment-draw to-pigment-character"
+                    : "bg-scrim",
                 )}>
                   {busy === channel
                     ? <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
                     : channel === "instagram" ? "◎" : "♪"}
                 </span>
-                {/* eslint-enable shadcn/no-raw-colors */}
                 {channel === "instagram" ? "Instagram" : "TikTok"}
               </button>
             ))}
@@ -379,7 +377,7 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
                 >
                   <span
                     className={cn(
-                      "grid size-9 place-items-center rounded-full text-sm font-black",
+                      "grid size-9 place-items-center rounded-full text-sm font-bold",
                       option.badgeClassName,
                     )}
                   >
@@ -424,11 +422,9 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
           </div>
 
           {qrVisible && qrDataUrl && (
-            <>
-              {/* eslint-disable shadcn/no-raw-colors -- QR 카드는 스캔을 위해 테마와 무관하게 고정된 흰 배경+어두운 글자여야 한다(fg 토큰은 다크 테마에서 반전돼 QR 영역 글자가 안 읽힌다). 예외 원장: docs/SHADCN_RAW_COLORS_EXCEPTIONS.md */}
             <section
               aria-label={t("share.qrTitle")}
-              className="mt-4 flex flex-col items-center rounded-2xl border border-line bg-white p-4 text-center text-slate-900"
+              className="mt-4 flex flex-col items-center rounded-2xl border border-line bg-card p-4 text-center text-fg"
             >
               <img
                 src={qrDataUrl}
@@ -438,12 +434,10 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
                 className="size-[min(55vw,13.75rem)]"
               />
               <h3 className="mt-2 text-sm font-bold">{t("share.qrTitle")}</h3>
-              <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-600">
+              <p className="mt-1 max-w-sm text-xs leading-relaxed text-fg">
                 {t("share.qrDescription")}
               </p>
             </section>
-              {/* eslint-enable shadcn/no-raw-colors */}
-            </>
           )}
 
           {notice && (
@@ -461,7 +455,7 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
             </p>
           )}
 
-          <p className="mt-4 text-center text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-4 text-center text-xs leading-relaxed text-fg-3">
             {nativeAvailable
               ? bt("Instagram·TikTok은 시스템 공유 시트에서 앱을 선택해요. 브라우저는 특정 앱을 강제로 지정하지 않아요.", "For Instagram and TikTok, choose the app from the system share sheet; browsers cannot force a specific target app.")
               : bt("Instagram·TikTok 직접 호출이 지원되지 않는 환경에서는 링크를 복사해 앱에서 붙여 넣어요.", "When direct app sharing is unavailable, the link is copied so you can paste it into Instagram or TikTok.")}

@@ -1,6 +1,6 @@
 import "./ai-teammate-and-search.css";
 
-import { Search, Sparkles, Users } from "lucide-react";
+import { Search, Compass, Users } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import { SmartAssetSearchTabPanel } from "./SmartAssetSearchTabPanel";
@@ -173,7 +173,7 @@ export function StudioAiTeammateAndAssetSearchHub({
       <header className="ats-header">
         <div>
           <p className="ats-eyebrow">
-            <Sparkles className="size-4" aria-hidden="true" />
+            <Compass className="size-4" aria-hidden="true" />
             TOONSTUDIO AI SQUAD · SMART ASSET KERNEL
           </p>
           <h2 className="ats-title">규모별 AI 팀원 로스터 &amp; 차세대 소재 검색 허브</h2>

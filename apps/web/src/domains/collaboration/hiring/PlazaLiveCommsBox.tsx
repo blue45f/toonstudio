@@ -193,7 +193,7 @@ export function PlazaLiveCommsBox({
               type="button"
               onClick={() => handleToggleAvailability(opt.id)}
               aria-pressed={availability === opt.id}
-              className={`min-h-11 rounded-md border px-2.5 text-[11px] transition-colors duration-150 sm:min-h-8 ${
+              className={`min-h-11 rounded-md border px-2.5 text-xs transition-colors duration-150 sm:min-h-8 ${
                 availability === opt.id
                   ? "border-accent bg-accent-soft font-semibold text-accent"
                   : "border-line bg-panel text-fg-2 hover:text-fg"
@@ -205,7 +205,7 @@ export function PlazaLiveCommsBox({
         </div>
       </div>
 
-      <p className="text-[11px] leading-[1.5] text-fg-3 [word-break:keep-all]">
+      <p className="text-xs leading-[1.5] text-fg-3 [word-break:keep-all]">
         광장 구인·실시간 조율·포트폴리오 매칭은 중개 수수료 없이 무료로 제공되며 외주 계약은 당사자 간 직접 체결해요. 파티 합류 후 공유 검수·원본 인계 방 개설 시 보너스 크레딧(+20C)이 적립돼요.
       </p>
 
@@ -253,14 +253,14 @@ export function PlazaLiveCommsBox({
           </button>
         </div>
 
-        <label className="inline-flex items-center gap-1.5 text-[11px] text-fg-2">
+        <label className="inline-flex items-center gap-1.5 text-xs text-fg-2">
           <Languages className="size-3.5 text-accent" aria-hidden="true" />
           <span>다국어 공정 미리보기</span>
           <select
             aria-label="실시간 대화 다국어 번역 언어"
             value={activeLang}
             onChange={(e) => setActiveLang(e.target.value as PlazaLanguageCode)}
-            className="min-h-11 rounded-md border border-line bg-panel px-2 text-[11px] text-fg sm:min-h-8"
+            className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs text-fg sm:min-h-8"
           >
             {PLAZA_LANGUAGE_OPTIONS.filter((opt) => opt.code !== "ko").map((opt) => (
               <option key={opt.code} value={opt.code}>
@@ -284,7 +284,7 @@ export function PlazaLiveCommsBox({
             >
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-semibold text-fg">{msg.senderName}</span>
-                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-medium text-accent">
+                <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent">
                   {msg.roleLabel}
                 </span>
               </div>
@@ -292,7 +292,7 @@ export function PlazaLiveCommsBox({
                 {msg.text}
               </p>
               {preview.detectedCount > 0 ? (
-                <p className="mt-1 rounded border border-line/70 bg-panel px-2 py-1 text-[10px] text-fg-3">
+                <p className="mt-1 rounded border border-line/70 bg-panel px-2 py-1 text-xs text-fg-3">
                   {preview.translatedSummary}
                 </p>
               ) : null}
@@ -340,14 +340,14 @@ export function PlazaLiveCommsBox({
       {draft.trim().length > 0 ? (
         <p
           data-testid="plaza-chat-bilingual-preview"
-          className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-[11px] text-fg-2"
+          className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-2"
         >
           {draftPreview.translatedSummary}
         </p>
       ) : null}
 
       {presenceNotice ? (
-        <p className="text-[11px] text-good" role="status">
+        <p className="text-xs text-good" role="status">
           {presenceNotice}
         </p>
       ) : null}

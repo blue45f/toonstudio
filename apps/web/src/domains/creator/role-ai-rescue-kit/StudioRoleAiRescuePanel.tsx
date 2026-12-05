@@ -1,6 +1,6 @@
 import "./role-ai-rescue-kit.css";
 
-import { Lock, Sparkles, Unlock, Wand2 } from "lucide-react";
+import { Lock, Compass, Unlock, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { RESCUE_ENGINE_COST_KRW } from "./chore-rescue-ai-engine";
@@ -100,8 +100,8 @@ export function StudioRoleAiRescuePanel() {
       <header className="role-rescue-header">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="flex items-center gap-1.5 text-sm font-black text-fg">
-              <Sparkles className="size-4 text-accent" aria-hidden="true" />
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
+              <Compass className="size-4 text-accent" aria-hidden="true" />
               7대 직군별 AI 특화 자동화 · 6대 노가다 박멸 보정
             </h3>
             <span className="role-rescue-pill" data-tone="good">
@@ -127,7 +127,7 @@ export function StudioRoleAiRescuePanel() {
         <section className="role-rescue-section" aria-label="7대 직군별 AI 워크벤치">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 className="text-xs font-black text-fg">1. 웹툰 제작 7대 직군별 특화 AI 원클릭 자동화</h4>
+              <h4 className="text-xs font-bold text-fg">1. 웹툰 제작 7대 직군별 특화 AI 원클릭 자동화</h4>
               <p className="mt-0.5 text-xs text-fg-2">
                 글작가 · 콘티 · 선화 · 배경3D · 채색 · 식자/번역 · PD/AD별 맞춤 자동 실행과 수동 오버라이드 잠금
               </p>
@@ -160,9 +160,9 @@ export function StudioRoleAiRescuePanel() {
                   aria-pressed={selected}
                   onClick={() => handleSelectRole(profile.roleId)}
                 >
-                  <span className="text-xs font-black text-fg">{profile.labelKo}</span>
-                  <span className="text-[0.6875rem] text-fg-2">{profile.shortTagKo}</span>
-                  <span className="role-rescue-num text-[0.6875rem] font-bold text-accent">
+                  <span className="text-xs font-bold text-fg">{profile.labelKo}</span>
+                  <span className="text-xs text-fg-2">{profile.shortTagKo}</span>
+                  <span className="role-rescue-num text-xs font-bold text-accent">
                     주 {run.estimatedWeeklySavedHours.toFixed(1)}시간 절감
                   </span>
                 </button>
@@ -173,7 +173,7 @@ export function StudioRoleAiRescuePanel() {
           <div className="role-rescue-card" data-testid="active-role-workbench">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-sm font-black text-fg">
+                <p className="text-sm font-bold text-fg">
                   {activeRoleProfile.labelKo} 특화 AI 워크벤치
                   <span className="ml-2 role-rescue-pill role-rescue-num" data-tone="good" data-testid="active-role-saved-hours">
                     주 {activeRoleRun.estimatedWeeklySavedHours.toFixed(1)}시간 / 최대 {activeRoleRun.maxPossibleWeeklySavedHours.toFixed(1)}시간

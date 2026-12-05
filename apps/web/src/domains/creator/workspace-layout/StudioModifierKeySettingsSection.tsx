@@ -126,14 +126,14 @@ export function StudioModifierKeySettingsSection({
         )}
       >
         <span>보조키 일시 전환 설정</span>
-        <span className="text-[0.68rem] font-normal tabular-nums text-fg-3">
+        <span className="text-xs font-normal tabular-nums text-fg-3">
           기준 {(config.holdThresholdMs / 1000).toFixed(2)}초
         </span>
       </summary>
 
       <div className="space-y-3 px-2 pb-2 pt-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[0.7rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             키를 길게 누르는 동안만 도구를 잠시 바꾸고, 손을 떼면 원래 쓰던 도구로 곧바로 돌아와요.
           </p>
           <button
@@ -158,7 +158,7 @@ export function StudioModifierKeySettingsSection({
         >
           <div className="space-y-0.5">
             <p className="font-semibold text-fg">지금 누른 보조키 동작 미리보기</p>
-            <p className="text-[0.7rem] tabular-nums text-fg-2">
+            <p className="text-xs tabular-nums text-fg-2">
               현재 도구: {liveController.activeToolLabel}
               {" · "}
               {liveController.state.isSpringActive ? "일시 전환 중" : "기본 대기"}
@@ -267,7 +267,7 @@ export function StudioModifierKeySettingsSection({
         </div>
 
         {statusMessage ? (
-          <p role="status" aria-live="polite" className="text-[0.7rem] text-fg-2">
+          <p role="status" aria-live="polite" className="text-xs text-fg-2">
             {statusMessage}
           </p>
         ) : null}

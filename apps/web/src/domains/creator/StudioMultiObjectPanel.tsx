@@ -196,7 +196,7 @@ export function StudioMultiObjectPanel({
               type="button"
               onClick={() => handleAddProp(prop.id)}
               title={prop.name}
-              className="flex flex-col items-center gap-1 rounded-md border border-line/60 bg-card/50 p-1.5 text-[0.65rem] text-fg-2 transition-colors hover:border-accent/60 hover:bg-card"
+              className="flex flex-col items-center gap-1 rounded-md border border-line/60 bg-card/50 p-1.5 text-xs text-fg-2 transition-colors hover:border-accent/60 hover:bg-card"
             >
               {prop.thumbnailUrl ? (
                 <img
@@ -227,7 +227,7 @@ export function StudioMultiObjectPanel({
           배치된 오브젝트 ({objects.length})
         </span>
         {objects.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-line/70 bg-card/60 p-3 text-[0.7rem] leading-relaxed text-fg-3">
+          <p className="rounded-lg border border-dashed border-line/70 bg-card/60 p-3 text-xs leading-relaxed text-fg-3">
             {r3c07StatusText("studio.panelStatus.r3c07.multiObject.objectsEmpty", "배치된 3D 소품이 없어요. 룸 프리셋을 적용하거나 모델을 추가하세요.")}
           </p>
         ) : (
@@ -244,7 +244,7 @@ export function StudioMultiObjectPanel({
                     setSelectedId((prev) => (prev === obj.id ? null : obj.id));
                   }
                 }}
-                className={`flex items-center gap-1.5 rounded px-2 py-1.5 text-[0.72rem] transition-colors ${
+                className={`flex items-center gap-1.5 rounded px-2 py-1.5 text-xs transition-colors ${
                   selectedId === obj.id
                     ? "bg-accent/15 text-accent"
                     : "text-fg-2 hover:bg-card/80"
@@ -283,7 +283,7 @@ export function StudioMultiObjectPanel({
                       e.stopPropagation();
                       onRemove(obj.id);
                     }}
-                    className={buttonClass({ size: "sm", variant: "quiet", className: "!px-1 text-rose-400" })}
+                    className={buttonClass({ size: "sm", variant: "quiet", className: "!px-1 text-bad" })}
                     aria-label={`${obj.name} 삭제`}
                     title="삭제"
                   >

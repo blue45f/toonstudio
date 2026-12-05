@@ -1,5 +1,5 @@
-import { useState, type KeyboardEvent } from "react";
-import { Copy, Play, Plus, Shield, Square, X } from "lucide-react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Captions, Copy, Download, Play, Plus, Shield, Square, X } from "lucide-react";
 
 import {
   SPEECH_REGISTER_OPTIONS,
@@ -8,14 +8,37 @@ import {
 } from "./fresh-ideas-contracts";
 import {
   evaluateChannelDraftReadiness,
-  serializeChannelDraftClipboardText,
   SUPPORTED_CHANNEL_OPTIONS,
   type ExpandedChannelDraftV2,
 } from "./fresh-ideas-channels-localization";
+import {
+  buildShortsSrtSubtitles,
+  extractStandaloneChannelCards,
+  HEADLINE_VARIANT_OPTIONS,
+  serializeChannelDraftWithHeadline,
+  type HeadlineVariantKey,
+} from "./fresh-ideas-channel-export-pack";
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
 
 const MOTION_BTN =
-  "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+  "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+function downloadTextFileSafe(filename: string, content: string, mimeType: string): void {
+  try {
+    if (typeof document === "undefined" || typeof URL.createObjectURL !== "function") return;
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  } catch {
+    // JSDOM 등 createObjectURL 미지원 환경 안전 폴백
+  }
+}
 
 export function FreshIdeasModeBChannelPanel({
   disabled = false,
@@ -61,8 +84,48 @@ export function FreshIdeasModeBChannelPanel({
   readonly onStopStream: () => void;
 }) {
   const [bannedDraft, setBannedDraft] = useState("");
+  const [selectedHeadlineKey, setSelectedHeadlineKey] = useState<HeadlineVariantKey>("directThesisKo");
+  const channelBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const headlineBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const readiness = evaluateChannelDraftReadiness(modeBDraft);
   const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
+
+  const handleChannelKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const total = SUPPORTED_CHANNEL_OPTIONS.length;
+    if (total === 0) return;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (index + 1) % total;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (index - 1 + total) % total;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = total - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextChannel = SUPPORTED_CHANNEL_OPTIONS[nextIndex];
+    if (!nextChannel) return;
+    onSelectChannelId(nextChannel.id);
+    channelBtnRefs.current[nextIndex]?.focus();
+  };
+
+  const handleHeadlineKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const total = HEADLINE_VARIANT_OPTIONS.length;
+    if (total === 0) return;
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIndex = (index + 1) % total;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIndex = (index - 1 + total) % total;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = total - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextOpt = HEADLINE_VARIANT_OPTIONS[nextIndex];
+    if (!nextOpt) return;
+    setSelectedHeadlineKey(nextOpt.key);
+    headlineBtnRefs.current[nextIndex]?.focus();
+  };
+
+  const standaloneCards = useMemo(
+    () => extractStandaloneChannelCards(modeBDraft, { maskConfidential: privacyMaskEnabled }),
+    [modeBDraft, privacyMaskEnabled],
+  );
 
   const handleSubmitBannedPhrase = () => {
     const trimmed = bannedDraft.trim();
@@ -79,9 +142,35 @@ export function FreshIdeasModeBChannelPanel({
     }
   };
 
+  const buildCurrentDraftMarkdown = () =>
+    serializeChannelDraftWithHeadline(modeBDraft, selectedHeadlineKey, {
+      maskConfidential: privacyMaskEnabled,
+    });
+
   const handleCopyDraft = () => {
-    const raw = serializeChannelDraftClipboardText(modeBDraft);
-    onCopyChannelDraft?.(applyMask(raw));
+    onCopyChannelDraft?.(buildCurrentDraftMarkdown());
+  };
+
+  const handleDownloadDraftMd = () => {
+    const md = buildCurrentDraftMarkdown();
+    downloadTextFileSafe(
+      `fresh-ideas-${modeBDraft.channelId}-${modeBDraft.indexTag}.md`,
+      md,
+      "text/markdown;charset=utf-8",
+    );
+    onCopyChannelDraft?.(md);
+  };
+
+  const handleExportShortsSrt = (downloadFile: boolean) => {
+    const srt = buildShortsSrtSubtitles(modeBDraft, { maskConfidential: privacyMaskEnabled });
+    if (downloadFile) {
+      downloadTextFileSafe(
+        `fresh-ideas-shorts-${modeBDraft.indexTag}.srt`,
+        srt,
+        "application/x-subrip;charset=utf-8",
+      );
+    }
+    onCopyChannelDraft?.(srt);
   };
 
   return (
@@ -90,23 +179,35 @@ export function FreshIdeasModeBChannelPanel({
       className="flex flex-col gap-2.5 rounded-lg border border-line bg-panel p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {SUPPORTED_CHANNEL_OPTIONS.map((ch) => (
-            <button
-              key={ch.id}
-              type="button"
-              disabled={disabled}
-              data-testid={`fresh-ideas-channel-${ch.id}`}
-              onClick={() => onSelectChannelId(ch.id)}
-              className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
-                selectedChannelId === ch.id
-                  ? "border-accent bg-raised font-medium text-fg"
-                  : "border-line bg-card text-fg-3 hover:bg-raised"
-              } ${MOTION_BTN}`}
-            >
-              {ch.labelKo}
-            </button>
-          ))}
+        <div
+          role="group"
+          aria-label="배포 채널 10종 선택"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {SUPPORTED_CHANNEL_OPTIONS.map((ch, index) => {
+            const active = selectedChannelId === ch.id;
+            return (
+              <button
+                key={ch.id}
+                ref={(el) => {
+                  channelBtnRefs.current[index] = el;
+                }}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                data-testid={`fresh-ideas-channel-${ch.id}`}
+                onClick={() => onSelectChannelId(ch.id)}
+                onKeyDown={(event) => handleChannelKeyDown(event, index)}
+                className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
+                  active
+                    ? "border-accent bg-raised font-medium text-fg"
+                    : "border-line bg-card text-fg-3 hover:bg-raised"
+                } ${MOTION_BTN}`}
+              >
+                {ch.labelKo}
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -128,6 +229,7 @@ export function FreshIdeasModeBChannelPanel({
           <button
             type="button"
             disabled={disabled}
+            aria-pressed={bridgeForeignToKorea}
             data-testid="fresh-ideas-korea-bridge-btn"
             onClick={onToggleKoreaBridge}
             className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
@@ -158,16 +260,53 @@ export function FreshIdeasModeBChannelPanel({
           )}
 
           {onCopyChannelDraft && (
-            <button
-              type="button"
-              disabled={disabled}
-              data-testid="fresh-ideas-copy-mode-b-btn"
-              onClick={handleCopyDraft}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
-            >
-              <Copy size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
-              <span>채널 초안 복사</span>
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-copy-mode-b-btn"
+                onClick={handleCopyDraft}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+              >
+                <Copy size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
+                <span>채널 초안 복사</span>
+              </button>
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-download-mode-b-md-btn"
+                onClick={handleDownloadDraftMd}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+              >
+                <Download size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
+                <span>초안 .md 저장</span>
+              </button>
+            </>
+          )}
+
+          {selectedChannelId === "shorts-reels-60s" && onCopyChannelDraft && (
+            <>
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-copy-shorts-srt-btn"
+                onClick={() => handleExportShortsSrt(false)}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-card px-2.5 py-1.5 text-xs font-medium text-fg hover:bg-raised ${MOTION_BTN}`}
+              >
+                <Captions size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+                <span>60초 .srt 자막 복사</span>
+              </button>
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-download-shorts-srt-btn"
+                onClick={() => handleExportShortsSrt(true)}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+              >
+                <Download size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
+                <span>.srt 저장</span>
+              </button>
+            </>
           )}
 
           <button
@@ -195,7 +334,7 @@ export function FreshIdeasModeBChannelPanel({
 
       <div
         data-testid="fresh-ideas-mode-b-readiness-bar"
-        className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card px-3 py-2 font-mono text-[11px] tabular-nums"
+        className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card px-3 py-2 font-mono text-xs tabular-nums"
       >
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -226,9 +365,9 @@ export function FreshIdeasModeBChannelPanel({
       {onAddBannedPhrase && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card px-2.5 py-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-[11px] text-fg-3">팀 금칙어 (REQ-071):</span>
+            <span className="font-mono text-xs text-fg-3">팀 금칙어 (REQ-071):</span>
             {extraBannedPhrases.length === 0 ? (
-              <span className="text-[11px] text-fg-3">기본 AI 상투어 12종 자동 차단 중</span>
+              <span className="text-xs text-fg-3">기본 AI 상투어 12종 자동 차단 중</span>
             ) : (
               extraBannedPhrases.map((phrase) => (
                 <button
@@ -237,7 +376,7 @@ export function FreshIdeasModeBChannelPanel({
                   disabled={disabled}
                   data-testid={`fresh-ideas-remove-banned-${phrase}`}
                   onClick={() => onRemoveBannedPhrase?.(phrase)}
-                  className={`inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2.5 py-1 font-mono text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                  className={`inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2.5 py-1 font-mono text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
                 >
                   <span>{phrase}</span>
                   <X size={11} strokeWidth={1.5} aria-hidden />
@@ -276,25 +415,86 @@ export function FreshIdeasModeBChannelPanel({
           data-testid="fresh-ideas-stream-output"
           className="rounded border border-accent/60 bg-card p-2.5"
         >
-          <span className="block font-mono text-[11px] tabular-nums text-fg-3">
+          <span className="block font-mono text-xs tabular-nums text-fg-3">
             스트리밍 출력 ({streamProgressPct}%) · Unslop 실시간 정제 적용
           </span>
           <p className="mt-1 whitespace-pre-line leading-5 text-fg-2">{applyMask(streamedText)}</p>
         </div>
       )}
 
-      <div className="rounded border border-line bg-card p-2.5">
-        <span className="block font-mono text-[11px] text-fg-3">제목 3종 변주 (직설 · 질문 · 장면)</span>
-        <p className="mt-1 font-medium text-fg">{applyMask(modeBDraft.headlineVariants.directThesisKo)}</p>
-        <p className="text-fg-2">{applyMask(modeBDraft.headlineVariants.tensionQuestionKo)}</p>
-        <p className="text-fg-3">{applyMask(modeBDraft.headlineVariants.metricOrSceneKo)}</p>
+      <div className="space-y-1.5 rounded border border-line bg-card p-2.5">
+        <span className="block font-mono text-xs text-fg-3">
+          대표 제목 선택 (복사·저장 시 선택한 제목이 1순위 대표 헤드라인으로 배치돼요)
+        </span>
+        <div role="group" aria-label="대표 제목 3종 선택" className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+          {HEADLINE_VARIANT_OPTIONS.map((opt, idx) => {
+            const active = selectedHeadlineKey === opt.key;
+            return (
+              <button
+                key={opt.key}
+                ref={(el) => {
+                  headlineBtnRefs.current[idx] = el;
+                }}
+                type="button"
+                disabled={disabled}
+                aria-pressed={active}
+                data-testid={`fresh-ideas-headline-variant-${opt.key}`}
+                onClick={() => setSelectedHeadlineKey(opt.key)}
+                onKeyDown={(event) => handleHeadlineKeyDown(event, idx)}
+                className={`flex min-h-11 flex-col items-start justify-between gap-1 rounded-lg border p-2 text-left ${
+                  active
+                    ? "border-accent bg-raised font-medium text-fg"
+                    : "border-line bg-panel text-fg-2 hover:bg-raised"
+                } ${MOTION_BTN}`}
+              >
+                <span className="font-mono text-xs text-fg-3">{opt.labelKo}</span>
+                <span className="text-xs leading-4">{applyMask(modeBDraft.headlineVariants[opt.key])}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
+
+      {standaloneCards.length > 0 ? (
+        <div data-testid="fresh-ideas-standalone-slice-cards" className="grid grid-cols-1 gap-1.5">
+          {standaloneCards.map((card) => (
+            <div
+              key={card.index}
+              className="flex flex-wrap items-start justify-between gap-2 rounded border border-line bg-card px-3 py-2"
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <span className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-fg-3">
+                  <strong className="text-fg">{card.badgeKo}</strong>
+                  <span>{card.nonSpaceChars}자</span>
+                </span>
+                <p className="whitespace-pre-line text-xs leading-5 text-fg-2">{card.bodyKo}</p>
+              </div>
+              {onCopyChannelDraft && (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  data-testid={`fresh-ideas-copy-card-${card.index}`}
+                  onClick={() => onCopyChannelDraft(card.bodyKo)}
+                  className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                >
+                  <Copy size={11} strokeWidth={1.5} aria-hidden />
+                  <span>카드 복사</span>
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-1.5 leading-5 text-fg-2">
+          {modeBDraft.bodySectionsKo.map((sec, idx) => (
+            <p key={idx} className="whitespace-pre-line">
+              {applyMask(sec)}
+            </p>
+          ))}
+        </div>
+      )}
+
       <div className="space-y-1.5 leading-5 text-fg-2">
-        {modeBDraft.bodySectionsKo.map((sec, idx) => (
-          <p key={idx} className="whitespace-pre-line">
-            {applyMask(sec)}
-          </p>
-        ))}
         <p className="rounded border border-line bg-card px-2.5 py-2 text-fg-2">
           예상 반박 선제 대응: {applyMask(modeBDraft.preemptiveObjectionKo)}
         </p>
@@ -304,7 +504,7 @@ export function FreshIdeasModeBChannelPanel({
         {modeBDraft.socialThreeLineCutKo && (
           <div
             data-testid="fresh-ideas-dual-three-line-cut"
-            className="rounded border border-line bg-card p-2.5 font-mono text-[11px] text-fg-2"
+            className="rounded border border-line bg-card p-2.5 font-mono text-xs text-fg-2"
           >
             <span className="block text-fg-3">SNS 3줄 요약 컷:</span>
             {modeBDraft.socialThreeLineCutKo.map((line, i) => (

@@ -170,16 +170,16 @@ export function MotionWebtoonPage(): JSX.Element {
           )}
         </p>
       )}
-      <details className="shrink-0 rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{pickLang("스크롤·깊이 고급 설정", "Advanced scroll and depth settings")}</summary><section
+      <details className="mx-auto mt-3 max-w-[80rem] shrink-0 rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{pickLang("스크롤·깊이 고급 설정", "Advanced scroll and depth settings")}</summary><section
         data-testid="motion-webtoon-rea-parallax-bar"
         data-own-control-size=""
         aria-label={pickLang("모션 웹툰 패럴랙스 및 스크롤 리그 워크벤치", "Motion Webtoon Parallax & Scroll Rig Workbench")}
-        className="mb-5 rounded-2xl border border-line bg-card p-4"
+        className="pb-4 pt-1"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="font-mono text-xs font-semibold text-accent">
-              {pickLang("모션 웹툰 · 스크롤 패럴랙스 리그", "MOTION WEBTOON · SCROLL PARALLAX RIG")}
+            <p className="font-mono text-xs font-semibold text-pigment-3d">
+              {pickLang("모션 웹툰 · 스크롤 패럴랙스 리그", "Motion Webtoon · Scroll Parallax Rig")}
             </p>
             <p className="mt-2 text-xs font-semibold text-fg">
               {pickLang(
@@ -188,7 +188,7 @@ export function MotionWebtoonPage(): JSX.Element {
               )}
             </p>
           </div>
-          <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2">
+          <span className="rounded-lg bg-raised/65 px-3 py-1.5 font-mono text-xs text-fg-2">
             Rive · Spine 2D · Live2D Cubism · Naver Smartoon/Effectoon
           </span>
         </div>
@@ -209,8 +209,8 @@ export function MotionWebtoonPage(): JSX.Element {
               onClick={() => setScrollRig(item.id)}
               className={
                 scrollRig === item.id
-                  ? "min-h-11 min-w-11 rounded-xl border border-accent bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  : "min-h-11 min-w-11 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  ? "min-h-11 min-w-11 rounded-xl bg-[var(--spectrum-pigment-3d-soft)] px-3.5 py-2 text-xs font-semibold text-pigment-3d ring-1 ring-inset ring-[var(--spectrum-pigment-3d-border)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  : "min-h-11 min-w-11 rounded-xl bg-raised/65 px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               }
             >
               {pickLang(item.ko, item.en)}
@@ -234,8 +234,8 @@ export function MotionWebtoonPage(): JSX.Element {
               onClick={() => setSyncPacing(item.id)}
               className={
                 syncPacing === item.id
-                  ? "min-h-11 min-w-11 rounded-xl border border-accent bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  : "min-h-11 min-w-11 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  ? "min-h-11 min-w-11 rounded-xl bg-[var(--spectrum-pigment-draw-soft)] px-3.5 py-2 text-xs font-semibold text-pigment-draw ring-1 ring-inset ring-[var(--spectrum-pigment-draw-border)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  : "min-h-11 min-w-11 rounded-xl bg-raised/65 px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               }
             >
               {pickLang(item.ko, item.en)}
@@ -245,7 +245,7 @@ export function MotionWebtoonPage(): JSX.Element {
         <p
           data-testid="motion-webtoon-rea-status"
           aria-live="polite"
-          className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-2"
+          className="mt-3 rounded-xl bg-raised/65 px-3 py-1.5 font-mono text-xs text-fg-2"
         >
           {pickLang(
             `리그: ${activeRig.ko} (${scrollRig}) · 페이싱: ${activePacing.ko} (${syncPacing})`,

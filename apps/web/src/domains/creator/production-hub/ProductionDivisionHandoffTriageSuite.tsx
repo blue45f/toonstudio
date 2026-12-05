@@ -12,6 +12,7 @@ import { handoffTaskDetailHref } from "./production-handoff-task-link-model";
 import { previewProductionBoardMove } from "./production-board-move-preview";
 import { productionAssignmentName, productionProcessLabel, submissionStatusLabel, taskStatusLabel } from "./production-labels";
 import { ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionDivisionEnergyPerspectivesCard } from "./ProductionDivisionEnergyPerspectivesCard";
 
 export interface ProductionDivisionHandoffTriageSuiteProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -115,6 +116,13 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
         {bt("작업, 공정, 담당자 검색", "Search tasks, processes or owners")}
         <input value={query} onChange={(event) => { setQuery(event.target.value); setLimit(20); }} className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent" />
       </label>
+      <ProductionDivisionEnergyPerspectivesCard
+        entries={entries}
+        episodeLabel={episodeLabel}
+        canEdit={canEdit}
+        disabled={hasUnconfirmedCommand || pendingId !== null}
+        onRunTaskMove={(taskId) => { void move(taskId); }}
+      />
       {!canEdit ? <p className="text-xs text-fg-2">{bt("조회 권한으로 열었어요. 인계 상태 변경에는 프로젝트 편집 권한이 필요해요.", "Opened with view access. Project edit permission is required to move work.")}</p> : null}
       {hasUnconfirmedCommand && pendingId === null ? <div className="rounded-xl border border-warn/35 bg-warn/10 p-3">
         <p role="status" className="text-xs leading-5 text-fg">{bt("이 프로젝트에 결과를 확인할 저장 요청이 있어요. 이전 요청을 확인한 뒤 다음 인계 상태를 변경할 수 있어요.", "A save result for this project needs to be checked before you can move another handoff task.")}</p>
@@ -155,7 +163,7 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
                   </Link> : <p className="break-all text-bad">{bt("선행 작업을 찾을 수 없어요", "Upstream task not found")}: {dependency.id}</p>}
                 </li>)}</ul> : <p className="mt-2 text-fg-3">{bt("지정된 선행 작업 없음", "No upstream tasks specified")}</p>}
                 <p className="mt-2 text-fg-2">{bt(`고정 입력 ${task.inputRevisionRefs.length}개`, `${task.inputRevisionRefs.length} pinned inputs`)}</p>
-                {task.inputRevisionRefs.map((revision) => <p key={`${revision.id}:${revision.revision}:${revision.digest}`} className="mt-1 break-all font-mono text-[0.6875rem] text-fg-3">{revision.id} · r{revision.revision} · {revision.digest.slice(0, 12)}</p>)}
+                {task.inputRevisionRefs.map((revision) => <p key={`${revision.id}:${revision.revision}:${revision.digest}`} className="mt-1 break-all font-mono text-xs text-fg-3">{revision.id} · r{revision.revision} · {revision.digest.slice(0, 12)}</p>)}
                 {task.inputRevisionRefs.length > 0 && !entry.inputVersionsCurrent ? <p className="mt-2 text-warn">{bt("고정 입력이 선행 공정의 최신 승인본과 달라요. 작업 상세에서 입력 버전을 확인하세요.", "Pinned inputs differ from the upstream approved version. Check input versions in task details.")}</p> : null}
                 {entry.uncheckedCount ? <p className="mt-2 text-warn">{bt(`미완료 체크 항목 ${entry.uncheckedCount}개`, `${entry.uncheckedCount} unchecked items`)}</p> : null}
               </div>

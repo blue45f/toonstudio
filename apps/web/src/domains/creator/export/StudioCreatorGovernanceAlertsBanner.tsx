@@ -33,7 +33,7 @@ export function StudioCreatorGovernanceAlertsBanner({
           <span
             data-testid="creator-alerts-count-badge"
             className={cn(
-              "rounded px-2 py-0.5 font-mono text-[0.62rem] font-bold tabular-nums",
+              "rounded px-2 py-0.5 font-mono text-xs font-bold tabular-nums",
               holdCount > 0 ? "bg-warn/10 text-warn" : "bg-good/10 text-good",
             )}
           >
@@ -45,7 +45,7 @@ export function StudioCreatorGovernanceAlertsBanner({
             disabled={loading}
             aria-label="창작자 알림 새로고침"
             className={cn(
-              "inline-flex items-center gap-1 rounded-lg border border-line bg-raised px-2 text-[0.62rem] font-bold text-fg hover:bg-card disabled:opacity-50",
+              "inline-flex items-center gap-1 rounded-lg border border-line bg-raised px-2 text-xs font-bold text-fg hover:bg-card disabled:opacity-50",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               STUDIO_TOUCH_TARGET,
@@ -58,7 +58,7 @@ export function StudioCreatorGovernanceAlertsBanner({
       </div>
 
       {alerts.length === 0 ? (
-        <p className="text-[0.64rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           현재 정산 보류나 권리 철회 알림이 없어요.
         </p>
       ) : (
@@ -69,7 +69,7 @@ export function StudioCreatorGovernanceAlertsBanner({
               <li
                 key={alert.alertId}
                 className={cn(
-                  "flex flex-col gap-0.5 rounded-lg border px-2.5 py-2 text-[0.65rem]",
+                  "flex flex-col gap-0.5 rounded-lg border px-2.5 py-2 text-xs",
                   isHold
                     ? "border-warn/40 bg-warn/10 text-warn"
                     : "border-good/40 bg-good/10 text-good",

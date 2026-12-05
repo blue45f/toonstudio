@@ -47,6 +47,7 @@
 .reader-chrome-bar {
   background-color: var(--reader-chrome-bg);
   border-color: var(--reader-border);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
 

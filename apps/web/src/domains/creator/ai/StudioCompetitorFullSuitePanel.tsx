@@ -19,7 +19,7 @@ import {
   Hand,
   Layers,
   MessageSquare,
-  Sparkles,
+  SlidersHorizontal,
   Swords,
   Wand2,
 } from "lucide-react";
@@ -334,7 +334,7 @@ export function StudioCompetitorFullSuitePanel({
   return (
     <div
       data-testid="studio-competitor-full-suite-panel"
-      className="flex flex-col gap-2 rounded-lg border border-line bg-card p-2.5 text-[0.6rem]"
+      className="flex flex-col gap-2 rounded-lg border border-line bg-card p-2.5 text-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <span className="inline-flex items-center gap-1.5 font-bold text-fg">
@@ -343,7 +343,7 @@ export function StudioCompetitorFullSuitePanel({
         </span>
         <span
           data-testid="competitor-suite-engine-badge"
-          className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.56rem] font-bold text-accent"
+          className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
         >
           {activeExecutionMeta?.source === "claude-live"
             ? `Claude Opus 실시간 (${activeExecutionMeta.modelUsed})`
@@ -376,8 +376,8 @@ export function StudioCompetitorFullSuitePanel({
                   : "border-line bg-raised text-fg-2 hover:bg-card",
               )}
             >
-              <span className="text-[0.58rem] font-bold">{tab.labelKo}</span>
-              <span className="text-[0.52rem] text-fg-3">{tab.benchmarkBadgeKo}</span>
+              <span className="text-xs font-bold">{tab.labelKo}</span>
+              <span className="text-xs text-fg-3">{tab.benchmarkBadgeKo}</span>
             </button>
           );
         })}
@@ -385,7 +385,7 @@ export function StudioCompetitorFullSuitePanel({
 
       {/* 실행 컨트롤 바 */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 rounded bg-raised px-2 py-1.5">
-        <span className="text-[0.57rem] text-fg-2">
+        <span className="text-xs text-fg-2">
           활성 벤치마크 엔진:{" "}
           <strong className="text-accent">
             {SUITE_TABS.find((t) => t.id === activeTab)?.benchmarkBadgeKo}
@@ -398,7 +398,7 @@ export function StudioCompetitorFullSuitePanel({
             disabled={isRunning}
             onClick={() => void handleRunActiveClaudeEngine()}
             className={cn(
-              "inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-[0.58rem] font-bold text-accent hover:bg-card disabled:opacity-50",
+              "inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent hover:bg-card disabled:opacity-50",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
@@ -411,12 +411,12 @@ export function StudioCompetitorFullSuitePanel({
             data-testid="append-competitor-suite-line-btn"
             onClick={handleAppendActiveLine}
             className={cn(
-              "inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-[0.58rem] font-semibold text-fg-2 hover:bg-raised",
+              "inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
           >
-            <Sparkles size={10} aria-hidden="true" />
+            <SlidersHorizontal size={10} aria-hidden="true" />
             지시문 원고에 추가
           </button>
         </div>
@@ -442,7 +442,7 @@ export function StudioCompetitorFullSuitePanel({
             {currentLineart.cutSpecs.slice(0, 4).map((spec) => (
               <div
                 key={spec.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.56rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>컷 #{spec.cutNumber} 필압 계층</span>
@@ -478,7 +478,7 @@ export function StudioCompetitorFullSuitePanel({
               onChange={(e) =>
                 setSelectedStylePreset(e.target.value as WebtoonStyleTransferPresetId)
               }
-              className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.56rem] text-fg"
+              className="rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
             >
               {STYLE_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -492,7 +492,7 @@ export function StudioCompetitorFullSuitePanel({
             {currentStyle.cutDirectives.slice(0, 4).map((dir) => (
               <div
                 key={dir.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.56rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>컷 #{dir.cutNumber} 리라이팅</span>
@@ -527,7 +527,7 @@ export function StudioCompetitorFullSuitePanel({
             {currentSakuga.keyframes.slice(0, 4).map((kf) => (
               <div
                 key={kf.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.56rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>
@@ -562,7 +562,7 @@ export function StudioCompetitorFullSuitePanel({
             {currentRig.cutRigs.slice(0, 4).map((rig) => (
               <div
                 key={rig.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.56rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>컷 #{rig.cutNumber} · 투시 {rig.posemaniacsForeshorteningRatio}x</span>
@@ -595,7 +595,7 @@ export function StudioCompetitorFullSuitePanel({
             {currentBridge.actionBeats.slice(0, 4).map((beat) => (
               <div
                 key={beat.beatIndex}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.56rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>
@@ -635,7 +635,7 @@ export function StudioCompetitorFullSuitePanel({
             {currentTurnaround.views.map((view) => (
               <div
                 key={view.viewAngle}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.56rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>
@@ -673,7 +673,7 @@ export function StudioCompetitorFullSuitePanel({
             {currentPerspective.cutLocks.slice(0, 4).map((lock) => (
               <div
                 key={lock.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.56rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>
@@ -711,7 +711,7 @@ export function StudioCompetitorFullSuitePanel({
             {currentBubbleOcclusion.cutBubbleLocks.slice(0, 4).map((b) => (
               <div
                 key={b.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.56rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>
@@ -748,7 +748,7 @@ export function StudioCompetitorFullSuitePanel({
             {currentMotionArc.cutArcs.slice(0, 4).map((arc) => (
               <div
                 key={arc.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-[0.56rem]"
+                className="rounded border border-line bg-card px-2 py-1 text-xs"
               >
                 <div className="flex items-center justify-between font-bold text-fg">
                   <span>

@@ -305,7 +305,7 @@ export function StudioFrameAnimationPanel({
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2.5">
         {frames.length === 0 && (
-          <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+          <p className="text-xs leading-relaxed text-fg-3" role="status">
             아래 버튼으로 현재 그림을 첫 프레임으로 캡처해 애니메이션을 시작하세요.
           </p>
         )}
@@ -329,7 +329,7 @@ export function StudioFrameAnimationPanel({
                     >
                       <img src={f.src} alt={`프레임 ${i + 1}`} className="size-full object-contain" draggable={false} />
                     </button>
-                    <span className="pointer-events-none absolute left-0.5 top-0.5 rounded bg-canvas/80 px-1 text-[0.6rem] font-semibold tabular-nums text-fg-3">
+                    <span className="pointer-events-none absolute left-0.5 top-0.5 rounded bg-canvas/80 px-1 text-xs font-semibold tabular-nums text-fg-3">
                       {i + 1}
                     </span>
                   </div>
@@ -361,7 +361,7 @@ export function StudioFrameAnimationPanel({
                 aria-label="프레임을 앞으로 이동"
                 onClick={() => onFramesChange(reorderFrame(frames, activeFrame.id, activeIndex - 1))}
                 disabled={Boolean(previousFrameDisabledReason)}
-                className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-lg text-[0.65rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-35"
+                className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-35"
               >
                 <ChevronLeft size={14} aria-hidden />
                 앞으로
@@ -384,7 +384,7 @@ export function StudioFrameAnimationPanel({
                 aria-label="프레임 복제"
                 onClick={() => onFramesChange(duplicateFrame(frames, activeFrame.id, crypto.randomUUID()))}
                 disabled={Boolean(duplicateFrameDisabledReason)}
-                className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-lg text-[0.65rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-35"
+                className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-35"
               >
                 <Copy size={14} aria-hidden />
                 복제
@@ -407,7 +407,7 @@ export function StudioFrameAnimationPanel({
                 aria-label="프레임 삭제"
                 onClick={deleteActiveFrame}
                 disabled={Boolean(deleteFrameDisabledReason)}
-                className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-lg text-[0.65rem] font-semibold text-bad transition-colors hover:bg-bad/10 disabled:opacity-35"
+                className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold text-bad transition-colors hover:bg-bad/10 disabled:opacity-35"
               >
                 <Trash2 size={14} aria-hidden />
                 삭제
@@ -430,7 +430,7 @@ export function StudioFrameAnimationPanel({
                 aria-label="프레임을 뒤로 이동"
                 onClick={() => onFramesChange(reorderFrame(frames, activeFrame.id, activeIndex + 1))}
                 disabled={Boolean(nextFrameDisabledReason)}
-                className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-lg text-[0.65rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-35"
+                className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-35"
               >
                 <ChevronRight size={14} aria-hidden />
                 뒤로
@@ -465,7 +465,7 @@ export function StudioFrameAnimationPanel({
             </button>
           </StudioToolHintTarget>
           {captureReason && (
-            <p className="text-[0.7rem] text-fg-3" role="status">
+            <p className="text-xs text-fg-3" role="status">
               {captureReason}
             </p>
           )}
@@ -508,7 +508,7 @@ export function StudioFrameAnimationPanel({
                 <StudioToggleChip active={loop} onClick={() => onSettingsChange({ frameLoop: !loop })} title="반복 재생 켜기/끄기">
                   반복 재생
                 </StudioToggleChip>
-                <span className="text-[0.72rem] tabular-nums text-fg-3">
+                <span className="text-xs tabular-nums text-fg-3">
                   {highlightIndex >= 0 ? highlightIndex + 1 : activeIndex + 1} / {frames.length}
                 </span>
               </div>
@@ -547,7 +547,7 @@ export function StudioFrameAnimationPanel({
 
             {/* 어니언스키닝 */}
             <div className="space-y-1.5 border-t border-line/60 pt-2">
-              <p className="flex items-center gap-1.5 text-[0.72rem] font-semibold text-fg-3 uppercase tracking-wider">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
                 <Ghost size={12} aria-hidden />
                 어니언스키닝
               </p>
@@ -665,7 +665,7 @@ export function StudioFrameAnimationPanel({
               </button>
               {exportOpen &&
                 (frames.length < 2 ? (
-                  <p className="border-t border-line px-2.5 py-2 text-[0.7rem] text-fg-3">
+                  <p className="border-t border-line px-2.5 py-2 text-xs text-fg-3">
                     {frozenStatus4Text("studio.frozenStatus4.frame.exportNeedsFrames", "프레임이 2장 이상일 때 애니메이션을 내보낼 수 있어요.")}
                   </p>
                 ) : (
@@ -686,7 +686,7 @@ export function StudioFrameAnimationPanel({
                       </select>
                     </label>
 
-                    <p className="text-[0.7rem] text-fg-3">
+                    <p className="text-xs text-fg-3">
                       {format === "webm"
                         ? `약 ${formatSeconds(plan.durationSec)} 분량으로 내보내요.`
                         : `한 루프 ${formatSeconds(plan.loopDurationMs / 1000)} — 무한 반복으로 저장돼요.`}
@@ -772,7 +772,7 @@ export function StudioFrameAnimationPanel({
 
                     {exporting && (
                       <div className="rounded-lg border border-line bg-panel/40 px-2 py-1.5">
-                        <div className="flex items-center justify-between text-[0.7rem] text-fg-2">
+                        <div className="flex items-center justify-between text-xs text-fg-2">
                           <span aria-live="polite">{statusLabel}</span>
                           <span className="numeral">{progressPct}%</span>
                         </div>

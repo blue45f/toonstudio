@@ -139,7 +139,7 @@ export function StudioColorField({
 
       {inlineRecent.length > 0 ? (
         <div className="flex items-center justify-end gap-1" aria-label={`${label} 최근 색상`}>
-          <span className="mr-1 text-[0.58rem] font-medium text-fg-3">최근</span>
+          <span className="mr-1 text-xs font-medium text-fg-3">최근</span>
           {inlineRecent.map((color, index) => (
             <button
               key={`${color}-${index}`}
@@ -150,7 +150,7 @@ export function StudioColorField({
                 commitColor(color);
                 onUseColor?.(color);
               }}
-              className="size-5 rounded-md border border-white/20 shadow-[0_1px_3px_rgba(0,0,0,0.35)] transition-transform hover:scale-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:size-8"
+              className="size-5 rounded-md border border-on-scrim/20 shadow-[0_1px_3px_rgba(0,0,0,0.35)] transition-transform hover:scale-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:size-8"
               style={{ background: color }}
             />
           ))}

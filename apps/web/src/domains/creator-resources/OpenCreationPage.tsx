@@ -51,7 +51,7 @@ function ReferenceTile({ item, saved, disabled, toggle, order }: { item: OpenRef
       {item.imageUrl && !failed
         ? <img src={item.imageUrl} alt={item.title} loading="lazy" decoding="async" crossOrigin="anonymous" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="aspect-[4/3] w-full bg-raised object-cover" />
         : <div className="flex aspect-[4/3] items-center justify-center bg-raised px-4 text-center text-sm text-fg-2">{failed ? tx("이미지를 불러오지 못했어요 · 원문에서 확인") : tx("원문 링크로 확인하는 자료")}</div>}
-      {order !== undefined ? <span className="absolute left-3 top-3 grid size-8 place-items-center rounded-full bg-accent text-sm font-black text-on-accent shadow-lg"><span className="sr-only">{tx("보드 순서")} </span>{order}</span> : null}
+      {order !== undefined ? <span className="absolute left-3 top-3 grid size-8 place-items-center rounded-full bg-accent text-sm font-bold text-on-accent shadow-lg"><span className="sr-only">{tx("보드 순서")} </span>{order}</span> : null}
     </div>
     <div className="flex flex-1 flex-col gap-3 p-4">
       <p className="text-xs font-semibold text-accent">{formatI18nTemplate(tx("{v0} · {v1}"), { v0: OPEN_PROVIDERS.find((provider) => provider.id === item.provider)?.name ?? tx("기존 저장 보드"), v1: item.rights })}</p>

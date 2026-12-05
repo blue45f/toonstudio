@@ -55,7 +55,7 @@
   align-items: center;
   gap: 0.35rem;
   color: var(--color-accent);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 900;
   letter-spacing: 0.14em;
 }
@@ -187,7 +187,7 @@
 
 .studio-canvas-start__mode-copy small {
   color: var(--color-fg-2);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 
@@ -208,7 +208,7 @@
 .studio-canvas-start__scenes-head > p {
   min-width: 0;
   color: var(--color-fg-2);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -238,7 +238,7 @@
   background: color-mix(in srgb, var(--color-panel) 86%, transparent);
   padding: 0.05rem 0.4rem;
   color: var(--color-fg);
-  font-size: 0.5625rem;
+  font-size: 0.75rem;
   font-weight: 850;
 }
 
@@ -260,14 +260,14 @@
 }
 
 .studio-canvas-start__scene-copy strong {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 850;
 }
 
 .studio-canvas-start__scene-copy small {
   overflow: hidden;
   color: var(--color-fg-2);
-  font-size: 0.5625rem;
+  font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -284,7 +284,7 @@
 .studio-canvas-start__status {
   min-width: 0;
   color: var(--color-fg-3);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 /* 접힌 상태: 캔버스 상단 가운데의 작은 버튼 한 쌍(내용 폭에 맞추므로 크기 격리를 쓰지 않는다). */

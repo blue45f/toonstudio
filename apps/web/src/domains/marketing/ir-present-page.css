@@ -40,12 +40,12 @@
 .ir-present a { color: inherit; }
 .ir-present img, .ir-present svg { display: block; max-width: 100%; }
 .ir-present button { font-family: var(--font); }
-.ir-present .stage { position: fixed; inset: 0; background: var(--bg); overflow: hidden; }
+.ir-present .stage { position: fixed; top: var(--site-header-height, 60px); right: 0; bottom: 0; left: 0; z-index: 40; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; }
 .ir-present .stage::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
         background:
           radial-gradient(720px 380px at 85% -4%, color-mix(in oklch, var(--color-accent) 13%, transparent), transparent 65%),
           radial-gradient(560px 320px at 4% 104%, color-mix(in oklch, var(--color-cool) 7%, transparent), transparent 65%); }
-.ir-present .scenes { position: absolute; inset: 0; z-index: 1; isolation: isolate; }
+.ir-present .scenes { position: relative; flex: 1 1 auto; min-height: 0; z-index: 1; isolation: isolate; overflow: hidden; }
 .ir-present .scene { position: absolute; inset: 0; z-index: 0;
         overflow-y: auto; overflow-x: hidden;
         padding: 44px 0 0;
@@ -59,7 +59,7 @@
 .ir-present .scene.from-left { transform: translateX(-34px); }
 .ir-present .scene.active { opacity: 1; visibility: visible; transform: none; transition: opacity .45s ease, transform .45s ease; z-index: 2; pointer-events: auto; }
 .ir-present .scene-inner { width: min(1180px, 100% - 48px); margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; justify-content: center;
-        padding-bottom: calc(var(--hud-h) + 34px); }
+        padding-bottom: 34px; }
 .ir-present .scene-inner.top { justify-content: flex-start; }
 .ir-present .rv { opacity: 0; transform: translateY(20px); transition: opacity .6s ease, transform .6s ease; }
 .ir-present .scene.active .rv.in { opacity: 1; transform: none; }
@@ -244,7 +244,7 @@
 .ir-present .frag-card h3 { margin: 0 0 12px; font-size: 19px; font-weight: 800; color: var(--ink); }
 .ir-present .frag-tools { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 13px; }
 .ir-present .frag-tools span { font-size: 13.5px; font-weight: 700; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 99px; padding: 4px 11px; background: color-mix(in oklch, var(--color-fg) 4%, transparent); }
-.ir-present .frag-tools span small { color: var(--muted); font-weight: 600; margin-left: 4px; font-size: 11px; }
+.ir-present .frag-tools span small { color: var(--muted); font-weight: 600; margin-left: 4px; font-size: 0.75rem; }
 .ir-present .frag-tools span.kr { border-color: color-mix(in oklch, var(--color-cool) 50%, transparent); }
 .ir-present .frag-tools span.kr small { color: var(--teal); }
 .ir-present .frag-card p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.6; }
@@ -413,11 +413,11 @@
 .ir-present .segments button.now::before { background: var(--accent); }
 .ir-present .segments button:hover::before { background: var(--ink-2); }
 .ir-present .segments button.now:hover::before { background: var(--accent); }
-.ir-present .hud { position: absolute; left: 0; right: 0; bottom: 0; z-index: 40;
+.ir-present .hud { position: relative; flex: 0 0 auto; z-index: 40;
         height: var(--hud-h);
         display: flex; align-items: center; gap: 14px;
         padding: 0 18px calc(env(safe-area-inset-bottom, 0px));
-        background: color-mix(in oklch, var(--color-panel) 96%, transparent);
+        background: var(--bg-2);
         border-top: 1px solid var(--line); }
 .ir-present .hud .brand { font-family: var(--grot); font-weight: 700; font-size: 16.5px; white-space: nowrap; }
 .ir-present .hud .brand b { color: var(--accent); }
@@ -505,14 +505,21 @@
 .ir-present .scene { padding-top: 34px; }
 }
 @media (max-width: 720px) {
-.ir-present { --hud-h: 118px; }
+.ir-present { --hud-h: 104px; }
+.ir-present .scene { padding-top: 22px; }
+.ir-present .scene-inner { justify-content: flex-start; padding-bottom: 20px; }
+.ir-present .hero-eyebrow { margin-bottom: 12px; font-size: 12.5px; padding: 5px 12px 5px 9px; }
+.ir-present h1.hero-title { font-size: 40px; margin-bottom: 4px; }
+.ir-present .hero-slogan { font-size: 19px; line-height: 1.38; margin: 12px 0 8px; }
+.ir-present .hero-sub { font-size: 14.5px; line-height: 1.5; margin-bottom: 18px; }
+.ir-present .btn { font-size: 14.5px; padding: 11px 18px; }
 .ir-present .hud { flex-wrap: wrap; height: auto; min-height: var(--hud-h);
-          align-content: center; row-gap: 4px; column-gap: 8px;
-          padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+          align-content: center; row-gap: 4px; column-gap: 6px;
+          padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); }
 .ir-present .hud .brand, .ir-present .hud-scene, .ir-present .sound-state .txt { display: none; }
 .ir-present .hud-center { order: 5; flex-basis: 100%; justify-content: center; margin: 2px 0 0; }
-.ir-present .hud-btn { padding: 9px 10px; }
-.ir-present .hud-btn.primary { min-width: 104px; }
+.ir-present .hud-btn { padding: 8px 9px; font-size: 13px; }
+.ir-present .hud-btn.primary { min-width: 96px; }
 .ir-present .edge-nav { display: none; }
 .ir-present .toast { bottom: calc(var(--hud-h) + 14px); }
 }
@@ -527,5 +534,10 @@
 .ir-present .rv { opacity: 1; transform: none; }
 .ir-present .float-slow, .ir-present .float-slower { animation: none; }
 }
-/* 앱 셸(헤더·푸터) 위에서 전체화면 발표 레이어로 동작하기 위한 보정. */
-.ir-present .stage { z-index: 100; }
+/* 비전체화면에서는 상단 사이트 헤더와 모바일 하단 내비게이션을 가리지 않도록 영역을 분리하고,
+   전체화면(F)에서만 뷰포트 전체(inset: 0)를 덮는다. */
+@media (max-width: 1179px) {
+.ir-present .stage { bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); }
+}
+.ir-present .stage:fullscreen,
+.ir-present .stage:-webkit-full-screen { top: 0; bottom: 0; z-index: 100; }

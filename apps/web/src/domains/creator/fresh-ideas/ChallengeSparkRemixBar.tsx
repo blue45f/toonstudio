@@ -5,8 +5,8 @@
  * 3컷/4컷 전환 + 주사위 셔플로 콘티 스파크를 즉시 조합하고 스튜디오 진입까지 원클릭으로 이어 준다.
  */
 
-import { Camera, Check, Copy, Dices, Film, Layers, PenLine, Sparkles } from "lucide-react";
-import { useMemo, useState, type CSSProperties } from "react";
+import { Camera, Check, Compass, Copy, Dices, Film, Layers, PenLine } from "lucide-react";
+import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
@@ -96,6 +96,9 @@ export function ChallengeSparkRemixBar({
   const [seed, setSeed] = useState(0);
   const [copyFeedback, setCopyFeedback] = useState<CopyFeedbackState | null>(null);
   const [sentFreshIdeasPlanKey, setSentFreshIdeasPlanKey] = useState<string | null>(null);
+  const moodRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const cameraRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const twistRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const plan = useMemo(
     () => buildChallengeSparkPlan({ challenge, moodId, cameraId, seed, cutCount, lensTwist }),
@@ -106,6 +109,14 @@ export function ChallengeSparkRemixBar({
   const activeCopyStatus = copyFeedback?.planKey === planKey ? copyFeedback.status : null;
   const sentToFreshIdeas = sentFreshIdeasPlanKey === planKey;
   const clipboardText = isKorean ? plan.clipboardTextKo : plan.clipboardTextEn;
+
+  const stepRoving = (key: string, idx: number, total: number): number | null => {
+    if (key === "ArrowRight" || key === "ArrowDown") return (idx + 1) % total;
+    if (key === "ArrowLeft" || key === "ArrowUp") return (idx - 1 + total) % total;
+    if (key === "Home") return 0;
+    if (key === "End") return total - 1;
+    return null;
+  };
 
   const handleSendToFreshIdeas = () => {
     const packet = buildSparkToFreshIdeasHandoff(plan);
@@ -149,7 +160,7 @@ export function ChallengeSparkRemixBar({
               id="challenge-spark-remix-heading"
               className="flex items-center gap-1.5 text-sm font-bold text-fg sm:text-base"
             >
-              <Sparkles size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
+              <Compass size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
               {cutCount === 4
                 ? bt("주제 → 4컷(기·승·전·결) 스파크 리믹서", "Theme → 4-Cut Story Spark Remixer")
                 : bt("주제 → 3컷 스파크 리믹서", "Theme → 3-Cut Spark Remixer")}
@@ -209,15 +220,23 @@ export function ChallengeSparkRemixBar({
           aria-label={bt("분위기 선택", "Choose mood")}
           className="flex flex-wrap items-center gap-1.5"
         >
-          {SPARK_MOODS.map((mood) => {
+          {SPARK_MOODS.map((mood, idx) => {
             const active = mood.id === moodId;
             return (
               <button
                 key={mood.id}
+                ref={(el) => { moodRefs.current[idx] = el; }}
                 type="button"
                 data-testid={`challenge-spark-mood-${mood.id}`}
                 aria-pressed={active}
                 onClick={() => setMoodId(mood.id)}
+                onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => {
+                  const next = stepRoving(e.key, idx, SPARK_MOODS.length);
+                  if (next === null) return;
+                  e.preventDefault();
+                  setMoodId(SPARK_MOODS[next]!.id);
+                  moodRefs.current[next]?.focus();
+                }}
                 style={{ "--chip-tone": mood.toneVar } as CSSProperties}
                 className="challenge-spark-chip inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
@@ -241,15 +260,23 @@ export function ChallengeSparkRemixBar({
             <Camera size={13} aria-hidden="true" />
             {bt("구도", "Camera")}
           </span>
-          {SPARK_CAMERAS.map((camera) => {
+          {SPARK_CAMERAS.map((camera, idx) => {
             const active = camera.id === cameraId;
             return (
               <button
                 key={camera.id}
+                ref={(el) => { cameraRefs.current[idx] = el; }}
                 type="button"
                 data-testid={`challenge-spark-camera-${camera.id}`}
                 aria-pressed={active}
                 onClick={() => setCameraId(camera.id)}
+                onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => {
+                  const next = stepRoving(e.key, idx, SPARK_CAMERAS.length);
+                  if (next === null) return;
+                  e.preventDefault();
+                  setCameraId(SPARK_CAMERAS[next]!.id);
+                  cameraRefs.current[next]?.focus();
+                }}
                 style={{ "--chip-tone": plan.mood.toneVar } as CSSProperties}
                 className="challenge-spark-chip inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-xs font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
@@ -269,13 +296,21 @@ export function ChallengeSparkRemixBar({
         <span className="pr-1 text-xs font-medium text-fg-3">
           {bt("관점 비틀기", "Angle twist")}
         </span>
-        {SPARK_LENS_TWISTS.map((twist) => (
+        {SPARK_LENS_TWISTS.map((twist, idx) => (
           <button
             key={twist.id}
+            ref={(el) => { twistRefs.current[idx] = el; }}
             type="button"
             aria-pressed={lensTwist === twist.id}
             data-testid={`challenge-spark-twist-${twist.id}`}
             onClick={() => setLensTwist(twist.id)}
+            onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => {
+              const next = stepRoving(e.key, idx, SPARK_LENS_TWISTS.length);
+              if (next === null) return;
+              e.preventDefault();
+              setLensTwist(SPARK_LENS_TWISTS[next]!.id);
+              twistRefs.current[next]?.focus();
+            }}
             style={{ "--chip-tone": plan.mood.toneVar } as CSSProperties}
             className="challenge-spark-chip inline-flex min-h-11 items-center rounded-xl px-3 py-1.5 text-xs font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
@@ -305,14 +340,14 @@ export function ChallengeSparkRemixBar({
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
                 <span
-                  className="inline-grid size-5 shrink-0 place-items-center rounded-md text-[11px] font-bold tabular-nums text-on-accent"
+                  className="inline-grid size-5 shrink-0 place-items-center rounded-md text-xs font-bold tabular-nums text-on-accent"
                   style={{ backgroundColor: cut.toneVar }}
                 >
                   0{cut.index}
                 </span>
                 <span>{bt(cut.stageLabelKo, cut.stageLabelEn)}</span>
               </span>
-              <span className="rounded-md border border-line bg-raised/80 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-fg-2">
+              <span className="rounded-md border border-line bg-raised/80 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
                 {cut.frameRatio}
               </span>
             </div>

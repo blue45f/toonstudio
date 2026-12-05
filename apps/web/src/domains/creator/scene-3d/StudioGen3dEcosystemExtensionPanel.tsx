@@ -199,7 +199,7 @@ export function StudioGen3dEcosystemExtensionPanel({
       <summary className="cursor-pointer font-semibold text-fg">
         3D 확장 도구 허브 · 모션 프리셋, 3D 모델 검수, {GEN3D_MCP_GENERATED_MODELS.length}종 소품 팩
       </summary>
-      <div className="mt-2 grid grid-cols-1 gap-3 text-[0.72rem] text-fg-2 md:grid-cols-3">
+      <div className="mt-2 grid grid-cols-1 gap-3 text-xs text-fg-2 md:grid-cols-3">
         {/* Column 1: 3D 작업 모드 & 동작 프리셋 */}
         <div className="flex flex-col gap-1.5">
           <span className="font-medium text-fg">
@@ -213,7 +213,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`tripo-ws-${ws.id}`}
                 aria-pressed={workspaceId === ws.id}
                 onClick={() => setWorkspaceId(ws.id)}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-[0.64rem] pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
                   workspaceId === ws.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -226,7 +226,7 @@ export function StudioGen3dEcosystemExtensionPanel({
           </div>
           <div
             data-testid="tripo-ws-guard-readout"
-            className="rounded border border-line/70 bg-panel p-1.5 text-[0.65rem]"
+            className="rounded border border-line/70 bg-panel p-1.5 text-xs"
           >
             <div className="font-semibold text-fg">
               <code>{workspaceGuard.workspace.route}</code> · {workspaceGuard.workspace.creditCost} cr
@@ -245,9 +245,9 @@ export function StudioGen3dEcosystemExtensionPanel({
               aria-label="매직 브러시 로컬 텍스처 인페인팅 프롬프트"
               value={magicBrushPrompt}
               onChange={(e) => setMagicBrushPrompt(e.target.value)}
-              className="flex-1 rounded border border-line bg-panel px-2 py-0.5 text-[0.66rem] text-fg"
+              className="flex-1 rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
             />
-            <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.62rem] text-fg-3">
+            <span className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg-3">
               Magic Brush 5cr
             </span>
           </div>
@@ -266,7 +266,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                     motionLabelKo: m.labelKo,
                   });
                 }}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-[0.63rem] pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
                   selectedMotionId === m.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -276,7 +276,7 @@ export function StudioGen3dEcosystemExtensionPanel({
               </button>
             ))}
           </div>
-          <span data-testid="tripo-motion-readout" className="text-[0.64rem] text-fg-3">
+          <span data-testid="tripo-motion-readout" className="text-xs text-fg-3">
             Text-to-Motion: <code>{activeMotion.tripoPresetId}</code> → 마네킹 포즈{" "}
             <strong>{activeMotion.mannequinPosePresetId}</strong> 즉시 연동
           </span>
@@ -295,7 +295,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`glbforge-profile-${prof.id}`}
                 aria-pressed={glbProfileId === prof.id}
                 onClick={() => setGlbProfileId(prof.id)}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-[0.63rem] pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
                   glbProfileId === prof.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -305,7 +305,7 @@ export function StudioGen3dEcosystemExtensionPanel({
               </button>
             ))}
           </div>
-          <label className="flex items-center justify-between gap-2 text-[0.65rem]">
+          <label className="flex items-center justify-between gap-2 text-xs">
             <span>드로우콜 시뮬레이션 ({drawCalls} DC)</span>
             <input
               type="range"
@@ -321,7 +321,7 @@ export function StudioGen3dEcosystemExtensionPanel({
           </label>
           <div
             data-testid="glbforge-audit-readout"
-            className="rounded border border-line/70 bg-panel p-1.5 text-[0.64rem]"
+            className="rounded border border-line/70 bg-panel p-1.5 text-xs"
           >
             <div>
               GLBForge 점수: <strong>{glbAudit.score}/100</strong> (
@@ -331,7 +331,7 @@ export function StudioGen3dEcosystemExtensionPanel({
               LOD2 {glbAudit.lod2Triangles.toLocaleString()})
             </div>
             {glbAudit.findingsKo[0] ? (
-              <div className="mt-0.5 text-[0.61rem] text-fg-3">{glbAudit.findingsKo[0]}</div>
+              <div className="mt-0.5 text-xs text-fg-3">{glbAudit.findingsKo[0]}</div>
             ) : null}
           </div>
           <div className="flex flex-wrap gap-1">
@@ -342,7 +342,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`glbforge-extrude-${ep.id}`}
                 aria-pressed={extrudePresetId === ep.id}
                 onClick={() => setExtrudePresetId(ep.id)}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-[0.63rem] pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
                   extrudePresetId === ep.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -352,7 +352,7 @@ export function StudioGen3dEcosystemExtensionPanel({
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-2 gap-1 text-[0.64rem]">
+          <div className="grid grid-cols-2 gap-1 text-xs">
             <label className="flex items-center justify-between gap-1">
               <span>K-Means 층수 ({extrudeLayers})</span>
               <input
@@ -382,7 +382,7 @@ export function StudioGen3dEcosystemExtensionPanel({
               />
             </label>
           </div>
-          <span data-testid="glbforge-extrude-readout" className="text-[0.63rem] text-fg-3">
+          <span data-testid="glbforge-extrude-readout" className="text-xs text-fg-3">
             {extrudePlan.summaryKo}
           </span>
         </div>
@@ -400,7 +400,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`meshy-product-${prod.id}`}
                 aria-pressed={meshyProductId === prod.id}
                 onClick={() => setMeshyProductId(prod.id)}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-[0.63rem] pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
                   meshyProductId === prod.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -418,7 +418,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`meshy-slicer-${sl}`}
                 aria-pressed={meshySlicer === sl}
                 onClick={() => setMeshySlicer(sl)}
-                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-[0.62rem] pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
                   meshySlicer === sl
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-panel text-fg-2"
@@ -428,7 +428,7 @@ export function StudioGen3dEcosystemExtensionPanel({
               </button>
             ))}
           </div>
-          <label className="flex items-center justify-between gap-2 text-[0.64rem]">
+          <label className="flex items-center justify-between gap-2 text-xs">
             <span>Deemos BANG 파츠 분해 강도 ({bangStrength}/12 → ~{bangStrength * 2}파츠)</span>
             <input
               type="range"
@@ -444,7 +444,7 @@ export function StudioGen3dEcosystemExtensionPanel({
           </label>
           <div
             data-testid="meshy-blendai-summary-readout"
-            className="rounded border border-line/70 bg-panel p-1.5 text-[0.64rem]"
+            className="rounded border border-line/70 bg-panel p-1.5 text-xs"
           >
             <div>
               <strong>{activeMeshyProduct.labelKo}</strong> (prototype→build 2단계 · 슬라이서{" "}
@@ -462,7 +462,7 @@ export function StudioGen3dEcosystemExtensionPanel({
       {/* Section 4: Real Tripo3D MCP + GLBForge + VRM Toolkit Generated 3D Models (22 GLBs) */}
       <div
         data-testid="tripo3d-mcp-generated-models-section"
-        className="mt-2.5 rounded-lg border border-line/70 bg-panel/70 p-2 text-[0.68rem]"
+        className="mt-2.5 rounded-lg border border-line/70 bg-panel/70 p-2 text-xs"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-fg">
@@ -483,7 +483,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 data-testid={`tripo3d-mcp-domain-${tab.id}`}
                 aria-pressed={mcpDomainFilter === tab.id}
                 onClick={() => setMcpDomainFilter(tab.id)}
-                className={`inline-flex min-h-8 items-center rounded border px-2.5 py-1 text-[0.62rem] pointer-coarse:min-h-11 ${
+                className={`inline-flex min-h-8 items-center rounded border px-2.5 py-1 text-xs pointer-coarse:min-h-11 ${
                   mcpDomainFilter === tab.id
                     ? "border-accent bg-accent-soft font-semibold text-fg"
                     : "border-line bg-card text-fg-2"
@@ -518,19 +518,19 @@ export function StudioGen3dEcosystemExtensionPanel({
             >
               <div className="flex w-full items-center justify-between gap-1">
                 <span className="font-semibold text-fg">{model.nameKo}</span>
-                <span className="rounded bg-panel px-1 py-0.5 text-[0.58rem] font-semibold text-accent">
+                <span className="rounded bg-panel px-1 py-0.5 text-xs font-semibold text-accent">
                   GLBForge {model.glbforgeScore}/100
                 </span>
               </div>
               {model.freeTrialBadgeKo ? (
-                <span className="mt-0.5 rounded bg-accent/15 px-1.5 py-0.5 text-[0.57rem] font-semibold text-accent">
+                <span className="mt-0.5 rounded bg-accent/15 px-1.5 py-0.5 text-xs font-semibold text-accent">
                   {model.freeTrialBadgeKo} · {model.topologyMode}
                 </span>
               ) : null}
-              <span className="mt-0.5 line-clamp-2 text-[0.61rem] text-fg-3">
+              <span className="mt-0.5 line-clamp-2 text-xs text-fg-3">
                 {model.descriptionKo}
               </span>
-              <span className="mt-1 text-[0.59rem] text-fg-2">
+              <span className="mt-1 text-xs text-fg-2">
                 <code>{model.url}</code> · {model.triangles.toLocaleString()} Tri · 파츠{" "}
                 {model.customizableParts.length}개 · {Math.round(model.byteSize / 1024)}KB
               </span>
@@ -540,7 +540,7 @@ export function StudioGen3dEcosystemExtensionPanel({
 
         <div
           data-testid="tripo3d-mcp-selected-model-readout"
-          className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded border border-line/60 bg-card px-2 py-1 text-[0.63rem]"
+          className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded border border-line/60 bg-card px-2 py-1 text-xs"
         >
           <div>
             선택된 3D 모델: <strong>{activeMcpModel.nameKo}</strong> (<code>{activeMcpModel.url}</code>) ·{" "}
@@ -560,7 +560,7 @@ export function StudioGen3dEcosystemExtensionPanel({
       {/* Section 5: Interactive Part-by-Part, Toon Shader, Proportion & Custom GLB Customizer */}
       <div
         data-testid="tripo3d-customizer-workbench"
-        className="mt-2.5 rounded-lg border border-accent/50 bg-panel/80 p-2.5 text-[0.68rem]"
+        className="mt-2.5 rounded-lg border border-accent/50 bg-panel/80 p-2.5 text-xs"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-fg">
@@ -568,7 +568,7 @@ export function StudioGen3dEcosystemExtensionPanel({
           </span>
           <span
             data-testid="tripo3d-free-trial-ledger-readout"
-            className="rounded border border-accent/40 bg-accent-soft/30 px-2 py-0.5 text-[0.6rem] font-semibold text-fg"
+            className="rounded border border-accent/40 bg-accent-soft/30 px-2 py-0.5 text-xs font-semibold text-fg"
           >
             무료 체험 소진 원장:{" "}
             {GEN3D_STUDIO_FREE_TRIAL_LEDGER.map(
@@ -597,7 +597,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                     data-testid={`tripo3d-part-toggle-${part.id}`}
                     aria-pressed={enabled}
                     onClick={() => togglePart(part.id)}
-                    className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-[0.62rem] transition-colors pointer-coarse:min-h-11 ${
+                    className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs transition-colors pointer-coarse:min-h-11 ${
                       enabled
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-3 line-through opacity-75"
@@ -609,7 +609,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 );
               })}
             </div>
-            <label className="mt-1 flex flex-col gap-0.5 text-[0.62rem]">
+            <label className="mt-1 flex flex-col gap-0.5 text-xs">
               <span className="text-fg-3">사용자 커스텀 .glb / .vrm URL 오버라이드</span>
               <input
                 type="text"
@@ -617,7 +617,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 value={customGlbUrl}
                 onChange={(e) => setCustomGlbUrl(e.target.value)}
                 placeholder="/models/tripo3d-mcp/custom_asset.glb"
-                className="rounded border border-line bg-panel px-2 py-0.5 text-[0.63rem] text-fg"
+                className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
               />
             </label>
           </div>
@@ -639,7 +639,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                     setToonRampSteps(pal.defaultToonRampSteps);
                     setOutlineWidthMm(pal.defaultOutlineWidthMm);
                   }}
-                  className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-[0.61rem] pointer-coarse:min-h-11 ${
+                  className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
                     paletteId === pal.id
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -649,7 +649,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 </button>
               ))}
             </div>
-            <div className="flex items-center justify-between gap-2 text-[0.63rem]">
+            <div className="flex items-center justify-between gap-2 text-xs">
               <span>툰 램프 단수</span>
               <div className="flex gap-1">
                 {([2, 3, 4] as const).map((steps) => (
@@ -659,7 +659,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                     data-testid={`tripo3d-toon-ramp-${steps}`}
                     aria-pressed={toonRampSteps === steps}
                     onClick={() => setToonRampSteps(steps)}
-                    className={`inline-flex min-h-8 items-center rounded border px-2.5 py-1 text-[0.61rem] pointer-coarse:min-h-11 ${
+                    className={`inline-flex min-h-8 items-center rounded border px-2.5 py-1 text-xs pointer-coarse:min-h-11 ${
                       toonRampSteps === steps
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -670,7 +670,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 ))}
               </div>
             </div>
-            <label className="flex items-center justify-between gap-2 text-[0.63rem]">
+            <label className="flex items-center justify-between gap-2 text-xs">
               <span>외곽선 두께 ({outlineWidthMm.toFixed(1)}mm)</span>
               <input
                 type="range"
@@ -689,7 +689,7 @@ export function StudioGen3dEcosystemExtensionPanel({
             <span className="font-medium text-fg">
               C. 등신 비례 ({mannequinHeadRatio.toFixed(1)}등신) · 스케일 ({scaleMultiplier.toFixed(2)}x) · 손 그립
             </span>
-            <label className="flex items-center justify-between gap-2 text-[0.63rem]">
+            <label className="flex items-center justify-between gap-2 text-xs">
               <span>등신비 (5~9등신)</span>
               <input
                 type="range"
@@ -701,7 +701,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                 onChange={(e) => setMannequinHeadRatio(Number(e.target.value))}
               />
             </label>
-            <label className="flex items-center justify-between gap-2 text-[0.63rem]">
+            <label className="flex items-center justify-between gap-2 text-xs">
               <span>배경·소품 배율 ({scaleMultiplier.toFixed(2)}x)</span>
               <input
                 type="range"
@@ -728,7 +728,7 @@ export function StudioGen3dEcosystemExtensionPanel({
                       motionLabelKo: hp.labelKo,
                     });
                   }}
-                  className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-[0.61rem] pointer-coarse:min-h-11 ${
+                  className={`inline-flex min-h-8 items-center rounded border px-2 py-1 text-xs pointer-coarse:min-h-11 ${
                     handPoseVariantId === hp.id
                       ? "border-accent bg-accent-soft font-semibold text-fg"
                       : "border-line bg-panel text-fg-2"
@@ -741,7 +741,7 @@ export function StudioGen3dEcosystemExtensionPanel({
           </div>
         </div>
 
-        <div className="mt-2 flex flex-col gap-1 rounded border border-line/70 bg-card px-2 py-1.5 text-[0.62rem]">
+        <div className="mt-2 flex flex-col gap-1 rounded border border-line/70 bg-card px-2 py-1.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div data-testid="tripo3d-customizer-shader-summary" className="font-medium text-fg">
               셰이더·파츠 요약: {customizationRecipe.shaderSummaryKo} · 유효 GLB{" "}
@@ -751,14 +751,14 @@ export function StudioGen3dEcosystemExtensionPanel({
               href={activeMcpModel.url}
               download={activeMcpModel.fileName}
               data-testid="tripo3d-mcp-direct-glb-download"
-              className="inline-flex min-h-8 items-center rounded border border-accent/60 bg-accent-soft/40 px-2.5 py-1 text-[0.6rem] font-semibold text-accent hover:bg-accent-soft pointer-coarse:min-h-11"
+              className="inline-flex min-h-8 items-center rounded border border-accent/60 bg-accent-soft/40 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent-soft pointer-coarse:min-h-11"
             >
               .glb 원본/최적화 파일 다운로드 ({activeMcpModel.fileName})
             </a>
           </div>
           <code
             data-testid="tripo3d-customizer-recipe-readout"
-            className="block truncate text-[0.58rem] text-fg-3"
+            className="block truncate text-xs text-fg-3"
           >
             {customizationRecipe.exportableJson}
           </code>

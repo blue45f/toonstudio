@@ -243,7 +243,7 @@ export function PoseAndMultiCutTabSection(props: PoseAndMultiCutTabSectionProps)
             예상 그래픽 메모리 {batchManifest.estimatedVramMb}MB (계단 현상 방지) · 화면비 {aspectPresetId} · 선 굵기{" "}
             {targetInkPx.toFixed(1)}px
           </p>
-          <ul className="mt-2 flex flex-col gap-1 text-[11px] text-fg-3 tabular-nums">
+          <ul className="mt-2 flex flex-col gap-1 text-xs text-fg-3 tabular-nums">
             {batchManifest.cuts.slice(0, 3).map((cut) => (
               <li key={cut.cameraId}>
                 컷 #{String(cut.cutIndex).padStart(2, "0")} ({cut.focalLengthMm}mm · FOV {cut.verticalFovDeg}°) →{" "}

@@ -78,7 +78,7 @@ const COPY = Object.freeze({
 
 const SECTION_CLASS = "space-y-2 text-xs text-fg-2";
 const TITLE_CLASS = "flex flex-wrap items-center gap-1.5 text-sm font-bold text-fg";
-const ACTION_CLASS = buttonClass({ size: "sm", variant: "outline", className: "text-[0.72rem]" });
+const ACTION_CLASS = buttonClass({ size: "sm", variant: "outline", className: "text-xs" });
 
 export function StudioCompositionGenerationBriefPanel(
   props: StudioCompositionGenerationBriefPanelProps,
@@ -162,7 +162,7 @@ export function StudioCompositionGenerationBriefPanel(
       >
         {request.briefKo}
       </p>
-      <p className="break-all text-[0.66rem] leading-relaxed text-fg-3">
+      <p className="break-all text-xs leading-relaxed text-fg-3">
         <span className="font-semibold">{copy.consistency}: </span>
         <span>{request.consistencyKeys.join(" · ")}</span>
       </p>

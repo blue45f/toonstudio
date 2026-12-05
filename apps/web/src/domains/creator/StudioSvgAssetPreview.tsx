@@ -299,7 +299,7 @@ export function StudioSvgAssetPreview({
         }
       />
       {rejected ? (
-        <span className="absolute inset-0 grid place-items-center text-[0.55rem] font-semibold text-bad">
+        <span className="absolute inset-0 grid place-items-center text-xs font-semibold text-bad">
           SVG 확인 필요
         </span>
       ) : null}

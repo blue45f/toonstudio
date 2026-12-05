@@ -47,6 +47,7 @@ import type { CurvePoint } from "./studio-curves";
 import type { Detail } from "./studio-detail";
 import type { Distort } from "./studio-distort";
 import type { DrawShapeKind } from "./studio-editor-tool-model";
+import type { StudioFrameSoundtrack } from "./canvas/studio-frame-soundtrack";
 import type { StudioAnimFrame } from "./studio-frame-animation";
 import type { Glow } from "./studio-glow";
 import type { StudioGradientSpec } from "./studio-gradient-engine";
@@ -211,6 +212,8 @@ export interface ImageEl {
   frames?: StudioAnimFrame[];
   frameFps?: number; // 재생 속도(기본 12) — durationMs 미설정 프레임에 적용.
   frameLoop?: boolean; // 반복 재생(기본 true).
+  /** 셀 애니메이션에 붙인 짧은 소리. 음소거여도 클립은 남는다. */
+  frameSoundtrack?: StudioFrameSoundtrack;
   activeFrameId?: string; // 현재 편집/표시 중인 프레임(패널이 열려 있을 때의 탐색 위치).
   // 애니메이션 GIF 업로드 — 있으면 src 자체가 data:image/gif인 다중 프레임 GIF이고, 브라우저가
   // <img> 소스를 내부적으로 계속 재생한다(디코딩은 이 앱이 하지 않는다 — studio-gif-element.ts
@@ -343,6 +346,10 @@ export interface BubbleEl {
    *  없을 때만 의미가 있다 — 말풍선이 움직이면 이 좌표를 향한 각도가 재계산된다(좌표 자체는
    *  고정, 저절로 움직이지 않는다). */
   tailAnchorPoint?: { x: number; y: number };
+  /** 다중 화자 합창 말풍선의 보조 꼬리(`extraTails`) 자동 부착 대상 요소 id 배열(최대 2개). */
+  extraTailAnchorIds?: string[];
+  /** 다중 화자 합창 말풍선의 보조 꼬리(`extraTails`) 자동 부착 고정 좌표 배열(최대 2개). */
+  extraTailAnchorPoints?: { x: number; y: number }[];
   stroke?: string;
   strokeWidth?: number;
   strokeStyle?: StrokeStyle; // 점선 등(studio-stroke-shapes 규약) — 화살촉 필드는 말풍선엔 의미 없어 무시.

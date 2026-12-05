@@ -7,7 +7,7 @@
  * highlights, midtones, and shadows without manual color wheel adjustments.
  */
 
-import { SlidersHorizontal, Sparkles } from "lucide-react";
+import { SlidersHorizontal, Compass } from "lucide-react";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import {
@@ -126,7 +126,7 @@ export function StudioApproximateColorPanel({
         <div className="flex items-center gap-1.5 min-w-0">
           <SlidersHorizontal size={14} className="text-good shrink-0" aria-hidden />
           <span className="font-semibold truncate text-fg">근사색 (Approximate Color)</span>
-          <span className="px-1 py-0.2 text-[10px] rounded font-semibold bg-good/15 text-good border border-good/30 shrink-0">
+          <span className="px-1 py-0.2 text-xs rounded font-semibold bg-good/15 text-good border border-good/30 shrink-0">
             CSP
           </span>
         </div>
@@ -145,9 +145,9 @@ export function StudioApproximateColorPanel({
                   setFocusedCoords({ row: nextCenter, col: nextCenter });
                 }}
                 className={cn(
-                  "px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors border",
+                  "px-1.5 py-0.5 rounded text-xs font-mono transition-colors border",
                   steps === s
-                    ? "bg-good text-white border-good font-semibold"
+                    ? "bg-good text-on-scrim border-good font-semibold"
                     : "bg-card text-fg-2 border-line hover:text-fg hover:bg-raised",
                 )}
                 title={`${s}x${s} 그리드`}
@@ -170,7 +170,7 @@ export function StudioApproximateColorPanel({
               aria-pressed={mode === m.id}
               onClick={() => setMode(m.id)}
               className={cn(
-                "px-2 py-0.5 rounded-full text-[10px] whitespace-nowrap transition-colors border",
+                "px-2 py-0.5 rounded-full text-xs whitespace-nowrap transition-colors border",
                 mode === m.id
                   ? "bg-good/15 text-good border-good/40 font-semibold"
                   : "bg-card hover:bg-raised border-line text-fg-2 hover:text-fg",
@@ -183,7 +183,7 @@ export function StudioApproximateColorPanel({
 
         {/* Delta Step Selector */}
         <div className="flex items-center gap-0.5 shrink-0">
-          <span className="text-[10px] text-fg-3 mr-0.5">±</span>
+          <span className="text-xs text-fg-3 mr-0.5">±</span>
           {DELTAS.map((d) => (
             <button
               key={d}
@@ -191,9 +191,9 @@ export function StudioApproximateColorPanel({
               aria-pressed={deltaPercent === d}
               onClick={() => setDeltaPercent(d)}
               className={cn(
-                "px-1 py-0.2 rounded text-[10px] font-mono transition-colors",
+                "px-1 py-0.2 rounded text-xs font-mono transition-colors",
                 deltaPercent === d
-                  ? "bg-good text-white font-semibold"
+                  ? "bg-good text-on-scrim font-semibold"
                   : "text-fg-2 hover:text-fg",
               )}
             >
@@ -253,7 +253,7 @@ export function StudioApproximateColorPanel({
                 style={{ background: cellHex }}
               >
                 {isCenter && (
-                  <span className="absolute inset-0 m-auto size-1.5 rounded-full bg-white shadow mix-blend-difference pointer-events-none" />
+                  <span className="absolute inset-0 m-auto size-1.5 rounded-full bg-card shadow mix-blend-difference pointer-events-none" />
                 )}
               </button>
             );
@@ -262,9 +262,9 @@ export function StudioApproximateColorPanel({
       </div>
 
       {/* Hover Info Readout */}
-      <div className="flex items-center justify-between mt-2 pt-1 border-t border-line/50 text-[10px] text-fg-2 font-mono">
+      <div className="flex items-center justify-between mt-2 pt-1 border-t border-line/50 text-xs text-fg-2 font-mono">
         <div className="flex items-center gap-1">
-          <Sparkles size={11} className="text-good shrink-0" aria-hidden />
+          <Compass size={11} className="text-good shrink-0" aria-hidden />
           <span>선택 색상: {hoveredHex ?? activeColor}</span>
         </div>
         <span

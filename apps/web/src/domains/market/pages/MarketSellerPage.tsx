@@ -1,6 +1,14 @@
-import { ArrowUpRight, Calculator, PackageCheck, Store, Wand2 } from "lucide-react";
+import {
+  ArrowUpRight,
+  Calculator,
+  FileSpreadsheet,
+  PackageCheck,
+  Search,
+  Store,
+  Wand2,
+} from "lucide-react";
 import { Suspense, useCallback, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -18,6 +26,7 @@ import {
   MarketCreatorRevenueCalculator,
   type CreatorTier,
 } from "../models/market-creator-revenue-calculator";
+import { buildSellerListingsCsv } from "../models/market-seller-listings-csv";
 import "../components/market-library-experience.css";
 
 import {
@@ -31,6 +40,7 @@ import { deriveNowCard } from "@/shared/components/layout/now-card-model";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
 import {
@@ -43,7 +53,6 @@ const LazyStudioMarketplaceSellerPanel = lazyRetry(
   "StudioMarketplaceSellerPanel",
 );
 
-/** 오늘 자정 기준 D-day — 마감 규칙(③)의 daysUntil은 표면이 오늘 기준으로 계산해 넘긴다(now-card-model 계약). */
 function daysUntilFromToday(iso: string): number {
   const target = new Date(iso);
   const now = new Date();
@@ -51,15 +60,10 @@ function daysUntilFromToday(iso: string): number {
   return Math.round((dayStart(target) - dayStart(now)) / 86_400_000);
 }
 
-/**
- * 창작자 포인트 판매·공동구매 표면.
- *
- * 서버 패키지 판매(판매자 센터 /market/manage)와 축이 다르다 — 여기는 창작자가
- * 이 브라우저에서 직접 등록한 리스팅을 활동 포인트로 사고파는 로컬 판매대다.
- * 정산은 판매 원장 기록까지만이고 지갑 입금은 서버 정산 계약이 생길 때 승격한다.
- */
 export function MarketSellerPage() {
   const bt = useBilingual("MarketSellerPage");
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
   useDocumentTitle(bt("포인트 판매 · 공동구매 · 창작 마켓", "Point sales & group buys · Creator Market"));
   useMetaDescription(
     bt(
@@ -71,17 +75,51 @@ export function MarketSellerPage() {
   const seller = useMarketSeller();
   const groupBuy = useMarketGroupBuy();
   const location = useLocation();
-  const defaultScreen = location.hash === "#seller-group-buys" ? "group-buys" : location.hash === "#seller-revenue-simulator" ? "simulator" : location.hash === "#seller-tools" ? "manage" : "listings";
-  const { activeScreen } = useTaskScreen({ ids: ["listings", "group-buys", "manage", "simulator"] as const, defaultScreen });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const listingQuery = searchParams.get("listingQ") ?? "";
+  const listingKind = searchParams.get("listingKind") ?? "all";
+
+  const defaultScreen =
+    location.hash === "#seller-group-buys"
+      ? "group-buys"
+      : location.hash === "#seller-revenue-simulator"
+        ? "simulator"
+        : location.hash === "#seller-tools"
+          ? "manage"
+          : "listings";
+  const { activeScreen } = useTaskScreen({
+    ids: ["listings", "group-buys", "manage", "simulator"] as const,
+    defaultScreen,
+  });
+
   function actionHref(href: string) {
     const target = new URL(href, "https://toonstudio.invalid");
     if (target.pathname !== "/market/seller" && !href.startsWith("#")) return href;
-    const screen = target.hash === "#seller-group-buys" ? "group-buys" : target.hash === "#seller-revenue-simulator" ? "simulator" : target.hash === "#seller-tools" ? "manage" : null;
+    const screen =
+      target.hash === "#seller-group-buys"
+        ? "group-buys"
+        : target.hash === "#seller-revenue-simulator"
+          ? "simulator"
+          : target.hash === "#seller-tools"
+            ? "manage"
+            : null;
     if (!screen) return href;
     const params = new URLSearchParams(location.search);
     params.set("view", screen);
     return `${location.pathname}?${params}${target.hash}`;
   }
+
+  const updateListingParams = (patch: { q?: string; kind?: string }) => {
+    const next = new URLSearchParams(searchParams);
+    const nextQ = patch.q ?? listingQuery;
+    const nextKind = patch.kind ?? listingKind;
+    if (!nextQ.trim()) next.delete("listingQ");
+    else next.set("listingQ", nextQ);
+    if (!nextKind || nextKind === "all") next.delete("listingKind");
+    else next.set("listingKind", nextKind);
+    setSearchParams(next, { replace: true });
+  };
+
   const [revision, setRevision] = useState(0);
   const [studioDraftOpen, setStudioDraftOpen] = useState(false);
   const [simPriceKrw, setSimPriceKrw] = useState(15_000);
@@ -109,20 +147,42 @@ export function MarketSellerPage() {
     return viewerId ? ownedResourceIds(readCurrentOwnerAssetPointEvents()) : new Set<string>();
   }, [revision, viewerId]);
 
+  const filteredListings = useMemo(() => {
+    const needle = listingQuery.trim().toLowerCase();
+    return seller.allListings.filter((item) => {
+      if (listingKind !== "all" && item.kind !== listingKind) return false;
+      if (!needle) return true;
+      return `${item.title} ${item.description} ${item.sellerName} ${item.kind}`
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [listingKind, listingQuery, seller.allListings]);
+
+  const listingKinds = useMemo(
+    () => Array.from(new Set(seller.allListings.map((item) => item.kind))),
+    [seller.allListings],
+  );
+
+  const handleExportCsv = () => {
+    if (filteredListings.length === 0) return;
+    const csv = buildSellerListingsCsv(filteredListings, isKo);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-seller-listings-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
+
   const listingById = useMemo(
     () => new Map(seller.allListings.map((listing) => [listing.id, listing])),
     [seller.allListings],
   );
   const visibleCampaigns = groupBuy.campaigns.slice(0, 12);
 
-  // "지금 할 일" (BLUEPRINT §3.2 확산, S3-5) — 도출은 공용 순수 함수(deriveNowCard)가
-  // 맡고 이 표면은 자기 판매 상태만 신호로 넘긴다. 렌더는 아래 헤더 직후 한 곳뿐이다.
-  // - ② 진행 중: 참여가 붙은 내 공동구매(마감이 가장 가까운 것부터).
-  // - ③ 마감 임박: 진행 중 공동구매의 마감 — 창(3일) 판정은 모델이 한다.
-  // - ④ 추천: 리스팅은 있는데 진행 중 공동구매가 없을 때 새 공동구매 열기.
-  // - 게스트에게는 만들지 않는다(판매 상태가 없다). start·all-clear는 렌더하지 않는다 —
-  //   고정 문형이 작품·회차 전용이라, 리스팅이 없는 빈 상태는 기존 빈 상태 구역과
-  //   판매 관리 폼이, 마감 먼 공동구매만 있는 상태는 공동구매 구역이 이미 소유한다.
   const nowCard = useMemo(() => {
     if (!viewerId) return null;
     const openMine = seller.myCampaigns
@@ -132,42 +192,46 @@ export function MarketSellerPage() {
     const nearestCampaign = openMine[0];
     const campaignTitle = (campaign: { readonly listingId: string }) =>
       listingById.get(campaign.listingId)?.title ?? bt("내 리스팅", "My listing");
-    const card = deriveNowCard({
-      resume: activeCampaign
-        ? {
-            href: "#seller-group-buys",
-            projectTitle: campaignTitle(activeCampaign),
-            summary: bt(
-              `${campaignTitle(activeCampaign)} 공동구매에 ${activeCampaign.participations.length}명이 참여 중이에요.`,
-              `${activeCampaign.participations.length} buyer(s) have joined the group buy for ${campaignTitle(activeCampaign)}.`,
-            ),
-            progress: bt(
-              `참여 ${activeCampaign.participations.length}명 · 목표 ${activeCampaign.targetCount}명`,
-              `${activeCampaign.participations.length} joined · target ${activeCampaign.targetCount}`,
-            ),
-          }
-        : null,
-      deadline: nearestCampaign
-        ? {
-            href: "#seller-group-buys",
-            label: bt(`${campaignTitle(nearestCampaign)} 공동구매`, `Group buy for ${campaignTitle(nearestCampaign)}`),
-            daysUntil: daysUntilFromToday(nearestCampaign.deadlineAt),
-          }
-        : null,
-      recommendation: seller.myListings.length > 0 && openMine.length === 0
-        ? {
-            href: "#seller-tools",
-            title: bt("새 공동구매를 열어 보세요", "Open a new group buy"),
-            reason: bt(
-              "진행 중인 공동구매가 없어요. 판매 중인 리스팅에 공동구매를 열면 목표 인원이 모일 때 함께 확정돼요.",
-              "No group buy is running. Open one on a listed item and it confirms when the target joins.",
-            ),
-          }
-        : null,
-      hasProject: seller.myListings.length > 0,
-      startHref: "#seller-tools",
-      allClearHref: "#seller-tools",
-    }, bt);
+    const card = deriveNowCard(
+      {
+        resume: activeCampaign
+          ? {
+              href: "#seller-group-buys",
+              projectTitle: campaignTitle(activeCampaign),
+              summary: bt(
+                `${campaignTitle(activeCampaign)} 공동구매에 ${activeCampaign.participations.length}명이 참여 중이에요.`,
+                `${activeCampaign.participations.length} buyer(s) have joined the group buy for ${campaignTitle(activeCampaign)}.`,
+              ),
+              progress: bt(
+                `참여 ${activeCampaign.participations.length}명 · 목표 ${activeCampaign.targetCount}명`,
+                `${activeCampaign.participations.length} joined · target ${activeCampaign.targetCount}`,
+              ),
+            }
+          : null,
+        deadline: nearestCampaign
+          ? {
+              href: "#seller-group-buys",
+              label: bt(`${campaignTitle(nearestCampaign)} 공동구매`, `Group buy for ${campaignTitle(nearestCampaign)}`),
+              daysUntil: daysUntilFromToday(nearestCampaign.deadlineAt),
+            }
+          : null,
+        recommendation:
+          seller.myListings.length > 0 && openMine.length === 0
+            ? {
+                href: "#seller-tools",
+                title: bt("새 공동구매를 열어 보세요", "Open a new group buy"),
+                reason: bt(
+                  "진행 중인 공동구매가 없어요. 판매 중인 리스팅에 공동구매를 열면 목표 인원이 모일 때 함께 확정돼요.",
+                  "No group buy is running. Open one on a listed item and it confirms when the target joins.",
+                ),
+              }
+            : null,
+        hasProject: seller.myListings.length > 0,
+        startHref: "#seller-tools",
+        allClearHref: "#seller-tools",
+      },
+      bt,
+    );
     return card && card.ruleId !== "start" && card.ruleId !== "all-clear" ? card : null;
   }, [viewerId, seller.myCampaigns, seller.myListings.length, listingById, bt]);
 
@@ -180,283 +244,351 @@ export function MarketSellerPage() {
             {bt("판매자 센터", "Seller center")}
           </h1>
         </div>
-        <p className="mt-1 text-sm text-fg-2">{bt("활동 포인트로 소재를 거래해요. 현금 결제·출금은 없어요.", "Trade materials with activity points. There are no cash payments or withdrawals.")}</p>
+        <p className="mt-1 text-sm text-fg-2">
+          {bt("활동 포인트로 소재를 거래해요. 현금 결제·출금은 없어요.", "Trade materials with activity points. There are no cash payments or withdrawals.")}
+        </p>
       </header>
 
-      <TaskScreenNavigation label={bt("판매자 작업 화면", "Seller task screen")} items={[{ id: "listings", label: bt("판매 리스팅", "Listings") }, { id: "group-buys", label: bt("공동구매", "Group buys") }, { id: "manage", label: bt("판매 관리", "Manage sales") }, { id: "simulator", label: bt("정산 시뮬레이터", "Payout simulator") }]} activeScreen={activeScreen} defaultScreen={defaultScreen} />
+      <TaskScreenNavigation
+        label={bt("판매자 작업 화면", "Seller task screen")}
+        items={[
+          { id: "listings", label: bt("판매 리스팅", "Listings") },
+          { id: "group-buys", label: bt("공동구매", "Group buys") },
+          { id: "manage", label: bt("판매 관리", "Manage sales") },
+          { id: "simulator", label: bt("정산 시뮬레이터", "Payout simulator") },
+        ]}
+        activeScreen={activeScreen}
+        defaultScreen={defaultScreen}
+      />
       <div hidden={activeScreen !== "listings"}>
-      <section aria-label={bt("판매자 리스팅", "Seller listings")} className="mt-8">
-        <h2 className="text-lg font-bold text-fg">
-          {bt("판매자 리스팅", "Seller listings")}{" "}
-          <span className="numeral tnum text-sm text-fg-3">{seller.allListings.length}</span>
-        </h2>
-        {seller.allListings.length === 0 ? (
-          <ActionableEmptyState
-            art="generic"
-            className="mt-4"
-            icon={Store}
-            title={bt("아직 등록된 판매 리스팅이 없어요", "No seller listings yet")}
-            description={bt(
-              "판매자 등록은 이 페이지 아래 판매 관리에서 할 수 있어요. 등록된 리스팅이 생기면 여기에 표시돼요.",
-              "Register as a seller in the seller tools below. Listings appear here once created.",
-            )}
-            primary={{ href: "/market/browse", label: bt("마켓 카탈로그 둘러보기", "Browse the market catalog") }}
-          />
-        ) : (
-          <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {seller.allListings.map((listing) => (
-              <li key={listing.id} className="min-w-0">
-                <MarketSellerListingCard
-                  listing={listing}
-                  viewerId={viewerId}
-                  owned={ownedIds.has(listing.id)}
-                  onChanged={refreshAll}
+        <section aria-label={bt("판매자 리스팅", "Seller listings")} className="mt-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold text-fg">
+              {bt("판매자 리스팅", "Seller listings")}{" "}
+              <span className="numeral tnum text-sm text-fg-3">{seller.allListings.length}</span>
+            </h2>
+            {seller.allListings.length > 0 ? (
+              <button
+                type="button"
+                data-testid="seller-listings-export-csv"
+                disabled={filteredListings.length === 0}
+                onClick={handleExportCsv}
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
+              >
+                <FileSpreadsheet className="size-3.5" aria-hidden="true" />
+                {bt("리스팅 CSV 저장", "Export CSV")}
+              </button>
+            ) : null}
+          </div>
+
+          {seller.allListings.length > 0 ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <label className="relative min-w-0 flex-1 sm:max-w-xs">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+                <input
+                  type="search"
+                  data-testid="seller-listings-search"
+                  value={listingQuery}
+                  onChange={(event) => updateListingParams({ q: event.target.value })}
+                  placeholder={bt("제목·판매자·설명 검색", "Search title, seller, or description")}
+                  aria-label={bt("제목·판매자·설명 검색", "Search title, seller, or description")}
+                  className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
                 />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+              </label>
+              <select
+                data-testid="seller-listings-kind"
+                value={listingKind}
+                onChange={(event) => updateListingParams({ kind: event.target.value })}
+                aria-label={bt("리스팅 종류 필터", "Filter listing kind")}
+                className="min-h-11 rounded-xl border border-line bg-card px-3 text-xs text-fg outline-none focus:border-accent"
+              >
+                <option value="all">{bt("모든 종류", "All kinds")}</option>
+                {listingKinds.map((kind) => (
+                  <option key={kind} value={kind}>{kind}</option>
+                ))}
+              </select>
+            </div>
+          ) : null}
 
-      {nowCard ? (
-        <div className="mt-8">
-          <NowCard
-            eyebrow={bt("지금 할 일", "Do this now")}
-            title={nowCard.title}
-            reason={nowCard.reason}
-            progress={nowCard.progress}
-            tone={nowCard.tone}
-            dismissible={nowCard.dismissible}
-            action={(
-              <a href={actionHref(nowCard.href)} className={buttonClass({ variant: "solid", size: "md", className: "min-h-11" })}>
-                {nowCard.actionLabel}
-              </a>
-            )}
-          />
-        </div>
-      ) : null}
-
-      </div>
-      <div hidden={activeScreen !== "group-buys"}>
-      <section id="seller-group-buys" aria-label={bt("공동구매", "Group buys")} className="mt-10 scroll-mt-24">
-        <h2 className="text-lg font-bold text-fg">
-          {bt("공동구매", "Group buys")}{" "}
-          <span className="numeral tnum text-sm text-fg-3">{groupBuy.openCampaigns.length}</span>
-          <span className="ml-1 text-sm font-medium text-fg-3">{bt("진행 중", "open")}</span>
-        </h2>
-        <p className="mt-1 text-xs leading-5 text-fg-3">
-          {bt(
-            "참여하면 포인트가 예약 차감되고, 목표 인원이 모이면 그 자리에서 확정돼요. 마감까지 미달이면 예약 포인트는 전액 자동 환불돼요.",
-            "Joining reserves your points; the buy confirms as soon as the target is reached. If it ends below target, reserved points are fully refunded.",
+          {seller.allListings.length === 0 ? (
+            <ActionableEmptyState
+              art="generic"
+              className="mt-4"
+              icon={Store}
+              title={bt("아직 등록된 판매 리스팅이 없어요", "No seller listings yet")}
+              description={bt(
+                "판매자 등록은 이 페이지 아래 판매 관리에서 할 수 있어요. 등록된 리스팅이 생기면 여기에 표시돼요.",
+                "Register as a seller in the seller tools below. Listings appear here once created.",
+              )}
+              primary={{ href: "/market/browse", label: bt("마켓 카탈로그 둘러보기", "Browse the market catalog") }}
+            />
+          ) : filteredListings.length === 0 ? (
+            <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel p-8 text-center">
+              <p className="text-sm text-fg-2">{bt("조건에 맞는 판매 리스팅이 없어요.", "No listings match these filters.")}</p>
+              <button
+                type="button"
+                onClick={() => updateListingParams({ q: "", kind: "all" })}
+                className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11" })}
+              >
+                {bt("필터 초기화", "Reset filters")}
+              </button>
+            </div>
+          ) : (
+            <ul className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {filteredListings.map((listing) => (
+                <li key={listing.id} className="min-w-0">
+                  <MarketSellerListingCard
+                    listing={listing}
+                    viewerId={viewerId}
+                    owned={ownedIds.has(listing.id)}
+                    onChanged={refreshAll}
+                  />
+                </li>
+              ))}
+            </ul>
           )}
-        </p>
-        {groupBuy.campaigns.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">
-            {bt("아직 공동구매가 없어요. 판매자가 리스팅에 공동구매를 열면 여기에 표시돼요.", "No group buys yet. They appear here when a seller opens one on a listing.")}
+        </section>
+
+        {nowCard ? (
+          <div className="mt-8">
+            <NowCard
+              eyebrow={bt("지금 할 일", "Do this now")}
+              title={nowCard.title}
+              reason={nowCard.reason}
+              progress={nowCard.progress}
+              tone={nowCard.tone}
+              dismissible={nowCard.dismissible}
+              action={(
+                <a href={actionHref(nowCard.href)} className={buttonClass({ variant: "solid", size: "md", className: "min-h-11" })}>
+                  {nowCard.actionLabel}
+                </a>
+              )}
+            />
+          </div>
+        ) : null}
+      </div>
+
+      <div hidden={activeScreen !== "group-buys"}>
+        <section id="seller-group-buys" aria-label={bt("공동구매", "Group buys")} className="mt-10 scroll-mt-24">
+          <h2 className="text-lg font-bold text-fg">
+            {bt("공동구매", "Group buys")}{" "}
+            <span className="numeral tnum text-sm text-fg-3">{groupBuy.openCampaigns.length}</span>
+            <span className="ml-1 text-sm font-medium text-fg-3">{bt("진행 중", "open")}</span>
+          </h2>
+          <p className="mt-1 text-xs leading-5 text-fg-3">
+            {bt(
+              "참여하면 포인트가 예약 차감되고, 목표 인원이 모이면 그 자리에서 확정돼요. 마감까지 미달이면 예약 포인트는 전액 자동 환불돼요.",
+              "Joining reserves your points; the buy confirms as soon as the target is reached. If it ends below target, reserved points are fully refunded.",
+            )}
           </p>
-        ) : (
-          <ul className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {visibleCampaigns.map((campaign) => (
-              <li key={campaign.id} className="min-w-0">
-                <MarketGroupBuyCard
-                  campaign={campaign}
-                  listing={listingById.get(campaign.listingId) ?? null}
-                  viewerId={viewerId}
-                  viewerName={seller.sellerName}
-                  onChanged={refreshAll}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
+          {groupBuy.campaigns.length === 0 ? (
+            <p className="mt-4 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">
+              {bt("아직 공동구매가 없어요. 판매자가 리스팅에 공동구매를 열면 여기에 표시돼요.", "No group buys yet. They appear here when a seller opens one on a listing.")}
+            </p>
+          ) : (
+            <ul className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {visibleCampaigns.map((campaign) => (
+                <li key={campaign.id} className="min-w-0">
+                  <MarketGroupBuyCard
+                    campaign={campaign}
+                    listing={listingById.get(campaign.listingId) ?? null}
+                    viewerId={viewerId}
+                    viewerName={seller.sellerName}
+                    onChanged={refreshAll}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
+
       <div hidden={activeScreen !== "simulator"}>
-      <section
-        id="seller-revenue-simulator"
-        aria-label={bt("유료 전환 시 창작자 정산 시뮬레이터", "Creator payout simulator for paid mode")}
-        className="mt-10 rounded-2xl border border-line bg-card p-5 sm:p-6"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <Calculator className="size-4 text-accent" aria-hidden="true" />
-              <h2 className="text-base font-bold text-fg sm:text-lg">
-                {bt("유료 운영 전환 시 예상 정산 시뮬레이터", "Creator payout simulator for paid operation")}
-              </h2>
+        <section
+          id="seller-revenue-simulator"
+          aria-label={bt("유료 전환 시 창작자 정산 시뮬레이터", "Creator payout simulator for paid mode")}
+          className="mt-10 rounded-2xl border border-line bg-card p-5 sm:p-6"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <Calculator className="size-4 text-accent" aria-hidden="true" />
+                <h2 className="text-base font-bold text-fg sm:text-lg">
+                  {bt("유료 운영 전환 시 예상 정산 시뮬레이터", "Creator payout simulator for paid operation")}
+                </h2>
+              </div>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-3">
+                {bt(
+                  "현재 기본 운영은 무료·활동 포인트 체제예요. 향후 유료 마켓 전환 시 플랫폼 수수료, PG 결제대행 수수료(3.3%), 원천징수 세액(3.3%)을 투명하게 반영한 예상 실수령액을 미리 시뮬레이션할 수 있어요.",
+                  "Default operation currently uses free and activity-point exchange. Simulate net creator payouts after platform fee, 3.3% PG fee, and 3.3% withholding tax when paid mode is enabled.",
+                )}
+              </p>
             </div>
-            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-3">
-              {bt(
-                "현재 기본 운영은 무료·활동 포인트 체제예요. 향후 유료 마켓 전환 시 플랫폼 수수료, PG 결제대행 수수료(3.3%), 원천징수 세액(3.3%)을 투명하게 반영한 예상 실수령액을 미리 시뮬레이션할 수 있어요.",
-                "Default operation currently uses free and activity-point exchange. Simulate net creator payouts after platform fee, 3.3% PG fee, and 3.3% withholding tax when paid mode is enabled.",
-              )}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {([5_000, 15_000, 35_000, 59_000] as const).map((presetPrice) => (
-              <button
-                key={presetPrice}
-                type="button"
-                aria-pressed={simPriceKrw === presetPrice}
-                onClick={() => setSimPriceKrw(presetPrice)}
-                className={buttonClass({
-                  variant: simPriceKrw === presetPrice ? "solid" : "outline",
-                  size: "sm",
-                  className: "min-h-8 text-xs",
-                })}
-              >
-                {revenueCalculator.formatKrw(presetPrice)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-4 grid gap-4 lg:grid-cols-3">
-          <label className="block rounded-xl border border-line bg-panel/60 p-3.5 text-xs font-semibold text-fg">
-            {bt("시뮬레이션 판매가 (원)", "Simulated listing price (KRW)")}
-            <input
-              type="number"
-              min={0}
-              max={10_000_000}
-              step={500}
-              value={simPriceKrw}
-              onChange={(event) =>
-                setSimPriceKrw(Math.max(0, Math.min(10_000_000, Math.floor(Number(event.target.value) || 0))))
-              }
-              className="numeral tnum mt-2 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
-            />
-          </label>
-
-          <div className="rounded-xl border border-line bg-panel/60 p-3.5">
-            <p className="text-xs font-semibold text-fg">{bt("창작자 수수료 등급", "Creator fee tier")}</p>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                aria-pressed={simTier === "standard-creator"}
-                onClick={() => setSimTier("standard-creator")}
-                className={buttonClass({
-                  variant: simTier === "standard-creator" ? "solid" : "outline",
-                  size: "sm",
-                  className: "min-h-10 text-xs",
-                })}
-              >
-                {bt("일반 (수수료 20%)", "Standard (20%)")}
-              </button>
-              <button
-                type="button"
-                aria-pressed={simTier === "pro-partner"}
-                onClick={() => setSimTier("pro-partner")}
-                className={buttonClass({
-                  variant: simTier === "pro-partner" ? "solid" : "outline",
-                  size: "sm",
-                  className: "min-h-10 text-xs",
-                })}
-              >
-                {bt("프로 파트너 (10%)", "Pro Partner (10%)")}
-              </button>
+            <div className="flex flex-wrap gap-1.5">
+              {([5_000, 15_000, 35_000, 59_000] as const).map((presetPrice) => (
+                <button
+                  key={presetPrice}
+                  type="button"
+                  aria-pressed={simPriceKrw === presetPrice}
+                  onClick={() => setSimPriceKrw(presetPrice)}
+                  className={buttonClass({
+                    variant: simPriceKrw === presetPrice ? "solid" : "outline",
+                    size: "sm",
+                    className: "min-h-11 text-xs",
+                  })}
+                >
+                  {revenueCalculator.formatKrw(presetPrice)}
+                </button>
+              ))}
             </div>
           </div>
 
-          <label className="block rounded-xl border border-line bg-panel/60 p-3.5 text-xs font-semibold text-fg">
-            {bt("팬 응원 팁 · Creator Boost (원)", "Fan boost tip (KRW)")}
-            <input
-              type="number"
-              min={0}
-              max={1_000_000}
-              step={1000}
-              value={simBoostTipKrw}
-              onChange={(event) =>
-                setSimBoostTipKrw(Math.max(0, Math.min(1_000_000, Math.floor(Number(event.target.value) || 0))))
-              }
-              className="numeral tnum mt-2 min-h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
-            />
-          </label>
-        </div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-3">
+            <label className="block rounded-xl border border-line bg-panel/60 p-3.5 text-xs font-semibold text-fg">
+              {bt("시뮬레이션 판매가 (원)", "Simulated listing price (KRW)")}
+              <input
+                type="number"
+                min={0}
+                max={10_000_000}
+                step={500}
+                value={simPriceKrw}
+                onChange={(event) =>
+                  setSimPriceKrw(Math.max(0, Math.min(10_000_000, Math.floor(Number(event.target.value) || 0))))
+                }
+                className="numeral tnum mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
+              />
+            </label>
 
-        <dl className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl border border-accent/40 bg-accent/10 p-3.5">
-            <dt className="text-xs font-semibold text-fg-2">
-              {bt("예상 창작자 실수령액", "Estimated net creator payout")}
-            </dt>
-            <dd className="numeral tnum mt-1 text-lg font-extrabold text-fg" data-testid="seller-sim-net-payout">
-              {revenueCalculator.formatKrw(settlementBreakdown.netCreatorPayoutKrw)}
-            </dd>
-            <p className="numeral tnum mt-0.5 text-[0.7rem] font-semibold text-accent">
-              {bt(
-                `실효 정산율 ${settlementBreakdown.creatorEffectiveTakeRatePercent}%`,
-                `Effective take rate ${settlementBreakdown.creatorEffectiveTakeRatePercent}%`,
-              )}
-            </p>
-          </div>
-          <div className="rounded-xl border border-line bg-panel/40 p-3.5">
-            <dt className="text-xs font-semibold text-fg-3">
-              {bt(`플랫폼 수수료 (${settlementBreakdown.platformFeeRatePercent}%)`, `Platform fee (${settlementBreakdown.platformFeeRatePercent}%)`)}
-            </dt>
-            <dd className="numeral tnum mt-1 text-sm font-bold text-fg">
-              -{revenueCalculator.formatKrw(settlementBreakdown.platformFeeKrw)}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-line bg-panel/40 p-3.5">
-            <dt className="text-xs font-semibold text-fg-3">
-              {bt("PG 결제대행 수수료 (3.3%)", "PG processing fee (3.3%)")}
-            </dt>
-            <dd className="numeral tnum mt-1 text-sm font-bold text-fg">
-              -{revenueCalculator.formatKrw(settlementBreakdown.pgFeeKrw)}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-line bg-panel/40 p-3.5">
-            <dt className="text-xs font-semibold text-fg-3">
-              {bt("원천징수 세액 (3.3%)", "Withholding tax (3.3%)")}
-            </dt>
-            <dd className="numeral tnum mt-1 text-sm font-bold text-fg">
-              -{revenueCalculator.formatKrw(settlementBreakdown.withholdingTaxKrw)}
-            </dd>
-          </div>
-        </dl>
-      </section>
+            <div className="rounded-xl border border-line bg-panel/60 p-3.5">
+              <p className="text-xs font-semibold text-fg">{bt("창작자 수수료 등급", "Creator fee tier")}</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  aria-pressed={simTier === "standard-creator"}
+                  onClick={() => setSimTier("standard-creator")}
+                  className={buttonClass({
+                    variant: simTier === "standard-creator" ? "solid" : "outline",
+                    size: "sm",
+                    className: "min-h-11 text-xs",
+                  })}
+                >
+                  {bt("일반 (수수료 20%)", "Standard (20%)")}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={simTier === "pro-partner"}
+                  onClick={() => setSimTier("pro-partner")}
+                  className={buttonClass({
+                    variant: simTier === "pro-partner" ? "solid" : "outline",
+                    size: "sm",
+                    className: "min-h-11 text-xs",
+                  })}
+                >
+                  {bt("프로 파트너 (10%)", "Pro Partner (10%)")}
+                </button>
+              </div>
+            </div>
 
+            <label className="block rounded-xl border border-line bg-panel/60 p-3.5 text-xs font-semibold text-fg">
+              {bt("팬 응원 팁 · Creator Boost (원)", "Fan boost tip (KRW)")}
+              <input
+                type="number"
+                min={0}
+                max={1_000_000}
+                step={1000}
+                value={simBoostTipKrw}
+                onChange={(event) =>
+                  setSimBoostTipKrw(Math.max(0, Math.min(1_000_000, Math.floor(Number(event.target.value) || 0))))
+                }
+                className="numeral tnum mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg"
+              />
+            </label>
+          </div>
+
+          <dl className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-xl border border-accent/40 bg-accent/10 p-3.5">
+              <dt className="text-xs font-semibold text-fg-2">
+                {bt("예상 창작자 실수령액", "Estimated net creator payout")}
+              </dt>
+              <dd className="numeral tnum mt-1 text-lg font-extrabold text-fg" data-testid="seller-sim-net-payout">
+                {revenueCalculator.formatKrw(settlementBreakdown.netCreatorPayoutKrw)}
+              </dd>
+              <p className="numeral tnum mt-0.5 text-xs font-semibold text-accent">
+                {bt(
+                  `실효 정산율 ${settlementBreakdown.creatorEffectiveTakeRatePercent}%`,
+                  `Effective take rate ${settlementBreakdown.creatorEffectiveTakeRatePercent}%`,
+                )}
+              </p>
+            </div>
+            <div className="rounded-xl border border-line bg-panel/40 p-3.5">
+              <dt className="text-xs font-semibold text-fg-3">
+                {bt(`플랫폼 수수료 (${settlementBreakdown.platformFeeRatePercent}%)`, `Platform fee (${settlementBreakdown.platformFeeRatePercent}%)`)}
+              </dt>
+              <dd className="numeral tnum mt-1 text-sm font-bold text-fg">
+                -{revenueCalculator.formatKrw(settlementBreakdown.platformFeeKrw)}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-line bg-panel/40 p-3.5">
+              <dt className="text-xs font-semibold text-fg-3">
+                {bt("PG 결제대행 수수료 (3.3%)", "PG processing fee (3.3%)")}
+              </dt>
+              <dd className="numeral tnum mt-1 text-sm font-bold text-fg">
+                -{revenueCalculator.formatKrw(settlementBreakdown.pgFeeKrw)}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-line bg-panel/40 p-3.5">
+              <dt className="text-xs font-semibold text-fg-3">
+                {bt("원천징수 세액 (3.3%)", "Withholding tax (3.3%)")}
+              </dt>
+              <dd className="numeral tnum mt-1 text-sm font-bold text-fg">
+                -{revenueCalculator.formatKrw(settlementBreakdown.withholdingTaxKrw)}
+              </dd>
+            </div>
+          </dl>
+        </section>
       </div>
+
       <div hidden={activeScreen !== "manage"}>
-      <section
-        id="seller-tools"
-        aria-label={bt("판매 관리", "Seller tools")}
-        className="mt-10 border-t border-line pt-8"
-      >
-        <h2 className="text-lg font-bold text-fg">{bt("판매 관리", "Seller tools")}</h2>
-        {viewerId ? (
-          <>
-            <div className="mt-4">
-              <MarketSellerDashboard surface={seller} onChanged={refreshAll} />
+        <section
+          id="seller-tools"
+          aria-label={bt("판매 관리", "Seller tools")}
+          className="mt-10 border-t border-line pt-8"
+        >
+          <h2 className="text-lg font-bold text-fg">{bt("판매 관리", "Seller tools")}</h2>
+          {viewerId ? (
+            <>
+              <div className="mt-4">
+                <MarketSellerDashboard surface={seller} onChanged={refreshAll} />
+              </div>
+              <div className="mt-4">
+                <MarketplaceSellerSettlementPanel enabled={activeScreen === "manage"} />
+              </div>
+            </>
+          ) : (
+            <div className="mt-4 rounded-2xl border border-line bg-card p-8 text-center">
+              <h3 className="text-base font-bold text-fg">
+                {bt("로그인하면 판매자로 등록할 수 있어요", "Log in to sell as a creator")}
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
+                {bt(
+                  "리스팅 등록·판매 상태 관리·공동구매 개설·정산 내역은 로그인한 계정 기준으로 기록돼요.",
+                  "Listing creation, sale status, group buys, and settlement records are kept per logged-in account.",
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  requestAuthModalOpen({ reason: "protected-action", source: "market-seller", mode: "login" })
+                }
+                className={buttonClass({ variant: "solid", size: "md", className: "mt-5 min-h-11" })}
+              >
+                {bt("로그인하기", "Log in")}
+              </button>
             </div>
-            <div className="mt-4">
-              <MarketplaceSellerSettlementPanel enabled={activeScreen === "manage"} />
-            </div>
-          </>
-        ) : (
-          <div className="mt-4 rounded-2xl border border-line bg-card p-8 text-center">
-            <h3 className="text-base font-bold text-fg">
-              {bt("로그인하면 판매자로 등록할 수 있어요", "Log in to sell as a creator")}
-            </h3>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
-              {bt(
-                "리스팅 등록·판매 상태 관리·공동구매 개설·정산 내역은 로그인한 계정 기준으로 기록돼요.",
-                "Listing creation, sale status, group buys, and settlement records are kept per logged-in account.",
-              )}
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                requestAuthModalOpen({ reason: "protected-action", source: "market-seller", mode: "login" })
-              }
-              className={buttonClass({ variant: "solid", size: "md", className: "mt-5 min-h-11" })}
-            >
-              {bt("로그인하기", "Log in")}
-            </button>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
       </div>
+
       <details
         data-testid="market-seller-studio-submission-disclosure"
         className="mt-6 rounded-2xl border border-line bg-panel p-4"
@@ -466,7 +598,7 @@ export function MarketSellerPage() {
       >
         <summary
           onClick={() => setStudioDraftOpen(true)}
-          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none [word-break:keep-all]"
         >
           <span>{bt("스튜디오 소재 제출 초안 · 파일 무결성 점검", "Studio asset submission draft · File integrity check")}</span>
           <span className="font-mono text-xs text-fg-3">{bt("SHA-256 · 제출 요건 확인", "SHA-256 · Readiness check")}</span>
@@ -479,10 +611,11 @@ export function MarketSellerPage() {
           </div>
         ) : null}
       </details>
+
       <SiteDisclosure title={bt("판매자 안내 · 마켓 이동", "Seller guide and market navigation")} className="mt-5">
-      <MarketNavHeader />
-      <MarketSectionArtBanner />
-      <MarketSellerCenterTabs active="center" />
+        <MarketNavHeader />
+        <MarketSectionArtBanner />
+        <MarketSellerCenterTabs active="center" />
 
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">
           {bt(
@@ -493,14 +626,14 @@ export function MarketSellerPage() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Link
             href="/market/publish?section=publish#market-publish-preparation"
-            className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
           >
             <Wand2 className="size-3.5 text-accent" aria-hidden="true" />
             {bt("7종 시각 매니페스트 빌더 열기", "Open 7-kind visual manifest builder")}
           </Link>
           <Link
             href="/market/manage"
-            className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
           >
             <PackageCheck className="size-3.5 text-accent" aria-hidden="true" />
             {bt("서버 게시 패키지·버전 관리", "Manage server-published packages & versions")}
@@ -508,7 +641,7 @@ export function MarketSellerPage() {
           {viewerId ? (
             <Link
               href={`/market/creator/${encodeURIComponent(viewerId)}`}
-              className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
             >
               {bt("내 배급자 스토어 보기", "View my publisher storefront")}
               <ArrowUpRight className="size-3.5" aria-hidden="true" />

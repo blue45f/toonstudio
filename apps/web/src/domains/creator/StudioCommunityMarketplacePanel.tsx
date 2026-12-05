@@ -142,9 +142,9 @@ function marketplaceImageAssetName(asset: StudioMarketplaceImageAsset): string {
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-panel";
 const CONTROL =
-  `min-h-11 rounded-lg border border-line bg-card px-2.5 text-[0.65rem] font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised ${FOCUS}`;
+  `min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised ${FOCUS}`;
 const PRIMARY =
-  `min-h-11 rounded-lg bg-accent px-3 text-[0.65rem] font-bold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS}`;
+  `min-h-11 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS}`;
 const MARKETPLACE_VIEW_ORDER = [
   "community",
   "library",
@@ -467,16 +467,16 @@ function StudioCloudLibraryUnavailableCard({
           <Cloud size={16} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="break-words text-[0.7rem] font-black text-fg">{item.name}</h3>
-          <p className="mt-0.5 break-all text-[0.55rem] text-fg-3">{item.packageId}</p>
+          <h3 className="break-words text-xs font-bold text-fg">{item.name}</h3>
+          <p className="mt-0.5 break-all text-xs text-fg-3">{item.packageId}</p>
         </div>
-        <span className="rounded-full border border-line px-1.5 py-0.5 text-[0.52rem] font-semibold text-fg-3">
+        <span className="rounded-full border border-line px-1.5 py-0.5 text-xs font-semibold text-fg-3">
           {item.membership === "active" ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 활성") : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 보관")}
         </span>
       </div>
       <p
         role={issue ? "alert" : "status"}
-        className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-[0.55rem] leading-relaxed text-warn"
+        className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn"
       >
         {reason} {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "기존 계정의 취득 기록과 설치 확인 이력은 그대로 남지만, 이 카드에서는 설치할 수 없어요.")}</p>
       <button
@@ -988,32 +988,32 @@ function CommunityRecordCard({
         </span>
         <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1">
-              <h3 className="text-[0.7rem] font-black text-fg">{record.name}</h3>
-              <span className="rounded-full border border-good/30 bg-good/10 px-1.5 py-0.5 text-[0.52rem] font-black text-good">
+              <h3 className="text-xs font-bold text-fg">{record.name}</h3>
+              <span className="rounded-full border border-good/30 bg-good/10 px-1.5 py-0.5 text-xs font-bold text-good">
               {t("studio.community.record.free")}
               </span>
-              <span className="rounded-full border border-line px-1.5 py-0.5 text-[0.52rem] font-semibold text-fg-3">
+              <span className="rounded-full border border-line px-1.5 py-0.5 text-xs font-semibold text-fg-3">
               {localizeText(t, KIND_LABEL_FALLBACK[record.kind], KIND_LABEL[record.kind])}
               </span>
             {ownedRelease ? <StudioOwnedLifecycleBadge release={ownedRelease} /> : null}
             {record.containsAi ? (
-              <span className="rounded-full border border-warn/30 bg-warn/10 px-1.5 py-0.5 text-[0.52rem] font-semibold text-warn">
+              <span className="rounded-full border border-warn/30 bg-warn/10 px-1.5 py-0.5 text-xs font-semibold text-warn">
                 {t("studio.community.tag.aiIncluded")}
               </span>
             ) : null}
           </div>
-          <p className="mt-0.5 flex items-center gap-1 text-[0.56rem] text-fg-3">
+          <p className="mt-0.5 flex items-center gap-1 text-xs text-fg-3">
             <UserRound size={10} aria-hidden />
             {record.publisher.name} · v{record.resourceVersion}
           </p>
         </div>
       </div>
       {record.description ? (
-        <p className="mt-2 text-[0.6rem] leading-relaxed text-fg-2">
+        <p className="mt-2 text-xs leading-relaxed text-fg-2">
           {record.description}
         </p>
       ) : null}
-      <div className="mt-2 flex flex-wrap gap-1 text-[0.54rem]">
+      <div className="mt-2 flex flex-wrap gap-1 text-xs">
         <span className="rounded-md border border-line bg-panel px-1.5 py-1 text-fg-2">
           {localizeText(t, LICENSE_LABEL_FALLBACK[record.license], LICENSE_LABEL[record.license])}
         </span>
@@ -1033,7 +1033,7 @@ function CommunityRecordCard({
       </div>
       {cloudLibraryItem ? (
         <div className="mt-2 rounded-md border border-cool/25 bg-cool/10 px-2 py-1.5">
-          <p className="flex items-start gap-1.5 text-[0.55rem] leading-relaxed text-fg-2">
+          <p className="flex items-start gap-1.5 text-xs leading-relaxed text-fg-2">
             <Cloud size={12} className="mt-0.5 shrink-0 text-cool" aria-hidden />
             <span>
               {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 라이브러리 ")}{cloudLibraryItem.membership === "active" ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "활성") : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "보관")}
@@ -1052,7 +1052,7 @@ function CommunityRecordCard({
                 event.currentTarget,
               )}
               className={cx(
-                "mt-1.5 min-h-9 w-full rounded-md border border-cool/30 px-2 text-[0.55rem] font-bold text-cool hover:bg-cool/10 disabled:cursor-not-allowed disabled:opacity-50",
+                "mt-1.5 min-h-9 w-full rounded-md border border-cool/30 px-2 text-xs font-bold text-cool hover:bg-cool/10 disabled:cursor-not-allowed disabled:opacity-50",
                 FOCUS,
               )}
             >
@@ -1066,7 +1066,7 @@ function CommunityRecordCard({
         </div>
       ) : null}
       {record.attributionText ? (
-        <p className="mt-2 rounded-md border border-line bg-panel px-2 py-1.5 text-[0.55rem] leading-relaxed text-fg-3">
+        <p className="mt-2 rounded-md border border-line bg-panel px-2 py-1.5 text-xs leading-relaxed text-fg-3">
           {tText(
             t,
             "출처 표시: {value}",
@@ -1076,14 +1076,14 @@ function CommunityRecordCard({
         </p>
       ) : null}
       {record.license === "cc-by-nc-4.0" ? (
-        <p className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-[0.55rem] font-semibold text-warn">
+        <p className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-xs font-semibold text-warn">
           {t("studio.community.record.nonCommercialNotice")}
         </p>
       ) : null}
       {compatibilityPending ? (
         <p
           role="status"
-          className="mt-2 flex items-center gap-1.5 rounded-md border border-line bg-panel px-2 py-1.5 text-[0.55rem] leading-relaxed text-fg-2"
+          className="mt-2 flex items-center gap-1.5 rounded-md border border-line bg-panel px-2 py-1.5 text-xs leading-relaxed text-fg-2"
         >
           <LoaderCircle size={12} className="shrink-0 animate-spin" aria-hidden />
           {pendingCompatibilityReason}
@@ -1146,7 +1146,7 @@ function CommunityRecordCard({
             : installActionLabel}
         </button>
       ) : (
-        <p className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-[0.55rem] leading-relaxed text-warn">
+        <p className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn">
           {record.kind === "asset"
             ? assetProjection.reason
             : projection.reason}
@@ -1172,7 +1172,7 @@ function CommunityRecordCard({
           </button>
         ) : null}
       {cloudSyncIssue ? (
-        <p role="alert" className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-[0.55rem] leading-relaxed text-warn">
+        <p role="alert" className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn">
           {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "로컬 설치는 그대로 남아 있어요. 계정 동기화만 다시 시도하세요: ")}{cloudSyncIssue}
         </p>
       ) : null}
@@ -1479,17 +1479,17 @@ export function ShareResourceForm({
     <form onSubmit={handlePublish} className="space-y-2">
       <div className="flex items-start gap-2 rounded-lg border border-warn/25 bg-warn/10 p-2.5">
         <ShieldCheck size={15} className="mt-0.5 shrink-0 text-warn" aria-hidden />
-        <p className="text-[0.59rem] leading-relaxed text-fg-2">
+        <p className="text-xs leading-relaxed text-fg-2">
           {STUDIO_MARKETPLACE_REDISTRIBUTION_NOTICE}
         </p>
       </div>
       {filterLoadError ? (
-        <p role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-[0.58rem] text-bad">
+        <p role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-xs text-bad">
           {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "필터 카탈로그 SQL을 읽지 못했어요: ")}{filterLoadError}
         </p>
       ) : null}
       {creativeLoadError ? (
-        <p role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-[0.58rem] text-bad">
+        <p role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-xs text-bad">
           {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "브러시·팔레트 SQLite를 읽지 못했어요: ")}{creativeLoadError}
         </p>
       ) : null}
@@ -1525,11 +1525,11 @@ export function ShareResourceForm({
         </button>
       </div>
       {ownedHeadStatus === "loading" ? (
-        <p role="status" className="rounded-lg border border-line bg-card px-2.5 py-2 text-[0.58rem] text-fg-2">
+        <p role="status" className="rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
           {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "이 후보의 현재 릴리스를 확인하는 중…")}</p>
       ) : null}
       {ownedHeadStatus === "error" ? (
-        <div role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-[0.58rem] text-bad">
+        <div role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-xs text-bad">
           <p>{ownedHeadError}</p>
           <button
             type="button"
@@ -1540,12 +1540,12 @@ export function ShareResourceForm({
         </div>
       ) : null}
       {ownedHeadStatus === "conflict" ? (
-        <p role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-[0.58rem] leading-relaxed text-bad">
+        <p role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-xs leading-relaxed text-bad">
           {ownedHeadError}
         </p>
       ) : null}
       {ownedHeadStatus === "ready" ? (
-        <div className="rounded-lg border border-line bg-card px-2.5 py-2 text-[0.58rem] leading-relaxed text-fg-2">
+        <div className="rounded-lg border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg-2">
           {ownedHead ? (
             <>
               <p className="flex flex-wrap items-center gap-1.5">
@@ -1569,7 +1569,7 @@ export function ShareResourceForm({
       <div className="space-y-1">
         <label
           htmlFor={releaseVersionInputId}
-          className="block text-[0.58rem] font-semibold text-fg-2"
+          className="block text-xs font-semibold text-fg-2"
         >
           {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "릴리스 버전 (SemVer)")}</label>
         <input
@@ -1591,7 +1591,7 @@ export function ShareResourceForm({
         <p
           id={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "en", "{v0}-help"), { v0: String(releaseVersionInputId) })}
           className={cx(
-            "text-[0.55rem] leading-relaxed",
+            "text-xs leading-relaxed",
             resourceVersionValid ? "text-fg-3" : "text-bad",
           )}
         >
@@ -1607,7 +1607,7 @@ export function ShareResourceForm({
         aria-label={t("studio.community.share.descriptionAria")}
         rows={3}
         className={cx(
-          "w-full resize-y rounded-lg border border-line bg-card px-2.5 py-2 text-[0.65rem] text-fg outline-none placeholder:text-fg-3 focus:border-accent",
+          "w-full resize-y rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent",
           FOCUS,
         )}
       />
@@ -1621,7 +1621,7 @@ export function ShareResourceForm({
         aria-label={translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "릴리스 노트 (선택)")}
         rows={3}
         className={cx(
-          "w-full resize-y rounded-lg border border-line bg-card px-2.5 py-2 text-[0.65rem] text-fg outline-none placeholder:text-fg-3 focus:border-accent",
+          "w-full resize-y rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent",
           FOCUS,
         )}
       />
@@ -1696,7 +1696,7 @@ export function ShareResourceForm({
         <p
           role={status.error ? "alert" : "status"}
           className={cx(
-            "rounded-lg border px-2.5 py-2 text-[0.6rem] leading-relaxed",
+            "rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
             status.error
               ? "border-bad/25 bg-bad/10 text-bad"
               : "border-good/25 bg-good/10 text-good",
@@ -2222,7 +2222,7 @@ export function StudioCommunityMarketplacePanel({
           </span>
           <span className="min-w-0 flex-1">
             <strong className="block text-xs text-fg">{t("studio.community.panel.label")}</strong>
-            <span className="mt-0.5 block truncate text-[0.58rem] text-fg-3">
+            <span className="mt-0.5 block truncate text-xs text-fg-3">
               {t("studio.community.panel.subtitle")}
             </span>
           </span>
@@ -2258,7 +2258,7 @@ export function StudioCommunityMarketplacePanel({
                     transitionMarketplaceView(id);
                   }}
                   className={cx(
-                    "min-h-11 rounded-lg border px-2 text-[0.6rem] font-bold",
+                    "min-h-11 rounded-lg border px-2 text-xs font-bold",
                     FOCUS,
                     view === id
                       ? "border-accent bg-accent-soft text-accent"
@@ -2313,7 +2313,7 @@ export function StudioCommunityMarketplacePanel({
                           aria-pressed={libraryView === id}
                           onClick={() => setLibraryView(id)}
                           className={cx(
-                            "min-h-11 rounded-lg border px-2 text-[0.6rem] font-bold",
+                            "min-h-11 rounded-lg border px-2 text-xs font-bold",
                             FOCUS,
                             libraryView === id
                               ? "border-cool bg-cool/10 text-cool"
@@ -2324,7 +2324,7 @@ export function StudioCommunityMarketplacePanel({
                         </button>
                       ))}
                     </div>
-                    <p className="mt-1.5 text-[0.55rem] leading-relaxed text-fg-3">
+                    <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
                       {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 보관 상태는 이 기기의 로컬 설치나 제거와 따로 관리돼요. 설치 버튼은 이 기기의 실제 저장소를 다시 확인해요.")}</p>
                   </div>
                 ) : (
@@ -2374,7 +2374,7 @@ export function StudioCommunityMarketplacePanel({
                           onClick={() => setKind(id)}
                           aria-pressed={kind === id}
                           className={cx(
-                            "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[0.6rem] font-semibold",
+                            "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold",
                             FOCUS,
                             kind === id
                               ? "border-accent bg-accent-soft text-accent"
@@ -2388,7 +2388,7 @@ export function StudioCommunityMarketplacePanel({
                     </div>
                   </>
                 )}
-                <div className="mt-2 flex items-center justify-between gap-2 text-[0.57rem] text-fg-3">
+                <div className="mt-2 flex items-center justify-between gap-2 text-xs text-fg-3">
                   <span>{loading
                     ? t("studio.community.panel.loading")
                     : tText(
@@ -2411,9 +2411,9 @@ export function StudioCommunityMarketplacePanel({
                   <div role="alert" className="mt-2 flex items-start gap-2 rounded-lg border border-bad/25 bg-bad/10 p-2.5 text-bad">
                     <CloudOff size={15} className="mt-0.5 shrink-0" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[0.6rem] leading-relaxed">{error}</p>
+                      <p className="text-xs leading-relaxed">{error}</p>
                       {view === "mine" || view === "library" ? (
-                        <p className="mt-1 text-[0.55rem] text-fg-3">{t("studio.community.panel.loginHint")}</p>
+                        <p className="mt-1 text-xs text-fg-3">{t("studio.community.panel.loginHint")}</p>
                       ) : null}
                     </div>
                   </div>
@@ -2421,7 +2421,7 @@ export function StudioCommunityMarketplacePanel({
                 {compatibilityContext === null && !compatibilityIssue ? (
                   <p
                     role="status"
-                    className="mt-2 flex items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.6rem] leading-relaxed text-fg-2"
+                    className="mt-2 flex items-center gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg-2"
                   >
                     <LoaderCircle size={14} className="shrink-0 animate-spin" aria-hidden />
                     {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "Studio 버전과 기기 렌더링 엔진을 확인하고 있어요.")}</p>
@@ -2433,12 +2433,12 @@ export function StudioCommunityMarketplacePanel({
                   >
                     <CloudOff size={15} className="mt-0.5 shrink-0" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[0.6rem] leading-relaxed">{compatibilityIssue}</p>
+                      <p className="text-xs leading-relaxed">{compatibilityIssue}</p>
                       <button
                         type="button"
                         onClick={() => setCompatibilityReloadToken((value) => value + 1)}
                         className={cx(
-                          "mt-2 min-h-11 rounded-lg border border-current/30 px-3 text-[0.6rem] font-bold hover:bg-bad/10",
+                          "mt-2 min-h-11 rounded-lg border border-current/30 px-3 text-xs font-bold hover:bg-bad/10",
                           FOCUS,
                         )}
                       >
@@ -2537,7 +2537,7 @@ export function StudioCommunityMarketplacePanel({
               <p
                 role={status.error ? "alert" : "status"}
                 className={cx(
-                  "mt-2 rounded-lg border px-2.5 py-2 text-[0.6rem] leading-relaxed",
+                  "mt-2 rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
                   status.error
                     ? "border-bad/25 bg-bad/10 text-bad"
                     : "border-good/25 bg-good/10 text-good",

@@ -77,7 +77,7 @@ export function StudioCutPoseRecommendationPanel(
         <h3 className="text-xs font-bold text-fg">
           {copy.title} · {props.pageLabel}
         </h3>
-        <span className="text-[11px] text-fg-3" role="status">
+        <span className="text-xs text-fg-3" role="status">
           {copy.currentPose}: {currentPoseName ?? copy.noPose}
         </span>
         {canUndo ? (
@@ -88,7 +88,7 @@ export function StudioCutPoseRecommendationPanel(
               props.onCutPoseChange(props.page.id, lastChange.before);
               setLastChange(null);
             }}
-            className="ml-auto inline-flex min-h-9 items-center rounded-lg border border-line bg-panel px-2.5 text-[11px] font-semibold text-fg-2 hover:border-accent/50 hover:text-fg"
+            className="ml-auto inline-flex min-h-9 items-center rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-fg"
           >
             {copy.undo}
           </button>
@@ -96,7 +96,7 @@ export function StudioCutPoseRecommendationPanel(
       </div>
 
       {canUndo ? (
-        <p className="mt-1 text-[11px] text-fg-3">{copy.appliedNote}</p>
+        <p className="mt-1 text-xs text-fg-3">{copy.appliedNote}</p>
       ) : null}
 
       <StudioPoseSuggestionPanel

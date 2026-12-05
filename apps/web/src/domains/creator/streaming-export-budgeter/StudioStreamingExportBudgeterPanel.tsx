@@ -69,8 +69,8 @@ export interface StudioStreamingExportBudgeterPanelProps {
 const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const BTN_SOLID = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING} [word-break:keep-all]`;
 const BTN_OUTLINE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-canvas px-3 py-2 text-xs font-semibold text-fg transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING} [word-break:keep-all]`;
-const BTN_CHIP_ON = `inline-flex min-h-9 cursor-pointer items-center justify-center rounded-md bg-accent px-2.5 py-1 text-[11px] font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-2 ${FOCUS_RING} [word-break:keep-all]`;
-const BTN_CHIP_OFF = `inline-flex min-h-9 cursor-pointer items-center justify-center rounded-md border border-line bg-canvas px-2.5 py-1 text-[11px] font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised hover:text-fg ${FOCUS_RING} [word-break:keep-all]`;
+const BTN_CHIP_ON = `inline-flex min-h-9 cursor-pointer items-center justify-center rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-2 ${FOCUS_RING} [word-break:keep-all]`;
+const BTN_CHIP_OFF = `inline-flex min-h-9 cursor-pointer items-center justify-center rounded-md border border-line bg-canvas px-2.5 py-1 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised hover:text-fg ${FOCUS_RING} [word-break:keep-all]`;
 
 const TILE_SIZE_OPTIONS: readonly number[] = [256, 512, 1024];
 
@@ -398,7 +398,7 @@ export function StudioStreamingExportBudgeterPanel({
                   {card.icon}
                   <h3 className="text-sm font-bold text-fg">{pick(card.titleKo, card.titleEn)}</h3>
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${gamutBadgeClass(b.gamutReport.severity)}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${gamutBadgeClass(b.gamutReport.severity)}`}>
                   {b.gamutReport.outOfGamutCount === 0
                     ? pick("색역 안전", "Gamut OK")
                     : pick(`이탈 ${b.gamutReport.outOfGamutCount}건`, `${b.gamutReport.outOfGamutCount} OOG`)}
@@ -423,7 +423,7 @@ export function StudioStreamingExportBudgeterPanel({
                 <div className="rounded-lg bg-canvas px-2.5 py-1.5">
                   <dt className="text-fg-3">{pick("출력 해상도", "Output Size")}</dt>
                   <dd className="font-bold text-fg">{`${b.outputWidthPx}×${b.outputHeightPx}px`}</dd>
-                  <dd className="text-[11px] text-fg-2">
+                  <dd className="text-xs text-fg-2">
                     {b.bleedMm > 0
                       ? pick(`블리드 ${b.bleedMm}mm · ${b.unitCount}p`, `${b.bleedMm}mm bleed · ${b.unitCount}p`)
                       : b.stripSliceCount
@@ -434,13 +434,13 @@ export function StudioStreamingExportBudgeterPanel({
                 <div className="rounded-lg bg-canvas px-2.5 py-1.5">
                   <dt className="text-fg-3">{pick("색역 · 포맷", "Gamut & Depth")}</dt>
                   <dd className="font-bold text-fg">{`${b.preset.gamut.toUpperCase()}`}</dd>
-                  <dd className="text-[11px] text-fg-2">{`${b.preset.colorModel} · ${b.effectiveBitDepth}-bit`}</dd>
+                  <dd className="text-xs text-fg-2">{`${b.preset.colorModel} · ${b.effectiveBitDepth}-bit`}</dd>
                 </div>
                 <div className="rounded-lg bg-canvas px-2.5 py-1.5">
                   <dt className="text-fg-3">{pick("스트리밍 VRAM / RAM", "Peak VRAM / RAM")}</dt>
                   <dd className="font-bold text-fg">{`${b.streamingPeakVramMb} / ${b.streamingPeakRamMb}MB`}</dd>
                   <dd className="mt-0.5 flex items-center gap-1">
-                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${pressureBadgeClass(b.ramStatus)}`}>
+                    <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${pressureBadgeClass(b.ramStatus)}`}>
                       {pick(`절감 ${b.memorySavingPct}%`, `-${b.memorySavingPct}% RAM`)}
                     </span>
                   </dd>
@@ -448,7 +448,7 @@ export function StudioStreamingExportBudgeterPanel({
                 <div className="rounded-lg bg-canvas px-2.5 py-1.5">
                   <dt className="text-fg-3">{pick("타일 청크 · 예상 시간", "Tile Chunks & ETA")}</dt>
                   <dd className="font-bold text-fg">{pick(`${b.totalTileChunks}청크`, `${b.totalTileChunks} chunks`)}</dd>
-                  <dd className="text-[11px] text-fg-2">{`${b.tileCols}×${b.tileRows} · ${b.estimatedMsPerTile}ms/타일 · ~${b.estimatedTotalSeconds}s`}</dd>
+                  <dd className="text-xs text-fg-2">{`${b.tileCols}×${b.tileRows} · ${b.estimatedMsPerTile}ms/타일 · ~${b.estimatedTotalSeconds}s`}</dd>
                 </div>
               </dl>
 
@@ -634,7 +634,7 @@ export function StudioStreamingExportBudgeterPanel({
           </div>
 
           <div className="rounded-lg border border-line bg-canvas p-2.5">
-            <div className="mb-1.5 flex items-center justify-between text-[11px] text-fg-2 tabular-nums">
+            <div className="mb-1.5 flex items-center justify-between text-xs text-fg-2 tabular-nums">
               <span>{pick("최근 프레임 예산 점유 (파랑=편집 · 주홍=백그라운드 타일)", "Recent Frame Budget (Blue=Editor · Accent=Background Tiles)")}</span>
               <span>{`16.67ms Cap`}</span>
             </div>
@@ -705,7 +705,7 @@ export function StudioStreamingExportBudgeterPanel({
                 <div className="flex items-center justify-between gap-2">
                   <strong className="text-fg">{pick(sample.labelKo, sample.labelEn)}</strong>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                    className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
                       sample.isOutOfGamut ? "bg-bad-soft text-bad" : "bg-good-soft text-good"
                     }`}
                   >
@@ -714,7 +714,7 @@ export function StudioStreamingExportBudgeterPanel({
                       : pick("안전", "In-Gamut")}
                   </span>
                 </div>
-                <p className="text-[11px] text-fg-2">
+                <p className="text-xs text-fg-2">
                   {sample.isOutOfGamut
                     ? pick(sample.reasonKo ?? "색역 이탈 감지", sample.reasonEn ?? "Out of gamut detected")
                     : pick(

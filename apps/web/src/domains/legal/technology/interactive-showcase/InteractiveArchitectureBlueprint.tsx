@@ -113,12 +113,12 @@ export function InteractiveArchitectureBlueprint({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-[0.68rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent">
             {showcaseBi("5계층 시스템 아키텍처 청사진", "5-Layer System Architecture Blueprint")}
           </p>
           <h3
             id={headingId}
-            className="mt-1.5 text-balance break-keep text-xl font-black tracking-tight text-fg sm:text-2xl"
+            className="mt-1.5 text-balance break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl"
           >
             {showcaseBi(
               "계층 노드를 누르면 로컬 권위와 번들 경계, 실측 지연이 보입니다",
@@ -170,17 +170,17 @@ export function InteractiveArchitectureBlueprint({
                   <span className="flex min-w-0 items-center gap-3">
                     <span
                       className={cx(
-                        "grid size-9 shrink-0 place-items-center rounded-xl border font-display text-xs font-black tabular-nums",
+                        "grid size-9 shrink-0 place-items-center rounded-xl border font-display text-xs font-bold tabular-nums",
                         toneBadgeClasses(layer.tone),
                       )}
                     >
                       <Icon size={16} aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-display text-[0.65rem] font-extrabold uppercase tracking-[0.12em] text-fg-3">
+                      <span className="block font-display text-xs font-extrabold uppercase tracking-[0.12em] text-fg-3">
                         {pickShowcaseText(layer.shortBadge)}
                       </span>
-                      <span className="mt-0.5 block text-sm font-black break-keep text-fg">
+                      <span className="mt-0.5 block text-sm font-bold break-keep text-fg">
                         {pickShowcaseText(layer.title)}
                       </span>
                     </span>
@@ -199,7 +199,7 @@ export function InteractiveArchitectureBlueprint({
                 {!isLast ? (
                   <div
                     aria-hidden="true"
-                    className="flex items-center gap-2 pl-7 text-[0.68rem] font-bold text-fg-3"
+                    className="flex items-center gap-2 pl-7 text-xs font-bold text-fg-3"
                   >
                     <ArrowDown size={12} className="shrink-0 text-accent" />
                     <span className="truncate">{pickShowcaseText(layer.dataFlowLabel)}</span>
@@ -222,17 +222,17 @@ export function InteractiveArchitectureBlueprint({
             <div>
               <span
                 className={cx(
-                  "inline-flex items-center rounded-full border px-2.5 py-0.5 font-display text-[0.66rem] font-black uppercase tracking-[0.12em]",
+                  "inline-flex items-center rounded-full border px-2.5 py-0.5 font-display text-xs font-bold uppercase tracking-[0.12em]",
                   toneBadgeClasses(activeLayer.tone),
                 )}
               >
                 {pickShowcaseText(activeLayer.shortBadge)}
               </span>
-              <h4 className="mt-2 text-lg font-black break-keep text-fg">
+              <h4 className="mt-2 text-lg font-bold break-keep text-fg">
                 {pickShowcaseText(activeLayer.title)}
               </h4>
             </div>
-            <span className="rounded-xl border border-good/35 bg-good-soft px-3 py-1 font-mono text-xs font-black tabular-nums text-good">
+            <span className="rounded-xl border border-good/35 bg-good-soft px-3 py-1 font-mono text-xs font-bold tabular-nums text-good">
               0B eager
             </span>
           </div>
@@ -243,7 +243,7 @@ export function InteractiveArchitectureBlueprint({
 
           <dl className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-line/80 bg-panel/80 p-3.5">
-              <dt className="flex items-center gap-1.5 text-xs font-black text-fg">
+              <dt className="flex items-center gap-1.5 text-xs font-bold text-fg">
                 <WifiOff size={14} className="shrink-0 text-good" aria-hidden="true" />
                 {showcaseBi("오프라인 권위 보장", "Offline Authority")}
               </dt>
@@ -253,7 +253,7 @@ export function InteractiveArchitectureBlueprint({
             </div>
 
             <div className="rounded-2xl border border-line/80 bg-panel/80 p-3.5">
-              <dt className="flex items-center gap-1.5 text-xs font-black text-fg">
+              <dt className="flex items-center gap-1.5 text-xs font-bold text-fg">
                 <PackageCheck size={14} className="shrink-0 text-accent" aria-hidden="true" />
                 {showcaseBi("초기 번들 영향", "Initial Bundle Impact")}
               </dt>
@@ -263,7 +263,7 @@ export function InteractiveArchitectureBlueprint({
             </div>
 
             <div className="rounded-2xl border border-line/80 bg-panel/80 p-3.5">
-              <dt className="flex items-center gap-1.5 text-xs font-black text-fg">
+              <dt className="flex items-center gap-1.5 text-xs font-bold text-fg">
                 <Gauge size={14} className="shrink-0 text-cool" aria-hidden="true" />
                 {showcaseBi("실측 지연·처리량", "Measured Latency")}
               </dt>
@@ -274,7 +274,7 @@ export function InteractiveArchitectureBlueprint({
           </dl>
 
           <div className="grid gap-2 rounded-2xl border border-line/80 bg-panel/75 p-4">
-            <p className="flex items-center gap-1.5 text-xs font-black text-fg">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <FileCode2 size={14} className="shrink-0 text-accent" aria-hidden="true" />
               {showcaseBi(
                 "이 계층이 맡는 대표 모듈 (저장소에 있는 경로)",
@@ -287,7 +287,7 @@ export function InteractiveArchitectureBlueprint({
             >
               {activeLayer.ownedModules.map((modulePath) => (
                 <li key={modulePath}>
-                  <code className="block break-all rounded-lg border border-line/70 bg-card px-2.5 py-1.5 font-mono text-[0.7rem] text-fg-2">
+                  <code className="block break-all rounded-lg border border-line/70 bg-card px-2.5 py-1.5 font-mono text-xs text-fg-2">
                     {modulePath}
                   </code>
                 </li>

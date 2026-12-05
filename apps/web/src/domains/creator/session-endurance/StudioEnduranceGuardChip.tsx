@@ -232,7 +232,7 @@ export function StudioEnduranceGuardChip({
                 <span
                   data-studio-endurance-badge={overallStatus}
                   className={cn(
-                    "inline-flex items-center rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold",
+                    "inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-semibold",
                     STATUS_BADGE_CLASS[overallStatus],
                   )}
                 >
@@ -266,7 +266,7 @@ export function StudioEnduranceGuardChip({
                 </dt>
                 <span
                   className={cn(
-                    "rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold tabular-nums",
+                    "rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums",
                     STATUS_BADGE_CLASS[gpu.vramStatus],
                   )}
                 >
@@ -281,7 +281,7 @@ export function StudioEnduranceGuardChip({
                   활성 {gpu.activeCount.toLocaleString("ko-KR")}건
                 </span>
               </dd>
-              <p className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[0.7rem] text-fg-3 tabular-nums">
+              <p className="mt-1 flex flex-wrap items-center justify-between gap-1 text-xs text-fg-3 tabular-nums">
                 <span>
                   누수율 {formatLeakPercent(gpu.soak.leakGrowthRatio)} (상한{" "}
                   {formatLeakPercent(gpu.soak.maxLeakGrowthRatio)})
@@ -302,7 +302,7 @@ export function StudioEnduranceGuardChip({
                 </dt>
                 <span
                   className={cn(
-                    "rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold tabular-nums",
+                    "rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums",
                     STATUS_BADGE_CLASS[history.status],
                   )}
                 >
@@ -317,7 +317,7 @@ export function StudioEnduranceGuardChip({
                   전체 {history.totalStepCount.toLocaleString("ko-KR")}단계
                 </span>
               </dd>
-              <p className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[0.7rem] text-fg-3 tabular-nums">
+              <p className="mt-1 flex flex-wrap items-center justify-between gap-1 text-xs text-fg-3 tabular-nums">
                 <span>
                   메모리 {history.hotStepCount.toLocaleString("ko-KR")} · OPFS 스필{" "}
                   {history.spilledStepCount.toLocaleString("ko-KR")}
@@ -338,7 +338,7 @@ export function StudioEnduranceGuardChip({
                 </dt>
                 <span
                   className={cn(
-                    "rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold",
+                    "rounded-full border px-2 py-0.5 text-xs font-semibold",
                     STATUS_BADGE_CLASS[gpu.fpsStatus],
                   )}
                 >
@@ -380,7 +380,7 @@ export function StudioEnduranceGuardChip({
           ) : null}
 
           {gpu.deviceRecovery.lastNoticeKo ? (
-            <p className="mt-2 text-[0.7rem] leading-relaxed text-fg-3">
+            <p className="mt-2 text-xs leading-relaxed text-fg-3">
               {gpu.deviceRecovery.lastNoticeKo}
             </p>
           ) : null}

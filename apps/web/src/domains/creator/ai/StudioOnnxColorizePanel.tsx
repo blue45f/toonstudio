@@ -297,7 +297,7 @@ export function StudioOnnxColorizePanel({
         <Palette size={14} className="text-accent" aria-hidden />
         {T("기기에서 채색")} <StudioAiConnectionBadge kind="local" /></div>
 
-      <p className="text-[0.68rem] leading-relaxed text-fg-2">
+      <p className="text-xs leading-relaxed text-fg-2">
         {cloudConfigured
           ? T("서버 AI 대신 이 기기에서 바로 채색해요. 오프라인에서도 돼요.")
           : T("AI 키가 없어도 괜찮아요. 이 기기에서 바로 채색할 수 있어요.")}
@@ -330,7 +330,7 @@ export function StudioOnnxColorizePanel({
               : <Layers size={14} aria-hidden />}
             {exporting ? T("PSD 만드는 중…") : T("레이어를 나눠 PSD로 저장")}
           </button>
-          <p className="text-[0.66rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             {T("선화, 음영, 밑색 레이어로 나눈 PSD예요. 포토샵·클립스튜디오에서 이어서 편집할 수 있어요.")}
           </p>
           {exportNote && (
@@ -347,7 +347,7 @@ export function StudioOnnxColorizePanel({
       <div className="space-y-1.5">
         {TAG_GROUPS.map((group) => (
           <div key={group.id} className="flex flex-wrap items-center gap-1">
-            <span className="w-14 shrink-0 text-[0.62rem] font-semibold text-fg-3">
+            <span className="w-14 shrink-0 text-xs font-semibold text-fg-3">
               {group.label}
             </span>
             <button
@@ -356,7 +356,7 @@ export function StudioOnnxColorizePanel({
               onClick={() =>
                 setSelections((prev) => ({ ...prev, [group.id]: null }))}
               className={cn(
-                "rounded-full border px-2 py-0.5 text-[0.6rem] font-semibold",
+                "rounded-full border px-2 py-0.5 text-xs font-semibold",
                 STUDIO_FOCUS_RING,
                 selections[group.id] == null
                   ? "border-accent/60 bg-accent/10 text-fg"
@@ -374,7 +374,7 @@ export function StudioOnnxColorizePanel({
                 onClick={() =>
                   setSelections((prev) => ({ ...prev, [group.id]: option.tag }))}
                 className={cn(
-                  "rounded-full border px-2 py-0.5 text-[0.6rem] font-semibold",
+                  "rounded-full border px-2 py-0.5 text-xs font-semibold",
                   STUDIO_FOCUS_RING,
                   selections[group.id] === option.tag
                     ? "border-accent/60 bg-accent/10 text-fg"
@@ -426,7 +426,7 @@ export function StudioOnnxColorizePanel({
           {error}
         </p>
       ) : (
-        <p className="text-[0.66rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {T("서버 AI 채색보다 색이 옅고 단순해요. 선화를 512px로 줄여 채색한 뒤 원본 선을 합성해요. 기기에 따라 10~30초쯤 걸리고, 처음 한 번은 모델(약 79MB)을 내려받아요.")}
         </p>
       )}

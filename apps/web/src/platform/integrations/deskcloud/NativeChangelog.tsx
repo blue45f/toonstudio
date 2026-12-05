@@ -13,7 +13,7 @@
  */
 import { restStatusText } from "../../../shared/rest-status-i18n";
 import { createChangelogClient, type ChangelogEntry, type ChangelogEntryTag } from "@heejun/deskcloud";
-import { Megaphone, Sparkles, X } from "lucide-react";
+import { Megaphone, Compass, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { changelogConfig, getAnonId } from "./config";
@@ -182,10 +182,10 @@ export function NativeChangelog() {
           onClick={openDialog}
           className="fixed bottom-6 right-4 z-[88] inline-flex items-center gap-2 rounded-full border border-line bg-card/95 px-3.5 py-2 text-sm font-medium text-fg-2 shadow-lg backdrop-blur transition-[color,border-color,transform] duration-150 ease-out-expo hover:-translate-y-0.5 hover:border-accent/60 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas motion-reduce:transition-none motion-reduce:hover:translate-y-0"
         >
-          <Sparkles size={15} aria-hidden="true" />
+          <Compass size={15} aria-hidden="true" />
           새 소식
           {unread > 0 && (
-            <span className="ml-0.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-[0.6875rem] font-bold leading-none text-on-accent tabular-nums">
+            <span className="ml-0.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold leading-none text-on-accent tabular-nums">
               {unread > 99 ? "99+" : unread}
             </span>
           )}
@@ -208,7 +208,7 @@ export function NativeChangelog() {
             className="flex max-h-[min(680px,calc(100vh-2rem))] w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel text-fg shadow-2xl motion-safe:animate-[fade-up_0.2s_var(--ease-out-expo)_both]"
           >
             <header className="flex items-center gap-2.5 border-b border-line px-5 py-4">
-              <Sparkles size={18} className="text-accent" aria-hidden="true" />
+              <Compass size={18} className="text-accent" aria-hidden="true" />
               <h2 id={titleId} className="flex-1 text-base font-bold tracking-tight text-fg">
                 새 소식
               </h2>
@@ -252,7 +252,7 @@ export function NativeChangelog() {
               {phase === "empty" && (
                 <div className="py-10 text-center">
                   <span className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-raised text-fg-3">
-                    <Sparkles size={24} aria-hidden="true" />
+                    <Compass size={24} aria-hidden="true" />
                   </span>
                   <p className="text-sm text-fg-2">{restStatusText("rest.status.changelog.empty", "아직 게시된 소식이 없어요.")}</p>
                 </div>

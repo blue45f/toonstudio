@@ -328,7 +328,7 @@ export function ChromeProHardwareAndMediaSection({
             <div role="tabpanel" className="mt-3 space-y-3 rounded-xl border border-line bg-panel/70 p-3.5" data-testid="pro-panel-rebelle-media">
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1 text-[0.72rem] font-semibold text-fg-2">
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
                     {bi("물리 종이 높이맵", "Paper Heightmap")}
                     <select
                       value={paperPreset}
@@ -341,7 +341,7 @@ export function ChromeProHardwareAndMediaSection({
                       ))}
                     </select>
                   </label>
-                  <label className="flex flex-col gap-1 text-[0.72rem] font-semibold text-fg-2">
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
                     {bi("메탈릭 피그먼트", "Metallic Pigment")}
                     <select
                       value={metallicPigment}
@@ -360,7 +360,7 @@ export function ChromeProHardwareAndMediaSection({
                   {bi("수채화 · 메탈릭 미리보기 실행", "Run Watercolor & Metallic")}
                 </button>
               </div>
-              <p className="text-[0.72rem] leading-relaxed text-fg-3 [word-break:keep-all]">{REBELLE_PAPER_PRESETS[paperPreset].description}</p>
+              <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{REBELLE_PAPER_PRESETS[paperPreset].description}</p>
               {rebelleResult ? (
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center" data-testid="pro-rebelle-results">
                   <canvas
@@ -372,19 +372,19 @@ export function ChromeProHardwareAndMediaSection({
                   />
                   <div className="grid flex-1 gap-2 sm:grid-cols-3">
                     <div className="wasm64-metric-card">
-                      <p className="text-[0.7rem] font-semibold text-fg-3">{bi("계곡 침강 비율", "Valley Granulation")}</p>
+                      <p className="text-xs font-semibold text-fg-3">{bi("계곡 침강 비율", "Valley Granulation")}</p>
                       <p className="mt-0.5 text-sm font-bold text-fg tabular-nums" data-testid="pro-rebelle-valley-ratio">
                         {`${rebelleResult.valleyToPeakGranulationRatio.toFixed(2)}×`}
                       </p>
                     </div>
                     <div className="wasm64-metric-card">
-                      <p className="text-[0.7rem] font-semibold text-fg-3">{bi("경계 물감 띠 대비", "Edge Band Ratio")}</p>
+                      <p className="text-xs font-semibold text-fg-3">{bi("경계 물감 띠 대비", "Edge Band Ratio")}</p>
                       <p className="mt-0.5 text-sm font-bold text-fg tabular-nums" data-testid="pro-rebelle-edge-ratio">
                         {`${rebelleResult.edgeRingContrastRatio.toFixed(2)}×`}
                       </p>
                     </div>
                     <div className="wasm64-metric-card">
-                      <p className="text-[0.7rem] font-semibold text-fg-3">{bi("메탈릭 반사광 평균", "Metallic Specular")}</p>
+                      <p className="text-xs font-semibold text-fg-3">{bi("메탈릭 반사광 평균", "Metallic Specular")}</p>
                       <p className="mt-0.5 text-sm font-bold text-good tabular-nums" data-testid="pro-rebelle-specular">
                         {`+${(rebelleResult.metallicSpecularHighlightMean * 100).toFixed(1)}%`}
                       </p>
@@ -433,7 +433,7 @@ export function ChromeProHardwareAndMediaSection({
                 </div>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <label className="flex flex-col gap-1 text-[0.72rem] font-semibold text-fg-2">
+                <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
                   {bi("왼손 리모컨 프로파일", "Left-Hand Profile")}
                   <select
                     value={hidProfile}
@@ -446,7 +446,7 @@ export function ChromeProHardwareAndMediaSection({
                     ))}
                   </select>
                 </label>
-                <label className="flex flex-col gap-1 text-[0.72rem] font-semibold text-fg-2">
+                <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
                   {bi("단축키 키맵 프리셋", "Keymap Preset")}
                   <select
                     value={keymapPreset}
@@ -474,10 +474,10 @@ export function ChromeProHardwareAndMediaSection({
               {lastHidEvent ? (
                 <div className="wasm64-metric-card flex flex-wrap items-center justify-between gap-2" data-testid="pro-webhid-last-event">
                   <span className="text-xs font-bold text-fg">{`${lastHidEvent.control} → ${lastHidEvent.action} (${lastHidEvent.label})`}</span>
-                  <span className="text-[0.72rem] text-fg-3 tabular-nums">{`Δ ${lastHidEvent.delta} · HEX ${lastHidEvent.rawHex}`}</span>
+                  <span className="text-xs text-fg-3 tabular-nums">{`Δ ${lastHidEvent.delta} · HEX ${lastHidEvent.rawHex}`}</span>
                 </div>
               ) : null}
-              <div className="grid gap-1.5 text-[0.7rem] text-fg-3 sm:grid-cols-3">
+              <div className="grid gap-1.5 text-xs text-fg-3 sm:grid-cols-3">
                 <span>{`Dial CW: ${LEFT_HAND_STUDIO_ACTION_CATALOG[activeKeymap["dial.cw"]].shortLabel}`}</span>
                 <span>{`Btn 1: ${LEFT_HAND_STUDIO_ACTION_CATALOG[activeKeymap["button.1"]].shortLabel}`}</span>
                 <span>{`Btn 3: ${LEFT_HAND_STUDIO_ACTION_CATALOG[activeKeymap["button.3"]].shortLabel}`}</span>
@@ -518,7 +518,7 @@ export function ChromeProHardwareAndMediaSection({
               {fsSaveResult ? (
                 <div className="wasm64-metric-card" data-testid="pro-fs-save-result">
                   <p className="text-xs font-bold text-fg">{fsSaveResult.message}</p>
-                  <p className="mt-0.5 text-[0.7rem] text-fg-3 tabular-nums">{`${fsSaveResult.status} · ${fsSaveResult.method} · ${fsSaveResult.bytesWritten} B`}</p>
+                  <p className="mt-0.5 text-xs text-fg-3 tabular-nums">{`${fsSaveResult.status} · ${fsSaveResult.method} · ${fsSaveResult.bytesWritten} B`}</p>
                 </div>
               ) : null}
               {fsOpenResult ? (
@@ -532,7 +532,7 @@ export function ChromeProHardwareAndMediaSection({
           {activeTab === "cmyk-proof" ? (
             <div role="tabpanel" className="mt-3 space-y-3 rounded-xl border border-line bg-panel/70 p-3.5" data-testid="pro-panel-cmyk-proof">
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
-                <label className="flex flex-col gap-1 text-[0.72rem] font-semibold text-fg-2">
+                <label className="flex flex-col gap-1 text-xs font-semibold text-fg-2">
                   {bi("단행본 인쇄 CMYK 프로파일", "Print CMYK Profile")}
                   <select
                     value={cmykProfile}
@@ -550,7 +550,7 @@ export function ChromeProHardwareAndMediaSection({
                   {bi("CMYK 색역 이탈 시뮬레이션", "Run CMYK Soft Proof")}
                 </button>
               </div>
-              <p className="text-[0.72rem] text-fg-3 [word-break:keep-all]">{CMYK_PRINT_PROFILES[cmykProfile].description}</p>
+              <p className="text-xs text-fg-3 [word-break:keep-all]">{CMYK_PRINT_PROFILES[cmykProfile].description}</p>
               {cmykResult ? (
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center" data-testid="pro-cmyk-results">
                   <canvas
@@ -562,17 +562,17 @@ export function ChromeProHardwareAndMediaSection({
                   />
                   <div className="grid flex-1 gap-2 sm:grid-cols-3">
                     <div className="wasm64-metric-card">
-                      <p className="text-[0.7rem] font-semibold text-fg-3">{bi("색역 이탈 픽셀", "Out-of-Gamut")}</p>
+                      <p className="text-xs font-semibold text-fg-3">{bi("색역 이탈 픽셀", "Out-of-Gamut")}</p>
                       <p className="mt-0.5 text-sm font-bold text-warn tabular-nums" data-testid="pro-cmyk-oog-ratio">
                         {`${(cmykResult.outOfGamutRatio * 100).toFixed(1)}% (${cmykResult.outOfGamutPixelCount}/${cmykResult.totalOpaquePixels})`}
                       </p>
                     </div>
                     <div className="wasm64-metric-card">
-                      <p className="text-[0.7rem] font-semibold text-fg-3">{bi("최대 OKLab 색차", "Max OKLab ΔE")}</p>
+                      <p className="text-xs font-semibold text-fg-3">{bi("최대 OKLab 색차", "Max OKLab ΔE")}</p>
                       <p className="mt-0.5 text-sm font-bold text-fg tabular-nums" data-testid="pro-cmyk-max-delta">{cmykResult.maxDeltaE.toFixed(1)}</p>
                     </div>
                     <div className="wasm64-metric-card">
-                      <p className="text-[0.7rem] font-semibold text-fg-3">{bi("TAC 초과 픽셀", "TAC Exceeded")}</p>
+                      <p className="text-xs font-semibold text-fg-3">{bi("TAC 초과 픽셀", "TAC Exceeded")}</p>
                       <p className="mt-0.5 text-sm font-bold text-fg tabular-nums">{`${cmykResult.tacExceededPixelCount} px`}</p>
                     </div>
                   </div>

@@ -196,14 +196,14 @@ function AssetModerationBoard() {
                     disabled={Boolean(inspectionBusyId && !loadingOriginal)}
                     aria-pressed={showingOriginal}
                     onClick={() => void inspectOriginal(item)}
-                    className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line px-2 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
                   >
                     <Eye size={12} />
                     {loadingOriginal ? t("admin.community.verifying") : showingOriginal ? t("admin.community.previewData") : t("admin.community.verifyOriginal")}
                   </button>
                 </div>
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-[0.68rem] text-fg-3">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-fg-3">
                     <span className="rounded-full bg-bad/10 px-2 py-0.5 font-semibold text-bad">{item.reason}</span>
                     <span>{item.asset.licenseLabel ?? item.asset.license}</span>
                     {item.asset.containsAi && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-accent">AI</span>}
@@ -396,7 +396,7 @@ function ModerationBoard({ uid }: { uid: string }) {
                 key={post.id}
                 className={cn("rounded-xl border border-line bg-card/60 p-4", post.hidden && "opacity-75")}
               >
-                <div className="flex flex-wrap items-center gap-2 text-[0.68rem] text-fg-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-fg-3">
                   <span className="rounded-full border border-line bg-raised/45 px-2 py-0.5 font-medium">
                     {COMMUNITY_SCOPE_LABEL_WITH_ALL[(post.scope as FanCafeScopeFilter) ?? "all"] ?? post.scope} ·{" "}
                     {post.targetLabel}
@@ -424,7 +424,7 @@ function ModerationBoard({ uid }: { uid: string }) {
                   )}
                 </h3>
                 <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-fg-3">{post.excerpt}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-[0.68rem] text-fg-3">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-3">
                   <span>
                     {post.author.name ?? "—"}
                     {post.author.email ? ` · ${post.author.email}` : ""}

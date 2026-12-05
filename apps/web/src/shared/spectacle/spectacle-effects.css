@@ -536,7 +536,7 @@
 }
 
 .spectacle-bar-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--color-fg-2);
   white-space: nowrap;
   overflow: hidden;

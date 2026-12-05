@@ -98,7 +98,7 @@ export function StudioQuickMaskPanel({
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
           <Blend size={12} aria-hidden />
           퀵 마스크
         </p>
@@ -173,7 +173,7 @@ export function StudioQuickMaskPanel({
             readout={`${Math.round(opacity * 100)}%`}
           />
 
-          <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">마스크 표시 색</p>
+          <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">마스크 표시 색</p>
           <div className="flex flex-wrap gap-1.5">
             {QUICK_MASK_TINT_PRESETS.map((preset) => (
               <StudioSwatchChip
@@ -222,7 +222,7 @@ export function StudioQuickMaskPanel({
         </>
       )}
 
-      <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+      <p className="text-xs leading-relaxed text-fg-3" role="status">
         {statusText}
       </p>
     </div>

@@ -80,9 +80,9 @@ function SimMetricCard(props: {
   const { label, value, subtext, testId, valueTone = "text-fg" } = props;
   return (
     <div className="rounded-lg border border-line bg-raised px-3 py-2.5">
-      <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{label}</div>
+      <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{label}</div>
       <div data-testid={testId} className={`mt-0.5 text-base font-bold tabular-nums ${valueTone}`}>{value}</div>
-      <div className="mt-0.5 text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
+      <div className="mt-0.5 text-xs text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
     </div>
   );
 }
@@ -338,11 +338,11 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <Smartphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("고정 치수 계산 예제", "Fixed-Dimension Example")}
             </span>
-            <span data-testid="reader-sim-estimate-badge" data-source-kind={audit.dataSourceKind} className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+            <span data-testid="reader-sim-estimate-badge" data-source-kind={audit.dataSourceKind} className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2">
               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("추정 시뮬레이션 (estimate)", "Estimated Simulation")}
             </span>
@@ -417,13 +417,13 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
         <div className="space-y-2.5 rounded-xl border border-line bg-canvas p-3.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("1. 고정 기기 치수 4종", "1. Target Devices (4 Profiles)")}</h3>
-            <span className="text-[11px] font-medium text-fg-3 tabular-nums">{`${audit.device.cssWidthPx}×${audit.device.cssHeightPx} · ${audit.device.aspectRatioLabel}`}</span>
+            <span className="text-xs font-medium text-fg-3 tabular-nums">{`${audit.device.cssWidthPx}×${audit.device.cssHeightPx} · ${audit.device.aspectRatioLabel}`}</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {MOBILE_DEVICE_PROFILES.map((dev) => (
               <button key={dev.id} type="button" data-testid={`reader-sim-device-${dev.id}`} aria-pressed={dev.id === deviceId} onClick={() => handleSelectDevice(dev.id)} className={dev.id === deviceId ? BTN_ACTIVE : BTN_OUTLINE}>
                 <span className="tabular-nums">{isEn ? dev.shortLabelEn : dev.shortLabelKo}</span>
-                <span className="text-[10px] opacity-75 tabular-nums">{`${dev.cssWidthPx}w`}</span>
+                <span className="text-xs opacity-75 tabular-nums">{`${dev.cssWidthPx}w`}</span>
               </button>
             ))}
           </div>
@@ -432,7 +432,7 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
         <div className="space-y-2.5 rounded-xl border border-line bg-canvas p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("2. 플랫폼 크롬 · 뷰어 모드 · 원고 폭", "2. Platform, Theme & Manuscript Width")}</h3>
-            <span className="text-[11px] text-fg-3 tabular-nums">
+            <span className="text-xs text-fg-3 tabular-nums">
               {pick(`상단 ${audit.viewport.topObstructedPx}px · 하단 ${audit.viewport.bottomObstructedPx}px`, `Top ${audit.viewport.topObstructedPx}px · Bot ${audit.viewport.bottomObstructedPx}px`)}
             </span>
           </div>
@@ -466,7 +466,7 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
               ))}
             </div>
           </div>
-          <p className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? audit.platform.chromeNoteEn : audit.platform.chromeNoteKo}</p>
+          <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? audit.platform.chromeNoteEn : audit.platform.chromeNoteKo}</p>
         </div>
       </div>
 
@@ -480,7 +480,7 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
                 : pick(`실시간 뷰어 경고 ${audit.warnings.length}건 — 아래 컷 설정 또는 원클릭 보정으로 해소`, `${audit.warnings.length} Live Reader Warnings`)}
             </span>
           </div>
-          <span className="text-[11px] text-fg-3 tabular-nums">
+          <span className="text-xs text-fg-3 tabular-nums">
             {pick(`최대 동시 노출 ${audit.summary.maxSimultaneousCutsInViewport}컷 · 총 ${audit.summary.viewportScreenCount}화면`, `Peak ${audit.summary.maxSimultaneousCutsInViewport} cuts/view · ${audit.summary.viewportScreenCount} screens`)}
           </span>
         </div>
@@ -491,7 +491,7 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
               <li key={warning.code} data-testid={`reader-sim-warning-${warning.code}`} className={`rounded-lg border px-3 py-2 text-xs [word-break:keep-all] ${warningTone(warning.severity)}`}>
                 <div className="font-bold">{isEn ? warning.titleEn : warning.titleKo}</div>
                 <div className="mt-0.5 opacity-90">{isEn ? warning.detailEn : warning.detailKo}</div>
-                <div className="mt-0.5 text-[11px] font-medium opacity-85">{isEn ? warning.recommendationEn : warning.recommendationKo}</div>
+                <div className="mt-0.5 text-xs font-medium opacity-85">{isEn ? warning.recommendationEn : warning.recommendationKo}</div>
               </li>
             ))}
           </ul>
@@ -528,13 +528,13 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
                 <div key={cut.id} data-testid={`reader-sim-cut-row-${cut.index}`} className={`space-y-2.5 rounded-xl border p-3 ${hasIssue ? "border-warn bg-warning-soft" : "border-line bg-card"}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded bg-raised px-1.5 py-0.5 text-[11px] font-bold text-fg tabular-nums">{isEn ? `C${cut.index + 1}` : `${cut.index + 1}컷`}</span>
+                      <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-bold text-fg tabular-nums">{isEn ? `C${cut.index + 1}` : `${cut.index + 1}컷`}</span>
                       <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? cut.labelEn : cut.labelKo}</span>
-                      <span data-testid={`cut-effective-font-${cut.index}`} className={`rounded border px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${cut.readabilityStatus === "danger" ? "border-bad bg-bad-soft text-bad" : "border-good bg-good-soft text-good"}`}>
+                      <span data-testid={`cut-effective-font-${cut.index}`} className={`rounded border px-1.5 py-0.5 text-xs font-bold tabular-nums ${cut.readabilityStatus === "danger" ? "border-bad bg-bad-soft text-bad" : "border-good bg-good-soft text-good"}`}>
                         {pick(`실효 ${cut.effectiveFontPx}px`, `Eff ${cut.effectiveFontPx}px`)}
                       </span>
-                      {cut.whiteEdgeBleedRisk ? <span data-testid={`cut-bleed-badge-${cut.index}`} className="rounded border border-warn bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold text-warn">{pick("눈부심 위험", "Glare Risk")}</span> : null}
-                      {cut.thumbOverlapRisk ? <span data-testid={`cut-thumb-badge-${cut.index}`} className="rounded border border-warn bg-warning-soft px-1.5 py-0.5 text-[10px] font-bold text-warn">{pick("댓글바 간섭", "Thumb Overlap")}</span> : null}
+                      {cut.whiteEdgeBleedRisk ? <span data-testid={`cut-bleed-badge-${cut.index}`} className="rounded border border-warn bg-warning-soft px-1.5 py-0.5 text-xs font-bold text-warn">{pick("눈부심 위험", "Glare Risk")}</span> : null}
+                      {cut.thumbOverlapRisk ? <span data-testid={`cut-thumb-badge-${cut.index}`} className="rounded border border-warn bg-warning-soft px-1.5 py-0.5 text-xs font-bold text-warn">{pick("댓글바 간섭", "Thumb Overlap")}</span> : null}
                     </div>
                     <button
                       type="button" data-testid={`cut-remove-${cut.index}`} disabled={audit.cuts.length <= 2}
@@ -548,21 +548,21 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
 
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
+                      <div className="flex items-center justify-between text-xs">
                         <label htmlFor={fontId} className="font-medium text-fg-2">{pick("말풍선 폰트", "Bubble Font")}</label>
                         <span className="font-semibold text-fg tabular-nums">{`${cut.bubbleFontPx}px`}</span>
                       </div>
                       <input id={fontId} data-testid={`cut-font-${cut.index}`} type="range" min={14} max={46} step={1} value={cut.bubbleFontPx} onChange={(e) => handleUpdateCut(cut.index, { bubbleFontPx: Number(e.target.value) })} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
                     </div>
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
+                      <div className="flex items-center justify-between text-xs">
                         <label htmlFor={gutterId} className="font-medium text-fg-2">{pick("하단 여백", "Bottom Gutter")}</label>
                         <span className="font-semibold text-fg tabular-nums">{`${cut.gutterAfterPx}px`}</span>
                       </div>
                       <input id={gutterId} data-testid={`cut-gutter-${cut.index}`} type="range" min={20} max={520} step={10} value={cut.gutterAfterPx} onChange={(e) => handleUpdateCut(cut.index, { gutterAfterPx: Number(e.target.value) })} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
                     </div>
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
+                      <div className="flex items-center justify-between text-xs">
                         <label htmlFor={heightId} className="font-medium text-fg-2">{pick("컷 높이", "Cut Height")}</label>
                         <span className="font-semibold text-fg tabular-nums">{`${cut.cutHeightPx}px`}</span>
                       </div>
@@ -575,7 +575,7 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
                       {CUT_LOOK_PRESETS.map((preset) => {
                         const active = cut.backgroundTone === preset.backgroundTone && cut.edgeTreatment === preset.edgeTreatment;
                         return (
-                          <button key={preset.id} type="button" data-testid={`cut-look-${cut.index}-${preset.id}`} aria-pressed={active} onClick={() => handleUpdateCut(cut.index, { backgroundTone: preset.backgroundTone, edgeTreatment: preset.edgeTreatment })} className={`min-h-11 cursor-pointer rounded-md border px-2 text-[11px] font-medium transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-accent" : "border-line bg-canvas text-fg-2 hover:bg-raised"}`}>
+                          <button key={preset.id} type="button" data-testid={`cut-look-${cut.index}-${preset.id}`} aria-pressed={active} onClick={() => handleUpdateCut(cut.index, { backgroundTone: preset.backgroundTone, edgeTreatment: preset.edgeTreatment })} className={`min-h-11 cursor-pointer rounded-md border px-2 text-xs font-medium transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-accent" : "border-line bg-canvas text-fg-2 hover:bg-raised"}`}>
                             {isEn ? preset.labelEn : preset.labelKo}
                           </button>
                         );
@@ -585,7 +585,7 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
                       {CAPTION_ZONES.map((zone) => {
                         const active = cut.captionPlacement === zone.id;
                         return (
-                          <button key={zone.id} type="button" data-testid={`cut-caption-${cut.index}-${zone.id}`} aria-pressed={active} onClick={() => handleUpdateCut(cut.index, { captionPlacement: zone.id })} className={`min-h-11 cursor-pointer rounded-md border px-2 text-[11px] font-medium transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-accent" : "border-line bg-canvas text-fg-2 hover:bg-raised"}`}>
+                          <button key={zone.id} type="button" data-testid={`cut-caption-${cut.index}-${zone.id}`} aria-pressed={active} onClick={() => handleUpdateCut(cut.index, { captionPlacement: zone.id })} className={`min-h-11 cursor-pointer rounded-md border px-2 text-xs font-medium transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-accent" : "border-line bg-canvas text-fg-2 hover:bg-raised"}`}>
                             {isEn ? zone.labelEn : zone.labelKo}
                           </button>
                         );
@@ -601,19 +601,19 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
         <aside className="space-y-3 rounded-xl border border-line bg-canvas p-3.5">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("기기 치수 목업 예제", "Device-Dimension Mockup")}</h3>
-            <span className="text-[11px] text-fg-3 tabular-nums">{`${audit.device.cssWidthPx}×${audit.device.cssHeightPx}`}</span>
+            <span className="text-xs text-fg-3 tabular-nums">{`${audit.device.cssWidthPx}×${audit.device.cssHeightPx}`}</span>
           </div>
           <div className="rounded-lg border border-line bg-raised p-3">
             <MobilePhoneFramePreview audit={audit} scrollOffsetCssPx={clampedScrollCssPx} isEn={isEn} />
           </div>
           <div className="space-y-1">
-            <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center justify-between text-xs">
               <label htmlFor={scrollSliderId} className="font-medium text-fg-2 [word-break:keep-all]">{pick("뷰어 세로 스크롤 위치", "Viewer Vertical Scroll")}</label>
               <span data-testid="reader-sim-scroll-readout" className="font-semibold text-fg tabular-nums">{`${clampedScrollCssPx} / ${maxScrollCssPx}px`}</span>
             </div>
             <input id={scrollSliderId} data-testid="reader-sim-scroll-slider" type="range" min={0} max={Math.max(1, maxScrollCssPx)} step={10} value={clampedScrollCssPx} disabled={maxScrollCssPx === 0} onChange={(e) => setScrollOffsetCssPx(Number(e.target.value))} className={`h-2 w-full cursor-pointer accent-accent disabled:opacity-40 ${FOCUS_RING}`} />
           </div>
-          <p className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? audit.provenance.noticeEn : audit.provenance.noticeKo}</p>
+          <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? audit.provenance.noticeEn : audit.provenance.noticeKo}</p>
         </aside>
       </div>
 
@@ -627,7 +627,7 @@ export function StudioMobileReaderPreviewPanel(props: StudioMobileReaderPreviewP
           </div>
         </div>
         {exportTab !== "hidden" ? (
-          <pre data-testid="reader-sim-export-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-[11px] leading-relaxed text-fg-2">
+          <pre data-testid="reader-sim-export-preview" className="max-h-52 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-xs leading-relaxed text-fg-2">
             {exportTab === "json" ? reportJson : previewSvg}
           </pre>
         ) : null}

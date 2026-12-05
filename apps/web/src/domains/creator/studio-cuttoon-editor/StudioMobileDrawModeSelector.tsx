@@ -29,7 +29,7 @@ export function StudioMobileDrawModeSelector({ drawMode, labels, onSelect }: {
             aria-label={labels[mode]}
             title={labels[mode]}
             className={cn(
-              "flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-[0.6875rem] font-semibold transition-colors motion-reduce:transition-none",
+              "flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-xs font-semibold transition-colors motion-reduce:transition-none",
               active ? "bg-accent text-on-accent shadow-sm" : "text-fg-2 hover:bg-raised"
             )}
           >

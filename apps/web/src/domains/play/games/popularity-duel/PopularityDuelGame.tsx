@@ -72,9 +72,9 @@ function DuelCard({
     <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-card">
       <PlayCover id={title.id} title={title.title} cover={title.cover} coverImage={title.coverImage} className="w-full" />
       <div className="flex flex-col gap-1 px-3 py-2.5">
-        <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-accent">{badge}</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-accent">{badge}</span>
         <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug text-fg">{title.title}</h3>
-        <p className="truncate text-[0.7rem] text-fg-3">{title.author}</p>
+        <p className="truncate text-xs text-fg-3">{title.author}</p>
         <div className="mt-1 flex items-center gap-1.5 text-sm font-bold">
           <Eye className="h-4 w-4 text-fg-3" />
           {revealed ? (
@@ -216,14 +216,14 @@ export function PopularityDuelGame({ onExit }: PlayGameProps) {
       {/* 대결 카드 두 장 */}
       <div className="flex items-stretch gap-2.5">
         <DuelCard title={anchor} revealed badge="기준 작품" />
-        <div className="flex shrink-0 items-center text-xs font-black text-fg-3">VS</div>
+        <div className="flex shrink-0 items-center text-xs font-bold text-fg-3">VS</div>
         <DuelCard title={challenger} revealed={over} badge="도전 작품" />
       </div>
 
       {/* 추측 버튼 또는 게임오버 */}
       {!over ? (
         <div className="flex flex-col gap-2">
-          <p className="text-center text-[0.72rem] text-fg-2">
+          <p className="text-center text-xs text-fg-2">
             <span className="font-semibold text-fg">{challenger.title}</span>의 조회수는
             <span className="font-semibold text-fg"> {anchor.title}</span>보다…
           </p>
@@ -264,7 +264,7 @@ export function PopularityDuelGame({ onExit }: PlayGameProps) {
 
       {/* 항상 보이는 안내/재시작(게임 진행 중에도 포기 가능) */}
       {!over && (
-        <div className="flex items-center justify-between text-[0.7rem] text-fg-3">
+        <div className="flex items-center justify-between text-xs text-fg-3">
           <span aria-hidden="true">{lastCorrect === true ? "연속 정답 중!" : "높낮이를 맞혀 보세요"}</span>
           <button
             type="button"

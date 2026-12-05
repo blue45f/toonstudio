@@ -292,7 +292,7 @@ export function StudioHiggsfieldMangakaPanel(): ReactElement {
   return (
     <div
       data-testid="higgsfield-mangaka-section"
-      className="min-w-0 space-y-2.5 text-[0.66rem] text-fg"
+      className="min-w-0 space-y-2.5 text-xs text-fg"
     >
       <p data-testid="mangaka-planning-scope" className="text-fg-2">{t(COPY.scope)}</p>
       {/* 1-Click 장르·연출 퀵 프리셋 바 */}
@@ -311,7 +311,7 @@ export function StudioHiggsfieldMangakaPanel(): ReactElement {
               data-testid={`mangaka-genre-preset-${preset.id}`}
               onClick={() => applyOneClickGenrePreset(preset)}
               aria-pressed={style === preset.style && portal === preset.portal && widthStyle === preset.widthStyle && gutter === preset.gutter && capPx === preset.capPx}
-              className="rounded border border-line bg-card px-2 py-0.5 text-[0.6rem] font-semibold text-fg hover:border-accent hover:text-accent"
+              className="rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg hover:border-accent hover:text-accent"
             >
               {t(preset.label)} · {MANGAKA_PORTAL_SPECS[preset.portal].widthPx}px
             </button>
@@ -405,7 +405,7 @@ export function StudioHiggsfieldMangakaPanel(): ReactElement {
           <span className="font-bold text-fg">
             {t(COPY.castScope)} ({castLockResult.acceptedCast.length}/{MANGAKA_IDEA_PEOPLE_MAX})
           </span>
-          <span className="font-mono text-[0.6rem] text-accent">
+          <span className="font-mono text-xs text-accent">
             레지스터: {activeStyleConfig.registers.join(" · ")}
           </span>
         </div>
@@ -418,14 +418,14 @@ export function StudioHiggsfieldMangakaPanel(): ReactElement {
             >
               <div className="flex min-w-0 flex-wrap items-center justify-between gap-1 font-bold text-fg">
                 <span>{actor.name}</span>
-                <span className="shrink-0 whitespace-nowrap rounded bg-accent-soft px-1 py-0.5 font-mono text-[0.56rem] text-accent">
+                <span className="shrink-0 whitespace-nowrap rounded bg-accent-soft px-1 py-0.5 font-mono text-xs text-accent">
                   180° {actor.screenSidePreference.toUpperCase()} 고정
                 </span>
               </div>
-              <div className="mt-0.5 text-[0.6rem] text-fg-2">
+              <div className="mt-0.5 text-xs text-fg-2">
                 {actor.baseLookLabel} · {actor.baseStateLabel}
               </div>
-              <div className="mt-0.5 truncate text-[0.58rem] text-fg-3">
+              <div className="mt-0.5 truncate text-xs text-fg-3">
                 {actor.appearancePrompt}
               </div>
             </div>
@@ -442,12 +442,12 @@ export function StudioHiggsfieldMangakaPanel(): ReactElement {
             </span>
             <span
               data-testid="mangaka-qa-score-badge"
-              className="shrink-0 whitespace-nowrap rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[0.6rem] font-bold text-accent"
+              className="shrink-0 whitespace-nowrap rounded bg-accent-soft px-1.5 py-0.5 font-mono text-xs font-bold text-accent"
             >
               WT-* QA {qaReport.passedChecks}/{qaReport.totalChecks} 통과
             </span>
           </div>
-          <div className="mt-1 grid grid-cols-2 gap-1 font-mono text-[0.6rem] text-fg-2">
+          <div className="mt-1 grid grid-cols-2 gap-1 font-mono text-xs text-fg-2">
             <div>
               포털 참조 설정: {activePortalSpec.widthPx}px (슬라이스 {activePortalSpec.sliceMaxPx}px)
             </div>
@@ -465,7 +465,7 @@ export function StudioHiggsfieldMangakaPanel(): ReactElement {
           </div>
           <div
             data-testid="mangaka-scroll-heatmap-summary"
-            className="mt-1 font-mono text-[0.58rem] text-fg-2"
+            className="mt-1 font-mono text-xs text-fg-2"
           >
             {scrollHeatmap.summaryKo}
           </div>
@@ -490,7 +490,7 @@ export function StudioHiggsfieldMangakaPanel(): ReactElement {
               ))}
             </div>
           </div>
-          <div className="mt-1 font-mono text-[0.6rem] text-fg-2">
+          <div className="mt-1 font-mono text-xs text-fg-2">
             <div>
               설정 샷(Establishing): [{bg3dBridgePlan.establishingPanelId}] · 3D 스타일 [
               {bg3dBridgePlan.sketchUpStylePresetId}]
@@ -515,10 +515,10 @@ export function StudioHiggsfieldMangakaPanel(): ReactElement {
         >
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 font-bold text-fg">
             <span className="min-w-0">{t(COPY.lore)}</span>
-            <span className="shrink-0 whitespace-nowrap font-mono text-[0.58rem] text-accent">{t(COPY.sample)}</span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-xs text-accent">{t(COPY.sample)}</span>
           </div>
           <p className="mt-1 text-fg-2">{t(COPY.loreScope)}</p>
-          <div className="mt-1 font-mono text-[0.58rem] text-fg-2">
+          <div className="mt-1 font-mono text-xs text-fg-2">
             <div>
               {t(COPY.world)}
             </div>
@@ -558,12 +558,12 @@ export function StudioHiggsfieldMangakaPanel(): ReactElement {
               ))}
             </div>
           </div>
-          <div className="mt-1 font-mono text-[0.58rem] text-fg-2">
+          <div className="mt-1 font-mono text-xs text-fg-2">
             [{movingToonTrigger}] · {t(COPY.effectScope)}
           </div>
           <div
             data-testid="mangaka-moving-toon-timeline-metrics"
-            className="mt-0.5 font-mono text-[0.58rem] text-fg-2"
+            className="mt-0.5 font-mono text-xs text-fg-2"
           >
             {movingToonTimeline.summaryKo}
           </div>

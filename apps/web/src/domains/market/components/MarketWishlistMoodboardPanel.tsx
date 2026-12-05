@@ -8,7 +8,7 @@ import {
   Layers,
   Pencil,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -246,7 +246,7 @@ export function MarketWishlistMoodboardPanel({
             )}
           >
             {t("전체 찜", "All saved")}
-            <span className="numeral tnum rounded-full bg-canvas/20 px-1.5 py-0.5 text-[11px]">
+            <span className="numeral tnum rounded-full bg-canvas/20 px-1.5 py-0.5 text-xs">
               {allWishlistCount}
             </span>
           </button>
@@ -268,7 +268,7 @@ export function MarketWishlistMoodboardPanel({
                 )}
               >
                 <span>{collection.name}</span>
-                <span className="numeral tnum rounded-full bg-canvas/20 px-1.5 py-0.5 text-[11px]">
+                <span className="numeral tnum rounded-full bg-canvas/20 px-1.5 py-0.5 text-xs">
                   {collection.resourceIds.length}
                 </span>
               </button>
@@ -416,7 +416,7 @@ export function MarketWishlistMoodboardPanel({
           <div className="rounded-xl border border-line bg-panel/70 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg">
-                <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+                <Compass className="size-3.5 text-accent" aria-hidden="true" />
                 {t("회차 에피소드 키트 공정 준비도", "Episode kit stage readiness")}
               </span>
               <span className="numeral tnum rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-extrabold text-accent">
@@ -429,7 +429,7 @@ export function MarketWishlistMoodboardPanel({
               className="mt-2 h-2 w-full overflow-hidden rounded-full bg-raised"
             >
               <div
-                className="h-full rounded-full bg-accent transition-all"
+                className="h-full rounded-full bg-accent transition-[background-color,border-color,color,transform,opacity]"
                 style={{ width: `${bundlePlan.sceneReadinessScore}%` }}
               />
             </div>

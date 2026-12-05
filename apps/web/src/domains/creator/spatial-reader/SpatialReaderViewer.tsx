@@ -234,7 +234,7 @@ export function SpatialReaderViewer({
             )}
           >
             <img loading="lazy" src={item.src} alt="" className="size-20 object-cover" />
-            <span className="numeral absolute bottom-1 left-1 rounded-md bg-canvas/85 px-1.5 text-[0.72rem] font-semibold text-fg">{i + 1}</span>
+            <span className="numeral absolute bottom-1 left-1 rounded-md bg-canvas/85 px-1.5 text-xs font-semibold text-fg">{i + 1}</span>
           </button>
         ))}
       </div>
@@ -251,11 +251,11 @@ export function SpatialReaderViewer({
         <p className="text-xs font-semibold text-fg">{bt("조작 안내", "Controls")}</p>
         <ul className="mt-2 grid gap-2 text-xs text-fg-2 sm:grid-cols-2 lg:grid-cols-4">
           <li className="flex items-center gap-2">
-            <kbd className="rounded-md border border-line-strong bg-raised px-1.5 py-0.5 font-sans text-[0.72rem] text-fg">← →</kbd>
+            <kbd className="rounded-md border border-line-strong bg-raised px-1.5 py-0.5 font-sans text-xs text-fg">← →</kbd>
             {bt("이전·다음 컷", "Previous / next panel")}
           </li>
           <li className="flex items-center gap-2">
-            <kbd className="rounded-md border border-line-strong bg-raised px-1.5 py-0.5 font-sans text-[0.72rem] text-fg">Home End</kbd>
+            <kbd className="rounded-md border border-line-strong bg-raised px-1.5 py-0.5 font-sans text-xs text-fg">Home End</kbd>
             {bt("처음·마지막 컷", "First / last panel")}
           </li>
           <li>{bt("썸네일을 누르면 그 컷으로 바로 이동해요.", "Tap a thumbnail to jump to that panel.")}</li>

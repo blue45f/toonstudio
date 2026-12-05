@@ -21,7 +21,7 @@
   --tp-svg-chalkboard: oklch(0.36 0.08 158);
   --tp-svg-chalk-frame: oklch(0.62 0.08 72);
   --tp-svg-chalk-line: oklch(0.95 0.02 90 / 0.68);
-  --tp-svg-crystal: oklch(0.45 0.16 286 / 0.55);
+  --tp-svg-crystal: oklch(0.45 0.16 245 / 0.55);
   --tp-svg-speedline: oklch(0.98 0.01 85 / 0.28);
   --tp-svg-shadow: oklch(0.12 0.01 60 / 0.35);
   --tp-svg-trousers: oklch(0.24 0.03 260);
@@ -86,7 +86,7 @@
   background: color-mix(in oklch, var(--tp-step-1) 18%, var(--tp-surface));
   border: 1px solid color-mix(in oklch, var(--tp-step-1) 42%, transparent);
   color: var(--tp-step-1);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -111,7 +111,7 @@
 }
 
 .tp-sample-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--color-fg-2);
 }
@@ -131,7 +131,7 @@
   padding: 0.35rem 0.78rem;
   background: var(--tp-surface);
   color: var(--color-fg-2);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
@@ -207,7 +207,7 @@
 }
 
 .tp-step-text span {
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   color: var(--color-fg-2);
 }
 
@@ -269,7 +269,7 @@
 
 .tp-subtle-copy {
   margin: 0.15rem 0 0;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--color-fg-2);
 }
 
@@ -277,7 +277,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--color-fg-2);
 }
@@ -311,7 +311,7 @@
   padding: 0.32rem 0.62rem;
   background: var(--tp-surface-alt);
   color: var(--color-fg-2);
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
@@ -353,7 +353,7 @@
   padding: 0.42rem 0.62rem;
   background: var(--tp-surface-alt);
   color: var(--color-fg);
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .tp-input:focus-visible,
@@ -391,7 +391,7 @@
   background: color-mix(in oklch, var(--tp-swatch, var(--color-accent)) 22%, var(--tp-surface-alt));
   border: 1px solid color-mix(in oklch, var(--tp-swatch, var(--color-accent)) 55%, transparent);
   color: var(--color-fg);
-  font-size: 0.69rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 
@@ -419,13 +419,13 @@
 }
 
 .tp-cut-num {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 900;
   color: var(--tp-step-1);
 }
 
 .tp-beat-tag {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-fg-2);
 }
@@ -434,7 +434,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-fg);
 }
@@ -454,7 +454,7 @@
   padding: 0.35rem 0.72rem;
   background: var(--tp-surface);
   color: var(--color-fg-2);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
@@ -499,14 +499,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-fg);
 }
 
 .tp-mono-tag {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   color: var(--color-fg-2);
 }
 
@@ -517,7 +517,7 @@
   padding: 0.22rem 0.58rem;
   background: var(--tp-surface-alt);
   border: 1px solid var(--tp-border);
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--color-fg-2);
 }
@@ -555,7 +555,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.3rem;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-fg-2);
 }
@@ -591,19 +591,19 @@
 }
 
 .tp-stage-order {
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 900;
   color: var(--color-fg);
 }
 
 .tp-stage-cuts {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 800;
   color: var(--tp-stage-accent, var(--color-accent));
 }
 
 .tp-stage-owner {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   color: var(--color-fg-2);
 }
 
@@ -619,7 +619,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.38rem;
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   color: var(--color-fg-2);
   cursor: pointer;
@@ -634,7 +634,7 @@
   gap: 0.38rem;
   border-radius: 0.65rem;
   padding: 0.4rem 0.78rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   cursor: pointer;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
@@ -692,7 +692,7 @@
   background: var(--color-canvas);
   color: var(--color-fg-2);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   white-space: pre-wrap;
 }
@@ -710,7 +710,7 @@
 
 .tp-status-text {
   margin: 0;
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-fg-2);
 }
