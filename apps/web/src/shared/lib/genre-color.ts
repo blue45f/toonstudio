@@ -47,16 +47,18 @@ export function genreTextColor(genre: string, darkLightness = 0.82, lightLightne
   return `light-dark(oklch(${lightLightness} ${chroma} ${g.h}), oklch(${darkLightness} ${chroma} ${g.h}))`;
 }
 
-// 칩 배경 틴트 (저명도/저채도 + 알파)
+// 칩 배경 틴트 (주간 Paper L=0.52 / 야간 Ink L=0.72 적응 + 알파)
 export function genreTint(genre: string, alpha = 0.16): string {
   const g = GENRE_HUE[genre] ?? FALLBACK;
-  return `oklch(0.72 ${g.c ?? 0.15} ${g.h} / ${alpha})`;
+  const chroma = g.c ?? 0.15;
+  return `light-dark(oklch(0.52 ${chroma} ${g.h} / ${alpha}), oklch(0.72 ${chroma} ${g.h} / ${alpha}))`;
 }
 
-// 보더 틴트
+// 보더 틴트 (주간 Paper L=0.52 / 야간 Ink L=0.72 적응 + 알파)
 export function genreBorder(genre: string, alpha = 0.35): string {
   const g = GENRE_HUE[genre] ?? FALLBACK;
-  return `oklch(0.72 ${g.c ?? 0.15} ${g.h} / ${alpha})`;
+  const chroma = g.c ?? 0.15;
+  return `light-dark(oklch(0.52 ${chroma} ${g.h} / ${alpha}), oklch(0.72 ${chroma} ${g.h} / ${alpha}))`;
 }
 
 // 스펙트럼 바: 여러 장르 → 가로 그라디언트 (CSS linear-gradient 문자열)

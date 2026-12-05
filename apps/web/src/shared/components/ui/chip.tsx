@@ -74,7 +74,9 @@ export function TagChip({
         active
           ? "border-accent/60 bg-accent-soft text-accent"
           : "border-line bg-raised/50 text-fg-2 hover:text-fg hover:border-line-strong",
-        !interactive && "disabled:opacity-100 cursor-default",
+        interactive
+          ? "active:scale-[0.97] motion-reduce:active:scale-100"
+          : "disabled:opacity-100 cursor-default",
         className
       )}
       {...props}
@@ -98,9 +100,9 @@ export function Badge({
   const tones: Record<string, string> = {
     neutral: "bg-raised text-fg-2 border-line",
     accent: "bg-accent-soft text-accent border-accent/30",
-    good: "border-[color:oklch(0.8_0.15_150/0.3)] text-good bg-[oklch(0.8_0.15_150/0.12)]",
-    warn: "border-[color:oklch(0.82_0.15_80/0.3)] text-warn bg-[oklch(0.82_0.15_80/0.12)]",
-    bad: "border-[color:oklch(0.66_0.2_25/0.35)] text-bad bg-[oklch(0.66_0.2_25/0.14)]",
+    good: "bg-good-soft text-good border-good/30",
+    warn: "bg-warning-soft text-warn border-warn/30",
+    bad: "bg-bad-soft text-bad border-bad/35",
     cool: "border-cool/40 bg-cool/15 text-fg",
   };
   return (
