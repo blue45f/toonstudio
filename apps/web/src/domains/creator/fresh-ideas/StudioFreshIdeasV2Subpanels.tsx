@@ -13,6 +13,7 @@ import {
   Download,
   ExternalLink,
   FileSpreadsheet,
+  Trash2,
   FileText,
   GitMerge,
   Layers,
@@ -386,6 +387,8 @@ export function FreshIdeasModeCEcosystemPanel({
   onPromoteHybridToStoryboard,
   onSelectSeriesEpisodeToModeB,
   onChangeRecordStatus,
+  onDeleteRecord,
+  onOpenRecordInModeB,
 }: {
   readonly disabled?: boolean;
   readonly lenses: readonly FreshIdeaLensCardV2[];
@@ -407,6 +410,8 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly onPromoteHybridToStoryboard?: (hybridLens: FreshIdeaLensCardV2) => void;
   readonly onSelectSeriesEpisodeToModeB?: (lensIndex: number) => void;
   readonly onChangeRecordStatus: (recordId: string, status: IdeaBankSpreadsheetRow["draftStatus"]) => void;
+  readonly onDeleteRecord?: (recordId: string) => void;
+  readonly onOpenRecordInModeB?: (record: StoredIdeaBankRecord) => void;
 }) {
   const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
   const [fusionIdxA, setFusionIdxA] = useState(0);
@@ -603,7 +608,7 @@ export function FreshIdeasModeCEcosystemPanel({
           )}
         </div>
 
-        <div className="rounded-lg border border-line bg-card p-3">
+        <div data-testid="fresh-ideas-mode-c-osmu-card" className="rounded-lg border border-line bg-card p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-medium text-fg">
               <Layers size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
@@ -724,24 +729,25 @@ export function FreshIdeasModeCEcosystemPanel({
                   className="flex items-center justify-between gap-2 rounded border border-line bg-panel px-2.5 py-1.5"
                 >
                   <span className="min-w-0 flex-1 truncate text-xs text-fg-2">
-                    <strong className="font-mono text-fg">{rec.lensId}</strong> · {rec.headlineKo}
+                    <strong className="font-mono text-fg">{rec.lensId}</strong> · {applyMask(rec.headlineKo)}
                   </span>
-                  <select
-                    aria-label={`${rec.lensId} 진행 상태`}
-                    data-testid={`fresh-ideas-bank-status-${rec.id}`}
-                    value={rec.draftStatus}
-                    onChange={(e) =>
-                      onChangeRecordStatus(
-                        rec.id,
-                        e.target.value as IdeaBankSpreadsheetRow["draftStatus"],
-                      )
-                    }
-                    className="min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-[11px] text-fg"
-                  >
-                    <option value="Seed">Seed</option>
-                    <option value="Drafted">Drafted</option>
-                    <option value="Published">Published</option>
-                  </select>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {onOpenRecordInModeB && (
+                      <button type="button" disabled={disabled} aria-label={`${rec.lensId} 초안 열기`} data-testid={`fresh-ideas-bank-open-${rec.id}`} onClick={() => onOpenRecordInModeB(rec)} className={`min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}>
+                        초안 열기
+                      </button>
+                    )}
+                    <select aria-label={`${rec.lensId} 진행 상태`} data-testid={`fresh-ideas-bank-status-${rec.id}`} value={rec.draftStatus} onChange={(e) => onChangeRecordStatus(rec.id, e.target.value as IdeaBankSpreadsheetRow["draftStatus"])} className="min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-[11px] text-fg">
+                      <option value="Seed">Seed</option>
+                      <option value="Drafted">Drafted</option>
+                      <option value="Published">Published</option>
+                    </select>
+                    {onDeleteRecord && (
+                      <button type="button" disabled={disabled} aria-label={`${rec.lensId} 시드 삭제`} data-testid={`fresh-ideas-bank-delete-${rec.id}`} onClick={() => onDeleteRecord(rec.id)} className={`inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2.5 text-fg-3 hover:bg-raised hover:text-bad ${MOTION_BTN}`}>
+                        <Trash2 size={13} strokeWidth={1.5} aria-hidden />
+                      </button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

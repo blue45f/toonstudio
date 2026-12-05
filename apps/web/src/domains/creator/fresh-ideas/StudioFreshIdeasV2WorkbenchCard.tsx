@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Database, GitMerge, Layers, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
+import { BookOpen, Database, GitMerge, Layers, Shield, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 
 import {
   FRESH_IDEAS_100_CAPABILITIES, loadFreshIdeasUserConfig, loadPreferredSessionLensId,
@@ -22,7 +22,7 @@ import { expandLensToChannelDraft } from "./fresh-ideas-channels-localization";
 import { auditFreshIdeasQualityAndSafety, deidentifyInternalDraftText, runFreshIdeasModeCWorkflow, type IdeaBankSpreadsheetRow } from "./fresh-ideas-quality-ecosystem";
 import { streamFreshIdeasRemixDraft } from "./fresh-ideas-streaming-cloud-bridge";
 import {
-  buildStructuredGoogleDocMarkdown, serializeIdeaBankCsv, serializeIdeaBankCsvWithBom,
+  buildStructuredGoogleDocMarkdown, rehydrateIdeaBankRecordForModeB, serializeIdeaBankCsv, serializeIdeaBankCsvWithBom,
   type StoredIdeaBankRecord,
 } from "./fresh-ideas-workspace-export-bridge";
 import { parseCrossLabFreshIdeasEnvelope, synthesizeCrossLabsUnifiedRemix, type CrossLabFreshIdeasEnvelopeV2 } from "./fresh-ideas-cross-labs-adapter";
@@ -515,6 +515,10 @@ export function StudioFreshIdeasV2WorkbenchCard({
               <X size={12} strokeWidth={1.5} aria-hidden />
             </button>
           )}
+          <button type="button" disabled={disabled} aria-pressed={privacyMaskEnabled} data-testid="fresh-ideas-global-privacy-mask-toggle" onClick={() => setPrivacyMaskEnabled((prev) => !prev)} className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-xs ${privacyMaskEnabled ? "border-accent bg-raised font-medium text-fg" : "border-line bg-panel text-fg-3 hover:bg-raised"} ${MOTION_BTN}`}>
+            <Shield size={13} strokeWidth={1.5} className={privacyMaskEnabled ? "shrink-0 text-accent" : "shrink-0"} aria-hidden />
+            <span>{privacyMaskEnabled ? "전역 비식별 ON" : "비식별 OFF"}</span>
+          </button>
           <span
             data-testid="fresh-ideas-v2-capability-badge"
             className="inline-flex items-center gap-1.5 rounded border border-line bg-raised px-2 py-1 font-mono text-xs tabular-nums text-fg-2"
@@ -715,6 +719,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
           disabled={disabled}
           activeLens={pipeline.activeLens}
           hasPromotedHybrid={Boolean(promotedHybridLens)}
+          privacyMaskEnabled={privacyMaskEnabled}
           crossLabsBadgeKo={pipeline.crossLabsBadgeKo}
           crossLabsTelemetryState={pipeline.crossLabsTelemetryState}
           targetPersonaKo={pipeline.targetPersonaKo}
@@ -779,6 +784,14 @@ export function StudioFreshIdeasV2WorkbenchCard({
             onStatusChange?.(`5부작 연재 ${lensIdx + 1}부 초안 전개 전환`);
           }}
           onChangeRecordStatus={(id, status) => void handleChangeBankStatus(id, status)}
+          onDeleteRecord={(id) => void runIdeaBankTask(async () => ({ records: await freshIdeasIdeaBank.remove(id), notice: "아이디어 뱅크 시드 삭제 완료", emitStatus: true }), "시드를 삭제하지 못했어요.")}
+          onOpenRecordInModeB={(rec) => {
+            const rehydrated = rehydrateIdeaBankRecordForModeB(rec, pipeline.activeLenses);
+            if (rehydrated.matchedLensIndex !== null) { setPromotedHybridLens(null); setSelectedLensIndex(rehydrated.matchedLensIndex); }
+            else setPromotedHybridLens(rehydrated.lens);
+            if (rehydrated.channelId) setSelectedChannelId(rehydrated.channelId);
+            setActiveMode("mode-b-channel-draft");
+          }}
         />
       )}
     </section>
