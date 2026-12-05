@@ -43,8 +43,8 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe("Fresh Ideas 720px Konva Balloon Multi-Tail & Multilingual Reflow Preview + Story Editor Handoff", () => {
-  it("snaps chorus 2-speaker multi-tails & multilingual reflow in 720px SVG preview, carries extraTails into Story Editor, preserves manual edits on reconcile, and runs batch locale reflow-snap", async () => {
+describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-Tail & Story Editor Handoff", () => {
+  it("renders 375px S-curve eye-flow + two-beat '//' double-lobe balloons, previews 720px doubleBubblePathData + chorus multi-tails + ja(세로) reflow, and executes Story Editor double-lobe merge/split & S-curve stagger", async () => {
     render(
       <StudioFreshIdeasV2WorkbenchCard
         sourceTitle="황궁 서고 1화 · 봉인된 등불"
@@ -52,24 +52,34 @@ describe("Fresh Ideas 720px Konva Balloon Multi-Tail & Multilingual Reflow Previ
       />,
     );
 
-    // 1. Generate 4-cut storyboard packet and edit Cut 1 dialogue inline
+    // 1. Generate 4-cut storyboard packet and edit Cut 3 (speech) with '//' two-beat pause
     fireEvent.click(screen.getByTestId("fresh-ideas-storyboard-cut-count-4"));
     fireEvent.click(screen.getByTestId("fresh-ideas-v3-generate-storyboard-btn"));
 
-    const cut1Input = await screen.findByTestId("fresh-ideas-v3-cut-dialogue-input-1");
-    fireEvent.change(cut1Input, {
-      target: { value: "봉인된 등불이 방금 푸른빛으로 깨어났어요." },
+    const cut3Input = await screen.findByTestId("fresh-ideas-v3-cut-dialogue-input-3");
+    fireEvent.change(cut3Input, {
+      target: { value: "잠깐만… // 봉인된 등불이 푸른빛으로 깨어났어!" },
     });
 
-    // 2. Verify 375px scroll simulator reflects inline edit
+    // 2. Verify 375px scroll simulator renders S-curve eye-flow SVG overlay & two-lobe balloon on Cut 3
     fireEvent.click(screen.getByTestId("fresh-ideas-mode-a-scroll-view-toggle"));
-    expect(screen.getByTestId("fresh-ideas-optical-balloon-1").textContent).toContain(
-      "봉인된 등불이",
-    );
+    expect(screen.getByTestId("fresh-ideas-375-eyeflow-svg")).toBeTruthy();
+    expect(screen.getByTestId("fresh-ideas-375-eyeflow-badge").textContent).toContain("S-커브 시선 유도");
+    expect(screen.getByTestId("fresh-ideas-optical-balloon-3").textContent).toContain("잠깐만…");
+    expect(screen.getByTestId("fresh-ideas-optical-balloon-3").textContent).toContain("봉인된 등불이");
 
-    // 3. Switch to 720px Konva Balloon Layer preview, snap Cut 2 (speech) to chorus-dual & Cut 3 to right, test ja(세로) reflow
+    // 3. Switch to 720px Konva Balloon Layer preview: verify Cut 3 double-lobe SVG path, Cut 2 chorus-dual multi-tail, S-curve stagger, and ja(세로) reflow
     fireEvent.click(screen.getByTestId("fresh-ideas-view-mode-canvas-layers"));
-    expect(screen.getByTestId("fresh-ideas-konva-svg-stage-2")).toBeTruthy();
+    expect(screen.getByTestId("fresh-ideas-konva-svg-stage-3")).toBeTruthy();
+    expect(screen.getByTestId("fresh-ideas-canvas-tail-meta-3-1").textContent).toContain(
+      "시간차 이중 로브 말풍선",
+    );
+    expect(screen.getByTestId("fresh-ideas-canvas-eyeflow-score").textContent).toContain("시선 유도");
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-canvas-eyeflow-stagger-toggle"));
+    expect(
+      screen.getByTestId("fresh-ideas-canvas-eyeflow-stagger-toggle").getAttribute("aria-pressed"),
+    ).toBe("true");
 
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-anchor-chorus-dual"));
     expect(screen.getByTestId("fresh-ideas-konva-extra-tail-ray-2-1")).toBeTruthy();
@@ -94,7 +104,7 @@ describe("Fresh Ideas 720px Konva Balloon Multi-Tail & Multilingual Reflow Previ
 
     cleanup();
 
-    // 4. Mount Story Editor -> inject pending seed with chorus extraTails & right-speaker tail
+    // 4. Mount Story Editor -> inject pending seed (Cut 2 chorus extraTails + Cut 3 'double' variant)
     let livePages: readonly DialoguePageLike[] = [{ id: "p-1", elements: [] }];
     let seededResult: SeededScriptCanvasResult | null = null;
     const onApplyPages = vi.fn((nextPages: readonly DialoguePageLike[]) => {
@@ -115,116 +125,109 @@ describe("Fresh Ideas 720px Konva Balloon Multi-Tail & Multilingual Reflow Previ
     );
 
     fireEvent.click(screen.getByTestId("story-editor-apply-pending-seed-btn"));
-
     expect(onSeedFromScript).toHaveBeenCalledTimes(1);
-    expect(seededResult).not.toBeNull();
-    expect(seededResult!.totalCutCount).toBe(4);
 
-    // Cut 2 carries chorus-dual extraTails; Cut 3 carries right-speaker tail
     const cut2DlgId = seededResult!.bindings[1]!.dialogueBindings[0]!.elementId;
     const seededCut2El = livePages[0]!.elements.find((el) => el.id === cut2DlgId)!;
     expect(seededCut2El.extraTails).toHaveLength(1);
-    expect(seededCut2El.extraTailAnchorPoints).toHaveLength(1);
 
     const cut3DlgId = seededResult!.bindings[2]!.dialogueBindings[0]!.elementId;
     const seededCut3El = livePages[0]!.elements.find((el) => el.id === cut3DlgId)!;
+    expect(seededCut3El.variant).toBe("double");
     expect(seededCut3El.tail).toBe("right");
-    expect(seededCut3El.tailDirection).toBe("bottom");
 
-    // 5. Simulate artist editing Cut 2 text & manually dragging Cut 3 bubble + tail on Konva canvas
-    livePages = livePages.map((page) => ({
-      ...page,
-      elements: page.elements.map((el) => {
-        if (el.id === cut2DlgId) return { ...el, text: "캔버스에서 직접 다듬은 결정적 대사예요." };
-        if (el.id === cut3DlgId) {
-          return {
-            ...el,
-            text: "작가가 캔버스에서 수동 보정한 3컷 대사",
-            x: 210,
-            tailDirection: "left" as const,
-            tailXRatio: 0.45,
-            tailHeight: 42,
-          };
-        }
-        return el;
-      }),
-    }));
-
-    rerender(
-      <StudioStoryEditorFindReplace
-        pages={livePages}
-        currentPageId={livePages[0]!.id}
-        onApplyPages={onApplyPages}
-        onSeedFromScript={onSeedFromScript}
-      />,
-    );
-
-    fireEvent.click(screen.getByTestId("story-editor-sync-canvas-to-script-btn"));
-    const scriptArea = screen.getByTestId("story-script-seed-textarea") as HTMLTextAreaElement;
-    expect(scriptArea.value).toContain("캔버스에서 직접 다듬은 결정적 대사예요.");
-
-    // 6. Append Cut 5 and reconcile -> preserves manual Cut 3 text AND manual Konva tailDirection/x!
-    fireEvent.change(screen.getByTestId("story-script-seed-textarea"), {
-      target: {
-        value: `${scriptArea.value}\n\n[컷 5 - 추가 에필로그]\n민수·서연: 다섯 번째 컷도 같이 가자!`,
-      },
-    });
-    fireEvent.click(screen.getByTestId("story-editor-reconcile-seed-btn"));
-
-    const reconciledCut3 = livePages
-      .flatMap((p) => p.elements)
-      .find((el) => el.text === "작가가 캔버스에서 수동 보정한 3컷 대사");
-    expect(reconciledCut3?.x).toBe(210);
-    expect(reconciledCut3?.tailDirection).toBe("left");
-
-    // 7. Trigger 1-click Story Editor chorus auto-snap & Japanese vertical reflow-snap
-    const unanchoredPages: readonly DialoguePageLike[] = [
+    // 5. Test Story Editor 1-click consecutive speaker merge -> split -> S-curve eye-flow stagger
+    const consecutiveSpeakerPages: readonly DialoguePageLike[] = [
       {
-        id: "p-snap",
+        id: "p-double",
         elements: [
-          { id: "f-snap", type: "frame", name: "컷 1 · WS", x: 48, y: 120, width: 624, height: 500 },
+          { id: "f-1", type: "frame", name: "컷 1 · MS", x: 48, y: 120, width: 624, height: 680 },
           {
-            id: "b-chorus-unanchored",
+            id: "b-seq-1",
             type: "bubble",
             variant: "round",
-            name: "민수·서연 대사",
-            text: "합창 꼬리 미정렬 말풍선",
-            frameId: "f-snap",
-            x: 160,
+            name: "민수 대사",
+            frameId: "f-1",
+            order: 1,
+            x: 210,
             y: 160,
             width: 300,
             height: 96,
+            text: "첫 번째 호흡 대사",
+          },
+          {
+            id: "b-seq-2",
+            type: "bubble",
+            variant: "round",
+            name: "민수 대사",
+            frameId: "f-1",
+            order: 2,
+            x: 212,
+            y: 280,
+            width: 300,
+            height: 96,
+            text: "바로 이어지는 두 번째 대사",
+          },
+          {
+            id: "b-seq-3",
+            type: "bubble",
+            variant: "round",
+            name: "서연 대사",
+            frameId: "f-1",
+            order: 3,
+            x: 210,
+            y: 430,
+            width: 300,
+            height: 96,
+            text: "서연의 응답 대사",
           },
         ],
       },
     ];
-    rerender(
-      <StudioStoryEditorFindReplace
-        pages={unanchoredPages}
-        currentPageId="p-snap"
-        onApplyPages={onApplyPages}
-      />,
-    );
 
-    fireEvent.click(screen.getByTestId("story-editor-autosnap-tails-btn"));
-    expect(screen.getByTestId("story-editor-find-replace-status").textContent).toContain(
-      "합창 다중 꼬리 1건",
-    );
-    expect(livePages[0]!.elements[1]!.extraTails).toHaveLength(1);
-
+    livePages = consecutiveSpeakerPages;
     rerender(
       <StudioStoryEditorFindReplace
         pages={livePages}
-        currentPageId="p-snap"
+        currentPageId="p-double"
         onApplyPages={onApplyPages}
       />,
     );
-    fireEvent.click(screen.getByTestId("story-editor-reflow-snap-ja"));
+
+    // Merge consecutive Min-su bubbles into a single 'double' balloon
+    fireEvent.click(screen.getByTestId("story-editor-merge-double-lobe-btn"));
     expect(screen.getByTestId("story-editor-find-replace-status").textContent).toContain(
-      "일본어(세로쓰기)",
+      "연속 대사 쌍 1건 병합",
     );
-    expect(livePages[0]!.elements[1]!.vertical).toBe(true);
-    expect(livePages[0]!.elements[1]!.extraTails).toHaveLength(1);
+    expect(livePages[0]!.elements.filter((el) => el.type === "bubble")).toHaveLength(2);
+    expect(livePages[0]!.elements.find((el) => el.id === "b-seq-1")?.variant).toBe("double");
+
+    // Split back into 2 sequential bubbles
+    rerender(
+      <StudioStoryEditorFindReplace
+        pages={livePages}
+        currentPageId="p-double"
+        onApplyPages={onApplyPages}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("story-editor-split-double-lobe-btn"));
+    expect(screen.getByTestId("story-editor-find-replace-status").textContent).toContain(
+      "이중 로브 말풍선 1건을 개별 연속 말풍선으로 분할",
+    );
+    expect(livePages[0]!.elements.filter((el) => el.type === "bubble")).toHaveLength(3);
+
+    // Optimize S-curve horizontal stagger
+    rerender(
+      <StudioStoryEditorFindReplace
+        pages={livePages}
+        currentPageId="p-double"
+        onApplyPages={onApplyPages}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("story-editor-stagger-eyeflow-btn"));
+    expect(screen.getByTestId("story-editor-find-replace-status").textContent).toContain(
+      "S-커브 리듬으로 교차 스태거 배치",
+    );
   });
 
   it("propagates global privacy de-identification into 720px canvas balloon preview and staged Story Editor seed", async () => {

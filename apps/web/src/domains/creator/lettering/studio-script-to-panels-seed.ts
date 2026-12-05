@@ -2,9 +2,14 @@
  * 대본(`[컷 N]` 마커 파싱) -> 컷·말풍선·대사 양방향 시드 + 전 페이지 검색·치환 헬퍼.
  *
  * Plotr의 대본->글콘티 분할·대사 양방향 동기화와 스토리 에디터의 전 페이지 검색·치환,
- * 그리고 Konva 2D 뷰포트 말풍선 단일·합창 다중 꼬리 자동 스냅 기하(`tailDirection`/`extraTails`/`tailAnchorPoint`)를
+ * 시간차 호흡(`//`) `double` 이중 로브 말풍선 자동 시드, 그리고 Konva 2D 뷰포트 말풍선
+ * 단일·합창 다중 꼬리 자동 스냅 기하(`tailDirection`/`extraTails`/`tailAnchorPoint`)를
  * 단일 순수 모듈(DOM/Konva 무의존)로 제공한다.
  */
+import {
+  mergeConsecutiveSpeakerBubblesInPages,
+  splitPacedDialogueBeats,
+} from "./studio-bubble-double-lobe-flow";
 import {
   computeMultiSpeakerBubbleTails,
   inferMultiSpeakerAnchorPoints,
@@ -63,6 +68,7 @@ export interface ScriptPanelSeedBinding {
     readonly elementId: string;
     readonly speaker: string | null;
     readonly kind: ScriptDialogueKind;
+    readonly seededVariant?: string;
     readonly seededText: string;
     readonly seededX: number;
     readonly seededY: number;
@@ -81,6 +87,7 @@ export interface SeedPanelsFromScriptOptions {
   readonly gutterPx?: number;
   readonly sideMarginPx?: number;
   readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
+  readonly autoMergeDoubleLobe?: boolean;
 }
 
 export interface SeededScriptCanvasResult {
@@ -128,20 +135,10 @@ function classifyCueKind(speakerRaw: string, qualifierRaw?: string): {
 } {
   const speaker = speakerRaw.trim();
   const qualifier = (qualifierRaw ?? "").trim().toLowerCase();
-  if (
-    speaker === "나레이션" ||
-    speaker === "해설" ||
-    qualifier === "나레이션" ||
-    qualifier === "해설"
-  ) {
+  if (speaker === "나레이션" || speaker === "해설" || qualifier === "나레이션" || qualifier === "해설") {
     return { speaker: null, kind: "narration" };
   }
-  if (
-    speaker === "효과음" ||
-    speaker.toUpperCase() === "SFX" ||
-    qualifier === "효과음" ||
-    qualifier === "sfx"
-  ) {
+  if (speaker === "효과음" || speaker.toUpperCase() === "SFX" || qualifier === "효과음" || qualifier === "sfx") {
     return { speaker: null, kind: "sfx" };
   }
   if (qualifier === "생각" || qualifier === "독백" || qualifier === "속마음") {
@@ -198,22 +195,16 @@ export function parseWebtoonScript(scriptText: string): ParsedScriptDocument {
   };
 
   for (let lineIndex = 0; lineIndex < rawLines.length; lineIndex += 1) {
-    const rawLine = rawLines[lineIndex] ?? "";
-    const trimmed = rawLine.trim();
-
+    const trimmed = (rawLines[lineIndex] ?? "").trim();
     if (!trimmed) {
-      if (!hasExplicitMarkers) {
-        activeCut = null;
-      }
+      if (!hasExplicitMarkers) activeCut = null;
       continue;
     }
 
     const markerMatch = trimmed.match(CUT_MARKER_REGEX);
     if (markerMatch) {
       const cutNumber = Math.max(1, Number.parseInt(markerMatch[1] ?? "1", 10));
-      const headerNote = [markerMatch[2]?.trim(), markerMatch[3]?.trim()]
-        .filter(Boolean)
-        .join(" · ");
+      const headerNote = [markerMatch[2]?.trim(), markerMatch[3]?.trim()].filter(Boolean).join(" · ");
       ensureCut(cutNumber, lineIndex, headerNote);
       continue;
     }
@@ -244,17 +235,14 @@ export function parseWebtoonScript(scriptText: string): ParsedScriptDocument {
     current.actionLines.push(trimmed);
   }
 
-  return {
-    hasExplicitMarkers,
-    cuts,
-    rawLines,
-  };
+  return { hasExplicitMarkers, cuts, rawLines };
 }
 
 /**
  * 파싱된 대본을 세로 웹툰 컷(frame)과 Konva 2D 호환 말풍선(bubble/text) 요소 묶음으로 시드한다.
- * 단일 화자는 주 꼬리 스냅, 다중 화자(`민수·서연`, `민수 & 서연`, `합창` 또는 `chorus-dual` 프리셋)는
- * `extraTails`(최대 3갈래)가 자동 분기 스냅된다.
+ * - 단일 화자는 주 꼬리 스냅, 다중 화자(`민수·서연`, `합창`, `chorus-dual`)는 `extraTails`(최대 3갈래) 분기 스냅.
+ * - 일반 대사 안에 `//` 호흡 분절이 있으면 `variant: "double"`(이중 로브 말풍선)로 자동 시드하며,
+ *   `autoMergeDoubleLobe: true`일 때는 연속 동일 화자 말풍선 쌍도 `double`로 병합한다.
  */
 export function seedPanelsFromScript(
   scriptText: string,
@@ -269,7 +257,7 @@ export function seedPanelsFromScript(
   const sideMarginPx = Math.max(24, Math.round(options.sideMarginPx ?? 48));
   const maxPanelHeight = Math.floor(viewportHeight * 1.32);
 
-  const pages: (DialoguePageLike & { readonly canvasH: number })[] = [];
+  const rawPages: (DialoguePageLike & { readonly canvasH: number })[] = [];
   const bindings: ScriptPanelSeedBinding[] = [];
   let totalDialogueCount = 0;
 
@@ -311,6 +299,7 @@ export function seedPanelsFromScript(
         elementId: string;
         speaker: string | null;
         kind: ScriptDialogueKind;
+        seededVariant?: string;
         seededText: string;
         seededX: number;
         seededY: number;
@@ -393,9 +382,17 @@ export function seedPanelsFromScript(
             seededY: by,
           });
         } else {
+          const paced = dialogue.kind === "speech" && !isChorus
+            ? splitPacedDialogueBeats(dialogue.text)
+            : null;
+          const isDoubleSeed = Boolean(paced?.isTwoBeat);
+          const effectiveVariant = isDoubleSeed ? "double" : bubbleVariantForKind(dialogue.kind);
+          const effectiveHeight = isDoubleSeed ? 172 : bubbleHeight;
+          const effectiveText = paced?.isTwoBeat ? paced.combinedDoubleText : dialogue.text;
+
           const multiSnap = isChorus
             ? computeMultiSpeakerBubbleTails({
-                bubble: { x: bx, y: by, width: bubbleWidth, height: bubbleHeight, rotation: 0, tail: "left" },
+                bubble: { x: bx, y: by, width: bubbleWidth, height: effectiveHeight, rotation: 0, tail: "left" },
                 speakerTargets: inferMultiSpeakerAnchorPoints({
                   frame: frameRect,
                   speakerCount: Math.max(2, multiSpeakers.length),
@@ -408,7 +405,14 @@ export function seedPanelsFromScript(
           const tailSnap =
             multiSnap ??
             computeKonvaViewportBubbleTailSnap({
-              bubble: { x: bx, y: by, width: bubbleWidth, height: bubbleHeight, rotation: 0, tail: anchor.tailSide },
+              bubble: {
+                x: bx,
+                y: by,
+                width: bubbleWidth,
+                height: effectiveHeight,
+                rotation: 0,
+                tail: anchor.tailSide,
+              },
               targetPoint: { x: anchor.x, y: anchor.y },
               panel: frameRect,
               canvasWidth,
@@ -417,14 +421,14 @@ export function seedPanelsFromScript(
           elements.push({
             id: elementId,
             type: "bubble",
-            variant: bubbleVariantForKind(dialogue.kind),
+            variant: effectiveVariant,
             name: dialogue.speaker ? `${dialogue.speaker} 대사` : "화자 대사",
             frameId: frameElementId,
             order: index + 1,
             x: bx,
             y: by,
             width: bubbleWidth,
-            height: bubbleHeight,
+            height: effectiveHeight,
             fill: "#ffffff",
             textFill: "#1f1a16",
             rotation: 0,
@@ -436,7 +440,7 @@ export function seedPanelsFromScript(
               ? { extraTails: multiSnap.extraTails, extraTailAnchorPoints: multiSnap.extraTailAnchorPoints }
               : {}),
             tailAnchorPoint: tailSnap?.tailAnchorPoint ?? { x: anchor.x, y: anchor.y },
-            text: dialogue.text,
+            text: effectiveText,
           });
 
           dialogueBindings.push({
@@ -445,7 +449,8 @@ export function seedPanelsFromScript(
             elementId,
             speaker: dialogue.speaker,
             kind: dialogue.kind,
-            seededText: dialogue.text,
+            seededVariant: effectiveVariant,
+            seededText: effectiveText,
             seededX: bx,
             seededY: by,
             seededTailDirection: tailSnap?.tailDirection,
@@ -459,22 +464,23 @@ export function seedPanelsFromScript(
         totalDialogueCount += 1;
       });
 
-      bindings.push({
-        cutNumber: cut.cutNumber,
-        pageId,
-        frameElementId,
-        dialogueBindings,
-      });
-
+      bindings.push({ cutNumber: cut.cutNumber, pageId, frameElementId, dialogueBindings });
       cursorY += panelHeight + gutterPx;
     }
 
-    pages.push({
+    rawPages.push({
       id: pageId,
       canvasH: Math.max(viewportHeight, cursorY + 180),
       elements,
     });
   }
+
+  const pages = options.autoMergeDoubleLobe
+    ? mergeConsecutiveSpeakerBubblesInPages(rawPages, { canvasWidth }).pages.map((mp, idx) => ({
+        ...mp,
+        canvasH: rawPages[idx]?.canvasH ?? viewportHeight,
+      }))
+    : rawPages;
 
   return {
     parsed,
@@ -490,12 +496,13 @@ function formatDialogueScriptLine(
   kind: ScriptDialogueKind,
   text: string,
 ): string {
-  if (kind === "narration") return `나레이션: ${text}`;
-  if (kind === "sfx") return `효과음: ${text}`;
+  const inlineText = text.replace(/\s*\n{2,}\s*/gu, " // ").replace(/\s*\n\s*/gu, " ").trim();
+  if (kind === "narration") return `나레이션: ${inlineText}`;
+  if (kind === "sfx") return `효과음: ${inlineText}`;
   const label = speaker ?? "화자";
-  if (kind === "thought") return `${label}(생각): ${text}`;
-  if (kind === "shout") return `${label}(외침): ${text}`;
-  return `${label}: ${text}`;
+  if (kind === "thought") return `${label}(생각): ${inlineText}`;
+  if (kind === "shout") return `${label}(외침): ${inlineText}`;
+  return `${label}: ${inlineText}`;
 }
 
 /**
@@ -539,14 +546,11 @@ export function syncCanvasDialoguesBackToScript(
     }
   }
 
-  return {
-    updatedScript: lines.join("\n"),
-    updatedLineCount,
-    preservedUnchangedCount,
-  };
+  return { updatedScript: lines.join("\n"), updatedLineCount, preservedUnchangedCount };
 }
 
 interface PreservedCanvasBubbleOverride {
+  readonly variant?: string;
   readonly text?: string;
   readonly x?: number;
   readonly y?: number;
@@ -566,7 +570,7 @@ interface PreservedCanvasBubbleOverride {
 }
 
 /**
- * 대본을 다시 시드하더라도 캔버스에서 작가가 직접 고친 대사 텍스트와 말풍선 위치·크기·다중 꼬리 방향은 덮어쓰지 않고 보존한다.
+ * 대본을 다시 시드하더라도 캔버스에서 작가가 직접 고친 대사 텍스트와 말풍선 위치·크기·변형·꼬리는 덮어쓰지 않고 보존한다.
  */
 export function reconcileScriptWithCanvasEdits(
   previousSeed: SeededScriptCanvasResult,
@@ -577,9 +581,7 @@ export function reconcileScriptWithCanvasEdits(
   const liveElementById = new Map<string, DialogueElementLike>();
   for (const page of currentPages) {
     for (const element of page.elements) {
-      if (isDialogueElement(element)) {
-        liveElementById.set(element.id, element);
-      }
+      if (isDialogueElement(element)) liveElementById.set(element.id, element);
     }
   }
 
@@ -591,10 +593,15 @@ export function reconcileScriptWithCanvasEdits(
       const live = liveElementById.get(dialogue.elementId);
       if (!live) continue;
 
+      const variantChanged =
+        live.variant !== undefined &&
+        dialogue.seededVariant !== undefined &&
+        live.variant !== dialogue.seededVariant;
       const textChanged = live.text !== undefined && live.text !== dialogue.seededText;
       const posChanged =
         (live.x !== undefined && live.x !== dialogue.seededX) ||
         (live.y !== undefined && live.y !== dialogue.seededY) ||
+        variantChanged ||
         live.vertical === true;
       const tailChanged =
         (live.tailDirection !== undefined && live.tailDirection !== dialogue.seededTailDirection) ||
@@ -603,8 +610,9 @@ export function reconcileScriptWithCanvasEdits(
         (live.extraTails?.length ?? 0) !== (dialogue.seededExtraTailCount ?? 0) ||
         live.tailAnchorId !== undefined;
 
-      if (textChanged || posChanged || tailChanged) {
+      if (variantChanged || textChanged || posChanged || tailChanged) {
         manualEditByLineId.set(dialogue.lineId, {
+          ...(variantChanged ? { variant: live.variant } : {}),
           ...(textChanged ? { text: live.text } : {}),
           ...(posChanged
             ? {
@@ -657,6 +665,7 @@ export function reconcileScriptWithCanvasEdits(
       preservedCanvasEditIds.push(element.id);
       return {
         ...element,
+        ...(override.variant !== undefined ? { variant: override.variant } : {}),
         ...(override.text !== undefined ? { text: override.text } : {}),
         ...(override.x !== undefined ? { x: override.x } : {}),
         ...(override.y !== undefined ? { y: override.y } : {}),
