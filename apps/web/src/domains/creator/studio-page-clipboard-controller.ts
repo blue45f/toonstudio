@@ -54,7 +54,7 @@ export interface StudioDuplicateSelectionOptions {
 }
 
 const STUDIO_CLIPBOARD_IMAGE_EXTENSION =
-  /\.(?:avif|apng|bmp|dib|gif|jpe?g|png|tga|icb|vda|vst|ppm|pam|qoi|tif|tiff|webp)$/iu;
+  /\.(?:avif|apng|bmp|dib|gif|hdr|jpe?g|png|tga|icb|vda|vst|ppm|pam|qoi|tif|tiff|webp)$/iu;
 
 function isStudioClipboardImageFile(file: File): boolean {
   return (

@@ -571,6 +571,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "radiance-rgbe",
+        live: true,
+        title: {
+          ko: "Radiance 그림을 열고 다시 받기",
+          en: "Open a Radiance picture and save one back",
+        },
+        detail: {
+          ko: ".hdr 파일을 캔버스 그림으로 연다. 1을 넘는 빛은 눌러 담고, 고른 그림은 Radiance로 받기로 다시 저장한다. 알파 칸은 불투명으로 본다.",
+          en: "An .hdr file opens as a canvas picture. Light above 1 is pressed into the byte range, and Radiance save writes the chosen picture back. Alpha is treated as opaque.",
+        },
+      },
+      {
         id: "brush-mutator",
         live: true,
         title: {

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
+import { StudioRadianceExportButton } from "./canvas/StudioRadianceExportButton";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./studio-advanced-fill-settings";
 import { isCropRectNoop, initialCropRect, cropAspectRatio, applyCropAspect } from "./studio-crop";
 import { uid } from "./studio-id";
@@ -135,6 +136,7 @@ export function StudioInspectorSelectedImageTools({
                         <Suspense fallback={<StudioPanelLoading labelKey="studio.canvas.panelLoading.quickImageTools" labelFallback="빠른 이미지 도구를 여는 중..." />}>
                           {!selectedWorkAssetDestructiveEditReason ? (
                             <>
+                              <StudioRadianceExportButton src={selected.src} />
                               <StudioBgRemoveButton
                                 src={selected.src}
                                 onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}

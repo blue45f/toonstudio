@@ -5,12 +5,17 @@
  */
 
 import {
+  decodeStudioRadianceRgbe,
+  encodeStudioRadianceRgbe,
+  sniffStudioRadianceRgbe,
+} from "../canvas/studio-radiance-rgbe";
+import {
   decodeStudioTiffInterchange,
   encodeStudioTiffInterchange,
   sniffStudioTiffInterchange,
 } from "../studio-tiff-interchange";
 
-export type StudioRasterInterchangeFormat = "bmp" | "tga" | "ppm" | "pam" | "qoi" | "tiff";
+export type StudioRasterInterchangeFormat = "bmp" | "tga" | "ppm" | "pam" | "qoi" | "tiff" | "hdr";
 
 export interface StudioRgbaBitmap {
   readonly width: number;
@@ -629,6 +634,7 @@ export function sniffStudioRasterInterchange(bytes: Uint8Array): StudioRasterInt
   if (bytes[0] === 0x50 && bytes[1] === 0x36) return "ppm";
   if (bytes[0] === 0x50 && bytes[1] === 0x37) return "pam";
   if (sniffStudioTiffInterchange(bytes)) return "tiff";
+  if (sniffStudioRadianceRgbe(bytes)) return "hdr";
   if (bytes.length >= 18 && bytes[1] === 0 && bytes[2] === 2 && (bytes[16] === 24 || bytes[16] === 32)) return "tga";
   return null;
 }
@@ -643,6 +649,16 @@ export function encodeStudioRasterInterchange(
     case "ppm": return encodePpm(bitmap);
     case "pam": return encodePam(bitmap);
     case "qoi": return encodeQoi(bitmap);
+    case "hdr": {
+      const bytes = encodeStudioRadianceRgbe(bitmap);
+      return {
+        bytes,
+        extension: ".hdr",
+        mimeType: "image/vnd.radiance",
+        warnings: ["Radiance에는 알파가 없어서 불투명 그림으로 저장해요."],
+        lossy: true,
+      };
+    }
     case "tiff": {
       const encoded = encodeStudioTiffInterchange(bitmap);
       return {
@@ -661,7 +677,7 @@ export function decodeStudioRasterInterchange(
   const bytes = source instanceof Uint8Array ? source : new Uint8Array(source);
   validateInput(bytes);
   const format = sniffStudioRasterInterchange(bytes);
-  if (!format) fail("INVALID_FORMAT", "BMP/TGA/PPM/PAM/QOI/TIFF 파일을 식별하지 못했어요.");
+  if (!format) fail("INVALID_FORMAT", "BMP/TGA/PPM/PAM/QOI/TIFF/HDR 파일을 식별하지 못했어요.");
   if (expectedFormat && expectedFormat !== format) {
     fail("INVALID_FORMAT", `파일 내용은 .${format}인데 .${expectedFormat}로 지정됐어요.`);
   }
@@ -671,6 +687,10 @@ export function decodeStudioRasterInterchange(
     case "ppm": return decodePpm(bytes, options.maximumPixels);
     case "pam": return decodePam(bytes, options.maximumPixels);
     case "qoi": return decodeQoi(bytes, options.maximumPixels);
+    case "hdr": {
+      const decoded = decodeStudioRadianceRgbe(bytes);
+      return { bitmap: decoded.bitmap, format, warnings: decoded.warnings };
+    }
     case "tiff": {
       const decoded = decodeStudioTiffInterchange(bytes, { maximumPixels: options.maximumPixels });
       return {
