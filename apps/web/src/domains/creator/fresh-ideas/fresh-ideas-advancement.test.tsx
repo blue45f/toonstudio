@@ -215,7 +215,7 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
           expectedRegister: reg,
         });
         expect(audit.passed).toBe(true);
-        expect(audit.registerConsistent).toBe(true);
+        expect(audit.violations.every((violation) => violation.code !== "REGISTER_DRIFT")).toBe(true);
         expect(audit.score100).toBe(100);
       }
     }
@@ -228,10 +228,10 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
       { expectedRegister: "haeyo" },
     );
     expect(mixedAudit.passed).toBe(false);
-    expect(mixedAudit.registerConsistent).toBe(false);
+    expect(mixedAudit.violations.some((violation) => violation.code === "REGISTER_DRIFT")).toBe(true);
     const violationCodes = new Set(mixedAudit.violations.map((v) => v.code));
     expect(violationCodes.has("MECHANICAL_PARTICLE")).toBe(true);
-    expect(violationCodes.has("REGISTER_MIXING")).toBe(true);
+    expect(violationCodes.has("REGISTER_DRIFT")).toBe(true);
 
     // 스트리밍 브리지: 국내 시장 브리지 전파 + 팀 금칙어 실시간 치환
     let finalStreamText = "";

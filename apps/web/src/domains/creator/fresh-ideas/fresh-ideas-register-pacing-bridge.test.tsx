@@ -11,7 +11,7 @@ import {
   generateFiveOrthogonalLenses,
   recommendExtendedLensSwap,
 } from "./fresh-ideas-lenses-engine";
-import { expandLensToChannelDraft } from "./fresh-ideas-channels-localization";
+import { evaluateChannelDraftReadiness, expandLensToChannelDraft } from "./fresh-ideas-channels-localization";
 import {
   auditFreshIdeasQualityAndSafety,
   deidentifyInternalDraftText,
@@ -89,10 +89,11 @@ describe("Fresh Ideas v2.2 — 14-lens structural parity, 30-draft register lock
         });
         const fullBody = draft.bodySectionsKo.join("\n");
         expect(detectKoreanRegisterDrift(fullBody, register)).toBe(false);
-        expect(draft.pacingTelemetry.totalChars).toBeGreaterThan(20);
+        const readiness = evaluateChannelDraftReadiness(draft);
+        expect(readiness.totalChars).toBeGreaterThan(20);
         if (channelId === "linkedin-kr") {
-          expect(draft.pacingTelemetry.foldHookChars).toBeLessThanOrEqual(110);
-          expect(draft.pacingTelemetry.withinChannelBudget).toBe(true);
+          expect(readiness.hookFoldChars).toBeLessThanOrEqual(110);
+          expect(readiness.budgetStatus).not.toBe("over");
         }
       }
     }

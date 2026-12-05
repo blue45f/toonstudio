@@ -154,7 +154,6 @@ export function synthesizeCrossLabsUnifiedRemix(
   const deconstruction = deconstructFreshIdeasThesis(bundle);
   const lenses = generateFiveOrthogonalLenses(bundle, deconstruction, {
     preferredLensId: "data-evidence-angle",
-    personalExperienceNoteKo: options?.personalExperienceNoteKo,
   });
   const modeC = runFreshIdeasModeCWorkflow({
     sourceTitle: envelope.episodeTitleKo,

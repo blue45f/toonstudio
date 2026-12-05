@@ -222,7 +222,6 @@ export function StudioFreshIdeasV2WorkbenchCard({
       contrarianMode,
       preferredLensId: preferredCoreLensId,
       blindSpotAxisOverride: selectedBlindSpotAxis,
-      personalExperienceNoteKo: userConfig.personalExperienceNoteKo,
     });
     const swapRecommendation = recommendExtendedLensSwap(bundle);
     const effectiveExtendedId = selectedExtendedLensId ?? swapRecommendation.withExtendedLensId;
@@ -278,7 +277,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
 
   const makeStoryboardKey = (lens: FreshIdeaLensCardV2, cutCount: StoryboardCutCountOption) =>
     [
-      lens.id, lens.indexTag, lens.boundExperienceKo ?? "", pipeline.effectiveTitle, selectedRegister, String(cutCount),
+      lens.id, lens.indexTag, lens.experienceSlotPromptKo ?? "", pipeline.effectiveTitle, selectedRegister, String(cutCount),
       episodeTelemetry.mode, String(episodeTelemetry.cutCount),
       String(episodeTelemetry.totalDialogueChars), String(episodeTelemetry.bg3dCutCount),
     ].join("|");
@@ -310,16 +309,6 @@ export function StudioFreshIdeasV2WorkbenchCard({
     });
     setUserConfig(next);
     onStatusChange?.(`팀 금칙어 해제: ${phrase}`);
-  };
-
-  const handleApplyPersonalExperience = (experienceKo: string) => {
-    setUserConfig(saveFreshIdeasUserConfig({ ...userConfig, personalExperienceNoteKo: experienceKo }));
-    onStatusChange?.(`02번 실경험 슬롯 반영: ${experienceKo}`);
-  };
-
-  const handleClearPersonalExperience = () => {
-    setUserConfig(saveFreshIdeasUserConfig({ ...userConfig, personalExperienceNoteKo: "" }));
-    onStatusChange?.("02번 실경험 슬롯 초기화 완료");
   };
 
   const handleRunStream = async () => {
@@ -725,7 +714,6 @@ export function StudioFreshIdeasV2WorkbenchCard({
           targetPersonaKo={pipeline.targetPersonaKo}
           storyboardCutCount={storyboardCutCount}
           activeStoryboardPacket={activeStoryboardPacket}
-          personalExperienceNoteKo={userConfig.personalExperienceNoteKo ?? ""}
           onSelectCutCount={setStoryboardCutCount}
           onGenerateStoryboard={() => void generateStoryboardForLens(pipeline.activeLens, storyboardCutCount)}
           onCopyStoryboardScript={(scriptText) =>
@@ -734,8 +722,6 @@ export function StudioFreshIdeasV2WorkbenchCard({
               (copied) => `콘티 대본 준비 완료 (${scriptText.length}자${copied ? " · 클립보드 복사됨" : ""})`,
             )
           }
-          onApplyPersonalExperience={handleApplyPersonalExperience}
-          onClearPersonalExperience={handleClearPersonalExperience}
           onSelectContrarianMode={setContrarianMode}
         />
       )}
