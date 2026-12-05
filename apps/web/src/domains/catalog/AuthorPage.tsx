@@ -2,11 +2,10 @@ import { catalogStatusText } from "./catalog-status-i18n";
 import { snapshotDateLabel } from "./discover-home";
 import { filterTitlesByLocalQuery, normalizePlatformId, useLocalCatalogFallback } from "./local-catalog-fallback";
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { SITE_URL } from "@toonstudio/core/business";
-import { PenLine, Search, X } from "lucide-react";
-import { useParams } from "react-router-dom";
-
+import { ArrowLeftRight, Check, Link2, PenLine, Search, X } from "lucide-react";
+import { useParams, useSearchParams } from "react-router-dom";
 
 import type { PlatformId, Title } from "@/shared/lib/types";
 
@@ -18,6 +17,7 @@ import { TitleCard } from "@/shared/components/title-card";
 import { GenreChip } from "@/shared/components/ui/chip";
 import { Stars } from "@/shared/components/ui/stars";
 import { compactPublicShareDescription } from "@/shared/lib/public-share-policy";
+import { useI18n } from "@/shared/lib/i18n";
 import { PLATFORMS } from "@/shared/lib/platforms";
 import { formatCount } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -50,12 +50,26 @@ interface AuthorResponse {
   source: string;
 }
 
+type AuthorWorkMedium = "all" | "webtoon" | "webnovel";
+type AuthorWorkSort = "default" | "rating" | "views";
+
+function parseWorkMedium(raw: string | null): AuthorWorkMedium {
+  return raw === "webtoon" || raw === "webnovel" ? raw : "all";
+}
+
+function parseWorkSort(raw: string | null): AuthorWorkSort {
+  return raw === "rating" || raw === "views" ? raw : "default";
+}
+
 const AUTHOR_WORKS_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5";
 
 export function AuthorPage() {
   const { name } = useParams();
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
+  const pickLang = (ko: string, en: string) => (isKo ? ko : en);
+
   const authorParam = name ?? "";
-  // useParams already decodes the segment; decoding again corrupts literal % names.
   const decodedAuthor = authorParam;
   const authorApiPath = authorParam ? `/api/authors/${encodeURIComponent(decodedAuthor)}` : null;
   const apiState = useApiResource<AuthorResponse>(
@@ -63,7 +77,50 @@ export function AuthorPage() {
     catalogStatusText("catalog.status.author.loadFailed", "작가 데이터를 불러오지 못했어요."),
   );
   const { data, loading, error, notFound, reload } = useLocalCatalogFallback(authorApiPath, apiState);
-  const [workQuery, setWorkQuery] = useState("");
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlWorkQuery = searchParams.get("q") ?? "";
+  const mediumFilter = parseWorkMedium(searchParams.get("type"));
+  const sortOrder = parseWorkSort(searchParams.get("sort"));
+  const [workQuery, setWorkQuery] = useState(() => urlWorkQuery);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  useEffect(() => {
+    setWorkQuery(urlWorkQuery);
+  }, [urlWorkQuery]);
+
+  const updateWorkParams = (patch: {
+    readonly q?: string;
+    readonly type?: AuthorWorkMedium;
+    readonly sort?: AuthorWorkSort;
+  }) => {
+    if (patch.q !== undefined) setWorkQuery(patch.q);
+    setCopiedLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (patch.q !== undefined) {
+          if (patch.q.trim()) next.set("q", patch.q);
+          else next.delete("q");
+        }
+        if (patch.type !== undefined) {
+          if (patch.type !== "all") next.set("type", patch.type);
+          else next.delete("type");
+        }
+        if (patch.sort !== undefined) {
+          if (patch.sort !== "default") next.set("sort", patch.sort);
+          else next.delete("sort");
+        }
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  };
+
+  const resetWorkFilters = () => {
+    setWorkQuery("");
+    setSearchParams(new URLSearchParams(), { replace: true, preventScrollReset: true });
+  };
 
   const rawAuthor = data?.author as string | { readonly name?: string } | undefined;
   const author =
@@ -73,10 +130,16 @@ export function AuthorPage() {
         ? rawAuthor.name
         : decodedAuthor;
   const works = useMemo(() => data?.works ?? [], [data?.works]);
-  const filteredWorks = useMemo(
-    () => filterTitlesByLocalQuery(works, workQuery),
-    [works, workQuery],
-  );
+  const filteredWorks = useMemo(() => {
+    const byQuery = filterTitlesByLocalQuery(works, workQuery);
+    const byMedium = mediumFilter === "all" ? byQuery : byQuery.filter((w) => w.type === mediumFilter);
+    if (sortOrder === "default") return byMedium;
+    return [...byMedium].sort((a, b) => {
+      if (sortOrder === "rating") return (b.stats?.rating ?? 0) - (a.stats?.rating ?? 0);
+      return (b.stats?.views ?? 0) - (a.stats?.views ?? 0);
+    });
+  }, [works, workQuery, mediumFilter, sortOrder]);
+
   const totalViews = typeof data?.totalViews === "number" && Number.isFinite(data.totalViews) ? data.totalViews : 0;
   const avg = typeof data?.avg === "number" && Number.isFinite(data.avg) ? data.avg : 0;
   const genres = Array.isArray(data?.genres) ? data.genres : [];
@@ -99,6 +162,22 @@ export function AuthorPage() {
       : null,
     `${author} 작가의 작품과 장르별 활동을 한곳에서 확인해 보세요.`,
   );
+
+  const handleCopyAuthorViewLink = async () => {
+    const qs = searchParams.toString();
+    const fullUrl = `${window.location.origin}${sharePath}${qs ? `?${qs}` : ""}`;
+    try {
+      await navigator.clipboard?.writeText(fullUrl);
+    } catch {
+      // 클립보드 미지원 환경 무시
+    }
+    setCopiedLink(true);
+  };
+
+  const compareHref =
+    filteredWorks.length >= 2
+      ? `/compare?a=${encodeURIComponent(filteredWorks[0]!.slug)}&b=${encodeURIComponent(filteredWorks[1]!.slug)}`
+      : null;
 
   useDocumentTitle(author || "작가");
   useMetaDescription(data ? `${shareDescription} — 툰스튜디오에서 작가별로 모아 봐요.` : null);
@@ -171,7 +250,7 @@ export function AuthorPage() {
                   <Link
                     key={pid}
                     href={`/explore?platforms=${encodeURIComponent(pid)}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-line bg-card/60 px-2.5 py-0.5 text-xs text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-card/60 px-3 py-1 text-xs text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
                   >
                     <span className="size-1.5 rounded-full" style={{ background: p.color }} aria-hidden="true" />
                     {p.short}
@@ -230,28 +309,88 @@ export function AuthorPage() {
             {translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "작품 목록")}
             {!loading && !error && works.length > 0 ? <span className="numeral ml-2 text-base font-semibold text-fg-3">{filteredWorks.length}</span> : null}
           </h2>
-          {!loading && !error && works.length > 4 ? (
-            <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:border-accent/55">
-              <Search size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
-              <span className="sr-only">작가 작품 내 검색</span>
-              <input
-                type="search"
-                value={workQuery}
-                onChange={(event) => setWorkQuery(event.target.value)}
-                placeholder="참여작 제목·장르·태그 검색"
-                className="min-w-0 flex-1 bg-transparent text-xs text-fg outline-none placeholder:text-fg-3"
-              />
-              {workQuery ? (
-                <button
-                  type="button"
-                  onClick={() => setWorkQuery("")}
-                  aria-label="참여작 검색 지우기"
-                  className="grid size-7 shrink-0 place-items-center rounded-md text-fg-3 hover:bg-panel hover:text-fg"
+          {!loading && !error && (works.length >= 2 || Boolean(workQuery) || mediumFilter !== "all") ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pickLang("참여작 매체 필터", "Filter works by medium")}>
+                {(
+                  [
+                    ["all", pickLang("전체", "All")],
+                    ["webtoon", pickLang("웹툰", "Webtoon")],
+                    ["webnovel", pickLang("웹소설", "Web novel")],
+                  ] as const
+                ).map(([typeId, label]) => (
+                  <button
+                    key={typeId}
+                    type="button"
+                    aria-pressed={mediumFilter === typeId}
+                    data-testid={`author-works-type-${typeId}`}
+                    onClick={() => updateWorkParams({ type: typeId })}
+                    className={
+                      mediumFilter === typeId
+                        ? "min-h-11 rounded-full border border-accent/55 bg-accent-soft px-3 text-xs font-semibold text-accent"
+                        : "min-h-11 rounded-full border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <select
+                aria-label={pickLang("참여작 정렬", "Sort works")}
+                data-testid="author-works-sort-select"
+                value={sortOrder}
+                onChange={(e) => updateWorkParams({ sort: e.target.value as AuthorWorkSort })}
+                className="min-h-11 rounded-xl border border-line bg-card px-3 text-xs font-medium text-fg"
+              >
+                <option value="default">{pickLang("기본 순서", "Default order")}</option>
+                <option value="rating">{pickLang("평점 높은 순", "Highest rated")}</option>
+                <option value="views">{pickLang("조회 많은 순", "Most views")}</option>
+              </select>
+
+              <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:border-accent/55">
+                <Search size={14} className="shrink-0 text-fg-3" aria-hidden="true" />
+                <span className="sr-only">{pickLang("작가 작품 내 검색", "Search author works")}</span>
+                <input
+                  type="search"
+                  value={workQuery}
+                  onChange={(event) => updateWorkParams({ q: event.target.value })}
+                  placeholder={pickLang("참여작 제목·장르·태그 검색", "Search titles, genres, tags")}
+                  className="min-w-0 flex-1 bg-transparent text-xs text-fg outline-none placeholder:text-fg-3"
+                />
+                {workQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => updateWorkParams({ q: "" })}
+                    aria-label={pickLang("참여작 검색 지우기", "Clear work search")}
+                    className="grid min-h-11 min-w-11 -mr-2 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-panel hover:text-fg"
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </label>
+
+              {compareHref ? (
+                <Link
+                  href={compareHref}
+                  data-testid="author-compare-works-link"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/40 px-3 text-xs font-semibold text-accent hover:border-accent/65 hover:bg-accent-soft"
                 >
-                  <X size={13} aria-hidden="true" />
-                </button>
+                  <ArrowLeftRight size={13} aria-hidden="true" />
+                  <span>{pickLang("대표 2작 비교", "Compare top 2")}</span>
+                </Link>
               ) : null}
-            </label>
+
+              <button
+                type="button"
+                data-testid="author-copy-view-link"
+                onClick={() => void handleCopyAuthorViewLink()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
+              >
+                {copiedLink ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+                <span>{copiedLink ? pickLang("링크 복사됨", "Link copied") : pickLang("포트폴리오 링크 복사", "Copy view link")}</span>
+              </button>
+            </div>
           ) : null}
         </div>
         <div className="mt-4">
@@ -283,17 +422,23 @@ export function AuthorPage() {
               className="rounded-2xl border border-dashed border-line bg-card/50 p-8 text-center"
             >
               <p className="text-sm font-semibold text-fg">
-                “{workQuery.trim()}” 조건에 맞는 참여작이 없어요.
+                {pickLang(
+                  `“${workQuery.trim() || mediumFilter}” 조건에 맞는 참여작이 없어요.`,
+                  `No works matched "${workQuery.trim() || mediumFilter}".`,
+                )}
               </p>
               <p className="mt-1 text-xs text-fg-3">
-                다른 키워드로 검색하거나 검색어를 초기화해 전체 참여작을 확인해 보세요.
+                {pickLang(
+                  "다른 키워드나 매체 필터로 바꾸거나 초기화해 전체 참여작을 확인해 보세요.",
+                  "Try another keyword or medium filter, or reset to see all works.",
+                )}
               </p>
               <button
                 type="button"
-                onClick={() => setWorkQuery("")}
+                onClick={resetWorkFilters}
                 className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-4 text-xs font-bold text-accent hover:border-accent/50"
               >
-                참여작 검색 초기화
+                {pickLang("참여작 검색 초기화", "Reset work filters")}
               </button>
             </div>
           ) : (
