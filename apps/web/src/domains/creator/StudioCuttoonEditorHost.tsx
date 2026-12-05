@@ -19,6 +19,7 @@ import { StudioColorProofProvider } from "./color/StudioColorProofContext";
 import { applyStudioBundleSourcePatch, createStudio2dCanvasImage, studioBundleFrameBackgroundPatch } from "./studio-2d-source-size";
 import { useStudioSmartShapeEditing } from "./useStudioSmartShapeEditing";
 import { useStudioRecentColors } from "./useStudioRecentColors";
+import { readStudioColorHistoryScope, studioRecentColorOwnerScope, subscribeStudioColorHistoryScope } from "./color/studio-color-history-scope";
 import { useWatchRemoteCanvasBridge } from "./studio-cuttoon-editor/use-watch-remote-canvas-bridge";
 import { copyStudioSmartShapeSnapshot } from "./studio-smart-shape-copy";
 /** Editor host extracted from the /studio page entry.
@@ -4098,8 +4099,17 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       setLayerSoloState, setLocalHiddenElementIds, announceDrawingShortcut,
     });
   }
+  const colorHistoryScope = useSyncExternalStore(
+    subscribeStudioColorHistoryScope,
+    readStudioColorHistoryScope,
+    readStudioColorHistoryScope,
+  );
   const { recentColors, ensureRecentColorsLoaded, rememberColor, clearRecentColors } = useStudioRecentColors({
-    ownerScope: currentWorkspaceOwnerScope,
+    ownerScope: studioRecentColorOwnerScope({
+      workspaceScope: currentWorkspaceOwnerScope,
+      scope: colorHistoryScope,
+      workId,
+    }),
     onPersistenceUnavailable: () => setAppSettingsPersistenceState("session-only"),
   });
   // 저장된 클립 복원 — 클립 메뉴를 열 때만 V12 SQLite repository를 로드해 초기 진입을 가볍게

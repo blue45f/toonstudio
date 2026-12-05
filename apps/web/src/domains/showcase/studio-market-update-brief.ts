@@ -439,6 +439,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "color-history-scope",
+        live: true,
+        title: {
+          ko: "색 기록을 작품마다 나누기",
+          en: "Keep color history with one work or every work",
+        },
+        detail: {
+          ko: "컬러 히스토리에서 이 작품을 고르면 그 작품의 색만 남는다. 모든 작품을 고르면 같은 계정의 색 기록이 돌아온다.",
+          en: "Choosing This work in Color History keeps only that work's colors. Choosing Every work brings back the account's shared history.",
+        },
+      },
+      {
         id: "eraser-latch-cursor",
         live: true,
         title: {
