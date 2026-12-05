@@ -29,6 +29,7 @@ import {
 } from "./lettering/studio-text-box-style";
 import { normalizeTextPath } from "./lettering/studio-text-path";
 import { copyTextCharacterStyle, peekTextCharacterStyle } from "./lettering/studio-text-style-clipboard";
+import { StudioTextStylePresetControls } from "./lettering/StudioTextStylePresetControls";
 import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./studio-brand-kit";
 import {
   StudioCustomFontsPanel,
@@ -532,6 +533,10 @@ export function StudioInspectorTypographySection({
               글자 모양 붙이기
             </button>
           </div>
+          <StudioTextStylePresetControls
+            text={text}
+            onApply={(patch) => patchEl(text.id, patch as Partial<El>)}
+          />
 
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>글자 기준</span>

@@ -571,6 +571,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "text-style-preset",
+        live: true,
+        title: {
+          ko: "글자 모양을 저장해 새 글에 쓰기",
+          en: "Save a text style and start new text from it",
+        },
+        detail: {
+          ko: "조판에서 이 모양 저장을 누르면 글꼴·크기·색·자간·기준이 목록에 남는다. 새 글을 누르면 그 모양이 다음 글 블록의 시작이 된다.",
+          en: "Save this style in typesetting keeps the font, size, color, tracking, and baseline in a list. New text makes that style the start of the next text block.",
+        },
+      },
+      {
         id: "radiance-rgbe",
         live: true,
         title: {
