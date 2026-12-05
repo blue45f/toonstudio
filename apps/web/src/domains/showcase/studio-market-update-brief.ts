@@ -426,6 +426,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "Sketch Color in the filter gallery paints pixels that have alpha with one chosen color. The line's density stays in the alpha.",
         },
       },
+      {
+        id: "pressure-curve-corner",
+        live: true,
+        title: {
+          ko: "필압 곡선의 각진 점",
+          en: "A sharp corner on the pressure curve",
+        },
+        detail: {
+          ko: "필압 곡선에서 고른 점을 각지게 하면 그 점 좌우 구간이 직선으로 잇는다. 끄면 다시 매끄러운 곡선이 된다.",
+          en: "Marking a pressure-curve point as a corner joins the segments on either side with straight lines. Turning it off restores the smooth curve.",
+        },
+      },
     ],
   },
   {
