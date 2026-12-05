@@ -67,7 +67,7 @@ interface StudioAdvancedRulerBase {
   scope: StudioAdvancedRulerScope;
 }
 
-export type StudioCurveRulerSnapMode = "through-start" | "on-curve" | "fixed";
+export type StudioCurveRulerSnapMode = "through-start" | "on-curve" | "fixed" | "arc";
 
 export interface StudioAuthoredCurveRuler extends StudioAdvancedRulerBase {
   type: "curve";
@@ -245,7 +245,7 @@ function canonicalCurve(value: unknown, strict: boolean): StudioAuthoredCurveRul
   const curve = canonicalizeStudioCurveRuler(source);
   const scope = strict ? strictScope(source.scope) : canonicalScope(source.scope);
   if (!curve || !scope) return null;
-  const snapMode = source.snapMode === "on-curve" || source.snapMode === "fixed"
+  const snapMode = source.snapMode === "on-curve" || source.snapMode === "fixed" || source.snapMode === "arc"
     ? source.snapMode
     : "through-start";
   const fixedOffset = typeof source.fixedOffset === "number" && Number.isFinite(source.fixedOffset)
