@@ -75,14 +75,14 @@ export function TimelapseGalleryPage() {
 
   const aggregateStats = useMemo(() => {
     let totalStrokes = 0;
-    let totalDurationMs = 0;
+    let totalDurationSec = 0;
     for (const clip of shown) {
-      totalStrokes += clip.strokeCount ?? 0;
-      totalDurationMs += clip.durationMs ?? 0;
+      totalStrokes += clip.stepCount ?? 0;
+      totalDurationSec += clip.durationSec ?? 0;
     }
     return {
       totalStrokes,
-      totalSeconds: Math.max(0, Math.round(totalDurationMs / 1000)),
+      totalSeconds: Math.max(0, Math.round(totalDurationSec)),
     };
   }, [shown]);
 

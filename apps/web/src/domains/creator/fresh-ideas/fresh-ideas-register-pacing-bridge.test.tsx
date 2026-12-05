@@ -106,7 +106,7 @@ describe("Fresh Ideas v2.2 — 14-lens structural parity, 30-draft register lock
     const swapped = applyExtendedLensSwap(core, rec, bundle, deconstruction);
 
     const modeC = runFreshIdeasModeCWorkflow({
-      sourceTitle: bundle.primaryTitle,
+      sourceTitle: bundle.primaryTopic,
       targetPersonaKo: bundle.targetPersonaKo,
       lenses: swapped,
       primaryLensIndex: 0,

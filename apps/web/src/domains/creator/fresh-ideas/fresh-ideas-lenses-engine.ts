@@ -84,7 +84,7 @@ export function bindPersonalExperienceToLensCard(
       `실제 마찰 장면: ${cleaned}`,
       baseBeats[2] ?? "관점 전환 계기",
       baseBeats[3] ?? "바뀐 행동 원칙",
-    ]),
+    ] as const),
   });
 }
 

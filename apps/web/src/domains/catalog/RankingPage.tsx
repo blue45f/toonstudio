@@ -42,7 +42,7 @@ const NEXT_STEPS: readonly { readonly href: string; readonly icon: LucideIcon; r
   { href: "/community", icon: Trophy, title: ["작품 이야기 나누기", "Talk about stories"], body: ["순위 속 작품의 감상을 나눠요", "Share impressions of ranked stories"] },
 ];
 
-function RankingTopThreeSpotlight({
+export function RankingTopThreeSpotlight({
   items,
   axis,
   axisKey,
@@ -173,6 +173,18 @@ function RankingTopThreeSpotlight({
           </article>
         );
       })}
+      {items.length >= 2 ? (
+        <div className="col-span-full flex justify-end pt-1">
+          <Link
+            href={`/compare?a=${encodeURIComponent(items[0]!.title.slug)}&b=${encodeURIComponent(items[1]!.title.slug)}`}
+            data-testid="ranking-top2-compare-link"
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-lg px-3.5" })}
+          >
+            <GitCompare size={14} strokeWidth={1.5} aria-hidden="true" />
+            {bt("1·2위 맞비교", "Compare #1 vs #2")}
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -201,6 +213,8 @@ export function RankingPage() {
   );
   const podium = useLocalCatalogFallback(podiumApiUrl, rawPodium);
   const topItems = podium.data?.items?.slice(0, 3) ?? [];
+  const shareQuery = searchParams.toString();
+  const sharePath = shareQuery ? `/ranking?${shareQuery}` : "/ranking";
 
   return (
     <PageEntrance variant="slide">
@@ -248,7 +262,7 @@ export function RankingPage() {
             <PenLine size={14} strokeWidth={1.5} aria-hidden="true" />
             {bt("작품 시작하기", "Start a story")}
           </Link>
-          <SharePageButton path="/ranking" text={bt("툰스튜디오 통합 랭킹", "ToonStudio rankings")} label={bt("랭킹 공유", "Share rankings")} />
+          <SharePageButton path={sharePath} text={bt("툰스튜디오 통합 랭킹", "ToonStudio rankings")} label={bt("랭킹 공유", "Share rankings")} />
         </div>
       </SiteDisclosure>
       <nav className="ranking-page-next-actions" aria-label={bt("랭킹 다음 행동", "After the ranking")}>
