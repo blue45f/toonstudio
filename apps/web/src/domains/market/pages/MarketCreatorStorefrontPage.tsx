@@ -3,16 +3,17 @@ import {
   BadgeCheck,
   Check,
   Copy,
+  FileSpreadsheet,
   RefreshCw,
   Search,
   ShieldCheck,
-  Compass,
+  Sparkles,
   Store,
   UserCheck,
   UserPlus,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import { MarketNavHeader } from "../components/MarketNavHeader";
@@ -37,10 +38,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
-import {
-  useDocumentTitle,
-  useMetaDescription,
-} from "@/shared/seo/use-document-title";
+import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
 const OFFICIAL_PUBLISHER_ID = [
   "00000000",
@@ -52,6 +50,37 @@ const OFFICIAL_PUBLISHER_ID = [
 const PAGE_SIZE = 20;
 
 type StorefrontSortMode = CreatorMarketplaceResourceSort | "updated" | "name";
+
+export function escapeStorefrontCsvCell(raw: string): string {
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildStorefrontCatalogCsv(
+  publisherId: string,
+  publisherName: string,
+  items: readonly CreatorMarketplaceResourceRecord[],
+): string {
+  const rows: string[][] = [
+    ["publisherId", "publisherName", "resourceId", "packageId", "name", "kind", "license", "containsAi", "resourceVersion", "minimumStudioVersion", "updatedAt"],
+  ];
+  for (const item of items) {
+    rows.push([
+      publisherId,
+      publisherName,
+      item.id,
+      item.packageId,
+      item.name,
+      item.kind,
+      item.license,
+      String(item.containsAi),
+      item.resourceVersion,
+      item.minimumStudioVersion,
+      item.updatedAt,
+    ]);
+  }
+  return `\uFEFF${rows.map((cols) => cols.map(escapeStorefrontCsvCell).join(",")).join("\r\n")}`;
+}
 
 interface MarketCreatorStorefrontPageProps {
   readonly onQuickPreview?: (record: CreatorMarketplaceResourceRecord) => void;
@@ -92,10 +121,13 @@ export function MarketCreatorStorefrontPage({
     activeSort === "relevance" && activeSearch ? "relevance" : "newest";
 
   const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | undefined>(undefined);
   const [quickPreviewRecord, setQuickPreviewRecord] =
     useState<CreatorMarketplaceResourceRecord | null>(null);
   const { followedCreators, isFollowingCreator, toggleFollowCreator } =
     useMarketFollowedCreators();
+
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
 
   const page = useMarketResources(
     parsedPublisher
@@ -137,7 +169,7 @@ export function MarketCreatorStorefrontPage({
         return {
           id: OFFICIAL_PUBLISHER_ID,
           name: "ToonStudio 공식",
-          avatar: "#b4532a",
+          avatar: null,
         };
       }
     }
@@ -181,9 +213,7 @@ export function MarketCreatorStorefrontPage({
     };
   }, [page.items]);
 
-  function updateParam(
-    mutator: (next: URLSearchParams) => void,
-  ): void {
+  function updateParam(mutator: (next: URLSearchParams) => void): void {
     const next = new URLSearchParams(searchParams);
     mutator(next);
     setSearchParams(next, { replace: true });
@@ -194,10 +224,26 @@ export function MarketCreatorStorefrontPage({
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2000);
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       // Clipboard blocked in restricted contexts
     }
+  }
+
+  function handleExportCatalogCsv(): void {
+    if (!parsedPublisher || displayedItems.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const csv = buildStorefrontCatalogCsv(parsedPublisher, resolvedPublisher.name, displayedItems);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-storefront-${parsedPublisher.slice(0, 8)}-${nowIso.slice(0, 10)}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   if (!parsedPublisher) {
@@ -205,7 +251,7 @@ export function MarketCreatorStorefrontPage({
       <Container size="wide" className="py-7 sm:py-10">
         <MarketNavHeader />
         <section className="mt-6 rounded-2xl border border-line bg-card p-8 text-center">
-          <Store className="mx-auto size-10 text-fg-3" aria-hidden="true" />
+          <Store size={40} className="mx-auto text-fg-3" aria-hidden="true" />
           <h1 className="mt-3 text-lg font-bold text-fg">
             {t("올바르지 않은 배급자 주소예요", "Invalid publisher storefront URL")}
           </h1>
@@ -217,7 +263,7 @@ export function MarketCreatorStorefrontPage({
           </p>
           <Link
             href="/market/browse"
-            className={buttonClass({ variant: "solid", size: "md", className: "mt-5" })}
+            className={buttonClass({ variant: "solid", size: "md", className: "mt-5 min-h-11" })}
           >
             {t("전체 소재 둘러보기", "Browse all assets")}
           </Link>
@@ -225,6 +271,10 @@ export function MarketCreatorStorefrontPage({
       </Container>
     );
   }
+
+  const hasValidImageAvatar = Boolean(
+    resolvedPublisher.avatar && /^(?:https?:\/\/|\/|data:image\/)/iu.test(resolvedPublisher.avatar),
+  );
 
   return (
     <div>
@@ -235,12 +285,12 @@ export function MarketCreatorStorefrontPage({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <Link
               href="/market/browse"
-              className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold text-fg-2 hover:text-accent"
+              className="inline-flex min-h-11 items-center gap-1.5 text-xs font-semibold text-fg-2 hover:text-accent"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               {t("전체 마켓 목록으로 돌아가기", "Back to all market resources")}
             </Link>
-            <span className="font-mono text-xs text-fg-3">
+            <span className="font-mono text-[0.68rem] text-fg-3">
               ID: {parsedPublisher.slice(0, 8)}…
             </span>
           </div>
@@ -248,8 +298,7 @@ export function MarketCreatorStorefrontPage({
           <div className="rounded-2xl border border-line bg-card/90 p-5 shadow-sm sm:p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-4">
-                {resolvedPublisher.avatar &&
-                /^(?:https?:\/\/|\/|data:image\/)/iu.test(resolvedPublisher.avatar) ? (
+                {hasValidImageAvatar && resolvedPublisher.avatar ? (
                   <img
                     src={resolvedPublisher.avatar}
                     alt=""
@@ -258,17 +307,7 @@ export function MarketCreatorStorefrontPage({
                 ) : (
                   <div
                     aria-hidden="true"
-                    style={
-                      resolvedPublisher.avatar?.startsWith("#")
-                        ? { backgroundColor: resolvedPublisher.avatar }
-                        : undefined
-                    }
-                    className={cn(
-                      "flex size-14 shrink-0 items-center justify-center rounded-2xl border text-lg font-bold",
-                      resolvedPublisher.avatar?.startsWith("#")
-                        ? "border-line text-on-accent"
-                        : "border-accent/30 bg-accent/10 text-accent",
-                    )}
+                    className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-accent/30 bg-accent/10 text-lg font-black text-accent"
                   >
                     {resolvedPublisher.name.slice(0, 2).toUpperCase()}
                   </div>
@@ -278,7 +317,7 @@ export function MarketCreatorStorefrontPage({
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="eyebrow text-accent">Creator Storefront</p>
                     {isOfficial ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-accent">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[0.68rem] font-bold text-accent">
                         <BadgeCheck className="size-3.5" aria-hidden="true" />
                         {t("공식 스타터 배급자", "Official Starter Publisher")}
                       </span>
@@ -310,7 +349,7 @@ export function MarketCreatorStorefrontPage({
                   className={buttonClass({
                     variant: following ? "solid" : "outline",
                     size: "sm",
-                    className: "min-h-10 gap-1.5",
+                    className: "min-h-11 gap-1.5",
                   })}
                 >
                   {following ? (
@@ -328,7 +367,7 @@ export function MarketCreatorStorefrontPage({
                   className={buttonClass({
                     variant: "ghost",
                     size: "sm",
-                    className: "min-h-10 gap-1.5",
+                    className: "min-h-11 gap-1.5",
                   })}
                 >
                   {copiedLink ? (
@@ -340,12 +379,27 @@ export function MarketCreatorStorefrontPage({
                     ? t("링크 복사됨", "Copied")
                     : t("스토어 링크 복사", "Copy link")}
                 </button>
+                {displayedItems.length > 0 ? (
+                  <button
+                    type="button"
+                    data-testid="storefront-export-csv"
+                    onClick={handleExportCatalogCsv}
+                    className={buttonClass({
+                      variant: "outline",
+                      size: "sm",
+                      className: "min-h-11 gap-1.5",
+                    })}
+                  >
+                    <FileSpreadsheet className="size-3.5" aria-hidden="true" />
+                    {t("카탈로그 CSV", "Export catalog CSV")}
+                  </button>
+                ) : null}
               </div>
             </div>
 
             <dl className="mt-5 grid grid-cols-2 gap-2.5 border-t border-line pt-4 sm:grid-cols-4">
               <div className="rounded-xl border border-line bg-panel/60 px-3 py-2.5">
-                <dt className="text-xs font-semibold text-fg-3">
+                <dt className="text-[0.68rem] font-semibold text-fg-3">
                   {t("현재 표시 릴리스", "Loaded releases")}
                 </dt>
                 <dd className="numeral tnum mt-0.5 text-base font-bold text-fg">
@@ -354,7 +408,7 @@ export function MarketCreatorStorefrontPage({
                 </dd>
               </div>
               <div className="rounded-xl border border-line bg-panel/60 px-3 py-2.5">
-                <dt className="text-xs font-semibold text-fg-3">
+                <dt className="text-[0.68rem] font-semibold text-fg-3">
                   {t("상업 연재 가능 라이선스", "Commercial-ready")}
                 </dt>
                 <dd className="numeral tnum mt-0.5 text-base font-bold text-good">
@@ -362,7 +416,7 @@ export function MarketCreatorStorefrontPage({
                 </dd>
               </div>
               <div className="rounded-xl border border-line bg-panel/60 px-3 py-2.5">
-                <dt className="text-xs font-semibold text-fg-3">
+                <dt className="text-[0.68rem] font-semibold text-fg-3">
                   {t("AI 사용 미포함 공개", "Disclosed No-AI")}
                 </dt>
                 <dd className="numeral tnum mt-0.5 text-base font-bold text-fg">
@@ -370,7 +424,7 @@ export function MarketCreatorStorefrontPage({
                 </dd>
               </div>
               <div className="rounded-xl border border-line bg-panel/60 px-3 py-2.5">
-                <dt className="text-xs font-semibold text-fg-3">
+                <dt className="text-[0.68rem] font-semibold text-fg-3">
                   {t("제공 소재 분야", "Resource kinds")}
                 </dt>
                 <dd className="mt-0.5 flex flex-wrap gap-1 text-xs font-semibold text-fg-2">
@@ -380,7 +434,7 @@ export function MarketCreatorStorefrontPage({
                     [...stats.byKind.entries()].slice(0, 3).map(([kind, count]) => (
                       <span
                         key={kind}
-                        className="rounded bg-card px-1.5 py-0.5 text-xs font-bold text-fg"
+                        className="rounded bg-card px-1.5 py-0.5 text-[0.65rem] font-bold text-fg"
                       >
                         {marketKindMeta(kind).label} {count}
                       </span>
@@ -421,7 +475,7 @@ export function MarketCreatorStorefrontPage({
                   "이 배급자의 소재 이름·태그·설명 검색…",
                   "Search this creator's assets by name, tag, or description…",
                 )}
-                className="h-10 w-full rounded-xl border border-line bg-card pl-9 pr-16 text-sm text-fg focus:border-accent focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-12 text-sm text-fg focus:border-accent focus:outline-none"
               />
               {searchDraft ? (
                 <button
@@ -431,7 +485,7 @@ export function MarketCreatorStorefrontPage({
                     updateParam((next) => next.delete("q"));
                   }}
                   aria-label={t("스토어 검색어 지우기", "Clear storefront search")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1 text-fg-3 hover:text-fg"
+                  className="absolute right-0.5 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-lg text-fg-3 hover:text-fg"
                 >
                   <X className="size-3.5" aria-hidden="true" />
                 </button>
@@ -449,13 +503,13 @@ export function MarketCreatorStorefrontPage({
                   })
                 }
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
                   noAiOnly
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-card text-fg-2 hover:text-fg",
                 )}
               >
-                <Compass className="size-3.5" aria-hidden="true" />
+                <Sparkles className="size-3.5" aria-hidden="true" />
                 {t("AI 미포함만", "No-AI only")}
               </button>
 
@@ -469,7 +523,7 @@ export function MarketCreatorStorefrontPage({
                   })
                 }
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
                   commercialOnly
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-card text-fg-2 hover:text-fg",
@@ -489,7 +543,7 @@ export function MarketCreatorStorefrontPage({
                     else next.set("sort", value);
                   })
                 }
-                className="h-9 rounded-xl border border-line bg-card px-2.5 text-xs font-semibold text-fg"
+                className="min-h-11 rounded-xl border border-line bg-card px-2.5 text-xs font-semibold text-fg"
               >
                 <option value="newest">{t("최신 등록순", "Newest")}</option>
                 <option value="updated">{t("최근 업데이트순", "Recently updated")}</option>
@@ -511,7 +565,7 @@ export function MarketCreatorStorefrontPage({
               aria-pressed={activeKind === undefined}
               onClick={() => updateParam((next) => next.delete("kind"))}
               className={cn(
-                "inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                "inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
                 activeKind === undefined
                   ? "border-accent bg-accent/15 text-accent"
                   : "border-line bg-card text-fg-2 hover:text-fg",
@@ -533,7 +587,7 @@ export function MarketCreatorStorefrontPage({
                     })
                   }
                   className={cn(
-                    "inline-flex min-h-8 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                    "inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
                     pressed
                       ? "border-accent bg-accent/15 text-accent"
                       : "border-line bg-card text-fg-2 hover:text-fg",
@@ -578,7 +632,7 @@ export function MarketCreatorStorefrontPage({
             <button
               type="button"
               onClick={page.reload}
-              className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 gap-1.5" })}
+              className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11 gap-1.5" })}
             >
               <RefreshCw className="size-3.5" aria-hidden="true" />
               {t("다시 시도", "Try again")}
@@ -586,7 +640,7 @@ export function MarketCreatorStorefrontPage({
           </div>
         ) : page.items.length === 0 ? (
           <div className="mt-6 rounded-2xl border border-dashed border-line bg-panel p-10 text-center">
-            <Store className="mx-auto size-9 text-fg-3" aria-hidden="true" />
+            <Store size={36} className="mx-auto text-fg-3" aria-hidden="true" />
             <p className="mt-3 text-sm font-bold text-fg">
               {t("조건에 맞는 공개 패키지가 없어요", "No public packages match these filters")}
             </p>
@@ -603,7 +657,7 @@ export function MarketCreatorStorefrontPage({
                   setSearchDraft("");
                   setSearchParams(new URLSearchParams(), { replace: true });
                 }}
-                className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}
+                className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11" })}
               >
                 {t("스토어 필터 초기화", "Reset storefront filters")}
               </button>
@@ -627,7 +681,7 @@ export function MarketCreatorStorefrontPage({
               type="button"
               onClick={page.loadMore}
               disabled={page.loadingMore}
-              className={buttonClass({ variant: "outline", size: "md", className: "gap-1.5" })}
+              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
             >
               {page.loadingMore ? (
                 <RefreshCw className="size-4 animate-spin" aria-hidden="true" />

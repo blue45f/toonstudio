@@ -4,6 +4,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionConsensusMediationEnergyCard } from "./ProductionConsensusMediationEnergyCard";
 import {
   type CutDrawOverAnnotationPin,
   DEFAULT_CUT_DRAW_OVER_PINS,
@@ -107,6 +108,23 @@ export function ProductionCreativeReviewConsensusSuite() {
           <Compass className="mr-1.5 size-3.5" aria-hidden="true" />
           {bt("필수 핀 일괄 해결 및 5대 데스크 전원 승인", "Resolve All Pins & Complete 5-Desk Quorum")}
         </button>
+      </div>
+
+      <div className="mt-4">
+        <ProductionConsensusMediationEnergyCard
+          pins={pins}
+          votes={votes}
+          selectedVersion={activeVersionMeta}
+          summary={summary}
+          onResolvePin={(pinId) =>
+            setPins((prev) => prev.map((pin) => (pin.id === pinId ? { ...pin, resolved: true } : pin)))
+          }
+          onApproveDepartment={(department) =>
+            setVotes((prev) =>
+              prev.map((vote) => (vote.department === department ? { ...vote, status: "approved" } : vote)),
+            )
+          }
+        />
       </div>
 
       {/* Version Stack Selector (v1 / v2 / v3) */}

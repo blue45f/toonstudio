@@ -3,7 +3,7 @@
  * Cold-Start Chooser, Trigger Router Jump & Pre-Lens Deconstruction Drawer.
  */
 
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight, Dices, ExternalLink, FileText, Layers, RotateCcw, SlidersHorizontal } from "lucide-react";
 
 import {
@@ -23,9 +23,10 @@ import type { MultiSourceIngestionBundle, ThesisDeconstructionResult } from "./f
 import type { BlindSpotAxisFinding, BlindSpotAxisId } from "./fresh-ideas-lenses-engine";
 import { mapSkillIdToChainingTab, type ChainingTabId } from "./fresh-ideas-meeting-prep-engine";
 import { MULTIMODAL_QUICK_PRESETS } from "./fresh-ideas-structural-anchors";
+import { resolveRovingKeyIndex } from "./fresh-ideas-workspace-export-bridge";
 
 const MOTION_BTN =
-  "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+  "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const ROUTE_LABELS_KO: Record<FreshIdeasTriggerRoute, string> = {
   "generate-fresh-ideas": "generate-fresh-ideas · 5각도 에디토리얼 리믹스",
@@ -87,10 +88,21 @@ export function FreshIdeasSourceAndDeconstructDrawer({
 }) {
   const [open, setOpen] = useState(false);
   const [sparkSeed, setSparkSeed] = useState(0);
+  const blindSpotRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const coldStartOptions = buildColdStartChooser();
   const routeDecision = classifyFreshIdeasTriggerIntent(draft.promptOrGoalKo || "이 원문을 새 각도로 리믹스해줘");
   const anchorBadges = bundle.structuralAnchors.summaryBadgesKo;
   const chainingRoute = isChainingTriggerRoute(routeDecision) ? routeDecision : null;
+
+  const handleBlindSpotKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const nextIdx = resolveRovingKeyIndex(event.key, index, blindSpotAxes.length);
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const target = blindSpotAxes[nextIdx];
+    if (!target) return;
+    onSelectBlindSpotAxis(target.axis);
+    blindSpotRefs.current[nextIdx]?.focus();
+  };
 
   const handleLoadChallengeSpark = () => {
     const mood = SPARK_MOODS[sparkSeed % SPARK_MOODS.length]!;
@@ -375,16 +387,21 @@ export function FreshIdeasSourceAndDeconstructDrawer({
             </div>
             <div className="space-y-1.5">
               <span className="block font-medium text-fg">5축 사각지대 스캐너 (05번 렌즈 축 전환)</span>
-              <div className="flex flex-wrap gap-1.5">
-                {blindSpotAxes.map((item) => {
+              <div role="group" aria-label="5축 사각지대 축 전환" className="flex flex-wrap gap-1.5">
+                {blindSpotAxes.map((item, idx) => {
                   const active = (selectedBlindSpotAxis ?? "maintenance-debt") === item.axis;
                   return (
                     <button
                       key={item.axis}
+                      ref={(el) => {
+                        blindSpotRefs.current[idx] = el;
+                      }}
                       type="button"
                       disabled={disabled}
+                      aria-pressed={active}
                       data-testid={`fresh-ideas-blindspot-${item.axis}`}
                       onClick={() => onSelectBlindSpotAxis(item.axis)}
+                      onKeyDown={(event) => handleBlindSpotKeyDown(event, idx)}
                       className={`min-h-11 rounded-lg border px-2.5 py-1.5 font-mono text-xs tabular-nums ${
                         active ? "border-accent bg-raised font-medium text-fg" : "border-line bg-panel text-fg-3 hover:bg-raised"
                       } ${MOTION_BTN}`}

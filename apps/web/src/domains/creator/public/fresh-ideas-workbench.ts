@@ -149,6 +149,7 @@ export {
 } from "../fresh-ideas/studio-version-share-stage-handoff-brief";
 export {
   recommendHighestRoiLens,
+  type FreshIdeasReviewFeedbackSignal,
   type FreshIdeasRoiRecommendation,
   type RoiMatchedSignalId,
 } from "../fresh-ideas/fresh-ideas-lenses-engine";
@@ -175,3 +176,27 @@ export {
   type CelFrameSoundtrackBeatPlan,
   type PendingMotionTimelineSeedPayload,
 } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+export {
+  buildCreativeConsensusPerspectivesAndEnergy,
+  buildDivisionQueueEnergyAndPerspectives,
+  type ConsensusMediationAndEnergyReport,
+  type ConsensusTriagedAction,
+  type DivisionEnergyAndPerspectivesReport,
+  type DivisionTriagedTaskAction,
+} from "../fresh-ideas/studio-division-consensus-perspectives-energy";
+export {
+  buildLayerMergeGateBriefAndPerspectives,
+  buildOutsourcingSettlementPerspectivesAndVoice,
+  type LayerMergeBriefAndPerspectivesReport,
+  type LayerMergeTriagedAction,
+  type OutsourcingSettlementPerspectivesReport,
+  type SettlementTriagedAction,
+} from "../fresh-ideas/studio-layer-settlement-brief-perspectives";
+export {
+  buildCrewWorkloadEnergyAndPerspectives,
+  buildCutDependencyPerspectivesAndBrief,
+  type CrewTriagedAction,
+  type CrewWorkloadEnergyPerspectivesReport,
+  type CutDepScheduleAdjustment,
+  type CutDependencyPerspectivesReport,
+} from "../fresh-ideas/studio-crew-cutdep-energy-perspectives";

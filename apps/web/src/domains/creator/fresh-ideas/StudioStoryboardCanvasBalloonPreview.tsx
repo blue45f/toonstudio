@@ -3,9 +3,10 @@
  *
  * Mode A 콘티 패킷의 3대 프리뷰·주입 뷰:
  * 1) `cards`: 격자 카드 & 컷별 대사 인라인 편집(`45자` 실시간 미터)
- * 2) `scroll-375`: `375px` 모바일 세로 스크롤 리듬·광학 줄바꿈·여백(`px`) 시뮬레이터
- * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 프레임·실벡터 말풍선(`bubblePathData` / `bubblePathDataMulti` /
- *    `thoughtTailDots` / `burstStarPathData`) 다중 화자 합창 꼬리 스냅 + 4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰
+ * 2) `scroll-375`: `375px` 모바일 세로 스크롤 S-커브 시선 유도선·이중 로브·여백(`px`) 시뮬레이터
+ * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 프레임·실벡터 말풍선(`doubleBubblePathData` /
+ *    `bubblePathData` / `bubblePathDataMulti` / `thoughtTailDots` / `burstStarPathData`) +
+ *    연속 화자 이중 로브 병합·S-커브 스태거·4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰
  */
 import { useMemo, useState } from "react";
 import {
@@ -20,6 +21,10 @@ import {
 } from "lucide-react";
 
 import type { BubbleReflowLocale } from "../lettering/multilingual-bubble-reflow-solver";
+import {
+  evaluatePageEyeFlow,
+  optimizePageEyeFlowStagger,
+} from "../lettering/studio-bubble-double-lobe-flow";
 import { reflowAndSnapPagesForLocale } from "../lettering/studio-bubble-multitail-reflow-sync";
 import type { SpeakerAnchorPreset } from "../lettering/studio-bubble-viewport-tail-snap";
 import { stagePendingStudioScriptSeed } from "../lettering/studio-pending-script-seed";
@@ -31,6 +36,7 @@ import {
 } from "./fresh-ideas-storyboard-seed-packet";
 import { evaluateStoryboardScrollPreflight } from "./fresh-ideas-storyboard-scroll-preflight";
 import { stagePendingMotionTimelineSeed } from "./fresh-ideas-timeline-audio-bridge";
+import { StudioStoryboardEyeFlowOverlay } from "./StudioStoryboardEyeFlowOverlay";
 import { StudioStoryboardKonvaLayersView } from "./StudioStoryboardKonvaLayersView";
 
 const MOTION_BTN =
@@ -80,6 +86,8 @@ export function StudioStoryboardCanvasBalloonPreview({
     Readonly<Record<number, SpeakerAnchorPreset>>
   >({});
   const [previewLocale, setPreviewLocale] = useState<BubbleReflowLocale>("ko");
+  const [autoDoubleLobe, setAutoDoubleLobe] = useState<boolean>(true);
+  const [staggerEyeFlow, setStaggerEyeFlow] = useState<boolean>(false);
 
   const applyMask = (text: string) =>
     privacyMaskEnabled ? deidentifyInternalDraftText(text) : text;
@@ -93,7 +101,7 @@ export function StudioStoryboardCanvasBalloonPreview({
     [packet, privacyMaskEnabled],
   );
 
-  // 인라인 편집된 최신 scriptText와 컷별 화자 앵커 프리셋을 반영해 실시간 720px Konva 말풍선·합창 다중 꼬리 기하를 재계산
+  // 인라인 편집된 최신 scriptText, 화자 프리셋, 연속 대사 이중 로브 자동 병합을 실시간 반영
   const liveCanvasSeed = useMemo(() => {
     const effectiveScript = privacyMaskEnabled
       ? deidentifyInternalDraftText(packet.scriptText)
@@ -103,8 +111,10 @@ export function StudioStoryboardCanvasBalloonPreview({
       canvasWidth: 720,
       cutsPerPage: packet.cutCountOption,
       speakerAnchorPresetByCut: speakerPresetByCut,
+      autoMergeDoubleLobe: autoDoubleLobe,
     });
   }, [
+    autoDoubleLobe,
     packet.cutCountOption,
     packet.packetId,
     packet.scriptText,
@@ -112,17 +122,25 @@ export function StudioStoryboardCanvasBalloonPreview({
     speakerPresetByCut,
   ]);
 
+  const staggeredPages = useMemo(
+    () =>
+      staggerEyeFlow
+        ? optimizePageEyeFlowStagger(liveCanvasSeed.pages, { canvasWidth: 720 }).pages
+        : liveCanvasSeed.pages,
+    [liveCanvasSeed.pages, staggerEyeFlow],
+  );
+
   const localizedPreviewResult = useMemo(() => {
     if (previewLocale === "ko") return null;
-    return reflowAndSnapPagesForLocale(liveCanvasSeed.pages, {
+    return reflowAndSnapPagesForLocale(staggeredPages, {
       locale: previewLocale,
       jaTategaki: previewLocale === "ja",
       canvasWidth: 720,
       simulateExpansionWhenUntranslated: true,
     });
-  }, [liveCanvasSeed.pages, previewLocale]);
+  }, [previewLocale, staggeredPages]);
 
-  const activePages = localizedPreviewResult ? localizedPreviewResult.pages : liveCanvasSeed.pages;
+  const activePages = localizedPreviewResult ? localizedPreviewResult.pages : staggeredPages;
 
   const handleStageToStoryEditor = () => {
     const effectiveScript = applyMask(packet.scriptText);
@@ -166,6 +184,14 @@ export function StudioStoryboardCanvasBalloonPreview({
 
   const firstPage = activePages[0];
   const firstPageCanvasH = liveCanvasSeed.pages[0]?.canvasH ?? 1280;
+  const canvasEyeFlow = useMemo(
+    () =>
+      evaluatePageEyeFlow(firstPage ?? { id: "empty", elements: [] }, {
+        viewportWidthPx: 375,
+        scaleFromCanvasWidthPx: 720,
+      }),
+    [firstPage],
+  );
   const frameElements = useMemo(
     () => (firstPage?.elements ?? []).filter((el) => el.type === "frame"),
     [firstPage],
@@ -393,48 +419,11 @@ export function StudioStoryboardCanvasBalloonPreview({
       )}
 
       {viewMode === "scroll-375" && (
-        <div
-          data-testid="fresh-ideas-mode-a-scroll-simulator"
-          className="mx-auto flex w-full max-w-[375px] flex-col rounded-xl border border-line bg-panel p-3"
-        >
-          {scrollPreflight.items.map((item, idx) => {
-            const sourceCut = packet.cuts[idx]!;
-            return (
-              <div key={item.cutNumber} className="flex flex-col">
-                <article
-                  data-testid={`fresh-ideas-scroll-cut-${item.cutNumber}`}
-                  className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3"
-                >
-                  <div className="flex items-center justify-between gap-2 font-mono text-xs tabular-nums">
-                    <span className="font-medium text-fg">
-                      컷 {item.cutNumber} · {item.beatRoleKo} ({item.cameraShotCode})
-                    </span>
-                    <span className={item.safeZonePassed ? "text-good" : "text-warn"}>
-                      말풍선 면적 {item.bubbleAreaRatioPct}%
-                    </span>
-                  </div>
-                  <p className="text-xs leading-4 text-fg-3">{sourceCut.compositionKo}</p>
-                  <div
-                    data-testid={`fresh-ideas-optical-balloon-${item.cutNumber}`}
-                    className="self-start whitespace-pre-line rounded-xl border border-accent/40 bg-raised px-3 py-2 text-xs leading-5 text-fg"
-                  >
-                    {item.opticalLinesKo.join("\n")}
-                  </div>
-                  <p className="font-mono text-xs text-fg-3">조명 · {sourceCut.lightingHintKo}</p>
-                </article>
-                <div
-                  data-testid={`fresh-ideas-scroll-gutter-${item.cutNumber}`}
-                  className="my-1.5 flex items-center justify-between rounded border border-dashed border-line px-2.5 py-1 font-mono text-xs tabular-nums text-fg-3"
-                >
-                  <span>
-                    여백 {item.gutterAfterPx}px · {item.gutterReasonKo}
-                  </span>
-                  <span>체류 {item.dwellSeconds}초</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <StudioStoryboardEyeFlowOverlay
+          cuts={packet.cuts}
+          preflight={scrollPreflight}
+          disabled={disabled}
+        />
       )}
 
       {viewMode === "canvas-layers" && firstPage && (
@@ -451,6 +440,11 @@ export function StudioStoryboardCanvasBalloonPreview({
           onSelectSpeakerPreset={(cutNumber, preset) =>
             setSpeakerPresetByCut((prev) => ({ ...prev, [cutNumber]: preset }))
           }
+          autoDoubleLobe={autoDoubleLobe}
+          onToggleAutoDoubleLobe={() => setAutoDoubleLobe((prev) => !prev)}
+          staggerEyeFlow={staggerEyeFlow}
+          onToggleStaggerEyeFlow={() => setStaggerEyeFlow((prev) => !prev)}
+          canvasEyeFlow={canvasEyeFlow}
         />
       )}
     </div>

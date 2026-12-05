@@ -38,6 +38,18 @@ export interface BlindSpotAxisFinding {
   readonly summaryKo: string;
 }
 
+export interface FreshIdeasReviewFeedbackSignal {
+  readonly feedbackId: string;
+  readonly openFindingCount: number;
+  readonly criticalCount: number;
+  readonly dominantPerspectiveLabelKo: string;
+  readonly recommendedBlindSpotAxis: BlindSpotAxisId;
+  readonly recommendedCoreLensId: CoreLensId;
+  readonly recommendedExtendedLensId: ExtendedLensId;
+  readonly summaryBadgeKo: string;
+  readonly findingDigestLinesKo: readonly string[];
+}
+
 export interface FreshIdeaLensCardV2 {
   readonly id: AnyLensId;
   readonly indexTag: string;

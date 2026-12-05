@@ -4,8 +4,8 @@
  * into a progressive disclosure `<details>` with an active-override count badge.
  */
 
-import type { ReactNode } from "react";
-import { BookOpen, ChevronDown, Database, GitMerge, Layers, Shield, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import { BookOpen, ChevronDown, Database, GitMerge, Layers, Shield, ShieldCheck, SlidersHorizontal, Wand2, X } from "lucide-react";
 
 import {
   FRESH_IDEAS_100_CAPABILITIES,
@@ -15,9 +15,16 @@ import {
 import { EXTENDED_LENS_PACK } from "./fresh-ideas-extended-lenses-pack";
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
 import type { QualitySafetyAuditReport } from "./fresh-ideas-quality-ecosystem";
+import { resolveRovingKeyIndex } from "./fresh-ideas-workspace-export-bridge";
 
 const MOTION_BTN =
-  "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+  "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+const MODE_TABS: readonly (readonly [FreshIdeasMode, string])[] = [
+  ["mode-a-5-lens", "Mode A · 5대 렌즈"],
+  ["mode-b-channel-draft", "Mode B · 12종 채널·스펙"],
+  ["mode-c-ecosystem", "Mode C · 결합·OSMU·내보내기"],
+];
 
 export interface StudioFreshIdeasToolbarProps {
   readonly disabled?: boolean;
@@ -26,6 +33,7 @@ export interface StudioFreshIdeasToolbarProps {
   readonly privacyMaskEnabled: boolean;
   readonly audit: QualitySafetyAuditReport;
   readonly savedRecordsCount: number;
+  readonly canAutoUnslop?: boolean;
   readonly crossLabsUnified: boolean;
   readonly crossLabsTelemetryState: "live" | "missing" | "off";
   readonly includeExtendedLens: boolean;
@@ -33,6 +41,7 @@ export interface StudioFreshIdeasToolbarProps {
   readonly swapLabel: ExtendedLensId;
   readonly onClearPromotedHybrid: () => void;
   readonly onTogglePrivacyMask: () => void;
+  readonly onAutoUnslopDraft?: () => void;
   readonly onSelectMode: (modeId: FreshIdeasMode, labelKo: string) => void;
   readonly onToggleCrossLabs: () => void;
   readonly onSelectExtendedLensId: (lensId: ExtendedLensId) => void;
@@ -48,6 +57,7 @@ export function StudioFreshIdeasToolbar({
   privacyMaskEnabled,
   audit,
   savedRecordsCount,
+  canAutoUnslop = false,
   crossLabsUnified,
   crossLabsTelemetryState,
   includeExtendedLens,
@@ -55,6 +65,7 @@ export function StudioFreshIdeasToolbar({
   swapLabel,
   onClearPromotedHybrid,
   onTogglePrivacyMask,
+  onAutoUnslopDraft,
   onSelectMode,
   onToggleCrossLabs,
   onSelectExtendedLensId,
@@ -62,8 +73,18 @@ export function StudioFreshIdeasToolbar({
   onToggleSwapExtendedLens,
   children,
 }: StudioFreshIdeasToolbarProps) {
+  const modeTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const activeAdvancedCount =
     (crossLabsUnified ? 1 : 0) + (includeExtendedLens ? 1 : 0) + (swapCoreWithExtended ? 1 : 0);
+
+  const handleModeTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const nextIdx = resolveRovingKeyIndex(event.key, idx, MODE_TABS.length);
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const [nextMode, nextLabel] = MODE_TABS[nextIdx]!;
+    onSelectMode(nextMode, nextLabel);
+    modeTabRefs.current[nextIdx]?.focus();
+  };
 
   return (
     <>
@@ -120,14 +141,29 @@ export function StudioFreshIdeasToolbar({
 
       {audit.violations.length > 0 && (
         <div
+          role="status"
           data-testid="fresh-ideas-audit-violations"
-          className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg-2"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg-2"
         >
-          {audit.violations.map((v, idx) => (
-            <p key={`${v.code}-${idx}`} className="font-mono">
-              [{v.code}] {v.detailKo}
-            </p>
-          ))}
+          <div className="min-w-0 flex-1 space-y-0.5">
+            {audit.violations.map((v, idx) => (
+              <p key={`${v.code}-${idx}`} className="font-mono">
+                [{v.code}] {v.detailKo}
+              </p>
+            ))}
+          </div>
+          {canAutoUnslop && onAutoUnslopDraft && (
+            <button
+              type="button"
+              disabled={disabled}
+              data-testid="fresh-ideas-auto-unslop-btn"
+              onClick={onAutoUnslopDraft}
+              className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-accent bg-card px-3 py-1.5 text-xs font-medium text-fg hover:bg-raised ${MOTION_BTN}`}
+            >
+              <Wand2 size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+              <span>금칙 부호·상투어 자동 정제</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -135,21 +171,20 @@ export function StudioFreshIdeasToolbar({
 
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Fresh Ideas 실행 모드">
-          {(
-            [
-              ["mode-a-5-lens", "Mode A · 5대 렌즈"],
-              ["mode-b-channel-draft", "Mode B · 12종 채널·스펙"],
-              ["mode-c-ecosystem", "Mode C · 결합·OSMU·내보내기"],
-            ] as const
-          ).map(([modeId, label]) => (
+          {MODE_TABS.map(([modeId, label], idx) => (
             <button
               key={modeId}
+              ref={(el) => {
+                modeTabRefs.current[idx] = el;
+              }}
               type="button"
               role="tab"
               aria-selected={activeMode === modeId}
+              tabIndex={activeMode === modeId ? 0 : -1}
               disabled={disabled}
               data-testid={`fresh-ideas-mode-${modeId}`}
               onClick={() => onSelectMode(modeId, label)}
+              onKeyDown={(event) => handleModeTabKeyDown(event, idx)}
               className={`min-h-11 rounded-lg border px-3 py-1.5 text-xs font-medium ${
                 activeMode === modeId
                   ? "border-accent bg-raised text-fg"

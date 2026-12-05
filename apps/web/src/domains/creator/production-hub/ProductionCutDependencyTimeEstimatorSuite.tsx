@@ -10,6 +10,7 @@ import {
   evaluateEpisodeCutDependencyCriticalPath,
 } from "./production-cut-dependency-time-estimator-model";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionCutDepPerspectivesBriefCard } from "./ProductionCutDepPerspectivesBriefCard";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -143,6 +144,22 @@ export function ProductionCutDependencyTimeEstimatorSuite({
             </p>
           </div>
         </div>
+
+        <ProductionCutDepPerspectivesBriefCard
+          input={{
+            targetCutCount,
+            actionCutRatioPercent,
+            bg3dCutRatioPercent,
+            parallelInkingAssistants,
+            weeklyDeadlineBudgetHours,
+          }}
+          dagReport={report}
+          onApplyScheduleAdjustment={(adj) => {
+            setParallelInkingAssistants(adj.nextParallelInkingAssistants);
+            setTargetCutCount(adj.nextTargetCutCount);
+            setActionCutRatioPercent(adj.nextActionCutRatioPercent);
+          }}
+        />
 
         {/* 시뮬레이션 파라미터 조절 */}
         <div className="grid gap-3 rounded-xl border border-line bg-panel p-3.5 sm:grid-cols-2 lg:grid-cols-5">

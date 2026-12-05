@@ -38,6 +38,7 @@ import {
   type BlindSpotAxisId,
   type ContrarianIntensityMode,
   type FreshIdeaLensCardV2,
+  type FreshIdeasReviewFeedbackSignal,
   type FreshIdeasRoiRecommendation,
   type LensSwapRecommendation,
 } from "./fresh-ideas-lenses-engine";
@@ -57,6 +58,7 @@ export interface FreshIdeasWorkbenchPipelineInput {
   readonly sourceMetricsSummaryKo?: string;
   readonly episodeTelemetry: FreshIdeasEpisodeTelemetrySnapshot;
   readonly customDraft: CustomSourceDraftState;
+  readonly reviewFeedback?: FreshIdeasReviewFeedbackSignal | null;
   readonly contrarianMode: ContrarianIntensityMode;
   readonly preferredCoreLensId: CoreLensId;
   readonly selectedBlindSpotAxis?: BlindSpotAxisId;
@@ -71,6 +73,7 @@ export interface FreshIdeasWorkbenchPipelineInput {
   readonly selectedRegister: KoreanSpeechRegister;
   readonly bridgeForeignToKorea: boolean;
   readonly seriesPartCount: SeriesPartCountOption;
+  readonly dateIso?: string;
   readonly extraBannedPhrases: readonly string[];
   readonly personalExperienceNoteKo?: string;
 }
@@ -126,6 +129,7 @@ export function computeFreshIdeasWorkbenchPipeline(
     sourceMetricsSummaryKo,
     episodeTelemetry,
     customDraft,
+    reviewFeedback = null,
     contrarianMode,
     preferredCoreLensId,
     selectedBlindSpotAxis,
@@ -140,16 +144,20 @@ export function computeFreshIdeasWorkbenchPipeline(
     selectedRegister,
     bridgeForeignToKorea,
     seriesPartCount,
+    dateIso,
     extraBannedPhrases,
     personalExperienceNoteKo,
   } = input;
 
   const effectiveTitle = (customDraft.enabled ? customDraft.titleKo.trim() : "") || sourceTitle || "핵심 원문";
-  const mergedLiveContent = buildFreshIdeasEpisodeSourceContentKo({
+  const baseLiveContent = buildFreshIdeasEpisodeSourceContentKo({
     sourceSummaryKo,
     sourceMetricsSummaryKo,
     telemetry: episodeTelemetry,
   });
+  const mergedLiveContent = reviewFeedback?.findingDigestLinesKo.length
+    ? `${baseLiveContent}\n6관점 검수 보완: ${reviewFeedback.findingDigestLinesKo.join(" / ")}`
+    : baseLiveContent;
 
   const sources: FreshIdeasSourceItem[] = customDraft.enabled
     ? [
@@ -242,14 +250,16 @@ export function computeFreshIdeasWorkbenchPipeline(
     };
   }
 
+  const effectiveBlindSpotAxis = selectedBlindSpotAxis ?? reviewFeedback?.recommendedBlindSpotAxis;
   const rawCoreLenses = generateFiveOrthogonalLenses(bundle, deconstruction, {
     contrarianMode,
-    preferredLensId: preferredCoreLensId,
-    blindSpotAxisOverride: selectedBlindSpotAxis,
+    preferredLensId: reviewFeedback?.recommendedCoreLensId ?? preferredCoreLensId,
+    blindSpotAxisOverride: effectiveBlindSpotAxis,
     personalExperienceNoteKo,
   });
   const swapRecommendation = recommendExtendedLensSwap(bundle);
-  const effectiveExtendedId = selectedExtendedLensId ?? swapRecommendation.withExtendedLensId;
+  const effectiveExtendedId =
+    selectedExtendedLensId ?? reviewFeedback?.recommendedExtendedLensId ?? swapRecommendation.withExtendedLensId;
   const swappedBaseLenses = swapCoreWithExtended
     ? applyExtendedLensSwap(
         rawCoreLenses,
@@ -279,15 +289,21 @@ export function computeFreshIdeasWorkbenchPipeline(
     register: selectedRegister,
     bridgeForeignSourceToKorea: effectiveKoreaBridge,
     seriesPartCount,
+    dateIso,
   });
+  const rawCustomCorpus = customDraft.enabled
+    ? [customDraft.titleKo, customDraft.contentKo, customDraft.secondDocTitleKo, customDraft.secondDocContentKo]
+        .filter(Boolean)
+        .join("\n")
+    : "";
   const audit = auditFreshIdeasQualityAndSafety(
     activeLenses,
-    modeBDraft.bodySectionsKo.join("\n"),
+    rawCustomCorpus ? `${modeBDraft.bodySectionsKo.join("\n")}\n${rawCustomCorpus}` : modeBDraft.bodySectionsKo.join("\n"),
     bundle.preservedUrls,
     {
-      sourceCorpus: bundle.normalizedBodyText,
+      sourceCorpus: rawCustomCorpus ? `${bundle.normalizedBodyText}\n${rawCustomCorpus}` : bundle.normalizedBodyText,
       extraBannedPhrases,
-      expectedRegister: modeBDraft.register,
+      expectedRegister: rawCustomCorpus ? undefined : modeBDraft.register,
     },
   );
   const roiRecommendation = recommendHighestRoiLens(

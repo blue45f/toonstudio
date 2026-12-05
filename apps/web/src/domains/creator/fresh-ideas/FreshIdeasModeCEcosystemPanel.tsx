@@ -4,7 +4,7 @@
  * 3/4/5-Part Series Curriculum, and Bidirectional Idea Bank + Filtered CSV.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
   ArrowUpRight,
   Clapperboard,
@@ -26,12 +26,14 @@ import {
   deidentifyInternalDraftText,
   fuseTwoLensAngles,
   type ChainedSkillHandoffPacket,
+  type HybridAngleFusionResult,
   type IdeaBankSpreadsheetRow,
   type ModeCEcosystemBundle,
   type SeriesPartCountOption,
 } from "./fresh-ideas-quality-ecosystem";
 import {
   filterStoredIdeaBankRecords,
+  resolveRovingKeyIndex,
   type IdeaBankStatusFilter,
   type StoredIdeaBankRecord,
 } from "./fresh-ideas-workspace-export-bridge";
@@ -40,6 +42,12 @@ import { StudioFreshIdeasSeriesCard } from "./StudioFreshIdeasSeriesCard";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+
+const OSMU_TABS = [
+  ["linkedin", "링크드인"],
+  ["newsletter", "뉴스레터"],
+  ["shorts", "60초 쇼츠"],
+] as const;
 
 const BANK_STATUS_FILTERS: readonly { readonly id: IdeaBankStatusFilter; readonly labelKo: string }[] = [
   { id: "All", labelKo: "전체" },
@@ -69,6 +77,7 @@ export function FreshIdeasModeCEcosystemPanel({
   onExportFilteredBankCsv,
   onExportStorySeed,
   onExportHybridStorySeed,
+  onCopySnippet,
   privacyMaskEnabled = false,
   onTogglePrivacyMask,
   seriesPartCount = 5,
@@ -101,12 +110,13 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly onReopenBank: () => void;
   readonly savedRecords: readonly StoredIdeaBankRecord[];
   readonly onSaveToIdeaBank: () => void;
-  readonly onCopyDocsMarkdown: () => void;
+  readonly onCopyDocsMarkdown: (customFusion?: HybridAngleFusionResult) => void;
   readonly onExportSheetsCsv: () => void;
   readonly onDownloadSheetsCsvFile?: () => void;
   readonly onExportFilteredBankCsv?: (records: readonly StoredIdeaBankRecord[]) => void;
   readonly onExportStorySeed?: () => void;
   readonly onExportHybridStorySeed?: (hybridLens: FreshIdeaLensCardV2) => void;
+  readonly onCopySnippet?: (text: string, labelKo: string) => void;
   readonly onPromoteHybridToModeB?: (hybridLens: FreshIdeaLensCardV2) => void;
   readonly onPromoteHybridToStoryboard?: (hybridLens: FreshIdeaLensCardV2) => void;
   readonly onSelectSeriesEpisodeToModeB?: (lensIndex: number) => void;
@@ -125,6 +135,17 @@ export function FreshIdeasModeCEcosystemPanel({
     readonly tab: ChainingTabId;
     readonly seq: number;
   } | null>(null);
+  const osmuRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const handleOsmuKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const nextIdx = resolveRovingKeyIndex(event.key, index, OSMU_TABS.length);
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const target = OSMU_TABS[nextIdx];
+    if (!target) return;
+    setOsmuTab(target[0]);
+    osmuRefs.current[nextIdx]?.focus();
+  };
 
   const effectiveRequestedTab = onRequestChainTab ? requestedChainTab : fallbackChainTab;
 
@@ -198,7 +219,7 @@ export function FreshIdeasModeCEcosystemPanel({
             type="button"
             disabled={disabled}
             data-testid="fresh-ideas-copy-docs-btn"
-            onClick={onCopyDocsMarkdown}
+            onClick={() => onCopyDocsMarkdown(customFusion)}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
           >
             <Copy size={14} strokeWidth={1.5} className="shrink-0" aria-hidden />
@@ -282,6 +303,23 @@ export function FreshIdeasModeCEcosystemPanel({
                   </option>
                 ))}
               </select>
+              {onCopySnippet && (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  data-testid="fresh-ideas-copy-fusion-btn"
+                  onClick={() =>
+                    onCopySnippet(
+                      applyMask(customFusion.mergedDraftKo),
+                      `40/60 하이브리드 결합 (${customFusion.combinedLabelKo})`,
+                    )
+                  }
+                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg-2 hover:border-accent hover:bg-raised hover:text-fg ${MOTION_BTN}`}
+                >
+                  <Copy size={12} strokeWidth={1.5} aria-hidden />
+                  <span>결합 복사</span>
+                </button>
+              )}
             </div>
           </div>
           <p className="mt-2 leading-5 text-fg-2">{applyMask(customFusion.top40HookFrameKo)}</p>
@@ -333,26 +371,46 @@ export function FreshIdeasModeCEcosystemPanel({
               <Layers size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
               <span>1-to-3 OSMU 멀티포맷 패키지</span>
             </span>
-            <div className="flex flex-wrap gap-1">
-              {(
-                [
-                  ["linkedin", "링크드인"],
-                  ["newsletter", "뉴스레터"],
-                  ["shorts", "60초 쇼츠"],
-                ] as const
-              ).map(([tabId, label]) => (
+            <div className="flex flex-wrap items-center gap-1">
+              <div role="group" aria-label="OSMU 포맷 전환" className="flex flex-wrap gap-1">
+                {OSMU_TABS.map(([tabId, label], idx) => (
+                  <button
+                    key={tabId}
+                    ref={(el) => {
+                      osmuRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    aria-pressed={osmuTab === tabId}
+                    data-testid={`fresh-ideas-osmu-${tabId}`}
+                    onClick={() => setOsmuTab(tabId)}
+                    onKeyDown={(event) => handleOsmuKeyDown(event, idx)}
+                    className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
+                      osmuTab === tabId ? "border-accent bg-raised font-medium text-fg" : "border-line bg-panel text-fg-3 hover:bg-raised"
+                    } ${MOTION_BTN}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {onCopySnippet && (
                 <button
-                  key={tabId}
                   type="button"
-                  data-testid={`fresh-ideas-osmu-${tabId}`}
-                  onClick={() => setOsmuTab(tabId)}
-                  className={`min-h-11 rounded-lg border px-2.5 py-1.5 text-xs ${
-                    osmuTab === tabId ? "border-accent bg-raised font-medium text-fg" : "border-line bg-panel text-fg-3 hover:bg-raised"
-                  } ${MOTION_BTN}`}
+                  disabled={disabled}
+                  data-testid="fresh-ideas-copy-osmu-btn"
+                  onClick={() =>
+                    onCopySnippet(
+                      applyMask(
+                        `${activeOsmuDraft.headlineVariants.directThesisKo}\n\n${activeOsmuDraft.bodySectionsKo.join("\n\n")}\n\n마무리 제안 (CTA): ${activeOsmuDraft.closingCtaKo}`,
+                      ),
+                      `OSMU ${activeOsmuDraft.channelLabelKo} 포맷`,
+                    )
+                  }
+                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg-2 hover:border-accent hover:bg-raised hover:text-fg ${MOTION_BTN}`}
                 >
-                  {label}
+                  <Copy size={12} strokeWidth={1.5} aria-hidden />
+                  <span>포맷 복사</span>
                 </button>
-              ))}
+              )}
             </div>
           </div>
           <p data-testid="fresh-ideas-osmu-headline" className="mt-2 font-medium text-fg">

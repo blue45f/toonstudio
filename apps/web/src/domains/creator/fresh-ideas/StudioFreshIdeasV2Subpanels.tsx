@@ -7,4 +7,5 @@ export {
   FreshIdeasSourceAndDeconstructDrawer,
   type CustomSourceDraftState,
 } from "./FreshIdeasSourceAndDeconstructDrawer";
+export { FreshIdeasWorkbenchTopChrome } from "./FreshIdeasSourceDrawer";
 export { FreshIdeasModeCEcosystemPanel } from "./FreshIdeasModeCEcosystemPanel";

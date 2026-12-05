@@ -5,7 +5,7 @@
  * `thoughtTailDots` / `burstStarPathData`) 다중 화자 합창 꼬리 스냅 + 4개 국어(`ko|en|ja|es`)
  * 리플로우·꼬리 재스냅 프리뷰 & 비파괴 레이어 트리 하위 컴포넌트.
  */
-import { Crosshair, Globe2 } from "lucide-react";
+import { Crosshair, Eye, GitMerge, Globe2 } from "lucide-react";
 
 import {
   BUBBLE_REFLOW_LOCALES,
@@ -13,12 +13,14 @@ import {
   type BubbleReflowLocale,
 } from "../lettering/multilingual-bubble-reflow-solver";
 import { computeBubbleShapeGeometry } from "../lettering/studio-bubble-custom-shape";
+import type { PageEyeFlowAnalysis } from "../lettering/studio-bubble-double-lobe-flow";
 import type { PageLocaleReflowSnapResult } from "../lettering/studio-bubble-multitail-reflow-sync";
 import {
   BURST_STAR_VARIANT_PARAMS,
   bubblePathData,
   bubblePathDataMulti,
   burstStarPathData,
+  doubleBubblePathData,
   normalizeExtraTails,
   thoughtBubbleBodyPath,
   thoughtTailDots,
@@ -51,6 +53,7 @@ const TAIL_DIRECTION_LABEL_KO: Readonly<Record<string, string>> = {
 
 const BUBBLE_VARIANT_BADGE_KO: Readonly<Record<string, string>> = {
   round: "일반 타원 말풍선",
+  double: "시간차 이중 로브 말풍선",
   thought: "속마음 구름 말풍선",
   shout: "외침 가시 말풍선",
   caption: "내레이션 사각 박스",
@@ -67,6 +70,11 @@ export interface StudioStoryboardKonvaLayersViewProps {
   readonly localizedPreviewResult: PageLocaleReflowSnapResult | null;
   readonly speakerPresetByCut: Readonly<Record<number, SpeakerAnchorPreset>>;
   readonly onSelectSpeakerPreset: (cutNumber: number, preset: SpeakerAnchorPreset) => void;
+  readonly autoDoubleLobe: boolean;
+  readonly onToggleAutoDoubleLobe: () => void;
+  readonly staggerEyeFlow: boolean;
+  readonly onToggleStaggerEyeFlow: () => void;
+  readonly canvasEyeFlow: PageEyeFlowAnalysis;
 }
 
 export function StudioStoryboardKonvaLayersView({
@@ -80,6 +88,11 @@ export function StudioStoryboardKonvaLayersView({
   localizedPreviewResult,
   speakerPresetByCut,
   onSelectSpeakerPreset,
+  autoDoubleLobe,
+  onToggleAutoDoubleLobe,
+  staggerEyeFlow,
+  onToggleStaggerEyeFlow,
+  canvasEyeFlow,
 }: StudioStoryboardKonvaLayersViewProps) {
   return (
     <div
@@ -89,22 +102,55 @@ export function StudioStoryboardKonvaLayersView({
       <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 lg:col-span-7">
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums text-fg-3">
           <span className="font-medium text-fg">
-            720 × {firstPageCanvasH}px Konva 2D 말풍선·다중 꼬리 자동 스냅 와이어프레임
+            720 × {firstPageCanvasH}px Konva 2D 이중 로브·다중 꼬리 자동 스냅 와이어프레임
           </span>
-          <span>
-            프레임 {frameElements.length}개 · 말풍선·식자 {dialogueElements.length}개
+          <span
+            data-testid="fresh-ideas-canvas-eyeflow-score"
+            className={canvasEyeFlow.passed ? "text-good" : "text-warn"}
+          >
+            {canvasEyeFlow.summaryKo}
           </span>
         </div>
 
         <div
           role="group"
-          aria-label="720px 다국어 리플로우 및 꼬리 재스냅 시뮬레이션"
+          aria-label="720px 이중 로브·시선 스태거·다국어 리플로우 제어"
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5"
         >
           <div className="flex flex-wrap items-center gap-1">
-            <span className="inline-flex items-center gap-1 pr-1 font-mono text-xs text-fg-2">
+            <button
+              type="button"
+              disabled={disabled}
+              aria-pressed={autoDoubleLobe}
+              data-testid="fresh-ideas-canvas-double-lobe-toggle"
+              onClick={onToggleAutoDoubleLobe}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs ${
+                autoDoubleLobe
+                  ? "border-accent bg-raised font-semibold text-fg"
+                  : "border-line bg-panel text-fg-3 hover:bg-raised"
+              } ${MOTION_BTN}`}
+            >
+              <GitMerge size={12} className="text-accent" aria-hidden />
+              <span>연속 대사 이중말풍선 병합</span>
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              aria-pressed={staggerEyeFlow}
+              data-testid="fresh-ideas-canvas-eyeflow-stagger-toggle"
+              onClick={onToggleStaggerEyeFlow}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs ${
+                staggerEyeFlow
+                  ? "border-accent bg-raised font-semibold text-fg"
+                  : "border-line bg-panel text-fg-3 hover:bg-raised"
+              } ${MOTION_BTN}`}
+            >
+              <Eye size={12} className="text-accent" aria-hidden />
+              <span>S-커브 시선 스태거</span>
+            </button>
+            <span className="inline-flex items-center gap-1 pl-1 pr-1 font-mono text-xs text-fg-2">
               <Globe2 size={12} className="text-accent" aria-hidden />
-              다국어 리플로우·꼬리 연동:
+              리플로우:
             </span>
             {BUBBLE_REFLOW_LOCALES.map((loc) => (
               <button
@@ -216,22 +262,24 @@ export function StudioStoryboardKonvaLayersView({
                       extraTails,
                     });
                     const pathD =
-                      dlg.variant === "shout"
-                        ? burstStarPathData(
-                            bw,
-                            bh,
-                            BURST_STAR_VARIANT_PARAMS.shout.points,
-                            36,
-                            68,
-                          )
-                        : dlg.variant === "thought"
-                          ? thoughtBubbleBodyPath(bw, bh)
-                          : geom.extraTails.length > 0
-                            ? bubblePathDataMulti(bw, bh, geom.radius, [
-                                ...(geom.tailSpec ? [geom.tailSpec] : []),
-                                ...geom.extraTails,
-                              ])
-                            : bubblePathData(bw, bh, geom.radius, geom.tailSpec);
+                      dlg.variant === "double"
+                        ? doubleBubblePathData(bw, bh, geom.tailSpec)
+                        : dlg.variant === "shout"
+                          ? burstStarPathData(
+                              bw,
+                              bh,
+                              BURST_STAR_VARIANT_PARAMS.shout.points,
+                              36,
+                              68,
+                            )
+                          : dlg.variant === "thought"
+                            ? thoughtBubbleBodyPath(bw, bh)
+                            : geom.extraTails.length > 0
+                              ? bubblePathDataMulti(bw, bh, geom.radius, [
+                                  ...(geom.tailSpec ? [geom.tailSpec] : []),
+                                  ...geom.extraTails,
+                                ])
+                              : bubblePathData(bw, bh, geom.radius, geom.tailSpec);
                     const thoughtDots =
                       dlg.variant === "thought"
                         ? thoughtTailDots({
@@ -293,6 +341,7 @@ export function StudioStoryboardKonvaLayersView({
                         <g transform={`translate(${bx}, ${by})`}>
                           <path
                             d={pathD}
+                            data-variant={dlg.variant ?? "round"}
                             fill="var(--color-raised)"
                             stroke="var(--color-fg)"
                             strokeWidth={3}
@@ -374,8 +423,8 @@ export function StudioStoryboardKonvaLayersView({
           비파괴 Konva 캔버스 레이어 트리 &amp; 화자 꼬리 바인딩
         </span>
         <p className="text-xs leading-4 text-fg-3">
-          스토리 에디터 주입 시 배경·작화 레이어와 분리된 독립 벡터 프레임·말풍선 레이어로 생성되며, 각 말풍선의{" "}
-          <code>tailDirection</code>·<code>extraTails</code>·<code>tailAnchorPoint</code>가 함께 이관돼 합창 대사와 다국어 리플로우 시에도 화자 입 방향을 자동 추적해요.
+          스토리 에디터 주입 시 배경·작화 레이어와 분리된 독립 벡터 프레임·말풍선 레이어로 생성되며,{" "}
+          <code>double</code> 이중 로브·<code>extraTails</code>·<code>tailAnchorPoint</code>가 함께 이관돼 시간차 대사와 다국어 리플로우 시에도 화자 입 방향을 자동 추적해요.
         </p>
         <ul className="space-y-1.5 font-mono text-xs tabular-nums">
           {bindings.map((binding) => (
@@ -388,7 +437,8 @@ export function StudioStoryboardKonvaLayersView({
               </div>
               {binding.dialogueBindings.map((db) => (
                 <div key={db.elementId} className="mt-1 pl-2 text-fg-3">
-                  ↳ [{db.kind}] {db.speaker ?? "내레이션"} · {db.elementId}
+                  ↳ [{db.seededVariant === "double" ? "double" : db.kind}] {db.speaker ?? "내레이션"} ·{" "}
+                  {db.elementId}
                   {db.seededTailDirection
                     ? ` (${db.seededTailDirection} r=${db.seededTailXRatio} h=${db.seededTailHeight}px${db.seededExtraTailCount ? ` +합창 ${db.seededExtraTailCount}갈래` : ""})`
                     : ""}

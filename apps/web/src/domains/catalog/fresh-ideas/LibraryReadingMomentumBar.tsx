@@ -7,7 +7,7 @@
  */
 
 import { ArrowRight, BookOpen, Compass, Shuffle } from "lucide-react";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiFetch } from "@/platform/api";
@@ -39,6 +39,7 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
   const recentlyViewed = useApp((s) => s.recentlyViewed) ?? EMPTY_RECENT;
   const location = useLocation();
   const navigate = useNavigate();
+  const statusRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const summary = useMemo(
     () => buildLibraryMomentumSummary({ reads, recentlyViewed }),
@@ -97,6 +98,22 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
     );
   };
 
+  const handleStatusKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const total = summary.statusChips.length;
+    if (total === 0) return;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") nextIdx = (index + 1) % total;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") nextIdx = (index - 1 + total) % total;
+    else if (event.key === "Home") nextIdx = 0;
+    else if (event.key === "End") nextIdx = total - 1;
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const target = summary.statusChips[nextIdx];
+    if (!target) return;
+    handleSelectStatusFilter(target.key);
+    statusRefs.current[nextIdx]?.focus();
+  };
+
   const progressScale = summary.completionPercent / 100;
 
   return (
@@ -141,7 +158,6 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
         </div>
 
         {summary.isEmpty ? (
-          /* 빈 서재 상태: 가짜 수치 0건, /discover · /random 원클릭 이동 안내 */
           <div
             data-testid="library-momentum-empty"
             className="flex flex-col gap-3 rounded-xl bg-raised/65 p-3.5 sm:flex-row sm:items-center sm:justify-between"
@@ -178,21 +194,24 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
           </div>
         ) : (
           <>
-            {/* 상태별 1탭 필터 전환 칩 (reading · want · completed[done] · hiatus) */}
             <div
               role="group"
               aria-label={bt("서재 상태별 빠른 필터", "Quick shelf status filters")}
               className="grid grid-cols-2 gap-2 sm:grid-cols-4"
             >
-              {summary.statusChips.map((chip) => {
+              {summary.statusChips.map((chip, idx) => {
                 const active = activeFilter === chip.key;
                 return (
                   <button
                     key={chip.key}
+                    ref={(el) => {
+                      statusRefs.current[idx] = el;
+                    }}
                     type="button"
                     data-testid={`library-momentum-filter-${chip.key}`}
                     aria-pressed={active}
                     onClick={() => handleSelectStatusFilter(chip.key)}
+                    onKeyDown={(event) => handleStatusKeyDown(event, idx)}
                     style={{ "--w4-tone": chip.toneOklch } as CSSProperties}
                     className="catalog-w4-chip flex min-h-11 items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold [word-break:keep-all]"
                   >
@@ -210,7 +229,6 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
               })}
             </div>
 
-            {/* 오늘 이어 볼 추천 작품 1건 */}
             {summary.continueCandidate ? (
               <div
                 data-testid="library-momentum-continue-card"

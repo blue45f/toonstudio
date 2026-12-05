@@ -13,6 +13,7 @@ import {
   type CrewSeatContractRecord,
 } from "./production-crew-workload-contract-matrix-model";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionCrewEnergyPerspectivesCard } from "./ProductionCrewEnergyPerspectivesCard";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -130,6 +131,19 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
             </p>
           ) : null}
         </div>
+
+        <ProductionCrewEnergyPerspectivesCard
+          records={records}
+          summary={summary}
+          onRebalanceOverloadedCuts={handleRebalanceInking}
+          onSignSeatContract={(seatId) =>
+            setRecords((prev) =>
+              prev.map((seat) =>
+                seat.seatId === seatId ? { ...seat, standardContractSigned: true } : seat,
+              ),
+            )
+          }
+        />
 
         <div className="overflow-x-auto rounded-xl border border-line bg-panel p-3">
           <table className="w-full min-w-[46rem] border-collapse text-left text-xs">

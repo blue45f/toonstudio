@@ -1,9 +1,9 @@
 // 쇼케이스(/showcase) — 검색·보기 조건 → 전체 작품 → 추천·창작 참여 안내.
 // 만들기 갤러리 본체(CreateGalleryPage)는 건드리지 않고, 갤러리 본문은 공유 컴포넌트
 // (GalleryToolbar·GalleryTabPanel)를 그대로 재사용한다.
-import { ArrowRight, ChevronDown, Send } from "lucide-react";
-import { Suspense, useEffect, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { ArrowRight, Check, ChevronDown, FileSpreadsheet, Link2, Send } from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import "./showcase/showcase-page.css";
 import { GalleryToolbar } from "./publishing/GalleryControls";
@@ -28,6 +28,34 @@ const LazyCreatorSerializationPaceBoard = lazyRetry(
     })),
   "CreatorSerializationPaceBoard",
 );
+
+export function escapeShowcaseCsvCell(raw: string): string {
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildShowcaseViewSpecCsv(input: {
+  exportedAt: string;
+  tab: string;
+  sort: string;
+  contentType: string;
+  tag: string;
+  searchText: string;
+}): string {
+  const rows: string[][] = [
+    ["section", "key", "value", "detail"],
+    ["meta", "exportedAt", input.exportedAt, "ISO-8601"],
+    ["filter", "tab", input.tab, ""],
+    ["filter", "sort", input.sort, ""],
+    ["filter", "contentType", input.contentType, ""],
+    ["filter", "tag", input.tag, ""],
+    ["filter", "searchText", input.searchText, ""],
+  ];
+  for (const track of SHOWCASE_COLLABORATION_TRACKS) {
+    rows.push(["track", track.id, track.route, `${track.label} | ${track.ctaLabel}`]);
+  }
+  return `\uFEFF${rows.map((cols) => cols.map(escapeShowcaseCsvCell).join(",")).join("\r\n")}`;
+}
 
 /** 입력 중인 초안은 네이티브 입력에 두고, 제출한 검색 조건만 주소와 동기화한다. */
 function ShowcaseSearchForm({ searchText, searchable, onFind }: {
@@ -121,7 +149,13 @@ function ShowcaseSearchForm({ searchText, searchable, onFind }: {
 
 export function ShowcasePage() {
   const bt = useBilingual("ShowcasePage");
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
+
   const view = parseGalleryView(searchParams);
   const searchText = (searchParams.get("q") ?? "").trim().slice(0, 200);
   const searchable = view.tab === "works" || view.tab === "saved";
@@ -133,6 +167,35 @@ export function ShowcasePage() {
   };
   const clearAllFilters = () => patchView({ tag: null, content: null, provenance: null, portfolio: null });
 
+  const handleCopyViewLink = () => {
+    const shareUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
+    void navigator.clipboard?.writeText?.(shareUrl);
+    setCopiedLink(true);
+    window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+  };
+
+  const handleExportSpecCsv = () => {
+    const nowIso = new Date().toISOString();
+    const csv = buildShowcaseViewSpecCsv({
+      exportedAt: nowIso,
+      tab: view.tab,
+      sort: String(view.query.sort ?? "latest"),
+      contentType: String(view.query.contentType ?? "all"),
+      tag: searchParams.get("tag") ?? "",
+      searchText,
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-showcase-spec-${nowIso.slice(0, 10)}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
     <Container size="wide" className="showcase-surface py-6 sm:py-10">
       <SiteContextualSubNav pathnameOverride="/showcase" className="mb-4" />
@@ -143,7 +206,7 @@ export function ShowcasePage() {
           <ShowcaseSearchForm searchText={searchText} searchable={searchable} onFind={(q) => patchView({ q })} />
           <GalleryToolbar view={view} onPatch={patchView} compactFilters className="mb-0" />
         </div>
-        <div className="mb-4 mt-4">
+        <div className="mb-4 mt-4 flex flex-wrap items-center justify-between gap-2">
           <h2
             id="showcase-browse-title"
             data-ink="line"
@@ -151,6 +214,26 @@ export function ShowcasePage() {
           >
             {bt("전체 작품 둘러보기", "Browse all works")}
           </h2>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="showcase-copy-view-link"
+              onClick={handleCopyViewLink}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
+            >
+              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+              {copiedLink ? bt("주소 복사됨", "Link copied") : bt("보기 주소 복사", "Copy view link")}
+            </button>
+            <button
+              type="button"
+              data-testid="showcase-export-spec-csv"
+              onClick={handleExportSpecCsv}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 text-xs" })}
+            >
+              <FileSpreadsheet size={14} aria-hidden="true" />
+              {bt("탐색 조건 CSV", "Export filter CSV")}
+            </button>
+          </div>
         </div>
         <div key={`${view.tab}-${view.query.sort}-${view.query.contentType}`} className="ink-cascade">
           <GalleryTabPanel
@@ -195,9 +278,7 @@ export function ShowcasePage() {
                 {bt("작품 소개와 협업 시작하기", "Share work and start collaborating")}
               </h2>
             </div>
-            <div
-              className="grid gap-3 md:grid-cols-3"
-            >
+            <div className="grid gap-3 md:grid-cols-3">
               {SHOWCASE_COLLABORATION_TRACKS.map((track) => (
                 <div
                   key={track.id}
