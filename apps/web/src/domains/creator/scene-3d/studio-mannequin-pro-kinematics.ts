@@ -39,6 +39,7 @@ export {
   exportMannequinPoseToCspPep,
   importCsp3dpToMannequinParams,
   importCspPepPoseToMannequin,
+  normalizeLegacyHeadBoneScale,
   type CspPepImportResult,
 } from "./studio-mannequin-csp-bridge";
 

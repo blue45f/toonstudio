@@ -127,6 +127,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "legacy-head-scale",
+        live: true,
+        title: {
+          ko: "예전 두상 스케일도 열기",
+          en: "Open an older rescaled head",
+        },
+        detail: {
+          ko: "두상 칸에 등신 숫자나 백분율이 남아 있어도 극단 체형으로 무너지지 않고 읽힌다. 얼굴 가이드를 두상 칠과 같이 맞추는 일은 아직 제안이다.",
+          en: "A head slot that still holds a head-count or a percent opens without collapsing into an extreme body. Matching face guides to head painting stays a proposal.",
+        },
+      },
+      {
         id: "head-paint-guides",
         title: {
           ko: "3D 두상 칠하기와 얼굴 가이드",

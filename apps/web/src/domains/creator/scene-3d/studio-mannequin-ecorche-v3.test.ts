@@ -52,6 +52,7 @@ import {
   exportMannequinParamsToCsp3dp,
   exportMannequinPoseToCspPep,
   importCsp3dpToMannequinParams,
+  normalizeLegacyHeadBoneScale,
   importCspPepPoseToMannequin,
   stabilizeStudioMannequinCenterOfMass,
   toggleStudioMannequinJointLock,
@@ -439,6 +440,15 @@ describe("클립스튜디오 .pep / .3dp 양방향 호환 브리지", () => {
     expect(imported.headCount).toBeGreaterThanOrEqual(7.6);
     expect(imported.build).toBeGreaterThan(1.6);
     expect(imported.shoulderWidth).toBeCloseTo(1.18, 2);
+  });
+
+  it("스케일 칸에 등신이 들어간 예전 두상도 극단 체형으로 열리지 않는다", () => {
+    expect(normalizeLegacyHeadBoneScale([0.9, 0.9, 0.9])).toBeCloseTo(0.9, 5);
+    const xml = exportMannequinParamsToCsp3dp(STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS)
+      .replace(/bone_head="[^"]*"/u, 'bone_head="7.2 7.2 7.2"');
+    const imported = importCsp3dpToMannequinParams(xml, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS);
+    expect(imported.headCount).toBeGreaterThan(6.5);
+    expect(imported.headCount).toBeLessThan(8);
   });
 });
 

@@ -286,6 +286,22 @@ export function exportMannequinPoseToCspPep(
 }
 
 /**
+ * 예전 파일의 두상 스케일을 등신 계산에 쓰는 비율로 되돌린다.
+ * 우리 내보내기는 대략 0.72~1.45다. 그 밖은 등신 숫자나 백분율이 스케일 칸에
+ * 들어간 경우로 보고, 파일이 극단 체형으로 열리지 않게 한다.
+ */
+export function normalizeLegacyHeadBoneScale(components: readonly number[]): number {
+  const finite = components.filter((value) => Number.isFinite(value) && value > 0);
+  if (finite.length === 0) return 1;
+  const average = finite.reduce((sum, value) => sum + value, 0) / finite.length;
+  if (average >= 0.5 && average <= 2.5) return average;
+  if (average > 2.5 && average <= 12) return 7.2 / average;
+  if (average >= 50 && average <= 200) return average / 100;
+  if (average < 0.5) return 0.72;
+  return 1;
+}
+
+/**
  * 클립스튜디오 `.3dp` 체형 비율 XML을 ToonStudio 23종 해부학 체형 파라미터로 변환한다.
  */
 export function importCsp3dpToMannequinParams(
@@ -293,7 +309,7 @@ export function importCsp3dpToMannequinParams(
   base: StudioMannequinBodyParams,
 ): StudioMannequinBodyParams {
   const doc = parseCsp3dpBodyProportionXml(xml);
-  const headScaleAvg = (doc.boneHead[0] + doc.boneHead[1] + doc.boneHead[2]) / 3;
+  const headScaleAvg = normalizeLegacyHeadBoneScale(doc.boneHead);
   const headCount = clamp(7.2 / Math.max(0.55, headScaleAvg) - doc.shapeChild * 2.1, 3, 9);
   const heightCm = clamp(
     Math.round(172 - doc.shapeChild * 42 + (doc.boneLeg[1] - 1) * 65),
