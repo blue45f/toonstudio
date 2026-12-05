@@ -19,7 +19,7 @@ import {
 
 export { buildFreshIdeasSkillHandoffPackets, type ChainedSkillHandoffPacket, type ChainedSkillId };
 
-export type SeriesPartCountOption = 3 | 5;
+export type SeriesPartCountOption = 3 | 4 | 5;
 
 export interface QualitySafetyViolation {
   readonly code:
@@ -83,6 +83,7 @@ export interface IdeaBankSpreadsheetRow {
 export interface SerializedSeriesEpisode {
   readonly partNumber: number;
   readonly lensId: FreshIdeaLensCardV2["id"];
+  readonly lensIndex: number;
   readonly episodeTitleKo: string;
   readonly cliffhangerBridgeKo: string;
 }
@@ -562,20 +563,36 @@ export function runFreshIdeasModeCWorkflow(params: {
       secondary;
     const dedupedThree = Array.from(new Set([primary, middleCandidate, playbookCandidate]));
     finalSeriesPool = dedupedThree.length >= 3 ? dedupedThree.slice(0, 3) : combinedSeries.slice(0, 3);
+  } else if (seriesPartCount === 4) {
+    const fourOrder: readonly FreshIdeaLensCardV2["id"][] = [
+      "contrarian-take",
+      "personal-story-hook",
+      "data-evidence-angle",
+      "practical-playbook",
+    ];
+    const pickedFour = fourOrder
+      .map((id) => lenses.find((l) => l.id === id))
+      .filter((item): item is FreshIdeaLensCardV2 => Boolean(item));
+    const restFour = combinedSeries.filter((l) => !pickedFour.some((p) => p.id === l.id));
+    finalSeriesPool = [...pickedFour, ...restFour].slice(0, 4);
   } else {
     finalSeriesPool = combinedSeries.length >= 3 ? combinedSeries.slice(0, 5) : lenses.slice(0, 5);
   }
 
   const serializedSeries: readonly SerializedSeriesEpisode[] = Object.freeze(
-    finalSeriesPool.map((lens, idx) => ({
-      partNumber: idx + 1,
-      lensId: lens.id,
-      episodeTitleKo: `${idx + 1}화 · ${lens.headlineKo}`,
-      cliffhangerBridgeKo:
-        idx < finalSeriesPool.length - 1
-          ? `다음 ${idx + 2}화 예고: ${finalSeriesPool[idx + 1]!.labelKo} 관점에서 실제 해결 기준선을 검증해요.`
-          : "최종화 완결: 30분 실행 체크리스트를 팀 주간 회고에 바로 적용해요.",
-    })),
+    finalSeriesPool.map((lens, idx) => {
+      const resolvedIndex = lenses.findIndex((candidate) => candidate.id === lens.id);
+      return {
+        partNumber: idx + 1,
+        lensId: lens.id,
+        lensIndex: resolvedIndex >= 0 ? resolvedIndex : idx,
+        episodeTitleKo: `${idx + 1}화 · ${lens.headlineKo}`,
+        cliffhangerBridgeKo:
+          idx < finalSeriesPool.length - 1
+            ? `다음 ${idx + 2}화 예고: ${finalSeriesPool[idx + 1]!.labelKo} 관점에서 실제 해결 기준선을 검증해요.`
+            : "최종화 완결: 30분 실행 체크리스트를 팀 주간 회고에 바로 적용해요.",
+      };
+    }),
   );
 
   const skillHandoffPackets = buildFreshIdeasSkillHandoffPackets({

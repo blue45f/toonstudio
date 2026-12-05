@@ -40,3 +40,5 @@ export {
 export {
   buildFreshIdeasSourceFromChallengeSpark,
 } from "../fresh-ideas/challenge-spark-remix";
+export { MULTIMODAL_QUICK_PRESETS, type MultimodalQuickPreset, type ReleaseChangeBreakdown } from "../fresh-ideas/fresh-ideas-structural-anchors";
+export { StudioFreshIdeasSeriesCard, type StudioFreshIdeasSeriesCardProps } from "../fresh-ideas/StudioFreshIdeasSeriesCard";

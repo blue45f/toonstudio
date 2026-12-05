@@ -203,13 +203,13 @@ export function ingestFreshIdeasSources(
       : hasChangelog
         ? "내부 기술 변경 로그와 실제 사용자가 체감하는 작업 마찰 감소 구간 사이에 해석 간극이 있어요."
         : hasMeeting
-          ? "회의 참석자 간에도 마감 속도 우선파와 검수 기준선 유지파의 우선순위가 갈려요."
+          ? (structuralAnchors.speakerClashSummaryKo || "회의 참석자 간에도 마감 속도 우선파와 검수 기준선 유지파의 우선순위가 갈려요.")
           : hasDiagram
             ? "도식화된 선형 화살표와 달리 실제 현장에서는 역방향 재검수 루프가 반복돼요."
             : "단기 지표 개선과 팀 전체의 지속 가능성 사이에 뚜렷한 긴장이 존재해요.";
 
-  const mutualBlindSpotKo = hasSelfRemix
-    ? "과거 작성 시점과 달라진 2026년 현재의 자동화 기준선 및 팀 협업 비용 변화가 빠져 있어요."
+  const mutualBlindSpotKo = hasSelfRemix || Boolean(structuralAnchors.temporalRefreshSummaryKo)
+    ? `${structuralAnchors.temporalRefreshSummaryKo || "과거 작성 시점"} 대비 달라진 2026년 자동화 기준선 및 팀 협업 비용 변화가 빠져 있어요.`
     : "도입 6개월 이후 누적되는 유지보수 부채, 검수 병목, 그리고 의사결정 권한 충돌이 다뤄지지 않았어요.";
 
   return Object.freeze({
@@ -248,7 +248,9 @@ export function deconstructFreshIdeasThesis(
   }
   if (bundle.structuralAnchors.tabular) {
     concreteBehaviorTerms.push(
-      `표 핵심 열(${bundle.structuralAnchors.tabular.headers.slice(0, 2).join("·")})`,
+      bundle.structuralAnchors.tabular.peakCellSummaryKo
+        ? `표 피크(${bundle.structuralAnchors.tabular.peakCellSummaryKo})`
+        : `표 핵심 열(${bundle.structuralAnchors.tabular.headers.slice(0, 2).join("·")})`,
     );
   }
   if (bundle.structuralAnchors.chapters.length > 0) {
@@ -290,6 +292,9 @@ export function deconstructFreshIdeasThesis(
 
   const elevatedCaveatKo =
     bundle.structuralAnchors.readerObjections[0] ??
+    (bundle.structuralAnchors.tabular?.peakCellSummaryKo
+      ? `정량 표 최고 부하 구간(${bundle.structuralAnchors.tabular.peakCellSummaryKo})에서 실제 재작업 병목이 집중돼요.`
+      : undefined) ??
     bundle.topSoundbites[2] ??
     "원문 말미의 단서 조항처럼 예외 케이스와 비정형 수정 요청이 실제 마감 시간의 절반 이상을 좌우해요.";
 

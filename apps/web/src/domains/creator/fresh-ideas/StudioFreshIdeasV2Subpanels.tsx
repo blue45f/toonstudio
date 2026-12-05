@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from "react";
 import {
-  ArrowUpRight, CheckCircle2, Clapperboard, Copy, Database, Dices, Download,
+  ArrowUpRight, Clapperboard, Copy, Database, Dices, Download,
   ExternalLink, FileSpreadsheet, FileText, GitMerge, Layers, RotateCcw, Shield, SlidersHorizontal, Trash2,
 } from "lucide-react";
 
@@ -18,7 +18,9 @@ import {
   buildHybridFusedLensCard, deidentifyInternalDraftText, fuseTwoLensAngles,
   type ChainedSkillHandoffPacket, type IdeaBankSpreadsheetRow, type ModeCEcosystemBundle, type SeriesPartCountOption,
 } from "./fresh-ideas-quality-ecosystem";
+import { MULTIMODAL_QUICK_PRESETS } from "./fresh-ideas-structural-anchors";
 import { filterStoredIdeaBankRecords, type IdeaBankStatusFilter, type StoredIdeaBankRecord } from "./fresh-ideas-workspace-export-bridge";
+import { StudioFreshIdeasSeriesCard } from "./StudioFreshIdeasSeriesCard";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -166,6 +168,26 @@ export function FreshIdeasSourceAndDeconstructDrawer({
                 <Dices size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
                 <span>챌린지 3컷 스파크 인입</span>
               </button>
+              {MULTIMODAL_QUICK_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={disabled}
+                  data-testid={`fresh-ideas-preset-${preset.id}`}
+                  onClick={() =>
+                    onChangeDraft({
+                      ...draft,
+                      enabled: true,
+                      kind: preset.kind,
+                      titleKo: preset.titleKo,
+                      contentKo: preset.contentKo,
+                    })
+                  }
+                  className={`inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 py-1.5 font-mono text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                >
+                  {preset.badgeKo}
+                </button>
+              ))}
             </div>
             {draft.enabled && onResetToLiveSource && (
               <button
@@ -323,7 +345,7 @@ export function FreshIdeasModeCEcosystemPanel({
   onExportFilteredBankCsv, onExportStorySeed, onExportHybridStorySeed,
   privacyMaskEnabled = false, onTogglePrivacyMask,
   seriesPartCount = 5, onChangeSeriesPartCount, onCopySkillHandoff,
-  onPromoteHybridToModeB, onPromoteHybridToStoryboard, onSelectSeriesEpisodeToModeB,
+  onPromoteHybridToModeB, onPromoteHybridToStoryboard, onSelectSeriesEpisodeToModeB, onPromoteSeriesEpisodeToStoryboard,
   onChangeRecordStatus, onReopenRecordToModeB, onDeleteRecord,
 }: {
   readonly disabled?: boolean;
@@ -349,6 +371,7 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly onPromoteHybridToModeB?: (hybridLens: FreshIdeaLensCardV2) => void;
   readonly onPromoteHybridToStoryboard?: (hybridLens: FreshIdeaLensCardV2) => void;
   readonly onSelectSeriesEpisodeToModeB?: (lensIndex: number) => void;
+  readonly onPromoteSeriesEpisodeToStoryboard?: (lensIndex: number) => void;
   readonly onChangeRecordStatus: (recordId: string, status: IdeaBankSpreadsheetRow["draftStatus"]) => void;
   readonly onReopenRecordToModeB?: (record: StoredIdeaBankRecord) => void;
   readonly onDeleteRecord?: (recordId: string) => void;
@@ -542,68 +565,16 @@ export function FreshIdeasModeCEcosystemPanel({
       </div>
 
       <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-        <div className="rounded-lg border border-line bg-card p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span data-testid="fresh-ideas-series-heading" className="font-medium text-fg">
-              연재 커리큘럼 · 스킬 체이닝 ({modeC.serializedSeries.length}부작)
-            </span>
-            {onChangeSeriesPartCount && (
-              <div className="flex items-center gap-1">
-                {([3, 5] as const).map((cnt) => (
-                  <button
-                    key={cnt} type="button" disabled={disabled}
-                    data-testid={`fresh-ideas-series-count-${cnt}`}
-                    onClick={() => onChangeSeriesPartCount(cnt)}
-                    className={`min-h-11 rounded-lg border px-2.5 py-1 font-mono text-[11px] tabular-nums ${
-                      seriesPartCount === cnt ? "border-accent bg-raised font-medium text-fg" : "border-line bg-panel text-fg-3 hover:bg-raised"
-                    } ${MOTION_BTN}`}
-                  >
-                    {cnt}부작
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <ul className="mt-2 space-y-1.5 text-fg-2">
-            {modeC.serializedSeries.map((ep) => (
-              <li key={ep.partNumber} className="flex items-center justify-between gap-2">
-                <span className="min-w-0 flex-1 truncate">{applyMask(ep.episodeTitleKo)}</span>
-                {onSelectSeriesEpisodeToModeB && (
-                  <button
-                    type="button" disabled={disabled}
-                    data-testid={`fresh-ideas-promote-series-part-${ep.partNumber}`}
-                    onClick={() => onSelectSeriesEpisodeToModeB(ep.partNumber - 1)}
-                    className={`min-h-11 shrink-0 rounded-lg border border-line bg-panel px-2.5 py-1 font-mono text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}
-                  >
-                    초안 전개
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-2.5 space-y-1.5 border-t border-line pt-2.5">
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-fg-2">
-              <CheckCircle2 size={12} strokeWidth={1.5} className="shrink-0 text-good" aria-hidden />
-              <span>@skill 핸드오프 프롬프트 1클릭 복사 (REQ-091~094)</span>
-            </span>
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-              {modeC.skillHandoffPackets.map((pkt) => (
-                <button
-                  key={pkt.skillId} type="button" disabled={disabled}
-                  data-testid={`fresh-ideas-handoff-${pkt.skillId}`}
-                  onClick={() => onCopySkillHandoff?.(pkt)}
-                  className={`flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-panel px-2.5 py-1.5 text-left hover:border-accent hover:bg-raised ${MOTION_BTN}`}
-                >
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-fg">
-                    <Copy size={11} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
-                    <span>{pkt.badgeLabelKo}</span>
-                  </span>
-                  <span className="line-clamp-1 text-[11px] text-fg-3">{applyMask(pkt.summaryKo)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <StudioFreshIdeasSeriesCard
+          disabled={disabled}
+          modeC={modeC}
+          seriesPartCount={seriesPartCount}
+          applyMask={applyMask}
+          onChangeSeriesPartCount={onChangeSeriesPartCount}
+          onSelectSeriesEpisodeToModeB={onSelectSeriesEpisodeToModeB}
+          onPromoteSeriesEpisodeToStoryboard={onPromoteSeriesEpisodeToStoryboard}
+          onCopySkillHandoff={onCopySkillHandoff}
+        />
 
         <div className="rounded-lg border border-line bg-card p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">

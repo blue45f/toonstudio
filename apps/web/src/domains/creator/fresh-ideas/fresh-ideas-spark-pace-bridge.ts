@@ -81,6 +81,8 @@ export interface FreshIdeasCrossSurfaceBridgeEnvelope {
   readonly storyboardToPace: FreshIdeasToPaceStoryboardSyncPacket | null;
 }
 
+let memoryBridgeEnvelope: FreshIdeasCrossSurfaceBridgeEnvelope | null = null;
+
 const EMPTY_ENVELOPE: FreshIdeasCrossSurfaceBridgeEnvelope = Object.freeze({
   sparkHandoff: null,
   paceHandoff: null,
@@ -106,8 +108,8 @@ function dispatchBridgeEvent(): void {
 export function loadFreshIdeasBridgeEnvelope(): FreshIdeasCrossSurfaceBridgeEnvelope {
   if (typeof window === "undefined") return EMPTY_ENVELOPE;
   try {
-    const raw = window.localStorage.getItem(FRESH_IDEAS_BRIDGE_STORAGE_KEY);
-    if (!raw) return EMPTY_ENVELOPE;
+    const raw = window.sessionStorage.getItem(FRESH_IDEAS_BRIDGE_STORAGE_KEY);
+    if (!raw) return memoryBridgeEnvelope ?? EMPTY_ENVELOPE;
     const parsed = JSON.parse(raw) as Partial<FreshIdeasCrossSurfaceBridgeEnvelope> | null;
     if (!parsed || typeof parsed !== "object") return EMPTY_ENVELOPE;
     return Object.freeze({
@@ -130,12 +132,24 @@ export function loadFreshIdeasBridgeEnvelope(): FreshIdeasCrossSurfaceBridgeEnve
 }
 
 function saveFreshIdeasBridgeEnvelope(next: FreshIdeasCrossSurfaceBridgeEnvelope): void {
+  memoryBridgeEnvelope = next;
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(FRESH_IDEAS_BRIDGE_STORAGE_KEY, JSON.stringify(next));
-    dispatchBridgeEvent();
+    window.sessionStorage.setItem(FRESH_IDEAS_BRIDGE_STORAGE_KEY, JSON.stringify(next));
   } catch {
     // 용량 초과 및 읽기 전용 환경 안전 무시
+  }
+  dispatchBridgeEvent();
+}
+
+export function resetFreshIdeasBridgeEnvelope(): void {
+  memoryBridgeEnvelope = null;
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.removeItem(FRESH_IDEAS_BRIDGE_STORAGE_KEY);
+    } catch {
+      // 무시
+    }
   }
 }
 
