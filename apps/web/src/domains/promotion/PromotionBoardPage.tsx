@@ -1,6 +1,6 @@
-import { ArrowRight, Bookmark, Clapperboard, PenLine, RefreshCw, Search, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { ArrowRight, Bookmark, Check, Clapperboard, Link2, PenLine, RefreshCw, Search, Sparkles, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { PROMOTION_GENRES, PROMOTION_KINDS, PROMOTION_STAGES } from "../../../../../packages/core/src/promotion";
 import { PromotionCard } from "./PromotionCard";
@@ -33,22 +33,66 @@ export function PromotionBoardPage() {
   const bt = useBilingual(SCOPE);
   useDocumentTitle(bt("신작·작가 홍보 커뮤니티 · ToonStudio", "New work & creator spotlight community · ToonStudio"));
   const userId = useApp((state) => state.userId);
+  const location = useLocation();
   const [promoChannel, setPromoChannel] = useState<PromotionReaChannelId>("canvas-first-ep-hook");
   const [hookWindow, setHookWindow] = useState<PromotionReaHookWindowId>("3sec-thumb-stop");
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const [params, setParams] = useSearchParams(), [search, setSearch] = useState(params.get("q") ?? "");
-  // 뒤로가기·딥링크로 q가 바뀌면 입력창도 따라가야 한다 — 안 그러면 낡은 입력값이
-  // 제출 시 현재 URL의 q를 덮어쓴다. 입력 중에는 params가 안 바뀌므로 타이핑을 방해하지 않는다.
   const paramQuery = params.get("q") ?? "";
   useEffect(() => {
     setSearch(paramQuery);
   }, [paramQuery]);
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
   const filters = new URLSearchParams();
   for (const name of ["kind", "stage", "genre", "q", "mine", "saved"]) { const value = params.get(name); if (value) filters.set(name, value); }
   const feed = usePromotionFeed(filters.toString(), userId);
   const setFilter = (name: string, value: string) => setParams((previous) => { const next = new URLSearchParams(previous); if (value && value !== "all") next.set(name, value); else next.delete(name); return next; });
+  const removeSingleFilter = (name: string) => {
+    if (name === "q") setSearch("");
+    setFilter(name, "");
+  };
+  const copyFilteredLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+      setCopiedLink(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
+  const activeChips: { key: string; label: string }[] = [];
+  const kindVal = params.get("kind");
+  if (kindVal && kindVal in PROMOTION_KINDS) {
+    const koLabel = PROMOTION_KINDS[kindVal as keyof typeof PROMOTION_KINDS];
+    activeChips.push({ key: "kind", label: bt(`유형: ${koLabel}`, `Type: ${KIND_EN[kindVal as keyof typeof PROMOTION_KINDS] ?? koLabel}`) });
+  }
+  const stageVal = params.get("stage");
+  if (stageVal && stageVal in PROMOTION_STAGES) {
+    const koLabel = PROMOTION_STAGES[stageVal as keyof typeof PROMOTION_STAGES];
+    activeChips.push({ key: "stage", label: bt(`단계: ${koLabel}`, `Stage: ${STAGE_EN[stageVal as keyof typeof PROMOTION_STAGES] ?? koLabel}`) });
+  }
+  const genreVal = params.get("genre");
+  if (genreVal) {
+    activeChips.push({ key: "genre", label: bt(`장르: ${genreVal}`, `Genre: ${GENRE_EN[genreVal as keyof typeof GENRE_EN] ?? genreVal}`) });
+  }
+  if (paramQuery) {
+    activeChips.push({ key: "q", label: bt(`검색: ${paramQuery}`, `Query: ${paramQuery}`) });
+  }
+  if (params.get("mine") === "true") {
+    activeChips.push({ key: "mine", label: bt("내 게시물", "My posts") });
+  }
+  if (params.get("saved") === "true") {
+    activeChips.push({ key: "saved", label: bt("저장한 작품", "Saved works") });
+  }
+
   const publicPosts = (feed.page?.items ?? []).filter((post) => !post.hidden && !post.archived).slice(0, 24);
-  // 첫 화면 무대 — 표지를 등록한 공개 소개 중 가장 최근 글을 세운다.
-  // 실물 표지가 없을 때는 꾸민 대체재를 만들지 않고 환영 노트를 유지한다.
   const featuredPost = publicPosts.find((post) => post.cover);
 
   const promoChannelOptions: readonly {
@@ -137,8 +181,6 @@ export function PromotionBoardPage() {
       }))} />
       <SiteContextualSubNav pathnameOverride="/community/promote" />
       <header className="pc-hero pc-hero-stage">
-        {/* 첫 화면 무대 — 스포트라이트 아트를 히어로 배경으로 깔고 제목·피처드를 종속시킨다.
-            아트만 있던 밴드와 제목 블록이 따로 적층되던 구도를 한 무대로 통합한 것. */}
         <div className="pc-hero-art" aria-hidden="true">
           <img
             src="/brand/hero-20261009-wave10/promote-spotlight-1680.webp"
@@ -305,7 +347,18 @@ export function PromotionBoardPage() {
             <p className="pc-eyebrow">DISCOVER THE NEXT STORY</p>
             <h2 id="pc-discover-title">{bt("창작자의 이야기를 만나보세요", "Meet the creators' stories")}</h2>
           </div>
-          <button className="pc-button min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" type="button" disabled={feed.loading} onClick={feed.refresh}><RefreshCw size={16} aria-hidden="true" />{bt("새로고침", "Refresh")}</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="promotion-copy-filter-link"
+              onClick={() => void copyFilteredLink()}
+              className="pc-button min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {copiedLink ? <Check size={15} aria-hidden="true" className="text-good" /> : <Link2 size={15} aria-hidden="true" />}
+              {copiedLink ? bt("홍보관 링크 복사됨", "Showcase link copied") : bt("홍보관 링크 복사", "Copy showcase link")}
+            </button>
+            <button className="pc-button min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" type="button" disabled={feed.loading} onClick={feed.refresh}><RefreshCw size={16} aria-hidden="true" />{bt("새로고침", "Refresh")}</button>
+          </div>
         </div>
         <form className="pc-search" role="search" onSubmit={(event) => { event.preventDefault(); setFilter("q", search.trim()); }}>
           <Search size={19} aria-hidden="true" />
@@ -335,6 +388,26 @@ export function PromotionBoardPage() {
           <button className="pc-button min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" disabled={!userId} type="button" aria-pressed={params.get("saved") === "true"} onClick={() => setFilter("saved", params.get("saved") === "true" ? "" : "true")}><Bookmark size={15} aria-hidden="true" />{bt("저장한 작품", "Saved works")}</button>
           {filters.size > 0 && <button className="pc-text-button min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" type="button" onClick={() => { setParams({}); setSearch(""); }}>{bt("필터 초기화", "Clear filters")}</button>}
         </div>
+        {activeChips.length > 0 ? (
+          <div
+            data-testid="promotion-active-filter-bar"
+            className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel/70 px-3.5 py-2.5 text-xs"
+          >
+            <span className="font-semibold text-fg-2">{bt("적용된 필터", "Active filters")}</span>
+            {activeChips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                data-testid={`promotion-remove-chip-${chip.key}`}
+                onClick={() => removeSingleFilter(chip.key)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span>{chip.label}</span>
+                <X size={13} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        ) : null}
       </section>
       <section aria-label={bt("홍보 게시물 목록", "Promotion posts")}>
         {feed.error && (
