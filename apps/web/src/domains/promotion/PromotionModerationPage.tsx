@@ -1,6 +1,14 @@
-import { Eye, EyeOff, Inbox, RefreshCw, ShieldCheck } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  Eye,
+  EyeOff,
+  FileSpreadsheet,
+  Inbox,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 
 import "./promotion-community.css";
 
@@ -15,6 +23,37 @@ import { useApp } from "@/shared/lib/store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const SCOPE = "domains.promotion.PromotionModerationPage";
+export type PromotionReportStatusFilter = "all" | "visible" | "hidden";
+
+function escapeCsvCell(value: string): string {
+  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildPromotionReportsCsv(
+  rows: readonly PromotionReport[],
+  isKo: boolean,
+): string {
+  const header = isKo
+    ? ["게시물 ID", "제목", "공개 상태", "신고 일시", "신고 사유"]
+    : ["Post ID", "Title", "Visibility", "Reported At", "Reason"];
+  const body = rows.map((item) =>
+    [
+      item.postId,
+      item.title,
+      item.hidden ? (isKo ? "비공개" : "Hidden") : (isKo ? "공개" : "Visible"),
+      item.createdAt,
+      item.reason,
+    ]
+      .map((cell) => escapeCsvCell(String(cell ?? "")))
+      .join(","),
+  );
+  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
+}
+
+function parseReportStatusFilter(raw: string | null): PromotionReportStatusFilter {
+  return raw === "visible" || raw === "hidden" ? raw : "all";
+}
 
 function ReportCardSkeleton() {
   return (
@@ -29,7 +68,12 @@ function ReportCardSkeleton() {
 function PromotionReports({ userId }: { userId: string | null }) {
   const bt = useBilingual(SCOPE);
   const lang = useI18n((state) => state.lang);
-  const dateLocale = lang === "ko" ? "ko-KR" : "en-US";
+  const isKo = lang === "ko";
+  const dateLocale = isKo ? "ko-KR" : "en-US";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusFilter = parseReportStatusFilter(searchParams.get("status"));
+  const searchQuery = searchParams.get("q") ?? "";
+
   const [items, setItems] = useState<PromotionReport[] | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -56,6 +100,46 @@ function PromotionReports({ userId }: { userId: string | null }) {
   }, [userId, revision, bt]);
 
   const retry = () => setRevision((value) => value + 1);
+
+  const updateFilterParam = (key: "status" | "q", value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === "all") next.delete(key);
+    else next.set(key, value);
+    setSearchParams(next, { replace: true });
+  };
+
+  const counts = useMemo(() => {
+    if (!items) return { total: 0, visible: 0, hidden: 0 };
+    const hidden = items.filter((entry) => entry.hidden).length;
+    return { total: items.length, visible: items.length - hidden, hidden };
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    if (!items) return null;
+    const needle = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (statusFilter === "visible" && item.hidden) return false;
+      if (statusFilter === "hidden" && !item.hidden) return false;
+      if (needle && !`${item.title} ${item.reason} ${item.postId}`.toLowerCase().includes(needle)) {
+        return false;
+      }
+      return true;
+    });
+  }, [items, searchQuery, statusFilter]);
+
+  const handleExportCsv = () => {
+    if (!filteredItems || filteredItems.length === 0) return;
+    const csv = buildPromotionReportsCsv(filteredItems, isKo);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `promotion-reports-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   // 비공개·복구 인라인 액션 — 서버 계약(PATCH /promotions/posts/:id/visibility)과
   // 클라이언트(promotionClient.moderate)는 상세 페이지에서 이미 실사용 중이라 여기서는 호출만 잇는다.
@@ -86,7 +170,9 @@ function PromotionReports({ userId }: { userId: string | null }) {
 
   return (
     <div className="pc-shell pc-narrow">
-      <Link to="/community/promote">{bt("← 홍보 커뮤니티", "← Promotion community")}</Link>
+      <Link to="/community/promote" className="inline-flex min-h-11 items-center">
+        {bt("← 홍보 커뮤니티", "← Promotion community")}
+      </Link>
       <h1>{bt("홍보 신고 관리", "Promotion report moderation")}</h1>
       <p className="pc-caption">
         {bt(
@@ -108,7 +194,7 @@ function PromotionReports({ userId }: { userId: string | null }) {
       {userId && error && (
         <div className="pc-error" role="alert">
           <p>{error}</p>
-          <button className="pc-button" type="button" onClick={retry}>
+          <button className="pc-button min-h-11" type="button" onClick={retry}>
             <RefreshCw size={15} aria-hidden="true" />
             {bt("다시 시도", "Retry")}
           </button>
@@ -116,11 +202,66 @@ function PromotionReports({ userId }: { userId: string | null }) {
       )}
 
       <div className="pc-actions">
-        <button className="pc-button" type="button" disabled={!userId || !items} onClick={retry}>
+        <button className="pc-button min-h-11" type="button" disabled={!userId || !items} onClick={retry}>
           <RefreshCw size={15} aria-hidden="true" />
           {bt("새로고침", "Refresh")}
         </button>
+        {userId && items && items.length > 0 && (
+          <button
+            className="pc-button min-h-11"
+            type="button"
+            data-testid="promo-mod-export-csv"
+            disabled={!filteredItems || filteredItems.length === 0}
+            onClick={handleExportCsv}
+          >
+            <FileSpreadsheet size={15} aria-hidden="true" />
+            {bt("신고 목록 CSV 저장", "Export CSV")}
+          </button>
+        )}
       </div>
+
+      {userId && items && items.length > 0 && (
+        <div className="mt-3 space-y-2 rounded-xl border border-line bg-card p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div role="group" aria-label={bt("신고 상태 필터", "Filter by visibility")} className="flex flex-wrap gap-1.5">
+              {([
+                ["all", `${bt("전체", "All")} (${counts.total})`],
+                ["visible", `${bt("공개 중", "Visible")} (${counts.visible})`],
+                ["hidden", `${bt("비공개 처리됨", "Hidden")} (${counts.hidden})`],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  data-testid={`promo-mod-filter-${key}`}
+                  aria-pressed={statusFilter === key}
+                  onClick={() => updateFilterParam("status", key)}
+                  className="pc-button min-h-11 text-xs"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span data-testid="promo-mod-summary" className="text-xs text-fg-3">
+              {bt(
+                `표시 ${filteredItems?.length ?? 0} / ${counts.total}건`,
+                `Showing ${filteredItems?.length ?? 0} of ${counts.total}`,
+              )}
+            </span>
+          </div>
+          <label className="relative block">
+            <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
+            <input
+              type="search"
+              data-testid="promo-mod-search"
+              value={searchQuery}
+              onChange={(event) => updateFilterParam("q", event.target.value)}
+              placeholder={bt("게시물 제목·신고 사유 검색", "Search title or report reason")}
+              aria-label={bt("게시물 제목·신고 사유 검색", "Search title or report reason")}
+              className="min-h-11 w-full rounded-lg border border-line bg-panel pl-9 pr-3 text-xs text-fg"
+            />
+          </label>
+        </div>
+      )}
 
       <section aria-labelledby="pc-reports-title">
         <h2 id="pc-reports-title" className="pc-form-section-title">
@@ -158,9 +299,13 @@ function PromotionReports({ userId }: { userId: string | null }) {
           />
         )}
 
-        {items?.map((item, index) => (
-        <article className="pc-comment" key={`${item.postId}:${item.createdAt}:${index}`}>
-          <Link to={`/community/promote/${encodeURIComponent(item.postId)}`}>
+        {items && items.length > 0 && filteredItems?.length === 0 && (
+          <p className="pc-caption">{bt("선택한 필터에 맞는 신고가 없어요.", "No reports match the current filters.")}</p>
+        )}
+
+        {filteredItems?.map((item, index) => (
+        <article className="pc-comment" data-testid={`promo-mod-item-${item.postId}`} key={`${item.postId}:${item.createdAt}:${index}`}>
+          <Link to={`/community/promote/${encodeURIComponent(item.postId)}`} className="inline-flex min-h-11 items-center">
             <strong>{item.title}</strong>
           </Link>
           <p>{item.reason}</p>
@@ -172,7 +317,7 @@ function PromotionReports({ userId }: { userId: string | null }) {
           </p>
           <div className="pc-actions">
             <button
-              className="pc-button"
+              className="pc-button min-h-11"
               type="button"
               disabled={moderatingPostId !== null}
               onClick={() => void moderate(item)}
