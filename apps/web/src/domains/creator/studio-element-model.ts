@@ -304,6 +304,8 @@ export interface TextEl {
   baselineShift?: number;
   /** 글자 크기에 맞춘 기준. 없으면 알파벳 기준이다. */
   dominantBaseline?: "alphabetic" | "central" | "hanging";
+  /** 줄바꿈 없는 가로쓰기에서 글자마다 제자리를 벗어나는 거리. 전부 0이면 생략한다. */
+  glyphOffsets?: readonly { readonly dx: number; readonly dy: number }[];
   /** 동적 글자. 켜고 꺼도 글꼴·크기·색은 지워지지 않는다. */
   dynamicText?: boolean;
   /** Lossless dialogue ruby annotations. Rendering/exporters must report unsupported spans. */

@@ -465,3 +465,23 @@ describe("StudioKonvaStickerNode", () => {
     );
   });
 });
+
+describe("StudioKonvaTextNode glyph offsets", () => {
+  it("draws each glyph on its own when one leaves its place", () => {
+    render(
+      <StudioKonvaTextNode
+        {...commonProps()}
+        el={textElement({
+          text: "가나",
+          fontSize: 20,
+          letterSpacing: 0,
+          glyphOffsets: [{ dx: 4, dy: 6 }, { dx: 0, dy: 0 }],
+        })}
+      />,
+    );
+    expect(konvaCapture.texts.map((node) => ({ text: node.text, x: node.x, y: node.y }))).toEqual([
+      { text: "가", x: 4, y: -6 },
+      { text: "나", x: 20, y: 0 },
+    ]);
+  });
+});

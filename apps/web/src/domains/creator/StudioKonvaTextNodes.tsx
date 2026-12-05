@@ -11,6 +11,7 @@ import {
   readDialogueRubySpans,
 } from "./lettering/studio-dialogue-ruby-layout";
 import { studioTextRaisedPx } from "./lettering/studio-text-baseline-shift";
+import { planStudioGlyphOffsetPlacements } from "./lettering/studio-glyph-offset";
 import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
 import { wrapTextInCircle } from "./lettering/studio-text-ellipse-flow";
 import {
@@ -243,6 +244,61 @@ export function StudioKonvaTextNode({
             fill={el.fill}
             // listening=false so selection/transform stay on the group, not tiny ruby hits.
             listening={false}
+          />
+        ))}
+      </KGroup>
+    );
+  }
+
+  const glyphPlacements = !flowInCircle && !el.wrapInBox && !rubySpans
+    ? planStudioGlyphOffsetPlacements({
+      text,
+      fontSize: el.fontSize,
+      letterSpacing,
+      align,
+      boxWidth: el.width,
+      offsets: el.glyphOffsets,
+    })
+    : null;
+  if (glyphPlacements) {
+    return (
+      <KGroup
+        studioElementId={el.id}
+        key={el.id}
+        ref={innerRef}
+        x={el.x}
+        y={el.y - studioTextRaisedPx(el)}
+        width={el.width}
+        rotation={el.rotation}
+        opacity={el.opacity ?? 1}
+        {...toKonvaSkewAttrs(el)}
+        {...interactionProps}
+        onTransformEnd={(event: Konva.KonvaEventObject<Event>) =>
+          onCommitTransform(el.id, el.fontSize, event, { minFontSize: 10, patchWidth: true })
+        }
+      >
+        {glyphPlacements.map((glyph, index) => (
+          <KText
+            key={`${index}-${glyph.char}`}
+            text={glyph.char}
+            x={glyph.x}
+            y={glyph.y}
+            fontSize={el.fontSize}
+            fill={fill}
+            {...gradientProps}
+            stroke={el.stroke}
+            strokeWidth={el.strokeWidth ?? 0}
+            fillAfterStrokeEnabled
+            lineJoin="round"
+            fontFamily={fontFamily}
+            fontStyle={fontStyle}
+            wrap="none"
+            shadowColor={el.shadowColor}
+            shadowBlur={el.shadowBlur}
+            shadowOffsetX={el.shadowOffsetX}
+            shadowOffsetY={el.shadowOffsetY}
+            shadowOpacity={el.shadowOpacity}
+            shadowEnabled={shadowEnabled}
           />
         ))}
       </KGroup>

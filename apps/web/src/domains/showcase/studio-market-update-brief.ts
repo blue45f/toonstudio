@@ -571,6 +571,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "glyph-offset",
+        live: true,
+        title: {
+          ko: "줄바꿈 없는 글자의 자리를 옮기기",
+          en: "Move one glyph in an unwrapped line",
+        },
+        detail: {
+          ko: "한 줄 글자에서 고른 글자를 가로·세로로 옮긴다. 줄을 나누거나 원 안에 흘리면 그 자리는 쓰지 않는다. 모두 제자리로 두면 글자는 다시 한 덩어리가 된다.",
+          en: "In a single unwrapped line, the chosen glyph moves sideways or up and down. Wrapping or flowing inside a circle ignores those places. Putting every glyph back makes the line one block again.",
+        },
+      },
+      {
         id: "text-style-preset",
         live: true,
         title: {
