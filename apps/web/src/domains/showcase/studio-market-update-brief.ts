@@ -223,6 +223,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
     ],
     responses: [
       {
+        id: "text-box-wrap",
+        live: true,
+        title: {
+          ko: "상자 안에서 글자 줄바꿈",
+          en: "Wrap text inside its box",
+        },
+        detail: {
+          ko: "가로쓰기 글자는 상자 너비 안에서 나뉜다. 한글과 한자는 글자 단위, 라틴 문자는 낱말 단위다. 경로를 따라가는 글과 세로쓰기는 기존 조판을 유지한다.",
+          en: "Horizontal text wraps inside its box. Hangul and Han break by character, and Latin text breaks by word. Text on a path and vertical text keep their existing layout.",
+        },
+      },
+      {
         id: "on-canvas-text",
         title: {
           ko: "캔버스 위 글자와 글리프",

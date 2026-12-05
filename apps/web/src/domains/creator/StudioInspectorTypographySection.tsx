@@ -500,6 +500,17 @@ export function StudioInspectorTypographySection({
             )}
           </div>
 
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>상자 안에서 줄바꿈</span>
+            <input
+              type="checkbox"
+              checked={text.wrapInBox === true}
+              aria-label="상자 안에서 줄바꿈"
+              data-testid="text-wrap-in-box"
+              onChange={(event) => patchEl(text.id, { wrapInBox: event.target.checked } as Partial<El>)}
+            />
+          </label>
+
           <details className="mt-2.5 rounded-lg border border-line/60 bg-card/45 p-2 [word-break:keep-all]">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:text-fg">
               <span>글자 배경 상자</span>
