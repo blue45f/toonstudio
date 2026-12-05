@@ -6,7 +6,8 @@ import { Donut } from "./insights-components/donut";
 import { Panel } from "./insights-components/panel";
 import { TagCloud } from "./insights-components/tag-cloud";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, Copy, Download } from "lucide-react";
+import { useState } from "react";
 
 import type { getInsightsData } from "@/shared/lib/server/insights";
 
@@ -25,10 +26,28 @@ import { ErrorState } from "@/shared/components/feedback/error-state";
 import Link from "@/shared/navigation/router-link";
 import { useApiResource } from "@/platform/use-api-resource";
 
-
 type InsightsData = Awaited<ReturnType<typeof getInsightsData>>;
 
-/** 패널 하단의 다음 행동 CTA — "이 지표로 작품 찾기" 딥링크. */
+function escapeCsvField(raw: string | number): string {
+  const str = String(raw).replace(/\r?\n/g, " ");
+  return /[",]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
+
+function serializeInsightsBomCsv(data: InsightsData): string {
+  const lines: string[] = [
+    ["Section", "Item", "Count", "SecondaryMetric"].join(","),
+    ...data.genreRows.map((row) =>
+      ["Genre", row.genre, row.count, row.rating.toFixed(2)].map(escapeCsvField).join(","),
+    ),
+    ...data.platformRows.map((row) =>
+      ["Platform", row.p.name, row.count, row.id].map(escapeCsvField).join(","),
+    ),
+    ["Medium", "Webtoon", data.wt.count, data.wt.rating.toFixed(2)].map(escapeCsvField).join(","),
+    ["Medium", "Webnovel", data.wn.count, data.wn.rating.toFixed(2)].map(escapeCsvField).join(","),
+  ];
+  return `\uFEFF${lines.join("\n")}`;
+}
+
 function PanelAction({ href, label }: { href: string; label: string }) {
   return (
     <Link
@@ -61,6 +80,8 @@ function InsightsPageHeading() {
 
 export function InsightsPage() {
   const b = useBilingual("domains.catalog.InsightsPage");
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [exportedCsv, setExportedCsv] = useState(false);
   const { data, loading, error, reload } = useApiResource<InsightsData>(
     "/api/insights",
     catalogStatusText("catalog.status.insights.loadFailed", "인사이트 데이터를 불러오지 못했어요.")
@@ -127,19 +148,79 @@ export function InsightsPage() {
     completionTop,
   } = data;
 
-  // 각 패널의 "이 지표로 작품 찾기" 딥링크 목적지.
   const betterType = wn.rating >= wt.rating ? "webnovel" : "webtoon";
   const topTag = [...tags].sort((a, b) => b.count - a.count)[0]?.tag;
+
+  const handleCopySummary = async () => {
+    const summaryLines = [
+      `[ToonStudio 작품 트렌드 요약] 총 ${total}작 · ${genreRows.length}개 장르 · ${platformTotal}개 플랫폼`,
+      `- 최다 장르: ${topGenre.genre} (${topGenre.count}작) / 최고 평점 장르: ${bestRatedGenre.genre} (${bestRatedGenre.rating.toFixed(2)})`,
+      `- 최다 플랫폼: ${topPlatform.p.name} (${topPlatform.count}작) / 가중 평균 평점: ${weightedAvg.toFixed(2)}`,
+      `- 원작 웹툰화 비율: ${Math.round(adaptPct)}% (${adaptedNovelsCount}/${webnovelsCount}) · 트렌드·완독률·몰입 지수는 추정값(≈)`,
+    ].join("\n");
+    try {
+      await navigator.clipboard?.writeText(summaryLines);
+    } catch {
+      // 클립보드 권한 제한 환경 무시
+    }
+    setCopiedSummary(true);
+  };
+
+  const handleExportCsv = () => {
+    const csv = serializeInsightsBomCsv(data);
+    try {
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "toonstudio-catalog-insights.csv";
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // JSDOM 미지원 환경 안전 폴백
+    }
+    setExportedCsv(true);
+  };
 
   return (
     <div>
       <section className="border-b border-line">
         <Container size="wide" className="py-6">
           <SiteContextualSubNav pathnameOverride="/insights" className="mb-3" />
-          <header>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{b("작품 트렌드", "Story trends")}</h1>
-            <p className="mt-1 text-xs leading-relaxed text-fg-3">{b("장르, 평점, 플랫폼은 수집한 실데이터이고, 트렌드, 완독률, 몰입 지수는 추정값(≈)이에요.", "Genres, ratings and platforms use collected data; trends, completion and immersion are estimates (≈).")}</p>
-          </header>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <header>
+              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{b("작품 트렌드", "Story trends")}</h1>
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">{b("장르, 평점, 플랫폼은 수집한 실데이터이고, 트렌드, 완독률, 몰입 지수는 추정값(≈)이에요.", "Genres, ratings and platforms use collected data; trends, completion and immersion are estimates (≈).")}</p>
+            </header>
+            <div data-testid="insights-quick-actions" className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="insights-copy-summary-btn"
+                onClick={() => void handleCopySummary()}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+              >
+                {copiedSummary ? <Check size={14} className="text-good" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                <span>{copiedSummary ? b("요약 복사됨", "Summary copied") : b("핵심 지표 요약 복사", "Copy key summary")}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="insights-export-csv-btn"
+                onClick={handleExportCsv}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+              >
+                {exportedCsv ? <Check size={14} className="text-good" aria-hidden="true" /> : <Download size={14} aria-hidden="true" />}
+                <span>{exportedCsv ? b("CSV 준비됨", "CSV ready") : b("집계 표 CSV 저장", "Export CSV")}</span>
+              </button>
+              <Link
+                href="/research/open-data"
+                data-testid="insights-open-data-bridge"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/35 bg-accent-soft/40 px-3.5 text-xs font-semibold text-accent transition-colors hover:border-accent/60 hover:bg-accent-soft"
+              >
+                <span>{b("오픈 데이터 연구실", "Open Data Lab")}</span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
           <dl className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3">
             {[
               { value: total, label: "수록 작품" },

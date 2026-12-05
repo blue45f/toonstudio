@@ -1,6 +1,7 @@
 import { communityStatusText } from "./community-status-i18n";
-import { BadgeCheck, CalendarDays, Megaphone, PenLine, ShieldCheck, Users } from "lucide-react";
-import { Link } from "react-router-dom";
+import { BadgeCheck, CalendarDays, Check, Copy, Link2, Megaphone, PenLine, ShieldCheck, Users } from "lucide-react";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
@@ -14,6 +15,49 @@ import { introItemProps } from "@/shared/components/page-intro/page-intro-utils"
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+
+type EventFormatId = "all" | "exhibition" | "meetup" | "online-ama";
+
+const EVENT_FORMAT_OPTIONS: readonly {
+  readonly id: EventFormatId;
+  readonly ko: string;
+  readonly en: string;
+  readonly templateKo: string;
+  readonly templateEn: string;
+}[] = [
+  {
+    id: "all",
+    ko: "전체 행사 양식",
+    en: "All formats",
+    templateKo: "[행사 안내] 일시: YYYY-MM-DD / 장소: 온·오프라인 / 신청 마감: YYYY-MM-DD / 공식 링크: (개인 연락처·티켓 거래 기재 금지)",
+    templateEn: "[Event Notice] Date: YYYY-MM-DD / Venue: Online or Offline / Deadline: YYYY-MM-DD / Official Link: (No personal contacts or ticket resales)",
+  },
+  {
+    id: "exhibition",
+    ko: "오프라인 전시·배포전",
+    en: "Exhibition & Fair",
+    templateKo: "[전시·배포전] 행사일: YYYY-MM-DD / 전시장·부스 위치: / 입장·사전예약 마감: / 주최 공식 페이지: (현장 개인 거래 금지)",
+    templateEn: "[Exhibition & Fair] Date: YYYY-MM-DD / Hall & Booth: / RSVP Deadline: / Organizer Official URL: (No private ticket trades)",
+  },
+  {
+    id: "meetup",
+    ko: "창작자·독자 모임",
+    en: "Creator & Fan Meetup",
+    templateKo: "[창작·독자 모임] 일시: YYYY-MM-DD / 지역·공간: / 모집 정원 및 마감일: / 공식 신청 폼 링크: (개인 연락처 비공개)",
+    templateEn: "[Creator & Fan Meetup] Date: YYYY-MM-DD / City & Venue: / Capacity & Deadline: / Official Form URL: (Keep personal contacts private)",
+  },
+  {
+    id: "online-ama",
+    ko: "온라인 드로잉·AMA",
+    en: "Online Stream & AMA",
+    templateKo: "[온라인 라이브·AMA] 방송 일시: YYYY-MM-DD HH:MM / 진행 채널: / 사전 질문 마감: / 공식 공지 URL:",
+    templateEn: "[Online Stream & AMA] Time: YYYY-MM-DD HH:MM / Streaming Channel: / Question Deadline: / Official Notice URL:",
+  },
+];
+
+function parseEventFormat(raw: string | null): EventFormatId {
+  return raw === "exhibition" || raw === "meetup" || raw === "online-ama" ? raw : "all";
+}
 
 const EVENT_GUIDE = [
   {
@@ -93,10 +137,51 @@ export function CommunityEventsPage() {
   useDocumentTitle("이벤트 게시판 · 창작자와 팬이 만나는 일정");
   const t = useBilingual("domains.community.CommunityEventsPage");
   const userId = useApp((state) => state.userId);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedFormat = parseEventFormat(searchParams.get("format"));
+  const [copiedTemplate, setCopiedTemplate] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const activePreset = EVENT_FORMAT_OPTIONS.find((opt) => opt.id === selectedFormat) ?? EVENT_FORMAT_OPTIONS[0];
   const composerHref = "#fan-cafe-composer";
   const officialLabel = t("운영팀 공식 이벤트", "Official ToonStudio events");
   const writeLabel = userId ? t("행사 글 쓰기", "Write an event post") : t("로그인하고 행사 글 쓰기", "Sign in to write an event post");
   const composerLinkLabel = userId ? writeLabel : t("글쓰기 조건 보기", "See posting requirements");
+
+  const handleSelectFormat = (nextFormat: EventFormatId) => {
+    setCopiedTemplate(false);
+    setCopiedLink(false);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextFormat !== "all") next.set("format", nextFormat);
+        else next.delete("format");
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  };
+
+  const handleCopyEventTemplate = async () => {
+    const text = t(activePreset.templateKo, activePreset.templateEn);
+    try {
+      await navigator.clipboard?.writeText(text);
+    } catch {
+      // 클립보드 미지원 환경 무시
+    }
+    setCopiedTemplate(true);
+  };
+
+  const handleCopyBoardLink = async () => {
+    const qs = searchParams.toString();
+    const shareUrl = `${window.location.origin}/community/events${qs ? `?${qs}` : ""}`;
+    try {
+      await navigator.clipboard?.writeText(shareUrl);
+    } catch {
+      // 클립보드 미지원 환경 무시
+    }
+    setCopiedLink(true);
+  };
 
   return (
     <Container size="wide" className="relative py-6 sm:py-8 lg:py-10">
@@ -126,8 +211,60 @@ export function CommunityEventsPage() {
       </header>
 
       <section aria-labelledby="community-events-feed-title">
-        <h2 id="community-events-feed-title" className="text-lg font-semibold text-fg">{t("커뮤니티 행사 글", "Community event posts")}</h2>
-        <p className="mb-2 mt-1 text-xs text-fg-2">{t("글에 표시된 날짜는 게시일이에요.", "The date shown on a post is its publication date.")}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="community-events-feed-title" className="text-lg font-semibold text-fg">{t("커뮤니티 행사 글", "Community event posts")}</h2>
+            <p className="mt-1 text-xs text-fg-2">{t("글에 표시된 날짜는 게시일이에요.", "The date shown on a post is its publication date.")}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="community-events-copy-template-btn"
+              onClick={() => void handleCopyEventTemplate()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
+            >
+              {copiedTemplate ? <Check size={13} className="text-good" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+              <span>{copiedTemplate ? t("양식 복사됨", "Template copied") : t("필수 항목 양식 복사", "Copy post template")}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="community-events-copy-link-btn"
+              onClick={() => void handleCopyBoardLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised"
+            >
+              {copiedLink ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
+              <span>{copiedLink ? t("링크 복사됨", "Link copied") : t("게시판 링크 복사", "Copy board link")}</span>
+            </button>
+          </div>
+        </div>
+
+        <div
+          data-testid="community-events-template-bar"
+          role="group"
+          aria-label={t("행사 유형별 작성 양식 프리셋", "Event post format presets")}
+          className="mb-3 mt-2.5 flex flex-wrap items-center gap-1.5"
+        >
+          {EVENT_FORMAT_OPTIONS.map((item) => {
+            const active = item.id === selectedFormat;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                data-testid={`community-events-format-${item.id}`}
+                onClick={() => handleSelectFormat(item.id)}
+                className={
+                  active
+                    ? "min-h-11 rounded-full border border-accent/55 bg-accent-soft px-3.5 text-xs font-semibold text-accent"
+                    : "min-h-11 rounded-full border border-line bg-card px-3.5 text-xs font-medium text-fg-2 hover:bg-raised"
+                }
+              >
+                {t(item.ko, item.en)}
+              </button>
+            );
+          })}
+        </div>
+
         <FanCafePanel
           scope="pencafe"
           targetId="community-events"
