@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { Clapperboard, Copy, ExternalLink, X } from "lucide-react";
+import { Clapperboard, Copy, ExternalLink, GitMerge } from "lucide-react";
 
 import {
   CONTRARIAN_MODE_OPTIONS,
   type ContrarianIntensityMode,
   type FreshIdeaLensCardV2,
 } from "./fresh-ideas-lenses-engine";
+import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
 import type {
   FreshIdeasThreeCutStoryboardPacket,
   StoryboardCutCountOption,
@@ -18,41 +18,33 @@ export function FreshIdeasModeALensAndStoryboardPanel({
   disabled = false,
   activeLens,
   hasPromotedHybrid = false,
+  privacyMaskEnabled = false,
   crossLabsBadgeKo,
   crossLabsTelemetryState,
   targetPersonaKo,
   storyboardCutCount,
   activeStoryboardPacket,
-  personalExperienceNoteKo = "",
   onSelectCutCount,
   onGenerateStoryboard,
   onCopyStoryboardScript,
-  onApplyPersonalExperience,
-  onClearPersonalExperience,
   onSelectContrarianMode,
 }: {
   readonly disabled?: boolean;
   readonly activeLens: FreshIdeaLensCardV2;
   readonly hasPromotedHybrid?: boolean;
+  readonly privacyMaskEnabled?: boolean;
   readonly crossLabsBadgeKo: string;
   readonly crossLabsTelemetryState: "live" | "missing" | "off";
   readonly targetPersonaKo: string;
   readonly storyboardCutCount: StoryboardCutCountOption;
   readonly activeStoryboardPacket: FreshIdeasThreeCutStoryboardPacket | null;
-  readonly personalExperienceNoteKo?: string;
   readonly onSelectCutCount: (count: StoryboardCutCountOption) => void;
   readonly onGenerateStoryboard: () => void;
   readonly onCopyStoryboardScript?: (scriptText: string) => void;
-  readonly onApplyPersonalExperience?: (experienceKo: string) => void;
-  readonly onClearPersonalExperience?: () => void;
   readonly onSelectContrarianMode: (mode: ContrarianIntensityMode) => void;
 }) {
-  const [experienceDraft, setExperienceDraft] = useState(personalExperienceNoteKo);
-  const submitExperienceSlot = () => {
-    const trimmed = experienceDraft.trim();
-    if (!trimmed) return;
-    onApplyPersonalExperience?.(trimmed);
-  };
+  const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
+
   return (
     <div
       data-testid="fresh-ideas-mode-a-panel"
@@ -129,17 +121,8 @@ export function FreshIdeasModeALensAndStoryboardPanel({
         </div>
       )}
 
-      <p className="text-sm font-medium text-fg">{activeLens.headlineKo}</p>
-      <p className="leading-5 text-fg-2">{activeLens.angleKo}</p>
-
-      {activeLens.falsifiableBoundaryKo && (
-        <p
-          data-testid="fresh-ideas-falsifiable-boundary"
-          className="rounded border border-line bg-card px-2.5 py-1.5 font-mono text-[11px] text-fg-3"
-        >
-          적용 경계 · {activeLens.falsifiableBoundaryKo}
-        </p>
-      )}
+      <p className="text-sm font-medium text-fg">{applyMask(activeLens.headlineKo)}</p>
+      <p className="leading-5 text-fg-2">{applyMask(activeLens.angleKo)}</p>
 
       {activeLens.lowDensitySkipNoteKo && (
         <p
@@ -151,74 +134,16 @@ export function FreshIdeasModeALensAndStoryboardPanel({
       )}
 
       {activeLens.experienceSlotPromptKo && (
-        <div className="space-y-2 rounded border border-line bg-card p-2.5">
-          <p data-testid="fresh-ideas-experience-slot-status" className="font-mono text-xs text-fg-2">
-            {activeLens.experienceSlotPromptKo}
-          </p>
-          {onApplyPersonalExperience && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <input
-                type="text"
-                disabled={disabled}
-                aria-label="02번 렌즈 실제 경험 1줄 입력"
-                data-testid="fresh-ideas-experience-slot-input"
-                value={experienceDraft}
-                placeholder="직접 겪은 마감 지연·검수 반려·규칙 전환 에피소드 1줄 입력"
-                onChange={(e) => setExperienceDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    submitExperienceSlot();
-                  }
-                }}
-                className="min-h-11 min-w-[220px] flex-1 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
-              />
-              <button
-                type="button"
-                disabled={disabled}
-                data-testid="fresh-ideas-experience-slot-apply-btn"
-                onClick={submitExperienceSlot}
-                className={`min-h-11 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg ${MOTION_BTN}`}
-              >
-                실경험 반영
-              </button>
-              {activeLens.boundExperienceKo && onClearPersonalExperience && (
-                <button
-                  type="button"
-                  disabled={disabled}
-                  data-testid="fresh-ideas-experience-slot-clear-btn"
-                  onClick={() => {
-                    setExperienceDraft("");
-                    onClearPersonalExperience();
-                  }}
-                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs text-fg-3 hover:bg-raised ${MOTION_BTN}`}
-                >
-                  <X size={12} strokeWidth={1.5} aria-hidden />
-                  <span>초기화</span>
-                </button>
-              )}
-            </div>
-          )}
+        <div className="space-y-1.5 rounded border border-line bg-card p-2.5">
+          <p className="font-mono text-xs text-fg-2">{applyMask(activeLens.experienceSlotPromptKo)}</p>
           {activeLens.fourBeatArcKo && (
             <ol className="list-inside list-decimal space-y-0.5 text-[11px] text-fg-3">
               {activeLens.fourBeatArcKo.map((beat, i) => (
-                <li key={i}>{beat}</li>
+                <li key={i}>{applyMask(beat)}</li>
               ))}
             </ol>
           )}
         </div>
-      )}
-
-      {!activeLens.experienceSlotPromptKo && activeLens.fourBeatArcKo && (
-        <ol
-          data-testid="fresh-ideas-four-beat-arc"
-          className="list-inside list-decimal space-y-0.5 rounded border border-line bg-card p-2.5 text-[11px] text-fg-3"
-        >
-          {activeLens.fourBeatArcKo.map((beat, i) => (
-            <li key={i}>{beat}</li>
-          ))}
-        </ol>
       )}
 
       {activeLens.retrievalPlaceholdersKo && activeLens.retrievalPlaceholdersKo.length > 0 && (
@@ -231,7 +156,8 @@ export function FreshIdeasModeALensAndStoryboardPanel({
         <ol className="list-inside list-decimal space-y-1 text-fg-2">
           {activeLens.playbookStepsKo.map((step, i) => (
             <li key={i}>
-              {step.actionKo} <span className="font-mono text-fg-3">({step.doneCriteriaKo})</span>
+              {applyMask(step.actionKo)}{" "}
+              <span className="font-mono text-fg-3">({applyMask(step.doneCriteriaKo)})</span>
             </li>
           ))}
         </ol>
@@ -243,10 +169,21 @@ export function FreshIdeasModeALensAndStoryboardPanel({
           className="mt-1 flex flex-col gap-2 rounded-lg border border-accent/50 bg-card p-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-            <span className="font-medium text-fg">
-              {activeStoryboardPacket.cutCountOption}컷 콘티 초안 패킷 · {activeStoryboardPacket.lensIndexTag}{" "}
-              {activeStoryboardPacket.v3LensAngleKo} ({activeStoryboardPacket.generationModeLabelKo})
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium text-fg">
+                {activeStoryboardPacket.cutCountOption}컷 콘티 초안 패킷 · {activeStoryboardPacket.lensIndexTag}{" "}
+                {activeStoryboardPacket.v3LensAngleKo} ({activeStoryboardPacket.generationModeLabelKo})
+              </span>
+              {activeStoryboardPacket.isHybrid4060 && (
+                <span
+                  data-testid="fresh-ideas-v3-hybrid-splice-badge"
+                  className="inline-flex items-center gap-1 rounded border border-accent/50 bg-raised px-2 py-0.5 font-mono text-[11px] text-fg"
+                >
+                  <GitMerge size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+                  <span>40/60 컷 접합</span>
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
               <span data-testid="fresh-ideas-v3-mobile-legibility-badge" className="text-good">
                 {activeStoryboardPacket.allCutsMobileLegible ? "모바일 45자 이내 적정" : "말풍선 길이 점검"}
@@ -259,11 +196,11 @@ export function FreshIdeasModeALensAndStoryboardPanel({
                   type="button"
                   disabled={disabled}
                   data-testid="fresh-ideas-v3-copy-script-btn"
-                  onClick={() => onCopyStoryboardScript(activeStoryboardPacket.scriptText)}
+                  onClick={() => onCopyStoryboardScript(applyMask(activeStoryboardPacket.scriptText))}
                   className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
                 >
-                  <Copy size={12} strokeWidth={1.5} aria-hidden />
-                  <span>콘티 대본 복사</span>
+                  <Copy size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
+                  <span>대본 복사</span>
                 </button>
               )}
             </div>
@@ -283,7 +220,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
                   <span className="font-mono text-[11px] font-medium tabular-nums text-fg">
                     컷 {cut.cutNumber} · {cut.beatRoleKo}
                   </span>
-                  <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-fg-2">
+                  <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-2">
                     {cut.cameraShotCode} · {cut.dialogueCharacterCount}자
                   </span>
                 </div>
@@ -291,7 +228,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
                   <strong className="text-fg">구도:</strong> {cut.compositionKo}
                 </p>
                 <p className="text-[11px] leading-4 text-fg">
-                  <strong className="text-fg-2">대사 초안:</strong> {cut.dialogueDraftKo}
+                  <strong className="text-fg-2">대사 초안:</strong> {applyMask(cut.dialogueDraftKo)}
                 </p>
                 <p className="text-[11px] leading-4 text-fg-3">
                   <strong className="text-fg-2">조명 힌트:</strong> {cut.lightingHintKo}
