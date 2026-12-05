@@ -14,7 +14,8 @@ export type StudioDrawingErgonomicsSymmetryType =
   | "horizontal"
   | "radial"
   | "kaleidoscope"
-  | "silk";
+  | "silk"
+  | "interval";
 
 export type StudioDrawingHandedness = "right" | "left";
 
@@ -38,6 +39,7 @@ export const SYMMETRY_CYCLE_ORDER: readonly StudioDrawingErgonomicsSymmetryType[
   "radial",
   "kaleidoscope",
   "silk",
+  "interval",
 ];
 
 export const PRESSURE_PRESET_CYCLE_ORDER: readonly PressureCurvePresetId[] = [

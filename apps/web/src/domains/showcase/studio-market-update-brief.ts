@@ -318,6 +318,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "In panel review, one panel can be split horizontally or vertically, and two or more panels can merge into their bounding rectangle.",
         },
       },
+      {
+        id: "interval-brush-copies",
+        live: true,
+        title: {
+          ko: "일정한 간격으로 붓 복사",
+          en: "Copy a brush stroke at a fixed interval",
+        },
+        detail: {
+          ko: "대칭 자에서 간격을 고르면 같은 획이 32px씩 오른쪽으로 나란히 복사된다. 복사 수는 2에서 8까지다.",
+          en: "Choosing Interval in the symmetry ruler copies the same stroke to the right in 32 px steps. The copy count runs from 2 to 8.",
+        },
+      },
     ],
   },
   {

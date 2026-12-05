@@ -75,7 +75,7 @@ import type { StudioBrushTrayItem } from "../studio-creative-ux";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioDrawModeUi = "pen" | "pixel" | "eraser" | "shape";
-export type StudioSymmetryUi = "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+export type StudioSymmetryUi = "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
 export type StudioStabilizerModeUi = StudioStabilizerMode;
 export type StudioPressureCurveUi = "soft" | "linear" | "firm";
 

@@ -549,7 +549,7 @@ export interface StudioInspectorAsideProps {
   setSymmetryCenterX: import("react").Dispatch<import("react").SetStateAction<number>>;
   setSymmetryCenterY: import("react").Dispatch<import("react").SetStateAction<number>>;
   setSymmetryRadialCount: import("react").Dispatch<import("react").SetStateAction<number>>;
-  setSymmetryType: (value: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk") => void;
+  setSymmetryType: (value: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval") => void;
   setTiltEnabled: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   setTipAngle: import("react").Dispatch<import("react").SetStateAction<number>>;
   setTipRoundness: import("react").Dispatch<import("react").SetStateAction<number>>;
@@ -600,7 +600,7 @@ export interface StudioInspectorAsideProps {
   symmetryCenterX: number;
   symmetryCenterY: number;
   symmetryRadialCount: number;
-  symmetryType: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+  symmetryType: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
   tagsText: string;
   timelinePlaying: boolean;
   tiltEnabled: boolean;
