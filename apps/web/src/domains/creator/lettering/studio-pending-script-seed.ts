@@ -2,8 +2,10 @@
  * Fresh Ideas · 콘티 디렉터 -> 스토리 에디터(`[컷 N]` 캔버스 말풍선 시드) 세션 핸드오프 브리지.
  *
  * `sessionStorage`와 메모리 폴백을 함께 사용해 브라우저 저장소가 제한된 환경에서도
- * 3·4컷 콘티 대본을 스토리 에디터(`StudioStoryEditorFindReplace`) 말풍선 레이어로 손실 없이 전달한다.
+ * 3·4컷 콘티 대본과 컷별 화자 꼬리 앵커 프리셋을 스토리 에디터(`StudioStoryEditorFindReplace`)
+ * 말풍선 레이어로 손실 없이 전달한다.
  */
+import type { SpeakerAnchorPreset } from "./studio-bubble-viewport-tail-snap";
 
 export const STUDIO_PENDING_SCRIPT_SEED_KEY = "toonstudio:pending-script-seed";
 export const STUDIO_PENDING_SCRIPT_SEED_EVENT = "toonstudio:pending-script-seed-updated";
@@ -15,9 +17,33 @@ export interface PendingStudioScriptSeedPayload {
   readonly cutCount: number;
   readonly dialogueCount: number;
   readonly stagedAtIso: string;
+  readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
 }
 
 let memoryFallbackSeed: PendingStudioScriptSeedPayload | null = null;
+
+const VALID_PRESETS = new Set<string>([
+  "dialogue-alternating",
+  "left",
+  "center-closeup",
+  "right",
+]);
+
+function sanitizePresetMap(
+  raw: unknown,
+): Readonly<Record<number, SpeakerAnchorPreset>> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<number, SpeakerAnchorPreset> = {};
+  let hasAny = false;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const cutNum = Number.parseInt(k, 10);
+    if (Number.isInteger(cutNum) && cutNum > 0 && typeof v === "string" && VALID_PRESETS.has(v)) {
+      out[cutNum] = v as SpeakerAnchorPreset;
+      hasAny = true;
+    }
+  }
+  return hasAny ? Object.freeze(out) : undefined;
+}
 
 function isValidPayload(value: unknown): value is PendingStudioScriptSeedPayload {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
@@ -47,6 +73,7 @@ export function stagePendingStudioScriptSeed(
   input: Omit<PendingStudioScriptSeedPayload, "stagedAtIso"> & { readonly stagedAtIso?: string },
   storage?: Storage | null,
 ): PendingStudioScriptSeedPayload {
+  const sanitizedPresets = sanitizePresetMap(input.speakerAnchorPresetByCut);
   const payload: PendingStudioScriptSeedPayload = Object.freeze({
     packetId: input.packetId.trim() || "conti-seed",
     sourceLabelKo: input.sourceLabelKo.trim() || "리믹스 콘티 시드",
@@ -54,6 +81,7 @@ export function stagePendingStudioScriptSeed(
     cutCount: Math.max(1, Math.floor(input.cutCount)),
     dialogueCount: Math.max(0, Math.floor(input.dialogueCount)),
     stagedAtIso: input.stagedAtIso ?? new Date().toISOString(),
+    ...(sanitizedPresets ? { speakerAnchorPresetByCut: sanitizedPresets } : {}),
   });
 
   memoryFallbackSeed = payload;
@@ -79,7 +107,14 @@ export function peekPendingStudioScriptSeed(
     const raw = targetStorage?.getItem(STUDIO_PENDING_SCRIPT_SEED_KEY);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
-      if (isValidPayload(parsed)) return parsed;
+      if (isValidPayload(parsed)) {
+        const sanitizedPresets = sanitizePresetMap(
+          (parsed as { speakerAnchorPresetByCut?: unknown }).speakerAnchorPresetByCut,
+        );
+        return sanitizedPresets
+          ? { ...parsed, speakerAnchorPresetByCut: sanitizedPresets }
+          : parsed;
+      }
     }
   } catch {
     // 손상된 세션 항목은 무시하고 메모리 폴백 확인

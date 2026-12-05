@@ -61,10 +61,18 @@ export const STUDIO_LAYER_LIFT_DEFAULT_REVIEW_OPTIONS: StudioLayerLiftReviewOpti
   feather: 0.08,
 });
 
-// 커밋 루틴에서 말풍선 tail 앵커를 마지막으로 정합해서 반영한다.
+// 커밋 루틴에서 말풍선 tail 앵커를 컷·뷰포트 안전 영역 및 우측 꼬리 미러링 규약에 맞춰 정합한다.
 export function applyBubbleAnchors(nextElements: El[]): El[] {
   const boundsById = new Map<string, AnchorTargetBounds>();
-  for (const e of nextElements) boundsById.set(e.id, elBounds(e));
+  const typeById = new Map<string, El["type"]>();
+  const frames: FrameEl[] = [];
+  for (const e of nextElements) {
+    boundsById.set(e.id, elBounds(e));
+    typeById.set(e.id, e.type);
+    if (e.type === "frame" && !e.hidden && e.width > 0 && e.height > 0) {
+      frames.push(e);
+    }
+  }
 
   let changed = false;
   const out = nextElements.map((e) => {
@@ -74,17 +82,64 @@ export function applyBubbleAnchors(nextElements: El[]): El[] {
       || hasCustomBubbleShape(e.customShapePoints)
     ) return e;
 
-    const point = resolveAnchorTargetPoint(e, (id) => (id === e.id ? null : (boundsById.get(id) ?? null)));
+    const point = resolveAnchorTargetPoint(e, (id) => {
+      if (id === e.id) return null;
+      const b = boundsById.get(id);
+      if (!b) return null;
+      // 세로형 캐릭터 이미지에 부착된 경우 배/허리가 아닌 상단 32% 입·얼굴 영역을 겨냥한다.
+      if (typeById.get(id) === "image" && b.h >= 80 && b.h >= b.w * 0.75) {
+        return { x: b.x, y: b.y, w: b.w, h: b.h * 0.64 };
+      }
+      return b;
+    });
     if (!point) {
       // tailAnchorId 가 가리키는 대상이 사라짐(또는 자기 자신을 가리키는 방어 케이스) — 해제.
       if (!e.tailAnchorId) return e; // tailAnchorPoint 만 있으면 point 는 항상 성공하므로 여기 안 옴.
       changed = true;
       return { ...e, tailAnchorId: undefined } as El;
     }
-    const patch = computeBubbleAnchorTail(e, point);
+
+    const cx = e.x + e.width * 0.5;
+    const cy = e.y + e.height * 0.5;
+    const containingFrame = frames.find(
+      (f) => cx >= f.x && cx <= f.x + f.width && cy >= f.y && cy <= f.y + f.height,
+    );
+    const margin = 12;
+    const clampedPoint = containingFrame && containingFrame.width > margin * 2 && containingFrame.height > margin * 2
+      ? {
+          x: Math.min(Math.max(point.x, containingFrame.x + margin), containingFrame.x + containingFrame.width - margin),
+          y: Math.min(Math.max(point.y, containingFrame.y + margin), containingFrame.y + containingFrame.height - margin),
+        }
+      : {
+          x: Math.min(Math.max(point.x, margin), CANVAS_W - margin),
+          y: Math.max(point.y, margin),
+        };
+
+    const patch = computeBubbleAnchorTail(e, clampedPoint, { mirrorRightTail: true });
     if (!patch) return e; // 말풍선 bounds 일시 비정상 — 건드리지 않고 다음 커밋 재시도.
+
+    let safeTailHeight = patch.tailHeight;
+    if ((e.rotation ?? 0) === 0 && containingFrame) {
+      if (patch.tailDirection === "bottom") {
+        safeTailHeight = Math.min(safeTailHeight, Math.max(8, Math.floor(containingFrame.y + containingFrame.height - margin - (e.y + e.height))));
+      } else if (patch.tailDirection === "top") {
+        safeTailHeight = Math.min(safeTailHeight, Math.max(8, Math.floor(e.y - (containingFrame.y + margin))));
+      } else if (patch.tailDirection === "left") {
+        safeTailHeight = Math.min(safeTailHeight, Math.max(8, Math.floor(e.x - (containingFrame.x + margin))));
+      } else {
+        safeTailHeight = Math.min(safeTailHeight, Math.max(8, Math.floor(containingFrame.x + containingFrame.width - margin - (e.x + e.width))));
+      }
+    }
+
+    if (
+      e.tailDirection === patch.tailDirection
+      && e.tailXRatio === patch.tailXRatio
+      && e.tailHeight === safeTailHeight
+    ) {
+      return e;
+    }
     changed = true;
-    return { ...e, ...patch } as El;
+    return { ...e, ...patch, tailHeight: safeTailHeight } as El;
   });
   return changed ? out : nextElements;
 }

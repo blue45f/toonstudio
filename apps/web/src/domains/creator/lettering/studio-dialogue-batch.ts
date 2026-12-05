@@ -35,6 +35,15 @@ export type DialogueElementLike = {
   y?: number;
   width?: number;
   height?: number;
+  fill?: string;
+  textFill?: string;
+  rotation?: number;
+  tail?: "left" | "right" | "none";
+  tailDirection?: "bottom" | "top" | "left" | "right";
+  tailXRatio?: number;
+  tailHeight?: number;
+  tailAnchorId?: string;
+  tailAnchorPoint?: { x: number; y: number };
   groupId?: string;
   hidden?: boolean;
   locked?: boolean;
