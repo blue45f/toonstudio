@@ -12,6 +12,7 @@ import {
   type PreflightRightsBomAsset,
   type PublishingPlatformId,
 } from "./platform-preflight-reflow-engine";
+import { StudioPreflightKoreanLetteringCard } from "./StudioPreflightKoreanLetteringCard";
 import { StudioSmartSliceAndRightsSection } from "./StudioSmartSliceAndRightsSection";
 import {
   analyzeReaderRetentionHeatmap,
@@ -321,6 +322,8 @@ export function StudioPublishingPreflightPanel({
               {preflightResult.manifestJson}
             </pre>
           ) : null}
+
+          <StudioPreflightKoreanLetteringCard cuts={activeCuts} />
 
           <StudioSmartSliceAndRightsSection
             cuts={activeCuts}

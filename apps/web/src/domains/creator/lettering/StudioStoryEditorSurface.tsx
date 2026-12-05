@@ -29,6 +29,7 @@ import {
 import { useMemo, useState } from "react";
 
 import type { DialoguePageLike } from "./studio-dialogue-batch";
+import { buildStoryEditorKoreanEditorialDrafts } from "./lettering-korean-mtpe-preflight";
 import { checkDialogueSpelling, type DialogueSpellFinding } from "./studio-dialogue-spellcheck";
 import {
   applySpellFixToText,
@@ -130,6 +131,10 @@ export function StudioStoryEditorSurface({
     () => [...findingsByItem.values()].reduce((sum, list) => sum + list.length, 0),
     [findingsByItem]
   );
+  const koreanEditorial = useMemo(
+    () => buildStoryEditorKoreanEditorialDrafts(view.rows, edits),
+    [view.rows, edits]
+  );
 
   const currentTextOf = (id: string, fallback: string) => edits[id] ?? fallback;
 
@@ -167,6 +172,24 @@ export function StudioStoryEditorSurface({
           <span className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-1.5 py-px text-[0.56rem] font-semibold text-warn">
             <SpellCheck size={11} aria-hidden /> 맞춤법 의심 {findingCount}건
           </span>
+        ) : null}
+        {koreanEditorial.crowdedBubbleCount > 0 ? (
+          <span
+            data-testid="story-editor-crowded-bubble-badge"
+            className="rounded-full border border-warn/40 bg-warn/10 px-1.5 py-px text-[0.56rem] font-semibold text-warn"
+          >
+            390px 과밀 말풍선 {koreanEditorial.crowdedBubbleCount}개
+          </span>
+        ) : null}
+        {koreanEditorial.actionableCount > 0 ? (
+          <button
+            type="button"
+            data-testid="story-editor-apply-korean-ortho-drafts"
+            onClick={() => setEdits((prev) => ({ ...prev, ...koreanEditorial.proposedEdits }))}
+            className="min-h-8 rounded-lg border border-accent/45 bg-accent-soft px-2 py-0.5 text-[0.58rem] font-semibold text-accent hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            한국어 어문·내레이션 초안 다듬기 ({koreanEditorial.actionableCount}건)
+          </button>
         ) : null}
         <button
           type="button"

@@ -29,6 +29,7 @@ import {
   type DialogueReviewPageLike,
   type DialogueReviewStatus,
 } from "./studio-dialogue-review";
+import { auditDialogueReviewKoreanMtpe } from "./lettering-korean-mtpe-preflight";
 import { localeLabel } from "./studio-dialogue-translate";
 
 import { cx } from "@/shared/lib/cx";
@@ -128,6 +129,10 @@ export function StudioDialogueReviewSection({
     return map;
   }, [rows, glossaryRules, reviewLocale]);
   const conflictRowCount = conflictsById.size;
+  const koMtpeAudit = useMemo(
+    () => (reviewLocale ? auditDialogueReviewKoreanMtpe(rows, editDrafts, reviewLocale) : null),
+    [reviewLocale, rows, editDrafts],
+  );
   const groups = groupDialogueReviewRows(rows);
 
   if (reviewLocale === null) {
@@ -179,6 +184,37 @@ export function StudioDialogueReviewSection({
         <p className="text-[0.58rem] leading-relaxed text-fg-4">
           번역문을 고치면 그 대사의 검수 상태는 미검수로 돌아가요.
         </p>
+        {koMtpeAudit && (koMtpeAudit.improvableRowCount > 0 || koMtpeAudit.lockViolationRowCount > 0) ? (
+          <div
+            data-testid="dialogue-review-ko-mtpe-banner"
+            className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5 text-[0.6rem]"
+          >
+            <span className="text-fg-2">
+              한국어 후편집(MTPE): 교열 제안 {koMtpeAudit.improvableRowCount}행
+              {koMtpeAudit.lockViolationRowCount > 0 ? (
+                <strong className="ml-1 text-bad">· LOCK 변수·수치 누락 {koMtpeAudit.lockViolationRowCount}행</strong>
+              ) : null}
+            </span>
+            {koMtpeAudit.improvableRowCount > 0 ? (
+              <button
+                type="button"
+                data-testid="dialogue-review-apply-ko-mtpe-drafts"
+                onClick={() => {
+                  setEditDrafts((prev) => {
+                    const next = new Map(prev);
+                    for (const [rowId, audit] of koMtpeAudit.byRowId.entries()) {
+                      if (audit.hasMtpeImprovement) next.set(rowId, audit.suggestedKoText);
+                    }
+                    return next;
+                  });
+                }}
+                className="min-h-8 rounded-lg border border-accent/45 bg-accent-soft px-2 py-0.5 font-semibold text-accent hover:bg-raised"
+              >
+                번역투·어문 초안 채우기 ({koMtpeAudit.improvableRowCount}행)
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5">
@@ -200,6 +236,7 @@ export function StudioDialogueReviewSection({
                     const shownText = draftText ?? row.translation ?? "";
                     const dirty = draftText !== undefined && draftText !== (row.translation ?? "");
                     const conflicts = conflictsById.get(row.id) ?? [];
+                    const rowMtpe = koMtpeAudit?.byRowId.get(row.id);
                     return (
                       <li key={row.id} className="rounded-lg border border-line bg-card/45 p-1.5">
                         <div className="mb-1 flex min-w-0 items-start gap-1.5">
@@ -254,6 +291,15 @@ export function StudioDialogueReviewSection({
                               </li>
                             ))}
                           </ul>
+                        ) : null}
+                        {rowMtpe && rowMtpe.missingSourceLocks.length > 0 ? (
+                          <p
+                            data-testid={`dialogue-review-lock-warning-${row.id}`}
+                            className="mt-1 flex items-start gap-1 text-[0.6rem] font-semibold leading-snug text-bad"
+                          >
+                            <TriangleAlert size={10} className="mt-px shrink-0" aria-hidden />
+                            <span>원문 LOCK 누락: {rowMtpe.missingSourceLocks.join(", ")}</span>
+                          </p>
                         ) : null}
                         <div className="mt-1.5 flex flex-wrap items-center gap-1">
                           {dirty ? (
