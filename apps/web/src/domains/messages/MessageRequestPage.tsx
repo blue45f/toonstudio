@@ -1,5 +1,13 @@
-import { ArrowLeft, LoaderCircle, MailPlus, Send, ShieldCheck } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  LoaderCircle,
+  MailPlus,
+  Send,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
@@ -17,6 +25,7 @@ import { LoadingState } from "@/shared/components/LoadingState";
 import { SectionArt } from "@/shared/components/section-art";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "./message-status-i18n";
 
@@ -31,28 +40,115 @@ const CATEGORY_OPTIONS: ReadonlyArray<{
   { value: "general", label: "일반 문의", description: "위 항목에 해당하지 않는 개인 문의예요." },
 ];
 
+const EXTERNAL_URL_RE = /\b(?:https?:\/\/|www\.)\S+/gi;
+
+function isRequestCategory(value: string | null): value is MessagingRequestCategory {
+  return value === "feedback" || value === "collaboration" || value === "business" || value === "general";
+}
+
 function contextType(value: string | null): MessagingContextType {
   return value === "work" || value === "project" || value === "general" ? value : "profile";
+}
+
+function buildStarterTemplates(
+  category: MessagingRequestCategory,
+  recipientName: string,
+  contextLabel?: string,
+): readonly { readonly label: string; readonly body: string }[] {
+  const workPhrase = contextLabel ? `「${contextLabel}」` : "공개하신 작품";
+  switch (category) {
+    case "feedback":
+      return [
+        {
+          label: "감상·연출 피드백",
+          body: `안녕하세요 ${recipientName} 님, ${workPhrase} 연출과 감정선이 인상 깊어 인사드립니다. 특히 좋았던 장면 감상을 조심스럽게 전해드리고 싶어요.`,
+        },
+        {
+          label: "상세 후기 전달",
+          body: `안녕하세요 ${recipientName} 님, ${workPhrase} 정주행 후 공개 댓글에 남기기엔 스포일러가 될 수 있는 감상을 메시지로 드립니다.`,
+        },
+      ];
+    case "collaboration":
+      return [
+        {
+          label: "공동 작업 제안",
+          body: `안녕하세요 ${recipientName} 님, ${workPhrase} 스타일을 인상 깊게 보았습니다. 단편 공동 제작(스토리·작화 분업) 가능 여부를 여쭙고 싶어요.`,
+        },
+        {
+          label: "어시·배경 참여 문의",
+          body: `안녕하세요 ${recipientName} 님, 현재 준비 중이신 작업에 선화·배경 어시스턴트 협업이 필요하신지 여쭙고자 연락드렸습니다.`,
+        },
+      ];
+    case "business":
+      return [
+        {
+          label: "연재·계약 문의",
+          body: `안녕하세요 ${recipientName} 님, ${workPhrase} 관련 정식 연재 및 판권 검토 건으로 담당자 확인 요청드립니다. 수락해 주시면 세부 조건을 안내드리겠습니다.`,
+        },
+        {
+          label: "외주·커미션 의뢰",
+          body: `안녕하세요 ${recipientName} 님, 상업 일러스트·웹툰 제작 외주 일정과 단가 문의드리고자 연락드렸습니다.`,
+        },
+      ];
+    case "general":
+      return [
+        {
+          label: "가벼운 인사·문의",
+          body: `안녕하세요 ${recipientName} 님, 프로필을 보고 반가운 마음에 인사드립니다. 편하실 때 확인 부탁드려요.`,
+        },
+        {
+          label: "행사·인터뷰 문의",
+          body: `안녕하세요 ${recipientName} 님, 창작자 커뮤니티 인터뷰 및 행사 초청 관련하여 간단히 여쭙고 싶은 내용이 있어 요청드립니다.`,
+        },
+      ];
+  }
 }
 
 export function MessageRequestPage() {
   useDocumentTitle("새 메시지 요청 · ToonStudio");
   const t = useT();
+  const bt = useBilingual("domains.messages.MessageRequestPage");
   const session = useSession();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const recipientId = searchParams.get("to")?.trim() ?? "";
   const recipientName = searchParams.get("name")?.trim() || "회원";
   const linkedContextType = contextType(searchParams.get("contextType"));
   const linkedContextId = searchParams.get("contextId")?.trim() || undefined;
   const linkedContextLabel = searchParams.get("contextLabel")?.trim() || undefined;
-  const [category, setCategory] = useState<MessagingRequestCategory>(
-    linkedContextType === "work" ? "feedback" : linkedContextType === "project" ? "collaboration" : "general"
+
+  const defaultCategory: MessagingRequestCategory =
+    linkedContextType === "work"
+      ? "feedback"
+      : linkedContextType === "project"
+        ? "collaboration"
+        : "general";
+  const categoryParam = searchParams.get("category");
+  const [category, setCategory] = useState<MessagingRequestCategory>(() =>
+    isRequestCategory(categoryParam) ? categoryParam : defaultCategory,
   );
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionCheckTimedOut, setSessionCheckTimedOut] = useState(false);
+
+  const templates = useMemo(
+    () => buildStarterTemplates(category, recipientName, linkedContextLabel),
+    [category, linkedContextLabel, recipientName],
+  );
+  const hasExternalUrl = useMemo(() => /\b(?:https?:\/\/|www\.)\S+/i.test(text), [text]);
+
+  const selectCategory = (next: MessagingRequestCategory) => {
+    setCategory(next);
+    const params = new URLSearchParams(searchParams);
+    if (next === defaultCategory) params.delete("category");
+    else params.set("category", next);
+    setSearchParams(params, { replace: true });
+  };
+
+  const stripExternalUrls = () => {
+    setText((prev) => prev.replace(EXTERNAL_URL_RE, "").replace(/\s{2,}/g, " ").trim());
+  };
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,7 +200,7 @@ export function MessageRequestPage() {
           <MailPlus size={36} className="mx-auto text-warn" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-bold">새 메시지</h1>
           <p className="mt-2 text-sm leading-relaxed text-fg-2">{t("messages.status.request.sessionCheckFailed", "로그인 상태를 확인하지 못했어요. 받는 회원과 작성 중인 주소는 유지돼요.")}</p>
-          <button type="button" onClick={() => window.location.reload()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-5" })}>다시 확인</button>
+          <button type="button" onClick={() => window.location.reload()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-5 min-h-11" })}>다시 확인</button>
         </div>
       </Container>
     );
@@ -139,7 +235,7 @@ export function MessageRequestPage() {
           <MailPlus size={36} className="mx-auto text-fg-3" />
           <h1 className="mt-4 text-2xl font-bold">{t("messages.status.request.recipientNotFound", "받는 회원을 확인할 수 없어요.")}</h1>
           <p className="mt-2 text-sm text-fg-2">회원 프로필의 메시지 버튼에서 다시 시작해 주세요.</p>
-          <Link href="/messages" className={buttonClass({ size: "sm", variant: "outline", className: "mt-5" })}>메시지함으로</Link>
+          <Link href="/messages" className={buttonClass({ size: "sm", variant: "outline", className: "mt-5 min-h-11" })}>메시지함으로</Link>
         </section>
       </Container>
     );
@@ -147,7 +243,7 @@ export function MessageRequestPage() {
 
   return (
     <Container size="prose" className="py-8 sm:py-12">
-      <Link href={`/u/${encodeURIComponent(recipientId)}`} className="inline-flex items-center gap-1.5 text-sm text-fg-2 hover:text-fg">
+      <Link href={`/u/${encodeURIComponent(recipientId)}`} className="inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 hover:text-fg">
         <ArrowLeft size={15} /> 프로필로 돌아가기
       </Link>
 
@@ -191,7 +287,7 @@ export function MessageRequestPage() {
                         name="category"
                         value={option.value}
                         checked={selected}
-                        onChange={() => setCategory(option.value)}
+                        onChange={() => selectCategory(option.value)}
                         className="mt-0.5 size-4 accent-accent"
                       />
                       <span>
@@ -204,6 +300,28 @@ export function MessageRequestPage() {
               })}
             </div>
           </fieldset>
+
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-2">
+                <Sparkles size={13} className="text-accent" aria-hidden="true" />
+                {bt("목적별 빠른 초안 템플릿", "Starter message templates")}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {templates.map((tpl, index) => (
+                  <button
+                    key={tpl.label}
+                    type="button"
+                    data-testid={`message-request-template-${index}`}
+                    onClick={() => setText(tpl.body.slice(0, 300))}
+                    className="inline-flex min-h-11 items-center rounded-full border border-line bg-panel px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
+                  >
+                    {tpl.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
 
           <label className="block">
             <span className="text-sm font-semibold">첫 메시지</span>
@@ -218,6 +336,30 @@ export function MessageRequestPage() {
             />
             <span className="mt-1.5 block text-right text-xs text-fg-3">{text.length}/300</span>
           </label>
+
+          {hasExternalUrl && (
+            <div
+              role="status"
+              data-testid="message-request-link-warning"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-warn/40 bg-warn/10 px-4 py-3 text-xs text-fg"
+            >
+              <span className="inline-flex items-center gap-2">
+                <AlertTriangle size={15} className="shrink-0 text-warn" aria-hidden="true" />
+                {bt(
+                  "첫 메시지 요청에는 외부 링크(http/https/www)를 포함할 수 없어요. 상대가 수락한 뒤 대화창에서 공유해 주세요.",
+                  "External URLs are not allowed in initial message requests. Remove links before sending.",
+                )}
+              </span>
+              <button
+                type="button"
+                data-testid="message-request-strip-links"
+                onClick={stripExternalUrls}
+                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11" })}
+              >
+                {bt("링크 제거", "Remove links")}
+              </button>
+            </div>
+          )}
 
           <section aria-label="안전 안내" className="rounded-2xl border border-line bg-panel px-4 py-4">
             <div className="flex gap-3">
@@ -234,11 +376,11 @@ export function MessageRequestPage() {
           </section>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Link href={`/u/${encodeURIComponent(recipientId)}`} className={buttonClass({ size: "md", variant: "outline" })}>취소</Link>
+            <Link href={`/u/${encodeURIComponent(recipientId)}`} className={buttonClass({ size: "md", variant: "outline", className: "min-h-11" })}>취소</Link>
             <button
               type="submit"
               disabled={!text.trim() || busy}
-              className={buttonClass({ size: "md", variant: "solid", className: "gap-2" })}
+              className={buttonClass({ size: "md", variant: "solid", className: "min-h-11 gap-2" })}
             >
               {busy ? <LoaderCircle size={16} className="animate-spin" /> : <Send size={16} />}
               요청 보내기
