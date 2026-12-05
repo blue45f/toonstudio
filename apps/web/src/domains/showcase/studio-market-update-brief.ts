@@ -22,6 +22,8 @@ export interface MarketDesignResponse {
   readonly id: string;
   readonly title: MarketBriefText;
   readonly detail: MarketBriefText;
+  /** true면 저장소에 연결된 동작이다. 없으면 제안이다. */
+  readonly live?: boolean;
 }
 
 export interface MarketUpdateProduct {
@@ -55,6 +57,22 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           {
             ko: "3D 두상의 크기를 바꾼 뒤 5.1.7 이전에 저장한 캔버스를 다시 열 수 있다.",
             en: "Canvases saved in 5.1.7 or earlier, after a 3D head model was rescaled, now open.",
+          },
+        ],
+      },
+      {
+        id: "csp-5-1-5",
+        version: "5.1.5",
+        releasedOn: "2026-10-05",
+        sourceUrl: "https://support.clip-studio.com/en-us/faq/articles/20260033",
+        sourceLabel: {
+          ko: "5.1 확인된 문제 안내",
+          en: "Confirmed Ver. 5.1 issues",
+        },
+        highlights: [
+          {
+            ko: "2026-12-05에 본 최신 릴리스 노트에는 11월 기능 추가 목록이 없다. 그 앞의 날짜 있는 수정은 2026-10-05의 5.1.5로, 특정 색 프로필이 있을 때 Windows에서 프로젝트와 새 캔버스가 열리지 않던 문제다.",
+            en: "The latest release notes checked on 2026-12-05 do not list a November feature drop. The dated fix before that is 5.1.5 on 2026-10-05: Windows could not open a project or create a canvas when certain color profiles were installed.",
           },
         ],
       },
@@ -97,6 +115,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
     ],
     responses: [
       {
+        id: "frame-drawing-role",
+        live: true,
+        title: {
+          ko: "셀에 키와 중간 참고를 표시",
+          en: "Mark a cel as a key or a breakdown",
+        },
+        detail: {
+          ko: "프레임 애니메이션을 연 셀에서 키와 중간 참고를 켜고 끌 수 있다. 같은 그림을 복제하면 복제본은 일반 셀로 시작한다.",
+          en: "A frame-animation cel can be marked as a key or a breakdown. Duplicating that cel starts the copy as a normal cel.",
+        },
+      },
+      {
         id: "head-paint-guides",
         title: {
           ko: "3D 두상 칠하기와 얼굴 가이드",
@@ -109,13 +139,14 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
       },
       {
         id: "blend-hover-preview",
+        live: true,
         title: {
           ko: "합성 모드를 고르는 동안 미리보기",
           en: "Preview a blend mode while choosing it",
         },
         detail: {
-          ko: "목록 항목 위에 포인터가 있는 동안만 캔버스 합성을 바꾸고, 떠나면 원래 모드로 돌아간다.",
-          en: "While the pointer is on a list item, show that blend on the canvas. Leaving the item restores the previous mode.",
+          ko: "레이어 합성 목록에 포인터가 있는 동안 캔버스 합성만 바뀌고, 떠나면 문서에 저장된 모드는 그대로다.",
+          en: "While the pointer is on a blend in the layer list, only the canvas composite changes. Leaving the item keeps the saved mode.",
         },
       },
       {

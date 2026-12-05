@@ -29,6 +29,7 @@ const COPY = {
     notes: "공식 노트",
     proposals: "설계 제안",
     proposal: "제안",
+    live: "적용됨",
     openSource: "공식 노트 열기",
     productGroup: "비교할 제품",
   },
@@ -47,6 +48,7 @@ const COPY = {
     notes: "Public notes",
     proposals: "Design proposals",
     proposal: "Proposal",
+    live: "In the product",
     openSource: "Open the official note",
     productGroup: "Products to compare",
   },
@@ -143,7 +145,7 @@ export function StudioMarketUpdateBriefSection({ locale }: { locale: "ko" | "en"
             <article key={response.id} className="rounded-2xl border border-dashed border-line bg-card p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex min-h-7 items-center rounded-full border border-line bg-panel px-2 text-xs font-bold text-fg">
-                  {copy.proposal}
+                  {response.live ? copy.live : copy.proposal}
                 </span>
                 <h4 className="text-sm font-bold text-fg">{pick(response.title, locale)}</h4>
               </div>
