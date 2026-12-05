@@ -355,6 +355,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "timelapse-realtime",
+        live: true,
+        title: {
+          ko: "타임랩스에 모든 단계 남기기",
+          en: "Keep every step in a timelapse",
+        },
+        detail: {
+          ko: "타임랩스에서 모든 단계 남기기를 켜면 그린 과정을 건너뛰지 않는다. 영상이 너무 커지면 메모리 상한으로만 줄인다.",
+          en: "Turning on Keep every step in a timelapse records the drawing without skipping history steps. Only the memory limit can still thin an oversized recording.",
+        },
+      },
+      {
         id: "hex-grid",
         live: true,
         title: {

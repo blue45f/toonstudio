@@ -142,6 +142,17 @@ describe("thinTimelapseSteps", () => {
 // ── planTimelapseExport / timelapseSegmentAt ───────────────────────
 
 describe("planTimelapseExport", () => {
+  it("keeps every history step when realtime capture is on", () => {
+    const steps = mkSteps(40);
+    expect(planTimelapseExport(steps, { width: 16, height: 16, maxSteps: 8 }).segments).toHaveLength(8);
+    expect(planTimelapseExport(steps, {
+      width: 16,
+      height: 16,
+      maxSteps: 8,
+      realtime: true,
+    }).segments).toHaveLength(40);
+  });
+
   it("빈 steps는 0 길이 플랜", () => {
     const plan = planTimelapseExport([], { width: 72, height: 128 });
     expect(plan.durationSec).toBe(0);
