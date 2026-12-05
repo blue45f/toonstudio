@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { Link, MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { IntegrationCatalogResponse } from "./integration-platform-types";
-import {
-  IntegrationCenterPage,
-  buildIntegrationProvidersCsv,
-} from "./IntegrationCenterPage";
+import { IntegrationCenterPage } from "./IntegrationCenterPage";
+import { buildIntegrationProvidersCsv } from "./integration-providers-csv";
 
 const catalogState = vi.hoisted(() => ({
   value: null as IntegrationCatalogResponse | null,
@@ -99,5 +97,22 @@ describe("IntegrationCenterPage URL deep-linking, executable toggle & CSV invent
     const csv = buildIntegrationProvidersCsv(catalog.providers, true);
     expect(csv.startsWith("\uFEFF")).toBe(true);
     expect(csv).toContain("r2-storage,클라우드 저장소,storage,ready,API,true");
+  });
+  it("keeps the draft when only the view changes and handles new URL filters", () => {
+    render(
+      <MemoryRouter initialEntries={["/settings/integrations?q=클라우드"]}>
+        <IntegrationCenterPage />
+        <Link to="/settings/integrations?view=guide">guide</Link>
+        <Link to="/settings/integrations?view=providers">providers</Link>
+        <Link to="/settings/integrations?q=외부">external</Link>
+      </MemoryRouter>,
+    );
+    const inputName = { name: "연동 검색" };
+    expect(screen.getByRole<HTMLInputElement>("textbox", inputName).value).toBe("클라우드");
+    fireEvent.click(screen.getByRole("link", { name: "guide" }));
+    fireEvent.click(screen.getByRole("link", { name: "providers" }));
+    expect(screen.getByRole<HTMLInputElement>("textbox", inputName).value).toBe("클라우드");
+    fireEvent.click(screen.getByRole("link", { name: "external" }));
+    expect(screen.getByRole<HTMLInputElement>("textbox", inputName).value).toBe("외부");
   });
 });

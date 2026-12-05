@@ -8,10 +8,8 @@ import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-market
 import { useI18n } from "@/shared/lib/i18n";
 
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
-import {
-  MarketWishlistPage,
-  buildMarketWishlistCsv,
-} from "./MarketWishlistPage";
+import { MarketWishlistPage } from "./MarketWishlistPage";
+import { buildMarketWishlistCsv } from "./market-wishlist-csv";
 
 vi.mock("../hooks/use-market-resource-detail", () => ({
   useMarketResourceDetail: vi.fn(),

@@ -89,6 +89,7 @@ export function FreshIdeasModeCEcosystemPanel({
   onPromoteSeriesEpisodeToStoryboard,
   onChangeRecordStatus,
   onReopenRecordToModeB,
+  onRecallBankSource,
   onDeleteRecord,
 }: {
   readonly disabled?: boolean;
@@ -123,6 +124,7 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly onPromoteSeriesEpisodeToStoryboard?: (lensIndex: number) => void;
   readonly onChangeRecordStatus: (recordId: string, status: IdeaBankSpreadsheetRow["draftStatus"]) => void;
   readonly onReopenRecordToModeB?: (record: StoredIdeaBankRecord) => void;
+  readonly onRecallBankSource?: (record: StoredIdeaBankRecord) => void;
   readonly onDeleteRecord?: (recordId: string) => void;
 }) {
   const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
@@ -528,6 +530,18 @@ export function FreshIdeasModeCEcosystemPanel({
                       >
                         <span>초안 열기</span>
                         <ArrowUpRight size={11} strokeWidth={1.5} aria-hidden />
+                      </button>
+                    )}
+                    {onRecallBankSource && (
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        aria-label={`${rec.lensId} 출처 불러오기`}
+                        data-testid={`fresh-ideas-bank-recall-source-${rec.id}`}
+                        onClick={() => onRecallBankSource(rec)}
+                        className={`inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                      >
+                        출처 불러오기
                       </button>
                     )}
                     <select

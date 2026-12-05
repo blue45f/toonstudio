@@ -1,6 +1,6 @@
 import { challengeDday, type ChallengeSummary } from "@/platform/creator-client";
 
-export function escapeChallengeCsvCell(raw: string): string {
+function escapeChallengeCsvCell(raw: string): string {
   const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }

@@ -521,7 +521,7 @@ describe("질감 정량 자동 오라클 & StudioBrushPhysicsProPanel UI · 토�
     expect(screen.getByTestId("oracle-overall-badge")).toBeTruthy();
   });
 
-  it("소유 폴더 5파일은 배럴 index.ts 금지 · 줄수 상한 · 원시 hex/rgb/hsl 0건 · transition-all 0건 계약을 지킨다", () => {
+  it("소유 파일은 배럴 index.ts 금지 · 줄수 상한 · 원시 hex/rgb/hsl 0건 · transition-all 0건 계약을 지킨다", () => {
     const dir = resolve(process.cwd(), "apps/web/src/domains/creator/brush-physics-pro");
     expect(existsSync(resolve(dir, "index.ts"))).toBe(false);
     expect(existsSync(resolve(dir, "index.tsx"))).toBe(false);
@@ -529,6 +529,7 @@ describe("질감 정량 자동 오라클 & StudioBrushPhysicsProPanel UI · 토�
     const fileCaps: readonly { readonly name: string; readonly maxLines: number; readonly checkColorHygiene: boolean }[] = [
       { name: "world-paper-heightfield.ts", maxLines: 700, checkColorHygiene: true },
       { name: "wet-soak-impasto-wax-resist.ts", maxLines: 750, checkColorHygiene: true },
+      { name: "dirty-tile-compositor.ts", maxLines: 240, checkColorHygiene: true },
       { name: "brush-texture-quality-oracle.ts", maxLines: 650, checkColorHygiene: true },
       { name: "StudioBrushPhysicsProPanel.tsx", maxLines: 480, checkColorHygiene: true },
       { name: "brush-physics-pro.test.tsx", maxLines: 780, checkColorHygiene: false },

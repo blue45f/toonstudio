@@ -208,7 +208,7 @@ describe("StudioFreshIdeasV2WorkbenchCard (@unslop 9-pass UI v2.2)", () => {
             savedAtIso: "2026-12-05T00:00:00Z",
             dateIso: "2026-12-05",
             lensId: "01-contrarian-take",
-            sourceTitleAndUrl: "침수 도서관",
+            sourceTitleAndUrl: "침수 도서관 (https://example.com/source_(2))",
             headlineKo: "선굵기 락인으로 반려율을 절반으로 낮춘 기준선",
             targetPersonaAndChannel: "창작자 · linkedin-kr",
             effortTagKo: "30분",
@@ -274,6 +274,14 @@ describe("StudioFreshIdeasV2WorkbenchCard (@unslop 9-pass UI v2.2)", () => {
     fireEvent.click(screen.getByTestId("fresh-ideas-copy-osmu-btn"));
     fireEvent.click(screen.getByTestId("fresh-ideas-copy-docs-btn"));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining("## 40/60 하이브리드 결합")));
+    fireEvent.click(screen.getByTestId("fresh-ideas-bank-recall-source-seed-existing-1"));
+    expect(screen.getByTestId("fresh-ideas-mode-mode-a-5-lens").getAttribute("aria-selected")).toBe("true");
+    expect((screen.getByTestId("fresh-ideas-source-title-input") as HTMLInputElement).value).toBe("침수 도서관");
+    expect((screen.getByTestId("fresh-ideas-source-url-input") as HTMLInputElement).value).toBe("https://example.com/source_(2)");
+    expect(screen.getByTestId("fresh-ideas-bank-count").textContent).toContain("2건");
+    fireEvent.click(screen.getByRole("button", { name: "이전 출처로 돌아가기" }));
+    expect((screen.getByTestId("fresh-ideas-source-url-input") as HTMLInputElement).value).not.toBe("https://example.com/source_(2)");
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
     fireEvent.click(screen.getByTestId("fresh-ideas-bank-delete-seed-existing-2"));
     await waitFor(() => {
       expect(screen.getByTestId("fresh-ideas-bank-count").textContent).toContain("1건");

@@ -39,6 +39,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
+import { buildStorefrontCatalogCsv } from "./market-storefront-catalog-csv";
 
 const OFFICIAL_PUBLISHER_ID = [
   "00000000",
@@ -50,37 +51,6 @@ const OFFICIAL_PUBLISHER_ID = [
 const PAGE_SIZE = 20;
 
 type StorefrontSortMode = CreatorMarketplaceResourceSort | "updated" | "name";
-
-export function escapeStorefrontCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildStorefrontCatalogCsv(
-  publisherId: string,
-  publisherName: string,
-  items: readonly CreatorMarketplaceResourceRecord[],
-): string {
-  const rows: string[][] = [
-    ["publisherId", "publisherName", "resourceId", "packageId", "name", "kind", "license", "containsAi", "resourceVersion", "minimumStudioVersion", "updatedAt"],
-  ];
-  for (const item of items) {
-    rows.push([
-      publisherId,
-      publisherName,
-      item.id,
-      item.packageId,
-      item.name,
-      item.kind,
-      item.license,
-      String(item.containsAi),
-      item.resourceVersion,
-      item.minimumStudioVersion,
-      item.updatedAt,
-    ]);
-  }
-  return `\uFEFF${rows.map((cols) => cols.map(escapeStorefrontCsvCell).join(",")).join("\r\n")}`;
-}
 
 interface MarketCreatorStorefrontPageProps {
   readonly onQuickPreview?: (record: CreatorMarketplaceResourceRecord) => void;

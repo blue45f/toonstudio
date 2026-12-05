@@ -117,8 +117,8 @@ export const SEMINAR_PREP_QUESTIONS: readonly SeminarPrepQuestion[] = [
   {
     question: t("오픈소스를 고쳐 쓰면 유지 비용과 라이선스 부담은 어떻게 됩니까?", "What does patching open source cost in upkeep and license burden?"),
     answer: t(
-      "pnpm 패치 12개와 wgpu 30.0.1 포크는 정확한 버전에 묶여 있어 올릴 때 다시 검토합니다. wgpu의 장치 연결은 toon-fabric으로 켜고 보안·도구 수정은 공통 적용하며, braces 패치는 중첩 깊이 100 가드를 유지하고 레지스트리 버전은 감사에 잡힙니다. 패치 3개로 unsafe-eval 의존성을 줄였고, 빌드가 생성한 고지를 바탕으로 소유자가 라이선스 의무 이행을 결정합니다.",
-      "The 12 pnpm patches and the wgpu 30.0.1 fork are pinned and need review when upgraded. wgpu's device adoption needs toon-fabric, its security and tooling patch applies to all builds, and the audit sees the registry version with the braces depth-100 patch. Three patches reduce reliance on unsafe-eval, and the owner uses build-generated notices to decide how to meet the license obligations.",
+      "pnpm 패치 13개와 wgpu 30.0.1 포크는 정확한 버전에 묶여 있어 올릴 때 다시 검토합니다. wgpu의 장치 연결은 toon-fabric으로 켜고 보안·도구 수정은 공통 적용하며, braces 패치는 중첩 깊이 100 가드를 유지하고 레지스트리 버전은 감사에 잡힙니다. 패치 3개로 unsafe-eval 의존성을 줄였고, 빌드가 생성한 고지를 바탕으로 소유자가 라이선스 의무 이행을 결정합니다.",
+      "The 13 pnpm patches and the wgpu 30.0.1 fork are pinned and need review when upgraded. wgpu's device adoption needs toon-fabric, its security and tooling patch applies to all builds, and the audit sees the registry version with the braces depth-100 patch. Three patches reduce reliance on unsafe-eval, and the owner uses build-generated notices to decide how to meet the license obligations.",
     ),
     glossaryId: "pnpm-patch-fork",
     atlasId: "oss-pnpm-patches-no-unsafe-eval",

@@ -3,7 +3,7 @@ import { ArrowLeft, CalendarClock, FileSpreadsheet, LayoutGrid, Lightbulb, PenLi
 import { useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { buildChallengesScheduleCsv } from "./publishing/challenges-schedule-csv";
+import { buildChallengesScheduleCsv } from "./challenges/challenge-schedule-csv";
 import { WorkGridSkeleton } from "./creator-community-ui";
 import { buildStudioHref } from "./creator-studio-links";
 import { ChallengeSparkRemixBar } from "./fresh-ideas/ChallengeSparkRemixBar";

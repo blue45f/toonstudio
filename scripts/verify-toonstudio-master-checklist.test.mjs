@@ -150,6 +150,7 @@ describe("verify-toonstudio-master-checklist CLI & scoring gate", () => {
   it("허브 제목, 푸터 마운트 및 목적지 정본의 회귀를 각각 검출한다", () => {
     const cases = [
       ["apps/web/src/domains/catalog/LibraryPage.tsx", (src) => src.replace(/<\/?h1\b/g, (tag) => tag.replace("h1", "p")), /허브 제목/u],
+      ["apps/web/src/domains/catalog/LibraryPage.tsx", (src) => src.replace("<h1 ", "</header><h1 "), /허브 제목/u],
       ["apps/web/src/shared/components/site-footer.tsx", (src) => src.replace('<Link href="/accessibility"', '<Link href="/about"'), /접근성 링크/u],
       ["apps/web/src/app/routes/groups/legal.routes.tsx", (src) => src.replace('path: "/about/technology"', 'path: "/obsolete-technology"'), /푸터 정본 라우트 \/about\/technology/u],
     ];

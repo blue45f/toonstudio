@@ -18,8 +18,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY_FOR_PORTABILITY } from "./account-data-portability";
 import { AuthSplitLayout } from "./AuthSplitLayout";
-
-export type AuthEntryMode = "login" | "signup";
+import { type AuthEntryMode, type LocalStoredProjectSummary, buildGuestStorageAuditCsv, sanitizeAuthReturnPath } from "./auth-entry-audit";
 
 interface EntryDestination {
   readonly href: string;
@@ -28,50 +27,7 @@ interface EntryDestination {
   readonly description: readonly [string, string];
 }
 
-interface LocalStoredProjectSummary {
-  readonly id?: string;
-  readonly title?: string;
-  readonly kind?: string;
-  readonly templateId?: string;
-  readonly updatedAt?: string | number;
-}
-
 /** 오픈 리다이렉트 방지를 위해 내부 단일 슬래시 경로만 허용하고 인증 루프 경로는 제외한다. */
-export function sanitizeAuthReturnPath(raw: string | null): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) return null;
-  if (trimmed.startsWith("/auth/")) return null;
-  return trimmed;
-}
-
-export function escapeAuthAuditCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildGuestStorageAuditCsv(
-  exportedAt: string,
-  entryMode: AuthEntryMode,
-  returnPath: string | null,
-  projects: readonly LocalStoredProjectSummary[],
-): string {
-  const rows: string[][] = [
-    ["section", "id", "title", "kind", "templateId", "updatedAt"],
-    ["meta", entryMode, returnPath ?? "", "local-browser-audit", "", exportedAt],
-  ];
-  for (const proj of projects) {
-    rows.push([
-      "localProject",
-      String(proj.id ?? ""),
-      String(proj.title ?? ""),
-      String(proj.kind ?? ""),
-      String(proj.templateId ?? ""),
-      proj.updatedAt !== undefined ? String(proj.updatedAt) : "",
-    ]);
-  }
-  return `\uFEFF${rows.map((cols) => cols.map(escapeAuthAuditCsvCell).join(",")).join("\r\n")}`;
-}
 
 function readLocalStoredProjects(): readonly LocalStoredProjectSummary[] {
   if (typeof window === "undefined") return [];

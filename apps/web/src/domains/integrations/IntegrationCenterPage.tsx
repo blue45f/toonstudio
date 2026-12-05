@@ -25,12 +25,9 @@ import {
 import { INTEGRATION_CATEGORY_LABELS } from "./integration-platform-copy";
 import { IntegrationRuntimeWorkbench } from "./IntegrationRuntimeWorkbench";
 import { IpfsContentAddressPanel } from "./IpfsContentAddressPanel";
-import type {
-  IntegrationCategory,
-  IntegrationProviderStatus,
-  IntegrationProviderStatusKind,
-} from "./integration-platform-types";
+import type { IntegrationCategory, IntegrationProviderStatusKind } from "./integration-platform-types";
 import { useIntegrationCatalog } from "./use-integration-catalog";
+import { buildIntegrationProvidersCsv } from "./integration-providers-csv";
 
 const ALL = "all" as const;
 type CategoryFilter = IntegrationCategory | typeof ALL;
@@ -47,35 +44,6 @@ function parseStatusFilter(raw: string | null): StatusFilter {
   return raw && (VALID_STATUSES as readonly string[]).includes(raw)
     ? (raw as IntegrationProviderStatusKind)
     : ALL;
-}
-
-function escapeCsvCell(value: string | boolean): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildIntegrationProvidersCsv(
-  providers: readonly IntegrationProviderStatus[],
-  ko: boolean,
-): string {
-  const header = ko
-    ? ["공급자 ID", "이름", "분류", "상태", "연결 방식", "즉시 실행", "기능"]
-    : ["Provider ID", "Name", "Category", "Status", "Connection Mode", "Executable", "Capabilities"];
-  const rows = providers.map((p) =>
-    [
-      p.id,
-      p.name,
-      p.category,
-      p.status,
-      p.connectionMode,
-      p.executable ? "true" : "false",
-      p.capabilities.join(" / "),
-    ]
-      .map(escapeCsvCell)
-      .join(","),
-  );
-  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...rows].join("\r\n")}`;
 }
 
 export function IntegrationCenterPage() {
@@ -99,13 +67,12 @@ export function IntegrationCenterPage() {
     const urlCat = searchParams.get("category") as CategoryFilter | null;
     const urlStatus = parseStatusFilter(searchParams.get("status"));
     const urlExec = searchParams.get("execOnly") === "1";
-    if (urlQ !== null && urlQ !== query) setQuery(urlQ);
-    if (urlCat && urlCat !== category) setCategory(urlCat);
-    if (searchParams.has("status") && urlStatus !== status) setStatus(urlStatus);
-    if (searchParams.has("execOnly") && urlExec !== execOnly) setExecOnly(urlExec);
-    // Keep local draft intact when switching ?screen=... tabs
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.search]);
+    // Apply explicit filter parameters and preserve the draft when only the tab changes.
+    if (urlQ !== null) setQuery(urlQ);
+    if (urlCat) setCategory(urlCat);
+    if (searchParams.has("status")) setStatus(urlStatus);
+    if (searchParams.has("execOnly")) setExecOnly(urlExec);
+  }, [searchParams]);
 
   const syncFilterUrl = (patch: {
     q?: string;

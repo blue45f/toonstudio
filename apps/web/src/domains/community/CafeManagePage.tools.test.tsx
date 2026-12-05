@@ -10,7 +10,8 @@ import type {
   CommunityCafeModerationLog,
 } from "@/shared/lib/types";
 
-import { CafeManagePage, buildCafeModerationLogsCsv } from "./CafeManagePage";
+import { CafeManagePage } from "./CafeManagePage";
+import { buildCafeModerationLogsCsv } from "./cafe-moderation-log-csv";
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),

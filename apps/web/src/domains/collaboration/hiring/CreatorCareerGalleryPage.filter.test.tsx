@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildCareerGalleryCsv, CreatorCareerGalleryPage } from "./CreatorCareerGalleryPage";
+import { CreatorCareerGalleryPage } from "./CreatorCareerGalleryPage";
+import { buildCareerGalleryCsv } from "./career-gallery-csv";
 import type { CreatorCareerPublic } from "../../../../../../packages/contracts/src/creator-hiring";
 
 const getMock = vi.fn();
@@ -63,7 +64,7 @@ describe("CreatorCareerGalleryPage URL 검색·역할 필터 및 커리어 CSV",
     );
 
     expect(csv.startsWith("\uFEFFid,displayName,title,role,startMonth")).toBe(true);
-    expect(csv).toContain("c1,'@위험작가,'=SUM(1,2),lineart,2025-01,ongoing,1~12,true,/portfolio/dalpil");
+    expect(csv).toContain(`c1,'@위험작가,"'=SUM(1,2)",lineart,2025-01,ongoing,1~12,true,/portfolio/dalpil`);
   });
 
   it("역할·검색어 URL 파라미터로 전시 카드를 필터링하고 커리어 CSV를 내려받는다", async () => {

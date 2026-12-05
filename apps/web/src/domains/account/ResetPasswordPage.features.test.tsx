@@ -3,11 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  buildPasswordResetReceiptCsv,
-  evaluatePassphraseStrength,
-  ResetPasswordPage,
-} from "./ResetPasswordPage";
+import { ResetPasswordPage } from "./ResetPasswordPage";
+import { buildPasswordResetReceiptCsv, evaluatePassphraseStrength } from "./password-reset-receipt";
 
 const apiRaw = vi.hoisted(() => vi.fn());
 

@@ -59,6 +59,7 @@ import {
   CAFE_ROLE_LABEL_KEYS,
   CAFE_VISIBILITY_LABEL_KEYS,
 } from "./community-cafe-labels";
+import { buildCafeModerationLogsCsv } from "./cafe-moderation-log-csv";
 
 /**
  * 카페 운영 콘솔의 한영 카피. 카페 분류 라벨(유형·공개·가입·작성·역할)은
@@ -179,32 +180,6 @@ const COPY = {
 } as const;
 
 type MemberRoleFilter = "all" | "staff" | "member";
-
-function escapeCsvCell(value: string): string {
-  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildCafeModerationLogsCsv(
-  logs: readonly CommunityCafeModerationLog[],
-  isEnglish: boolean,
-): string {
-  const header = isEnglish
-    ? ["Log ID", "Action", "Actor", "Target User", "Created At"]
-    : ["기록 ID", "조치", "실행자", "대상 ID", "일시"];
-  const rows = logs.map((log) =>
-    [
-      log.id,
-      log.action,
-      log.actorName,
-      log.targetUserId ?? "",
-      log.createdAt ?? "",
-    ]
-      .map((cell) => escapeCsvCell(String(cell)))
-      .join(","),
-  );
-  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...rows].join("\r\n")}`;
-}
 
 function rulesToText(rules: CommunityCafeRule[]): string {
   return rules.map((rule) => `${rule.title}${rule.description ? `|${rule.description}` : ""}`).join("\n");
