@@ -12,6 +12,7 @@ import { handoffTaskDetailHref } from "./production-handoff-task-link-model";
 import { previewProductionBoardMove } from "./production-board-move-preview";
 import { productionAssignmentName, productionProcessLabel, submissionStatusLabel, taskStatusLabel } from "./production-labels";
 import { ProductionEmptyState, ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionDivisionEnergyPerspectivesCard } from "./ProductionDivisionEnergyPerspectivesCard";
 
 export interface ProductionDivisionHandoffTriageSuiteProps {
   readonly aggregate: ProductionProjectAggregate;
@@ -115,6 +116,13 @@ function DivisionHandoffQueue({ aggregate, episodeId, episodeLabel, canEdit, exe
         {bt("작업, 공정, 담당자 검색", "Search tasks, processes or owners")}
         <input value={query} onChange={(event) => { setQuery(event.target.value); setLimit(20); }} className="mt-1 block min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent" />
       </label>
+      <ProductionDivisionEnergyPerspectivesCard
+        entries={entries}
+        episodeLabel={episodeLabel}
+        canEdit={canEdit}
+        disabled={hasUnconfirmedCommand || pendingId !== null}
+        onRunTaskMove={(taskId) => { void move(taskId); }}
+      />
       {!canEdit ? <p className="text-xs text-fg-2">{bt("조회 권한으로 열었어요. 인계 상태 변경에는 프로젝트 편집 권한이 필요해요.", "Opened with view access. Project edit permission is required to move work.")}</p> : null}
       {hasUnconfirmedCommand && pendingId === null ? <div className="rounded-xl border border-warn/35 bg-warn/10 p-3">
         <p role="status" className="text-xs leading-5 text-fg">{bt("이 프로젝트에 결과를 확인할 저장 요청이 있어요. 이전 요청을 확인한 뒤 다음 인계 상태를 변경할 수 있어요.", "A save result for this project needs to be checked before you can move another handoff task.")}</p>
