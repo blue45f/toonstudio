@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ArrowLeftRight, CheckCircle2, Cpu, FileCheck2, Gem, Layers, Link2, Lock,
   MessageSquare, ShieldCheck, SlidersHorizontal, Swords, Timer, Unlock, Wand2, Wrench,
@@ -5,35 +6,15 @@ import {
 
 import { evaluateCrossLabsUnifiedProductionBridge } from "./studio-cross-labs-production-bridge";
 import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { buildCrossLabsEnvelopeFromBg3dInputs } from "../fresh-ideas/fresh-ideas-cross-labs-adapter";
-import type {
-  BlenderSceneVerifyAiReport,
-  FreshIdeaLensId,
-  FreshIdeaLensRemix,
-} from "./studio-bg3d-fresh-ideas-verify-ai";
-import type {
-  MultiPassToonPsdExportPlan,
-  RightsBomCommercialAuditResult,
-  ToonRenderQualityTier,
-  VerifyAiAutoRemediationPlan,
-} from "./studio-bg3d-multipass-rights-remediation";
-import type {
-  BlenderLiveSceneSyncBridge,
-  BlenderSceneIsolationGuardReport,
-  VerticalScrollCutPacingPlan,
-} from "./studio-bg3d-scroll-pacing-live-sync";
+import { StudioBg3dStoryboardArchetypeBridgeBar } from "./StudioBg3dStoryboardArchetypeBridgeBar";
+import type { BlenderSceneVerifyAiReport, FreshIdeaLensId, FreshIdeaLensRemix } from "./studio-bg3d-fresh-ideas-verify-ai";
+import type { MultiPassToonPsdExportPlan, RightsBomCommercialAuditResult, ToonRenderQualityTier, VerifyAiAutoRemediationPlan } from "./studio-bg3d-multipass-rights-remediation";
+import type { BlenderLiveSceneSyncBridge, BlenderSceneIsolationGuardReport, VerticalScrollCutPacingPlan } from "./studio-bg3d-scroll-pacing-live-sync";
 import { StudioBg3dSharedDatumProofingCard } from "./StudioBg3dSharedDatumProofingCard";
-import type {
-  CrossGenreDatumGenreId,
-  DarkroomProofingState,
-  GenreCutDensityRejectionRoiResult,
-} from "./studio-bg3d-shared-datum-proofing";
-import type {
-  GenreLockGuardrailEvaluation,
-  GenreLockModeId,
-  VerifyAiPreflightGateReport,
-  WebtoonCutArchetypeId,
-} from "./studio-bg3d-shot-continuity-linked-ink";
+import type { CrossGenreDatumGenreId, DarkroomProofingState, GenreCutDensityRejectionRoiResult } from "./studio-bg3d-shared-datum-proofing";
+import type { GenreLockGuardrailEvaluation, GenreLockModeId, VerifyAiPreflightGateReport, WebtoonCutArchetypeId } from "./studio-bg3d-shot-continuity-linked-ink";
 
 export type BlenderGenrePlaybookBundleId = "rofan-salon" | "action-fantasy";
 
@@ -159,6 +140,8 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
   onVerifyAiGate,
   onStatusChange,
 }: StudioBg3dFreshIdeasVerifyAiSectionProps) {
+  const [latestStoryboardPacket, setLatestStoryboardPacket] =
+    useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
   const v06Score = preflightReport.metrics.find((m) => m.id === "V06_FACIAL_SHADOW")?.score ?? 99.5;
   const crossLabsReport = evaluateCrossLabsUnifiedProductionBridge({
     bg3dOverallScore100: verifyAiReport.evaluation.overallScore,
@@ -489,8 +472,10 @@ export function StudioBg3dFreshIdeasVerifyAiSection({
           faceSdfScore100: crossLabsLiveTelemetry?.characterFaceSdfScore100 ?? v06Score, outlineWidthMm: crossLabsLiveTelemetry?.characterOutlineWidthMm ?? 4.0,
         })}
         disabled={disabled}
+        onCreateStoryboardSeedPacket={setLatestStoryboardPacket}
         onStatusChange={onStatusChange}
       />
+      <StudioBg3dStoryboardArchetypeBridgeBar disabled={disabled} packet={latestStoryboardPacket} lockMode={genreLockReport.lockMode} onSelectArchetypeId={onSelectArchetypeId} onApplyArchetypePreset={onApplyArchetypePreset} onStatusChange={onStatusChange} />
 
       <p
         data-testid="bg3d-blender-remix-header"
