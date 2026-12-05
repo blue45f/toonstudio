@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+
+import { findStudioFilterGalleryEffect } from "./studio-filter-gallery-registry";
+import { STUDIO_FILTER_GALLERY_PROPAGATE_COLORS_EFFECTS } from "./studio-filter-gallery-propagate-colors";
+
+import type { StudioFilterGalleryImage } from "./studio-filter-gallery-types";
+
+describe("색 퍼뜨리기", () => {
+  it("맞닿은 투명 칸으로 색만 옮기고 알파는 그대로 둔다", () => {
+    const effect = STUDIO_FILTER_GALLERY_PROPAGATE_COLORS_EFFECTS[0]!;
+    expect(findStudioFilterGalleryEffect(effect.id)?.label).toBe("색 퍼뜨리기");
+    const data = new Uint8ClampedArray([
+      200, 10, 20, 255, 0, 0, 0, 0,
+      0, 0, 0, 0, 0, 0, 0, 0,
+    ]);
+    const image: StudioFilterGalleryImage = { width: 2, height: 2, data };
+    effect.apply(image, { radius: 1 }, { seed: 1, scale: 1 });
+    expect(Array.from(data)).toEqual([
+      200, 10, 20, 255, 200, 10, 20, 0,
+      200, 10, 20, 0, 0, 0, 0, 0,
+    ]);
+  });
+});

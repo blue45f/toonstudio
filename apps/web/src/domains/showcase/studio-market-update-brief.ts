@@ -378,6 +378,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "Painting again with the chisel marker mixes the color, and the opacity stays at the stronger of the two strokes.",
         },
       },
+      {
+        id: "propagate-colors",
+        live: true,
+        title: {
+          ko: "투명 칸으로 색 퍼뜨리기",
+          en: "Spread color into transparent pixels",
+        },
+        detail: {
+          ko: "필터 갤러리의 색 퍼뜨리기는 불투명한 색을 맞닿은 투명 칸으로 옮긴다. 알파는 그대로 둔다.",
+          en: "Spread Color in the filter gallery copies opaque color into touching transparent pixels. Alpha stays as it was.",
+        },
+      },
     ],
   },
   {
