@@ -427,6 +427,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "assistant-duplicate",
+        live: true,
+        title: {
+          ko: "자를 복제하기",
+          en: "Duplicate a ruler",
+        },
+        detail: {
+          ko: "자 목록에서 복제를 누르면 같은 자가 조금 비켜 하나 더 생기고, 그 복제본이 선택된다. 원래 자는 그대로다.",
+          en: "Duplicating a ruler in the list adds the same ruler a short step away and selects the copy. The original stays.",
+        },
+      },
+      {
         id: "rect-grid-axis",
         live: true,
         title: {

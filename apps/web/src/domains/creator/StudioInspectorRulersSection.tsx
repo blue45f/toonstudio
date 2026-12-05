@@ -172,6 +172,7 @@ interface StudioInspectorRulersSectionProps {
   vectorStrokes?: readonly DrawEl[];
   onVectorStrokesChange?: (next: DrawEl[]) => void;
   addAdvancedRuler: (type: StudioAdvancedRuler["type"]) => void;
+  duplicateAdvancedRuler: (id: string) => void;
   patchAdvancedRuler: (id: string, patch: Partial<StudioAdvancedRuler>) => void;
   removeAdvancedRuler: (id: string) => void;
   selectAdvancedRuler: (id: string | null) => void;
@@ -191,7 +192,7 @@ export function StudioInspectorRulersSection({
   previewIsometricCellSizeClamped, setIsometricCellSizeClamped,
   previewIsometricOrigin, commitIsometricOrigin, resetIsometricOrigin,
   insertIsometricPrimitive, insertIsometricSolid,
-  addAdvancedRuler, patchAdvancedRuler, removeAdvancedRuler, selectAdvancedRuler, setActiveAdvancedRuler,
+  addAdvancedRuler, duplicateAdvancedRuler, patchAdvancedRuler, removeAdvancedRuler, selectAdvancedRuler, setActiveAdvancedRuler,
 }: StudioInspectorRulersSectionProps) {
   const t = useT();
   const [fallbackVectorStrokes, setFallbackVectorStrokes] = useState<DrawEl[] | undefined>(undefined);
@@ -279,7 +280,7 @@ export function StudioInspectorRulersSection({
         <StudioAdvancedRulerPanel
           document={advancedRulers} groups={groups} canvasWidth={CANVAS_W} canvasHeight={canvasH}
           disabled={drawingAssistControlsDisabled} disabledReason={drawingAssistDisabledReason ?? undefined}
-          onAdd={addAdvancedRuler} onPatch={patchAdvancedRuler} onRemove={removeAdvancedRuler}
+          onAdd={addAdvancedRuler} onDuplicate={duplicateAdvancedRuler} onPatch={patchAdvancedRuler} onRemove={removeAdvancedRuler}
           onSelect={selectAdvancedRuler} onSetActiveSnap={setActiveAdvancedRuler}
           vectorStrokes={resolvedVectorStrokes} onVectorStrokesChange={handleVectorStrokesChange}
         />

@@ -552,6 +552,71 @@ export type StudioAdvancedRulerJsonObject = { [key: string]: StudioAdvancedRuler
  * Deep JSON-safe copy of one authored ruler for CRDT/export payload builders, so those builders
  * stay kind-agnostic when new ruler kinds are added.
  */
+const STUDIO_ADVANCED_RULER_DUPLICATE_OFFSET_PX = 24;
+
+function duplicatedRulerName(name: string): string {
+  const next = `${name} 복제`;
+  return next.length <= MAX_NAME_LENGTH ? next : next.slice(0, MAX_NAME_LENGTH);
+}
+
+function duplicateStudioAdvancedRulerShape(
+  ruler: StudioAdvancedRuler,
+  id: string,
+): StudioAdvancedRuler {
+  const dx = STUDIO_ADVANCED_RULER_DUPLICATE_OFFSET_PX;
+  const dy = STUDIO_ADVANCED_RULER_DUPLICATE_OFFSET_PX;
+  const scope = { kind: ruler.scope.kind, groupId: ruler.scope.groupId };
+  const name = duplicatedRulerName(ruler.name);
+  if (ruler.type === "curve") {
+    return {
+      ...ruler,
+      id,
+      name,
+      scope,
+      p0: { x: ruler.p0.x + dx, y: ruler.p0.y + dy },
+      p1: { x: ruler.p1.x + dx, y: ruler.p1.y + dy },
+      p2: { x: ruler.p2.x + dx, y: ruler.p2.y + dy },
+      p3: { x: ruler.p3.x + dx, y: ruler.p3.y + dy },
+    };
+  }
+  if (ruler.type === "fisheye" || ruler.type === "concentric" || ruler.type === "radial") {
+    return {
+      ...ruler,
+      id,
+      name,
+      scope,
+      centerX: ruler.centerX + dx,
+      centerY: ruler.centerY + dy,
+    };
+  }
+  return {
+    ...ruler,
+    id,
+    name,
+    scope,
+    originX: ruler.originX + dx,
+    originY: ruler.originY + dy,
+  };
+}
+
+/** 고른 자를 조금 비켜 하나 더 두고, 그 복제본을 선택·스냅 대상으로 삼는다. */
+export function duplicateStudioAdvancedRuler(
+  document: StudioAdvancedRulerDocument,
+  sourceId: string,
+  nextId: string,
+): StudioAdvancedRulerDocument {
+  if (document.rulers.length >= STUDIO_ADVANCED_RULER_MAX_COUNT) return document;
+  if (nextId.length === 0 || document.rulers.some((ruler) => ruler.id === nextId)) return document;
+  const source = document.rulers.find((ruler) => ruler.id === sourceId);
+  if (!source) return document;
+  return {
+    ...document,
+    rulers: [...document.rulers, duplicateStudioAdvancedRulerShape(source, nextId)],
+    selectedRulerId: nextId,
+    activeSnapRulerId: nextId,
+  };
+}
+
 export function copyStudioAdvancedRulerAsJson(
   ruler: StudioAdvancedRuler
 ): StudioAdvancedRulerJsonObject {

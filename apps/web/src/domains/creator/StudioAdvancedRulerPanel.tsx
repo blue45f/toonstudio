@@ -2,6 +2,7 @@ import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import {
   Circle,
   CircleDot,
+  Copy,
   Equal,
   Eye,
   EyeOff,
@@ -83,6 +84,7 @@ export interface StudioAdvancedRulerPanelProps {
   onAdd: (type: StudioAdvancedRuler["type"]) => void;
   onPatch: (id: string, patch: Partial<StudioAdvancedRuler>) => void;
   onRemove: (id: string) => void;
+  onDuplicate?: (id: string) => void;
   onSelect: (id: string | null) => void;
   onSetActiveSnap: (id: string | null) => void;
   /** CSP 특수 자(`concentric-ellipse` / `parallel-curve`) 추가 콜백(선택 연결). */
@@ -147,6 +149,7 @@ export function StudioAdvancedRulerPanel({
   onAdd,
   onPatch,
   onRemove,
+  onDuplicate,
   onSelect,
   onSetActiveSnap,
   onAddSpecialRuler,
@@ -271,6 +274,15 @@ export function StudioAdvancedRulerPanel({
                   onClick={() => onSetActiveSnap(isActive ? null : ruler.id)}
                 >
                   <Target size={13} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`${ruler.name} 복제`}
+                  disabled={disabled || !onDuplicate || document.rulers.length >= STUDIO_ADVANCED_RULER_MAX_COUNT}
+                  className="grid min-h-11 min-w-11 place-items-center rounded text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-45"
+                  onClick={() => onDuplicate?.(ruler.id)}
+                >
+                  <Copy size={13} aria-hidden />
                 </button>
                 <button
                   type="button"

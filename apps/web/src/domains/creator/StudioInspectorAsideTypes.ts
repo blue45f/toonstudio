@@ -95,6 +95,7 @@ export interface StudioInspectorAsideHandlers {
   replaceDrawWithHokusaiNaturalMedia: StudioHokusaiNaturalMediaReplaceHandler;
   prepareNativeBrushDocumentConversion?: StudioNativeBrushDocumentPrepare;
   addAdvancedRuler: (type: StudioAdvancedRuler["type"]) => void;
+  duplicateAdvancedRuler: (id: string) => void;
   addBubbleShapePointFromInspector: () => void;
   addFilterMask: (fill: FilterMaskPaintMode) => void;
   addLayerGroup: (seedElId?: string) => void;

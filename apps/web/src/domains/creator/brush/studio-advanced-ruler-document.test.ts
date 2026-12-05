@@ -4,6 +4,7 @@ import {
   STUDIO_ADVANCED_RULER_MAX_SERIALIZED_BYTES,
   STUDIO_ADVANCED_RULER_NAME_PREFIXES,
   copyStudioAdvancedRulerAsJson,
+  duplicateStudioAdvancedRuler,
   createDefaultStudioAdvancedRulerDocument,
   createStudioAdvancedRulerOfType,
   mirrorStudioAdvancedRulerDocument,
@@ -272,6 +273,31 @@ describe("studio advanced ruler document", () => {
       canvasHeight: 1_200,
     });
     expect(added).toMatchObject({ originX: 400, originY: 600, angleDeg: 0, guideSpacing: 96 });
+  });
+
+  it("offsets a copy of the selected ruler and keeps the original", () => {
+    const source = document();
+    const duplicated = duplicateStudioAdvancedRuler(source, "curve-a", "curve-b");
+    expect(source.rulers).toHaveLength(5);
+    expect(duplicated.rulers).toHaveLength(6);
+    expect(duplicated.selectedRulerId).toBe("curve-b");
+    expect(duplicated.activeSnapRulerId).toBe("curve-b");
+    const copy = duplicated.rulers.find((ruler) => ruler.id === "curve-b");
+    expect(copy).toMatchObject({
+      type: "curve",
+      name: "허리선 복제",
+      p0: { x: 34, y: 44 },
+    });
+    expect(source.rulers[0]).toMatchObject({ id: "curve-a", p0: { x: 10, y: 20 } });
+    expect(normalizeStudioAdvancedRulerDocument(duplicated).rulers.find((ruler) => ruler.id === "curve-b")).toMatchObject({
+      p0: { x: 34, y: 44 },
+    });
+    expect(duplicateStudioAdvancedRuler(source, "missing", "curve-b")).toBe(source);
+    const full = {
+      ...source,
+      rulers: Array.from({ length: 12 }, (_, index) => ({ ...curve, id: `curve-${index}` })),
+    };
+    expect(duplicateStudioAdvancedRuler(full, "curve-0", "curve-extra")).toBe(full);
   });
 
   it("copies every ruler kind into a JSON-safe payload", () => {

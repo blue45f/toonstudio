@@ -13248,6 +13248,7 @@ const puppetWarpArmed =
     cancelStudioDrawingAssistPreview,
     resetIsometricOrigin,
     addAdvancedRuler,
+    duplicateAdvancedRuler,
     patchAdvancedRuler,
     previewAdvancedRuler,
     removeAdvancedRuler,
@@ -20694,7 +20695,7 @@ function clearSelectionForEdit() {
       forwarded: {
         ...studioLayerCompHandlers,
         activateCanvasTool: activatePrimaryCanvasTool, activatePixelSelectionToolFromInspector,
-        applyBuiltInBrushPreset, addAdvancedRuler, addBubbleShapePointFromInspector, addFilterMask,
+        applyBuiltInBrushPreset, addAdvancedRuler, duplicateAdvancedRuler, addBubbleShapePointFromInspector, addFilterMask,
         addLayerGroup, addLayerMask, createLayerMaskFromSelection, addVanishingPointHandler,
         alignPerspectiveToEyeLevel, alignSelected, zoomToSelection, flipSelected,
         applyFigmaSelectionLayoutPatch, announceDrawingShortcut, applyBgPreset,

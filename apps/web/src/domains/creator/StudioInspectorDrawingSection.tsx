@@ -171,6 +171,7 @@ export function StudioInspectorDrawingSection({
     onCorrectCurrentStroke,
     recentBrushSizes,
     rememberRecentBrushSize,
+    duplicateAdvancedRuler,
     removeAdvancedRuler,
     removeVanishingPointHandler,
     replaceDrawWithHokusaiNaturalMedia,
@@ -757,6 +758,7 @@ export function StudioInspectorDrawingSection({
                   insertIsometricPrimitive={insertIsometricPrimitive}
                   insertIsometricSolid={insertIsometricSolid}
                   addAdvancedRuler={addAdvancedRuler}
+                  duplicateAdvancedRuler={duplicateAdvancedRuler}
                   patchAdvancedRuler={patchAdvancedRuler}
                   removeAdvancedRuler={removeAdvancedRuler}
                   selectAdvancedRuler={selectAdvancedRuler}
