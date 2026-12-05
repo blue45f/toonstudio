@@ -298,6 +298,8 @@ export interface TextEl {
   textPath?: TextPathConfig; // 곡선 텍스트(아치/물결/원) — 미설정/none이면 직선.
   /** 가로쓰기에서 상자 너비 안에 줄을 나눈다. 세로쓰기·루비는 기존 조판을 유지한다. */
   wrapInBox?: boolean;
+  /** 동적 글자. 켜고 꺼도 글꼴·크기·색은 지워지지 않는다. */
+  dynamicText?: boolean;
   /** Lossless dialogue ruby annotations. Rendering/exporters must report unsupported spans. */
   rubySpans?: readonly StudioDialogueRubySpan[];
   /** Optional range-local typography retained independently of the base text style. */

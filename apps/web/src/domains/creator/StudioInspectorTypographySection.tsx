@@ -19,6 +19,7 @@
 import { Bold, Italic } from "lucide-react";
 import { Suspense, useEffect, useRef } from "react";
 
+import { toggleDynamicText } from "./lettering/studio-dynamic-text";
 import { cycleLastGlyph, glyphChoicesFor } from "./lettering/studio-glyph-palette";
 import {
   STUDIO_TEXT_SCALE_RATIO_RANGE,
@@ -531,6 +532,16 @@ export function StudioInspectorTypographySection({
             </button>
           </div>
 
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>동적 글자</span>
+            <input
+              type="checkbox"
+              checked={text.dynamicText === true}
+              aria-label="동적 글자"
+              data-testid="text-dynamic-toggle"
+              onChange={() => patchEl(text.id, toggleDynamicText(text) as Partial<El>)}
+            />
+          </label>
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>상자 안에서 줄바꿈</span>
             <input
