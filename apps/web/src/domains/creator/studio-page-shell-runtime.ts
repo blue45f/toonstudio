@@ -1,6 +1,7 @@
 import { resolveStudioPointerPredictionPreference, studioPointerPredictionEnvironment, supportsStudioPointerPrediction } from "./canvas/studio-pointer-prediction-capability";
-import { computeBubbleAnchorTail, resolveAnchorTargetPoint, type AnchorTargetBounds } from "./lettering/studio-bubble-anchor";
+import { anchorTailResultToBubbleTailSpec, computeBubbleAnchorTail, resolveAnchorTargetPoint, type AnchorTargetBounds } from "./lettering/studio-bubble-anchor";
 import { hasCustomBubbleShape } from "./lettering/studio-bubble-custom-shape";
+import type { BubbleTailSpec } from "./lettering/studio-bubble-path";
 import { resolveStudioLiveInkRollout, studioLiveInkRolloutInputFromGlobals } from "./live/studio-live-ink-rollout";
 import { CANVAS_W } from "./studio-assets";
 import { studioAutosaveDocumentBusy } from "./studio-autosave-opfs-error";
@@ -61,7 +62,7 @@ export const STUDIO_LAYER_LIFT_DEFAULT_REVIEW_OPTIONS: StudioLayerLiftReviewOpti
   feather: 0.08,
 });
 
-// 커밋 루틴에서 말풍선 tail 앵커를 컷·뷰포트 안전 영역 및 우측 꼬리 미러링 규약에 맞춰 정합한다.
+// 커밋 루틴에서 말풍선 주 꼬리 + 보조 합창 꼬리(extraTails) 앵커를 컷·뷰포트 안전 영역 및 우측 미러링 규약에 맞춰 정합한다.
 export function applyBubbleAnchors(nextElements: El[]): El[] {
   const boundsById = new Map<string, AnchorTargetBounds>();
   const typeById = new Map<string, El["type"]>();
@@ -76,13 +77,16 @@ export function applyBubbleAnchors(nextElements: El[]): El[] {
 
   let changed = false;
   const out = nextElements.map((e) => {
+    const hasExtraAnchors =
+      e.type === "bubble" &&
+      ((e.extraTailAnchorIds?.length ?? 0) > 0 || (e.extraTailAnchorPoints?.length ?? 0) > 0);
     if (
       e.type !== "bubble"
-      || (!e.tailAnchorId && !e.tailAnchorPoint)
+      || (!e.tailAnchorId && !e.tailAnchorPoint && !hasExtraAnchors)
       || hasCustomBubbleShape(e.customShapePoints)
     ) return e;
 
-    const point = resolveAnchorTargetPoint(e, (id) => {
+    const lookupMouthBounds = (id: string): AnchorTargetBounds | null => {
       if (id === e.id) return null;
       const b = boundsById.get(id);
       if (!b) return null;
@@ -91,13 +95,7 @@ export function applyBubbleAnchors(nextElements: El[]): El[] {
         return { x: b.x, y: b.y, w: b.w, h: b.h * 0.64 };
       }
       return b;
-    });
-    if (!point) {
-      // tailAnchorId 가 가리키는 대상이 사라짐(또는 자기 자신을 가리키는 방어 케이스) — 해제.
-      if (!e.tailAnchorId) return e; // tailAnchorPoint 만 있으면 point 는 항상 성공하므로 여기 안 옴.
-      changed = true;
-      return { ...e, tailAnchorId: undefined } as El;
-    }
+    };
 
     const cx = e.x + e.width * 0.5;
     const cy = e.y + e.height * 0.5;
@@ -105,41 +103,153 @@ export function applyBubbleAnchors(nextElements: El[]): El[] {
       (f) => cx >= f.x && cx <= f.x + f.width && cy >= f.y && cy <= f.y + f.height,
     );
     const margin = 12;
-    const clampedPoint = containingFrame && containingFrame.width > margin * 2 && containingFrame.height > margin * 2
-      ? {
-          x: Math.min(Math.max(point.x, containingFrame.x + margin), containingFrame.x + containingFrame.width - margin),
-          y: Math.min(Math.max(point.y, containingFrame.y + margin), containingFrame.y + containingFrame.height - margin),
+    const clampToSafe = (pt: { x: number; y: number }) =>
+      containingFrame && containingFrame.width > margin * 2 && containingFrame.height > margin * 2
+        ? {
+            x: Math.min(Math.max(pt.x, containingFrame.x + margin), containingFrame.x + containingFrame.width - margin),
+            y: Math.min(Math.max(pt.y, containingFrame.y + margin), containingFrame.y + containingFrame.height - margin),
+          }
+        : {
+            x: Math.min(Math.max(pt.x, margin), CANVAS_W - margin),
+            y: Math.max(pt.y, margin),
+          };
+    const clampLen = (dir: "bottom" | "top" | "left" | "right", len: number) => {
+      if ((e.rotation ?? 0) !== 0 || !containingFrame) return len;
+      if (dir === "bottom") return Math.min(len, Math.max(8, Math.floor(containingFrame.y + containingFrame.height - margin - (e.y + e.height))));
+      if (dir === "top") return Math.min(len, Math.max(8, Math.floor(e.y - (containingFrame.y + margin))));
+      if (dir === "left") return Math.min(len, Math.max(8, Math.floor(e.x - (containingFrame.x + margin))));
+      return Math.min(len, Math.max(8, Math.floor(containingFrame.x + containingFrame.width - margin - (e.x + e.width))));
+    };
+
+    const computeOutwardAnchor = (
+      pt: { x: number; y: number },
+      mirrorRight: boolean,
+    ): { tailDirection: "bottom" | "top" | "left" | "right"; tailXRatio: number; tailHeight: number } | null => {
+      if ((e.rotation ?? 0) === 0 && e.width > 0 && e.height > 0) {
+        const lx = pt.x - e.x;
+        const ly = pt.y - e.y;
+        const outBot = ly - e.height;
+        const outTop = -ly;
+        const outLeft = -lx;
+        const outRight = lx - e.width;
+        const maxOut = Math.max(outBot, outTop, outLeft, outRight);
+        if (maxOut > 0) {
+          let dir: "bottom" | "top" | "left" | "right";
+          let ratio: number;
+          if (maxOut === outBot) {
+            dir = "bottom";
+            ratio = Math.min(0.85, Math.max(0.15, lx / e.width));
+          } else if (maxOut === outTop) {
+            dir = "top";
+            ratio = Math.min(0.85, Math.max(0.15, lx / e.width));
+          } else if (maxOut === outLeft) {
+            dir = "left";
+            ratio = Math.min(0.85, Math.max(0.15, ly / e.height));
+          } else {
+            dir = "right";
+            ratio = Math.min(0.85, Math.max(0.15, ly / e.height));
+          }
+          if (mirrorRight && (e.tail ?? "left") === "right" && (dir === "bottom" || dir === "top")) {
+            ratio = 1 - ratio;
+          }
+          return {
+            tailDirection: dir,
+            tailXRatio: Math.round(ratio * 100) / 100,
+            tailHeight: Math.min(150, Math.max(8, Math.round(maxOut * 0.55))),
+          };
         }
-      : {
-          x: Math.min(Math.max(point.x, margin), CANVAS_W - margin),
-          y: Math.max(point.y, margin),
-        };
+      }
+      return computeBubbleAnchorTail(e, pt, { mirrorRightTail: mirrorRight });
+    };
 
-    const patch = computeBubbleAnchorTail(e, clampedPoint, { mirrorRightTail: true });
-    if (!patch) return e; // 말풍선 bounds 일시 비정상 — 건드리지 않고 다음 커밋 재시도.
+    let nextPrimaryDir = e.tailDirection;
+    let nextPrimaryRatio = e.tailXRatio;
+    let nextPrimaryHeight = e.tailHeight;
+    let nextAnchorId = e.tailAnchorId;
+    let primaryMutated = false;
 
-    let safeTailHeight = patch.tailHeight;
-    if ((e.rotation ?? 0) === 0 && containingFrame) {
-      if (patch.tailDirection === "bottom") {
-        safeTailHeight = Math.min(safeTailHeight, Math.max(8, Math.floor(containingFrame.y + containingFrame.height - margin - (e.y + e.height))));
-      } else if (patch.tailDirection === "top") {
-        safeTailHeight = Math.min(safeTailHeight, Math.max(8, Math.floor(e.y - (containingFrame.y + margin))));
-      } else if (patch.tailDirection === "left") {
-        safeTailHeight = Math.min(safeTailHeight, Math.max(8, Math.floor(e.x - (containingFrame.x + margin))));
+    if (e.tailAnchorId || e.tailAnchorPoint) {
+      const point = resolveAnchorTargetPoint(e, lookupMouthBounds);
+      if (!point) {
+        if (e.tailAnchorId) {
+          nextAnchorId = undefined;
+          primaryMutated = true;
+        }
       } else {
-        safeTailHeight = Math.min(safeTailHeight, Math.max(8, Math.floor(containingFrame.x + containingFrame.width - margin - (e.x + e.width))));
+        const clampedPoint = clampToSafe(point);
+        const patch = computeOutwardAnchor(clampedPoint, true);
+        if (patch) {
+          const safeTailHeight = clampLen(patch.tailDirection, patch.tailHeight);
+          if (
+            e.tailDirection !== patch.tailDirection
+            || e.tailXRatio !== patch.tailXRatio
+            || e.tailHeight !== safeTailHeight
+          ) {
+            nextPrimaryDir = patch.tailDirection;
+            nextPrimaryRatio = patch.tailXRatio;
+            nextPrimaryHeight = safeTailHeight;
+            primaryMutated = true;
+          }
+        }
       }
     }
 
-    if (
-      e.tailDirection === patch.tailDirection
-      && e.tailXRatio === patch.tailXRatio
-      && e.tailHeight === safeTailHeight
-    ) {
-      return e;
+    let nextExtraTails = e.extraTails;
+    let extraMutated = false;
+    if (hasExtraAnchors) {
+      const rawExtraPts: { x: number; y: number }[] = [];
+      for (const id of (e.extraTailAnchorIds ?? []).slice(0, 2)) {
+        const resolved = resolveAnchorTargetPoint({ tailAnchorId: id }, lookupMouthBounds);
+        if (resolved) rawExtraPts.push(resolved);
+      }
+      if (rawExtraPts.length === 0) {
+        for (const pt of (e.extraTailAnchorPoints ?? []).slice(0, 2)) {
+          rawExtraPts.push(pt);
+        }
+      }
+      const computedExtras: BubbleTailSpec[] = [];
+      const primaryUnmirrored =
+        (e.tail ?? "left") === "right" && (nextPrimaryDir === "bottom" || nextPrimaryDir === "top")
+          ? 1 - (nextPrimaryRatio ?? 0.35)
+          : (nextPrimaryRatio ?? 0.35);
+      for (const pt of rawExtraPts.slice(0, 2)) {
+        const clampedPt = clampToSafe(pt);
+        const res = computeOutwardAnchor(clampedPt, false);
+        if (!res) continue;
+        let ratio = res.tailXRatio;
+        if (res.tailDirection === (nextPrimaryDir ?? "bottom") && Math.abs(ratio - primaryUnmirrored) < 0.2) {
+          ratio = Math.round(Math.min(0.82, Math.max(0.18, primaryUnmirrored <= 0.5 ? primaryUnmirrored + 0.24 : primaryUnmirrored - 0.24)) * 100) / 100;
+        }
+        const safeLen = clampLen(res.tailDirection, res.tailHeight);
+        const base = Math.round(Math.min(22, Math.max(12, Math.min(e.width, e.height) * 0.16)));
+        const side = ratio < 0.44 ? "left" : ratio > 0.56 ? "right" : "center";
+        computedExtras.push(anchorTailResultToBubbleTailSpec({ ...res, tailXRatio: ratio, tailHeight: safeLen }, { base, side }));
+      }
+      const prevExtras = e.extraTails ?? [];
+      const sameExtras =
+        prevExtras.length === computedExtras.length &&
+        prevExtras.every(
+          (prev, idx) =>
+            prev.direction === computedExtras[idx]?.direction &&
+            prev.ratio === computedExtras[idx]?.ratio &&
+            prev.length === computedExtras[idx]?.length,
+        );
+      if (!sameExtras && computedExtras.length > 0) {
+        nextExtraTails = computedExtras;
+        extraMutated = true;
+      }
     }
+
+    if (!primaryMutated && !extraMutated) return e;
     changed = true;
-    return { ...e, ...patch, tailHeight: safeTailHeight } as El;
+    return {
+      ...e,
+      tailAnchorId: nextAnchorId,
+      tailDirection: nextPrimaryDir,
+      tailXRatio: nextPrimaryRatio,
+      tailHeight: nextPrimaryHeight,
+      ...(extraMutated ? { extraTails: nextExtraTails } : {}),
+    } as El;
   });
   return changed ? out : nextElements;
 }

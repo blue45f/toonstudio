@@ -4,8 +4,8 @@
  * Mode A 콘티 패킷의 3대 프리뷰·주입 뷰:
  * 1) `cards`: 격자 카드 & 컷별 대사 인라인 편집(`45자` 실시간 미터)
  * 2) `scroll-375`: `375px` 모바일 세로 스크롤 리듬·광학 줄바꿈·여백(`px`) 시뮬레이터
- * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 프레임·실벡터 말풍선(`bubblePathData` / `thoughtTailDots` / `burstStarPathData`)
- *    꼬리 방향 자동 스냅 프리뷰 + 컷별 화자 입 앵커 프리셋 스냅 + 스토리 에디터 말풍선 레이어 1클릭 주입 예약
+ * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 프레임·실벡터 말풍선(`bubblePathData` / `bubblePathDataMulti` /
+ *    `thoughtTailDots` / `burstStarPathData`) 다중 화자 합창 꼬리 스냅 + 4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰
  */
 import { useMemo, useState } from "react";
 import {
@@ -13,17 +13,26 @@ import {
   Crosshair,
   Download,
   GitMerge,
+  Globe2,
   Layers,
   LayoutGrid,
   Send,
   Smartphone,
 } from "lucide-react";
 
+import {
+  BUBBLE_REFLOW_LOCALES,
+  LOCALE_TYPOGRAPHY_PROFILES,
+  type BubbleReflowLocale,
+} from "../lettering/multilingual-bubble-reflow-solver";
 import { computeBubbleShapeGeometry } from "../lettering/studio-bubble-custom-shape";
+import { reflowAndSnapPagesForLocale } from "../lettering/studio-bubble-multitail-reflow-sync";
 import {
   BURST_STAR_VARIANT_PARAMS,
   bubblePathData,
+  bubblePathDataMulti,
   burstStarPathData,
+  normalizeExtraTails,
   thoughtBubbleBodyPath,
   thoughtTailDots,
 } from "../lettering/studio-bubble-path";
@@ -53,6 +62,7 @@ const SPEAKER_ANCHOR_PRESET_OPTIONS: readonly {
   { id: "left", labelKo: "좌측 화자" },
   { id: "center-closeup", labelKo: "중앙 클로즈업" },
   { id: "right", labelKo: "우측 응답" },
+  { id: "chorus-dual", labelKo: "합창 2인 꼬리" },
 ];
 
 const TAIL_DIRECTION_LABEL_KO: Readonly<Record<string, string>> = {
@@ -110,6 +120,7 @@ export function StudioStoryboardCanvasBalloonPreview({
   const [speakerPresetByCut, setSpeakerPresetByCut] = useState<
     Readonly<Record<number, SpeakerAnchorPreset>>
   >({});
+  const [previewLocale, setPreviewLocale] = useState<BubbleReflowLocale>("ko");
 
   const applyMask = (text: string) =>
     privacyMaskEnabled ? deidentifyInternalDraftText(text) : text;
@@ -123,7 +134,7 @@ export function StudioStoryboardCanvasBalloonPreview({
     [packet, privacyMaskEnabled],
   );
 
-  // 인라인 편집된 최신 scriptText와 컷별 화자 앵커 프리셋을 반영해 실시간 720px Konva 말풍선·꼬리 기하를 재계산
+  // 인라인 편집된 최신 scriptText와 컷별 화자 앵커 프리셋을 반영해 실시간 720px Konva 말풍선·합창 다중 꼬리 기하를 재계산
   const liveCanvasSeed = useMemo(() => {
     const effectiveScript = privacyMaskEnabled
       ? deidentifyInternalDraftText(packet.scriptText)
@@ -142,6 +153,18 @@ export function StudioStoryboardCanvasBalloonPreview({
     speakerPresetByCut,
   ]);
 
+  const localizedPreviewResult = useMemo(() => {
+    if (previewLocale === "ko") return null;
+    return reflowAndSnapPagesForLocale(liveCanvasSeed.pages, {
+      locale: previewLocale,
+      jaTategaki: previewLocale === "ja",
+      canvasWidth: 720,
+      simulateExpansionWhenUntranslated: true,
+    });
+  }, [liveCanvasSeed.pages, previewLocale]);
+
+  const activePages = localizedPreviewResult ? localizedPreviewResult.pages : liveCanvasSeed.pages;
+
   const handleStageToStoryEditor = () => {
     const effectiveScript = applyMask(packet.scriptText);
     const staged = stagePendingStudioScriptSeed({
@@ -157,7 +180,8 @@ export function StudioStoryboardCanvasBalloonPreview({
     onCopyStoryboardScript?.(effectiveScript);
   };
 
-  const firstPage = liveCanvasSeed.pages[0];
+  const firstPage = activePages[0];
+  const firstPageCanvasH = liveCanvasSeed.pages[0]?.canvasH ?? 1280;
   const frameElements = useMemo(
     () => (firstPage?.elements ?? []).filter((el) => el.type === "frame"),
     [firstPage],
@@ -425,11 +449,51 @@ export function StudioStoryboardCanvasBalloonPreview({
           <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-fg-3">
               <span className="font-medium text-fg">
-                720 × {firstPage.canvasH}px Konva 2D 말풍선·꼬리 자동 스냅 와이어프레임
+                720 × {firstPageCanvasH}px Konva 2D 말풍선·다중 꼬리 자동 스냅 와이어프레임
               </span>
               <span>
                 프레임 {frameElements.length}개 · 말풍선·식자 {dialogueElements.length}개
               </span>
+            </div>
+
+            <div
+              role="group"
+              aria-label="720px 다국어 리플로우 및 꼬리 재스냅 시뮬레이션"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5"
+            >
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="inline-flex items-center gap-1 pr-1 font-mono text-[11px] text-fg-2">
+                  <Globe2 size={12} className="text-accent" aria-hidden />
+                  다국어 리플로우·꼬리 연동:
+                </span>
+                {BUBBLE_REFLOW_LOCALES.map((loc) => (
+                  <button
+                    key={loc}
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={previewLocale === loc}
+                    data-testid={`fresh-ideas-canvas-locale-${loc}`}
+                    onClick={() => setPreviewLocale(loc)}
+                    className={`min-h-11 rounded-lg border px-2.5 text-[11px] ${
+                      previewLocale === loc
+                        ? "border-accent bg-raised font-semibold text-fg"
+                        : "border-line bg-panel text-fg-3 hover:bg-raised"
+                    } ${MOTION_BTN}`}
+                  >
+                    {LOCALE_TYPOGRAPHY_PROFILES[loc].labelKo}
+                    {loc === "ja" ? "(세로)" : ""}
+                  </button>
+                ))}
+              </div>
+              {localizedPreviewResult ? (
+                <span
+                  data-testid="fresh-ideas-canvas-locale-summary"
+                  className="font-mono text-[11px] tabular-nums text-accent"
+                >
+                  크기 자동 확장 {localizedPreviewResult.resizedBubbleCount}건 · 합창 꼬리 재스냅{" "}
+                  {localizedPreviewResult.multiTailResnappedCount}건
+                </span>
+              ) : null}
             </div>
 
             <div className="flex flex-col gap-3 rounded-lg border border-line bg-card p-3">
@@ -485,7 +549,7 @@ export function StudioStoryboardCanvasBalloonPreview({
                       ))}
                     </div>
 
-                    {/* Konva 2D 동일 수식 실벡터 미니 스테이지 (bubblePathData / thoughtTailDots / burstStarPathData) */}
+                    {/* Konva 2D 동일 수식 실벡터 미니 스테이지 (bubblePathData / bubblePathDataMulti / thoughtTailDots / burstStarPathData) */}
                     <svg
                       viewBox={`0 0 ${fw} ${fh}`}
                       role="img"
@@ -502,6 +566,7 @@ export function StudioStoryboardCanvasBalloonPreview({
                         const anchorPt = dlg.tailAnchorPoint;
                         const ax = anchorPt ? anchorPt.x - fx : bx + bw * 0.5;
                         const ay = anchorPt ? anchorPt.y - fy : by + bh + 48;
+                        const extraTails = normalizeExtraTails(dlg.extraTails);
                         const geom = computeBubbleShapeGeometry({
                           width: bw,
                           height: bh,
@@ -510,6 +575,7 @@ export function StudioStoryboardCanvasBalloonPreview({
                           tailDirection: dlg.tailDirection ?? "bottom",
                           tailXRatio: dlg.tailXRatio ?? 0.35,
                           tailHeight: dlg.tailHeight ?? 30,
+                          extraTails,
                         });
                         const pathD =
                           dlg.variant === "shout"
@@ -522,7 +588,12 @@ export function StudioStoryboardCanvasBalloonPreview({
                               )
                             : dlg.variant === "thought"
                               ? thoughtBubbleBodyPath(bw, bh)
-                              : bubblePathData(bw, bh, geom.radius, geom.tailSpec);
+                              : geom.extraTails.length > 0
+                                ? bubblePathDataMulti(bw, bh, geom.radius, [
+                                    ...(geom.tailSpec ? [geom.tailSpec] : []),
+                                    ...geom.extraTails,
+                                  ])
+                                : bubblePathData(bw, bh, geom.radius, geom.tailSpec);
                         const thoughtDots =
                           dlg.variant === "thought"
                             ? thoughtTailDots({
@@ -553,6 +624,34 @@ export function StudioStoryboardCanvasBalloonPreview({
                               fill="var(--color-accent)"
                               opacity={0.85}
                             />
+                            {(dlg.extraTailAnchorPoints ?? []).map((ept, eIdx) => {
+                              const eax = ept.x - fx;
+                              const eay = ept.y - fy;
+                              return (
+                                <g
+                                  key={`extra-ray-${eIdx}`}
+                                  data-testid={`fresh-ideas-konva-extra-tail-ray-${cutNumber}-${eIdx + 1}`}
+                                >
+                                  <line
+                                    x1={bx + bw * 0.5}
+                                    y1={by + bh * 0.5}
+                                    x2={eax}
+                                    y2={eay}
+                                    stroke="currentColor"
+                                    strokeOpacity={0.28}
+                                    strokeWidth={2}
+                                    strokeDasharray="4 4"
+                                  />
+                                  <circle
+                                    cx={eax}
+                                    cy={eay}
+                                    r={7}
+                                    fill="var(--color-accent)"
+                                    opacity={0.75}
+                                  />
+                                </g>
+                              );
+                            })}
                             <g transform={`translate(${bx}, ${by})`}>
                               <path
                                 d={pathD}
@@ -586,9 +685,14 @@ export function StudioStoryboardCanvasBalloonPreview({
                         const variantKey = dlg.variant ?? "caption";
                         const variantLabel = BUBBLE_VARIANT_BADGE_KO[variantKey] ?? "식자 레이어";
                         const lines = wrapKoreanBalloonLinesOptical(dlg.text ?? "", 15);
+                        const extraCount = dlg.extraTails?.length ?? 0;
                         const tailInfoKo =
                           dlg.type === "bubble" && dlg.tailDirection
-                            ? ` · ${TAIL_DIRECTION_LABEL_KO[dlg.tailDirection] ?? dlg.tailDirection}(비율 ${dlg.tailXRatio ?? 0.35}, ${dlg.tailHeight ?? 30}px)`
+                            ? ` · ${TAIL_DIRECTION_LABEL_KO[dlg.tailDirection] ?? dlg.tailDirection}(비율 ${dlg.tailXRatio ?? 0.35}, ${dlg.tailHeight ?? 30}px${extraCount > 0 ? `, 합창 ${1 + extraCount}갈래` : ""})`
+                            : "";
+                        const sizeInfoKo =
+                          dlg.width && dlg.height
+                            ? ` · ${dlg.width}×${dlg.height}px${dlg.vertical ? "·세로쓰기" : ""}`
                             : "";
                         return (
                           <div
@@ -610,7 +714,8 @@ export function StudioStoryboardCanvasBalloonPreview({
                               data-testid={`fresh-ideas-canvas-tail-meta-${fIdx + 1}-${dIdx + 1}`}
                               className="font-mono text-[10px] tabular-nums text-fg-3"
                             >
-                              {dlg.name} · {variantLabel} ({dlg.x},{dlg.y}){tailInfoKo}
+                              {dlg.name} · {variantLabel} ({dlg.x},{dlg.y}){sizeInfoKo}
+                              {tailInfoKo}
                             </span>
                             <div className="whitespace-pre-line leading-4">{lines.join("\n")}</div>
                           </div>
@@ -632,7 +737,7 @@ export function StudioStoryboardCanvasBalloonPreview({
             </span>
             <p className="text-[11px] leading-4 text-fg-3">
               스토리 에디터 주입 시 배경·작화 레이어와 분리된 독립 벡터 프레임·말풍선 레이어로 생성되며, 각 말풍선의{" "}
-              <code>tailDirection</code>·<code>tailXRatio</code>·<code>tailAnchorPoint</code>가 함께 이관돼 Konva 2D 캔버스에서 드래그해도 화자 입 방향을 자동 추적해요.
+              <code>tailDirection</code>·<code>extraTails</code>·<code>tailAnchorPoint</code>가 함께 이관돼 합창 대사와 다국어 리플로우 시에도 화자 입 방향을 자동 추적해요.
             </p>
             <ul className="space-y-1.5 font-mono text-[11px] tabular-nums">
               {liveCanvasSeed.bindings.map((binding) => (
@@ -647,7 +752,7 @@ export function StudioStoryboardCanvasBalloonPreview({
                     <div key={db.elementId} className="mt-1 pl-2 text-fg-3">
                       ↳ [{db.kind}] {db.speaker ?? "내레이션"} · {db.elementId}
                       {db.seededTailDirection
-                        ? ` (${db.seededTailDirection} r=${db.seededTailXRatio} h=${db.seededTailHeight}px)`
+                        ? ` (${db.seededTailDirection} r=${db.seededTailXRatio} h=${db.seededTailHeight}px${db.seededExtraTailCount ? ` +합창 ${db.seededExtraTailCount}갈래` : ""})`
                         : ""}
                     </div>
                   ))}

@@ -1,11 +1,10 @@
 /**
- * 스토리 에디터 전 페이지 대사 일괄 검색·치환 + `[컷 N]` 대본 시드 + Konva 말풍선 꼬리 자동 스냅 패널 (React.lazy 독립 모듈).
+ * 스토리 에디터 전 페이지 대사 일괄 검색·치환 + `[컷 N]` 대본 시드 + Konva 단일·합창 말풍선 꼬리 자동 스냅·다국어 리플로우 연동 패널.
  *
  * - 전체 페이지 또는 현재 페이지 범위에서 대사를 실시간 검색하고 이전/다음 이동
- * - 단건 치환("이 항목 바꾸기"), 일괄 치환("모두 바꾸기"), 말풍선 꼬리 화자 자동 스냅 + 1클릭 되돌리기
+ * - 단건 치환("이 항목 바꾸기"), 일괄 치환("모두 바꾸기"), 단일·합창(2~3인) 말풍선 꼬리 자동 스냅, 4개 국어 리플로우·꼬리 재스냅 + 1클릭 되돌리기
  * - 잠긴 대사 자동 보호 및 건수 안내
- * - Fresh Ideas·콘티 디렉터 예약 대본(`studio-pending-script-seed`) 1클릭 수신 및
- *   캔버스 대사 역동기화(`syncCanvasDialoguesBackToScript`)·수동 편집 보존 재시드(`reconcileScriptWithCanvasEdits`) 지원
+ * - Fresh Ideas·콘티 디렉터 예약 대본(`studio-pending-script-seed`) 1클릭 수신 및 양방향 동기화 지원
  */
 import {
   ArrowLeftRight,
@@ -13,6 +12,7 @@ import {
   ChevronUp,
   Crosshair,
   FileText,
+  Globe2,
   Layers,
   Lock,
   Replace,
@@ -32,9 +32,15 @@ import {
 } from "react";
 
 import {
-  autoSnapPageBubbleTails,
-  type SpeakerAnchorPreset,
-} from "./studio-bubble-viewport-tail-snap";
+  BUBBLE_REFLOW_LOCALES,
+  LOCALE_TYPOGRAPHY_PROFILES,
+  type BubbleReflowLocale,
+} from "./multilingual-bubble-reflow-solver";
+import {
+  autoSnapMultiSpeakerPageBubbles,
+  reflowAndSnapPagesForLocale,
+} from "./studio-bubble-multitail-reflow-sync";
+import type { SpeakerAnchorPreset } from "./studio-bubble-viewport-tail-snap";
 import {
   planDialogueReplace,
   type DialoguePageLike,
@@ -66,7 +72,7 @@ export interface StudioStoryEditorFindReplaceProps {
   readonly currentPageId: string;
   readonly disabled?: boolean;
   readonly className?: string;
-  /** 단건/일괄 치환·꼬리 스냅·시드 결과를 호스트 문서 상태에 단일 히스토리 커밋으로 반영한다. */
+  /** 단건/일괄 치환·꼬리 스냅·리플로우·시드 결과를 호스트 문서 상태에 단일 히스토리 커밋으로 반영한다. */
   readonly onApplyPages: (
     nextPages: readonly DialoguePageLike[],
     summary: { readonly replacedCount: number; readonly plan?: DialogueReplacePlan },
@@ -228,7 +234,7 @@ export function StudioStoryEditorFindReplace({
 
   const handleAutoSnapTails = useCallback(() => {
     if (disabled) return;
-    const snapResult = autoSnapPageBubbleTails(pages, {
+    const snapResult = autoSnapMultiSpeakerPageBubbles(pages, {
       scope,
       currentPageId,
     });
@@ -238,14 +244,39 @@ export function StudioStoryEditorFindReplace({
     }
     setLastUndoPages(pages);
     onApplyPages(snapResult.pages, { replacedCount: snapResult.snappedCount });
+    const chorusNote =
+      snapResult.multiTailBubbleCount > 0 ? ` · 합창 다중 꼬리 ${snapResult.multiTailBubbleCount}건` : "";
     const clampNote =
       snapResult.frameClampedCount > 0 ? ` · 프레임 경계 보정 ${snapResult.frameClampedCount}건` : "";
     const lockNote =
       snapResult.lockedSkipped > 0 ? ` · 잠김 제외 ${snapResult.lockedSkipped}건` : "";
     setStatusMessage(
-      `말풍선 꼬리 ${snapResult.snappedCount}건을 화자 방향으로 자동 스냅했어요${clampNote}${lockNote}.`,
+      `말풍선 꼬리 ${snapResult.snappedCount}건을 화자 방향으로 자동 스냅했어요${chorusNote}${clampNote}${lockNote}.`,
     );
   }, [currentPageId, disabled, onApplyPages, pages, scope]);
+
+  const handleLocaleReflowSnap = useCallback(
+    (targetLocale: BubbleReflowLocale) => {
+      if (disabled) return;
+      const result = reflowAndSnapPagesForLocale(pages, {
+        locale: targetLocale,
+        jaTategaki: targetLocale === "ja",
+        scope,
+        currentPageId,
+      });
+      if (result.pages === pages || result.updatedBubbleCount === 0) {
+        setStatusMessage("리플로우할 대사 말풍선이 없어요.");
+        return;
+      }
+      setLastUndoPages(pages);
+      onApplyPages(result.pages, { replacedCount: result.updatedBubbleCount });
+      const labelKo = LOCALE_TYPOGRAPHY_PROFILES[targetLocale].labelKo;
+      setStatusMessage(
+        `${labelKo}${targetLocale === "ja" ? "(세로쓰기)" : ""} 기준 말풍선 ${result.updatedBubbleCount}건 리플로우 · 크기 조정 ${result.resizedBubbleCount}건 · 꼬리 재스냅을 반영했어요.`,
+      );
+    },
+    [currentPageId, disabled, onApplyPages, pages, scope],
+  );
 
   const handleUndoLastReplace = useCallback(() => {
     if (disabled || !lastUndoPages) return;
@@ -456,6 +487,35 @@ export function StudioStoryEditorFindReplace({
         </div>
       </div>
 
+      {/* 다국어 리플로우 말풍선 크기·꼬리 일괄 재스냅 바 */}
+      <div
+        role="group"
+        aria-label="다국어 리플로우 및 꼬리 일괄 재스냅"
+        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 py-1.5"
+      >
+        <span className="inline-flex items-center gap-1 pr-1 text-xs font-semibold text-fg-2">
+          <Globe2 size={13} aria-hidden className="text-accent" />
+          다국어 박스·꼬리 재스냅:
+        </span>
+        {BUBBLE_REFLOW_LOCALES.map((loc) => (
+          <button
+            key={loc}
+            type="button"
+            disabled={disabled}
+            data-testid={`story-editor-reflow-snap-${loc}`}
+            onClick={() => handleLocaleReflowSnap(loc)}
+            className={cn(
+              "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
+              INTERACTIVE_TRANSITION,
+              FOCUS_RING,
+            )}
+          >
+            {LOCALE_TYPOGRAPHY_PROFILES[loc].labelKo}
+            {loc === "ja" ? "(세로)" : ""}
+          </button>
+        ))}
+      </div>
+
       {/* 찾기 입력 + 이전/다음 매치 이동 */}
       <div className="flex flex-wrap items-center gap-1.5">
         <label className="sr-only" htmlFor="story-find-input">
@@ -653,7 +713,7 @@ export function StudioStoryEditorFindReplace({
         </ul>
       ) : null}
 
-      {/* 접이식 [컷 N] 대본 시드 입력 및 양방향 동기화 (onSeedFromScript 유무와 무관하게 상시 지원) */}
+      {/* 접이식 [컷 N] 대본 시드 입력 및 양방향 동기화 */}
       <details
         open={scriptDrawerOpen || undefined}
         onToggle={(event) => setScriptDrawerOpen(event.currentTarget.open)}
@@ -674,7 +734,7 @@ export function StudioStoryEditorFindReplace({
             value={scriptDraft}
             disabled={disabled}
             onChange={(event) => setScriptDraft(event.target.value)}
-            placeholder={"[컷 1 - 로우 앵글]\n민수: 오늘 늦겠네!\n나레이션: 비가 쏟아지기 시작했다."}
+            placeholder={"[컷 1 - 로우 앵글]\n민수·서연: 같이 가자!\n나레이션: 비가 쏟아지기 시작했다."}
             className={cn(
               "w-full rounded-lg border border-line bg-panel p-2.5 text-xs leading-relaxed text-fg placeholder:text-fg-3",
               FOCUS_RING,

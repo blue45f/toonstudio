@@ -558,6 +558,7 @@ export function StudioLocalizationPanel({
                       : (patch) => {
                           setLayoutDraft((current) => ({
                             ...current,
+                            ...(patch.availableWidth ? { availableWidth: patch.availableWidth } : {}),
                             availableHeight: patch.availableHeight,
                             actualFontSize: patch.actualFontSize,
                           }));

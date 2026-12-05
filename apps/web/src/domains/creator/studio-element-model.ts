@@ -343,6 +343,10 @@ export interface BubbleEl {
    *  없을 때만 의미가 있다 — 말풍선이 움직이면 이 좌표를 향한 각도가 재계산된다(좌표 자체는
    *  고정, 저절로 움직이지 않는다). */
   tailAnchorPoint?: { x: number; y: number };
+  /** 다중 화자 합창 말풍선의 보조 꼬리(`extraTails`) 자동 부착 대상 요소 id 배열(최대 2개). */
+  extraTailAnchorIds?: string[];
+  /** 다중 화자 합창 말풍선의 보조 꼬리(`extraTails`) 자동 부착 고정 좌표 배열(최대 2개). */
+  extraTailAnchorPoints?: { x: number; y: number }[];
   stroke?: string;
   strokeWidth?: number;
   strokeStyle?: StrokeStyle; // 점선 등(studio-stroke-shapes 규약) — 화살촉 필드는 말풍선엔 의미 없어 무시.

@@ -27,6 +27,7 @@ const VALID_PRESETS = new Set<string>([
   "left",
   "center-closeup",
   "right",
+  "chorus-dual",
 ]);
 
 function sanitizePresetMap(
