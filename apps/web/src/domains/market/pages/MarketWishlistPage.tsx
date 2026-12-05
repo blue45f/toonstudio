@@ -1,13 +1,17 @@
 import {
   ArrowRight,
+  FileSpreadsheet,
   FolderHeart,
   Heart,
+  Search,
 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import "../components/market-library-experience.css";
 
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketSectionArtBanner } from "../components/MarketSectionArtBanner";
+import type { MarketWishlistCollection } from "../hooks/use-market-collections";
 import { MarketWishlistMoodboardPanel } from "../components/MarketWishlistMoodboardPanel";
 import { MarketWishlistResource } from "../components/MarketWishlistResource";
 import { useMarketCollections } from "../hooks/use-market-collections";
@@ -20,14 +24,55 @@ import { introItemProps } from "@/shared/components/page-intro/page-intro-utils"
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
 import {
   useDocumentTitle,
   useMetaDescription,
 } from "@/shared/seo/use-document-title";
 
+function escapeCsvCell(value: string | number): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildMarketWishlistCsv(
+  ids: readonly string[],
+  resolvedMap: Readonly<Record<string, CreatorMarketplaceResourceRecord>>,
+  collections: readonly MarketWishlistCollection[],
+  memos: Readonly<Record<string, string>>,
+  isKo: boolean,
+): string {
+  const header = isKo
+    ? ["소재 ID", "소재명", "종류", "배정 무드보드", "제작 메모"]
+    : ["Resource ID", "Name", "Kind", "Moodboards", "Creator Memo"];
+  const body = ids.map((id) => {
+    const rec = resolvedMap[id];
+    const boardNames = collections
+      .filter((col) => col.resourceIds.includes(id))
+      .map((col) => col.name)
+      .join(" / ");
+    return [
+      id,
+      rec?.name ?? (isKo ? "(미확인 소재)" : "(Unresolved)"),
+      rec?.kind ?? "",
+      boardNames,
+      memos[id] ?? "",
+    ]
+      .map(escapeCsvCell)
+      .join(",");
+  });
+  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
+}
+
 export function MarketWishlistPage() {
   const bt = useBilingual("MarketWishlistPage");
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchQuery = searchParams.get("q") ?? "";
+
   useDocumentTitle(bt("찜한 소재 · 창작 마켓", "Wishlist · Creator Market"));
   useMetaDescription(
     bt(
@@ -48,10 +93,29 @@ export function MarketWishlistPage() {
   } = useMarketCollections();
 
   const [visibleCount, setVisibleCount] = useState(12);
-  const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null);
+  const [activeCollectionId, setActiveCollectionId] = useState<string | null>(
+    () => searchParams.get("collection"),
+  );
   const [resolvedMap, setResolvedMap] = useState<
     Readonly<Record<string, CreatorMarketplaceResourceRecord>>
   >({});
+
+  const syncWishlistParams = (patch: { collection?: string | null; q?: string }) => {
+    const next = new URLSearchParams(searchParams);
+    const nextCol = patch.collection !== undefined ? patch.collection : activeCollectionId;
+    const nextQ = patch.q !== undefined ? patch.q : searchQuery;
+    if (!nextCol) next.delete("collection");
+    else next.set("collection", nextCol);
+    if (!nextQ.trim()) next.delete("q");
+    else next.set("q", nextQ);
+    setSearchParams(next, { replace: true });
+  };
+
+  const selectCollection = (id: string | null) => {
+    setActiveCollectionId(id);
+    setVisibleCount(12);
+    syncWishlistParams({ collection: id });
+  };
 
   const handleResolved = useCallback(
     (resourceId: string, record: CreatorMarketplaceResourceRecord | null) => {
@@ -74,11 +138,23 @@ export function MarketWishlistPage() {
     [activeCollectionId, collections],
   );
 
-  const filteredIds = useMemo(() => {
+  const collectionFilteredIds = useMemo(() => {
     if (!activeCollection) return wishlistIds;
     const allowed = new Set(activeCollection.resourceIds);
     return wishlistIds.filter((id) => allowed.has(id));
   }, [activeCollection, wishlistIds]);
+
+  const filteredIds = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    if (!needle) return collectionFilteredIds;
+    return collectionFilteredIds.filter((id) => {
+      const rec = resolvedMap[id];
+      const memo = memos[id] ?? "";
+      return `${id} ${rec?.name ?? ""} ${(rec?.tags ?? []).join(" ")} ${memo}`
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [collectionFilteredIds, memos, resolvedMap, searchQuery]);
 
   const visibleIds = useMemo(
     () => filteredIds.slice(0, visibleCount),
@@ -93,6 +169,20 @@ export function MarketWishlistPage() {
     }
     return records;
   }, [filteredIds, resolvedMap]);
+
+  const handleExportCsv = () => {
+    if (filteredIds.length === 0) return;
+    const csv = buildMarketWishlistCsv(filteredIds, resolvedMap, collections, memos, isKo);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-wishlist-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   return (
     <Container size="wide" className="market-library-page py-7 sm:py-10">
@@ -117,13 +207,27 @@ export function MarketWishlistPage() {
           </p>
         </div>
 
-        <Link
-          href="/market/browse"
-          className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
-        >
-          <span>{bt("더 둘러보기", "Browse more")}</span>
-          <ArrowRight className="size-3.5" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {wishlistIds.length > 0 ? (
+            <button
+              type="button"
+              data-testid="market-wishlist-export-csv"
+              disabled={filteredIds.length === 0}
+              onClick={handleExportCsv}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+            >
+              <FileSpreadsheet className="size-3.5" aria-hidden="true" />
+              {bt("무드보드 CSV 저장", "Export CSV")}
+            </button>
+          ) : null}
+          <Link
+            href="/market/browse"
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+          >
+            <span>{bt("더 둘러보기", "Browse more")}</span>
+            <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
       </div>
 
       {storageError ? (
@@ -159,15 +263,30 @@ export function MarketWishlistPage() {
               )}
             </span>
             <div className="flex flex-wrap items-center gap-2">
+              <label className="relative min-w-0 sm:w-56">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+                <input
+                  type="search"
+                  data-testid="market-wishlist-search"
+                  value={searchQuery}
+                  onChange={(event) => {
+                    setVisibleCount(12);
+                    syncWishlistParams({ q: event.target.value });
+                  }}
+                  placeholder={bt("이름·태그·제작 메모 검색", "Search name, tag, or memo")}
+                  aria-label={bt("이름·태그·제작 메모 검색", "Search name, tag, or memo")}
+                  className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
+                />
+              </label>
               <Link
                 href="/market/fit-lab"
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-9" })}
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
               >
                 {bt("원고 위 시험 (Fit Lab)", "Test in Fit Lab")}
               </Link>
               <Link
                 href="/market/compare"
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-9" })}
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
               >
                 {bt("소재 나란히 비교", "Compare side by side")}
               </Link>
@@ -178,26 +297,23 @@ export function MarketWishlistPage() {
             allWishlistCount={wishlistCount}
             collections={collections}
             activeCollectionId={activeCollection?.id ?? null}
-            onSelectCollection={(id) => {
-              setActiveCollectionId(id);
-              setVisibleCount(12);
-            }}
+            onSelectCollection={selectCollection}
             onCreateCollection={(name, desc) => {
               const created = createCollection(name, desc, visibleIds);
-              if (created) setActiveCollectionId(created.id);
+              if (created) selectCollection(created.id);
             }}
             onRenameCollection={(id, name, desc) => {
               renameCollection(id, name, desc);
             }}
             onDeleteCollection={(id) => {
               deleteCollection(id);
-              if (activeCollectionId === id) setActiveCollectionId(null);
+              if (activeCollectionId === id) selectCollection(null);
             }}
             resolvedRecords={activeResolvedRecords}
             memos={memos}
           />
 
-          {filteredIds.length === 0 && activeCollection ? (
+          {collectionFilteredIds.length === 0 && activeCollection ? (
             <div className="mt-6 rounded-2xl border border-dashed border-line bg-panel p-8 text-center">
               <p className="text-sm font-bold text-fg">
                 {bt(
@@ -213,10 +329,23 @@ export function MarketWishlistPage() {
               </p>
               <button
                 type="button"
-                onClick={() => setActiveCollectionId(null)}
-                className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}
+                onClick={() => selectCollection(null)}
+                className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11" })}
               >
                 {bt("전체 찜 보기", "View all saved")}
+              </button>
+            </div>
+          ) : filteredIds.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-dashed border-line bg-panel p-8 text-center">
+              <p className="text-sm font-bold text-fg">
+                {bt("검색어와 일치하는 찜 소재가 없어요", "No saved assets match this search")}
+              </p>
+              <button
+                type="button"
+                onClick={() => syncWishlistParams({ q: "" })}
+                className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11" })}
+              >
+                {bt("검색 초기화", "Clear search")}
               </button>
             </div>
           ) : (

@@ -6,8 +6,12 @@ import "./account-i18n";
 import {
   Check,
   ChevronRight,
+  ExternalLink,
+  FileSpreadsheet,
+  Link2,
   Loader2,
   RefreshCw,
+  RotateCcw,
   UserRound,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -53,7 +57,6 @@ export { DeleteAccountDialog, ProfilePreview };
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("AccountPage", ko, en);
 
-/** 탭별 목적 한 줄 — 처음 보는 사용자도 각 탭이 무엇인지 바로 알 수 있게. */
 const TAB_PURPOSE: Record<Tab, { ko: string; en: string }> = {
   posts: { ko: "내가 공개한 작품", en: "Works I've published" },
   activity: { ko: "나의 감상 기록", en: "My reading and review history" },
@@ -71,7 +74,35 @@ function isTab(value: string | null): value is Tab {
   return value === "posts" || value === "activity" || value === "profile";
 }
 
-// ── 프로필 편집(아바타 + 이름 + 소개) ─────────────────
+function escapeCsvCell(value: string | number | boolean): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildAccountProfileSnapshotCsv(input: {
+  readonly userId: string;
+  readonly name: string;
+  readonly bio: string;
+  readonly roleProfile: CreatorRoleProfile;
+}): string {
+  const header = ["항목", "값"];
+  const rows: Array<readonly [string, string]> = [
+    ["user_id", input.userId],
+    ["public_url", `/u/${encodeURIComponent(input.userId)}`],
+    ["name", input.name],
+    ["bio", input.bio],
+    ["primary_role", input.roleProfile.primaryRole ?? ""],
+    ["secondary_roles", input.roleProfile.secondaryRoles.join(" / ")],
+    ["specialties", input.roleProfile.specialties.join(" / ")],
+    ["collaboration_status", input.roleProfile.collaborationStatus ?? ""],
+  ];
+  return `\uFEFF${[
+    header.map(escapeCsvCell).join(","),
+    ...rows.map((r) => r.map(escapeCsvCell).join(",")),
+  ].join("\r\n")}`;
+}
+
 function ProfileTab({ userId }: { userId: string }) {
   const t = useT();
   const { data: session } = useSession();
@@ -100,7 +131,6 @@ function ProfileTab({ userId }: { userId: string }) {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 서버 프로필(소개·직무 포함)을 불러와 폼 초기값을 채운다(세션엔 전체 프로필이 없음).
   useEffect(() => {
     if (!user?.id) {
       setProfileLoading(false);
@@ -111,7 +141,6 @@ function ProfileTab({ userId }: { userId: string }) {
     setProfileLoading(true);
     setLoadError(false);
     setRoleProfileTouched(false);
-    // 편집 시작·재시도에는 서버의 최신 값을 읽는다. 폼은 조회가 끝날 때까지 잠근다.
     getMyProfileForEditing(controller.signal)
       .then((profile) => {
         if (!alive || !isProfileDraftScopeCurrent(draftScope)) return;
@@ -122,7 +151,6 @@ function ProfileTab({ userId }: { userId: string }) {
           creatorRoleProfile: profile.creatorRoleProfile,
         };
         const recovered = readProfileDraft(draftScope);
-        // 손댄 필드만 복구해 다른 화면에서 갱신한 서버 값은 그대로 둔다.
         const fields = { ...serverFields, ...recovered?.patch };
         draftRevision.current = recovered?.revision ?? null;
         setName(fields.name);
@@ -145,7 +173,6 @@ function ProfileTab({ userId }: { userId: string }) {
     };
   }, [user?.id, reloadKey, draftScope]);
 
-  // 저장되지 않은 변경 여부 — 미리보기 배지로 표시한다.
   const dirty =
     roleProfileTouched ||
     (loaded !== null &&
@@ -154,13 +181,13 @@ function ProfileTab({ userId }: { userId: string }) {
   const profileUnavailable = profileLoading || loadError || loaded === null;
   const editingDisabled = saving || profileUnavailable;
 
-  // 라우터를 막거나 영구 저장하지 않고 같은 로그인 세션의 화면 왕복을 보호한다.
   useEffect(() => {
     if (!loaded || profileUnavailable) return;
     if (dirty) {
-      draftRevision.current = writeProfileDraft(draftScope, changedProfileFields(
-        { name, bio, image, creatorRoleProfile }, loaded, roleProfileTouched,
-      ));
+      draftRevision.current = writeProfileDraft(
+        draftScope,
+        changedProfileFields({ name, bio, image, creatorRoleProfile }, loaded, roleProfileTouched),
+      );
     } else {
       clearProfileDraft(draftScope, draftRevision.current);
     }
@@ -172,7 +199,6 @@ function ProfileTab({ userId }: { userId: string }) {
   }, []);
 
   const onSave = async () => {
-    // 표시뿐 아니라 이벤트 경계도 막아 조회 실패·중복 제출로 덮어쓰지 않는다.
     if (!isProfileDraftScopeCurrent(draftScope)
       || savingRef.current || profileUnavailable || !loaded || !name.trim() || !dirty) return;
     savingRef.current = true;
@@ -182,7 +208,6 @@ function ProfileTab({ userId }: { userId: string }) {
     setSaved(false);
     try {
       const updated = await updateMyProfile({
-        // 변경한 필드만 보내 다른 화면에서 저장한 직무·사진을 덮어쓰지 않는다.
         ...(name !== loaded.name ? { name: name.trim() } : {}),
         ...(bio !== loaded.bio ? { bio: bio.trim() } : {}),
         ...(image !== loaded.image ? { image } : {}),
@@ -226,6 +251,24 @@ function ProfileTab({ userId }: { userId: string }) {
     nameInputRef.current?.focus();
   };
 
+  const handleExportProfileCsv = () => {
+    const csv = buildAccountProfileSnapshotCsv({
+      userId,
+      name,
+      bio,
+      roleProfile: creatorRoleProfile,
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-profile-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
+
   const nameInvalid = name.trim().length === 0;
 
   if (profileLoading) {
@@ -256,161 +299,181 @@ function ProfileTab({ userId }: { userId: string }) {
       className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start"
     >
       <div className="min-w-0 space-y-6">
-      {loadError && (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bad/30 bg-bad/5 px-4 py-3"
-          role="alert"
-        >
-          <p className="text-sm text-bad">{t("account.profile.loadingError")}</p>
-          <button
-            type="button"
-            onClick={() => setReloadKey((key) => key + 1)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised"
+        {loadError && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bad/30 bg-bad/5 px-4 py-3"
+            role="alert"
           >
-            <RefreshCw size={14} aria-hidden />
-            {bi("다시 불러오기", "Retry")}
-          </button>
-        </div>
-      )}
-      {draftRecovered && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/40 px-4 py-3">
-          <p className="text-sm text-fg-2">{t("account.profile.draftRecovered")}</p>
-          <button
-            type="button"
-            onClick={discardDraft}
-            disabled={editingDisabled}
-            className={buttonClass({ variant: "outline", className: "min-h-11" })}
-          >
-            {t("account.profile.discardDraft")}
-          </button>
-        </div>
-      )}
-      <section className="rounded-2xl border border-line bg-panel/40 p-5">
-        <h2 className="mb-1 text-sm font-semibold text-fg">{t("account.profile.photoTitle")}</h2>
-        <p className="mb-4 text-[0.78rem] leading-relaxed text-fg-2">{t("account.profile.photoDesc")}</p>
-        <AvatarUploader
-          value={image}
-          fallbackText={fallbackInitial}
-          onChange={(next) => {
-            setImage(next);
-            markEdited();
-          }}
-          onError={setError}
-          disabled={editingDisabled}
-        />
-      </section>
-
-      <section className="rounded-2xl border border-line bg-panel/40 p-5 space-y-4">
-        <div>
-          <label htmlFor="profile-name" className="mb-1.5 block text-sm font-semibold text-fg">
-            {t("account.profile.nameLabel")}
-          </label>
-          <input
-            ref={nameInputRef}
-            id="profile-name"
-            type="text"
-            value={name}
-            maxLength={60}
-            required
-            aria-invalid={nameInvalid}
-            aria-describedby={nameInvalid ? "profile-name-required" : undefined}
-            onChange={(e) => {
-              setName(e.target.value);
-              markEdited();
-            }}
-            disabled={editingDisabled}
-            className="w-full rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40"
-            placeholder={t("account.profile.namePlaceholder")}
-          />
-        </div>
-        <div>
-          <label htmlFor="profile-bio" className="mb-1.5 block text-sm font-semibold text-fg">
-            {t("account.profile.bioLabel")}
-          </label>
-          <textarea
-            id="profile-bio"
-            value={bio}
-            maxLength={280}
-            rows={3}
-            onChange={(e) => {
-              setBio(e.target.value);
-              markEdited();
-            }}
-            disabled={editingDisabled}
-            className="w-full resize-none rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40"
-            placeholder={t("account.profile.bioPlaceholder")}
-          />
-          <p className="mt-1 text-right text-[0.7rem] text-fg-3 numeral">
-            {t("account.profile.bioLength").replace("{length}", String(bio.length))}
-          </p>
-        </div>
-      </section>
-
-      <details className="rounded-2xl border border-line bg-panel/40">
-        <summary className="min-h-11 cursor-pointer rounded-2xl px-5 py-3 text-sm font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          {bi("직무·협업 정보 (선택)", "Role and collaboration (optional)")}
-          <span className="ml-2 text-xs font-normal text-fg-2">
-            {roleProfileTouched
-              ? bi("저장 전", "Unsaved")
-              : creatorRoleProfile.primaryRole
-                ? bi("설정한 직무 확인·수정", "Review or edit your role")
-                : bi("필요할 때 추가하세요", "Add when needed")}
-          </span>
-        </summary>
-        <div className="p-3 pt-0">
-          <CreatorRoleProfileEditor
-            value={creatorRoleProfile}
+            <p className="text-sm text-bad">{t("account.profile.loadingError")}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised"
+            >
+              <RefreshCw size={14} aria-hidden />
+              {bi("다시 불러오기", "Retry")}
+            </button>
+          </div>
+        )}
+        {draftRecovered && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/40 px-4 py-3">
+            <p className="text-sm text-fg-2">{t("account.profile.draftRecovered")}</p>
+            <button
+              type="button"
+              onClick={discardDraft}
+              disabled={editingDisabled}
+              className={buttonClass({ variant: "outline", className: "min-h-11" })}
+            >
+              {t("account.profile.discardDraft")}
+            </button>
+          </div>
+        )}
+        <section className="rounded-2xl border border-line bg-panel/40 p-5">
+          <h2 className="mb-1 text-sm font-semibold text-fg">{t("account.profile.photoTitle")}</h2>
+          <p className="mb-4 text-[0.78rem] leading-relaxed text-fg-2">{t("account.profile.photoDesc")}</p>
+          <AvatarUploader
+            value={image}
+            fallbackText={fallbackInitial}
             onChange={(next) => {
-              setCreatorRoleProfile(next);
-              setRoleProfileTouched(true);
+              setImage(next);
               markEdited();
             }}
+            onError={setError}
             disabled={editingDisabled}
           />
+        </section>
+
+        <section className="space-y-4 rounded-2xl border border-line bg-panel/40 p-5">
+          <div>
+            <label htmlFor="profile-name" className="mb-1.5 block text-sm font-semibold text-fg">
+              {t("account.profile.nameLabel")}
+            </label>
+            <input
+              ref={nameInputRef}
+              id="profile-name"
+              type="text"
+              value={name}
+              maxLength={60}
+              required
+              aria-invalid={nameInvalid}
+              aria-describedby={nameInvalid ? "profile-name-required" : undefined}
+              onChange={(e) => {
+                setName(e.target.value);
+                markEdited();
+              }}
+              disabled={editingDisabled}
+              className="min-h-11 w-full rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40"
+              placeholder={t("account.profile.namePlaceholder")}
+            />
+          </div>
+          <div>
+            <label htmlFor="profile-bio" className="mb-1.5 block text-sm font-semibold text-fg">
+              {t("account.profile.bioLabel")}
+            </label>
+            <textarea
+              id="profile-bio"
+              value={bio}
+              maxLength={280}
+              rows={3}
+              onChange={(e) => {
+                setBio(e.target.value);
+                markEdited();
+              }}
+              disabled={editingDisabled}
+              className="w-full resize-none rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40"
+              placeholder={t("account.profile.bioPlaceholder")}
+            />
+            <p className="numeral mt-1 text-right text-[0.7rem] text-fg-3">
+              {t("account.profile.bioLength").replace("{length}", String(bio.length))}
+            </p>
+          </div>
+        </section>
+
+        <details className="rounded-2xl border border-line bg-panel/40">
+          <summary className="min-h-11 cursor-pointer rounded-2xl px-5 py-3 text-sm font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            {bi("직무·협업 정보 (선택)", "Role and collaboration (optional)")}
+            <span className="ml-2 text-xs font-normal text-fg-2">
+              {roleProfileTouched
+                ? bi("저장 전", "Unsaved")
+                : creatorRoleProfile.primaryRole
+                  ? bi("설정한 직무 확인·수정", "Review or edit your role")
+                  : bi("필요할 때 추가하세요", "Add when needed")}
+            </span>
+          </summary>
+          <div className="p-3 pt-0">
+            <CreatorRoleProfileEditor
+              value={creatorRoleProfile}
+              onChange={(next) => {
+                setCreatorRoleProfile(next);
+                setRoleProfileTouched(true);
+                markEdited();
+              }}
+              disabled={editingDisabled}
+            />
+          </div>
+        </details>
+
+        {error && (
+          <p className="rounded-xl border border-bad/40 bg-bad/10 px-3.5 py-2.5 text-sm text-bad" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="submit"
+            disabled={editingDisabled || nameInvalid || !dirty}
+            className={buttonClass({ variant: "solid", className: "min-h-11 gap-1.5" })}
+          >
+            {saving ? <Loader2 size={16} className="animate-spin" /> : saved ? <Check size={16} /> : null}
+            {saving ? t("account.profile.saving") : saved ? t("account.profile.saved") : t("account.profile.saveButton")}
+          </button>
+          {dirty && !editingDisabled ? (
+            <button
+              type="button"
+              data-testid="account-reset-unsaved"
+              onClick={discardDraft}
+              className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })}
+            >
+              <RotateCcw size={14} aria-hidden />
+              {bi("변경 취소", "Discard changes")}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            data-testid="account-export-profile-csv"
+            disabled={profileUnavailable}
+            onClick={handleExportProfileCsv}
+            className={buttonClass({ variant: "outline", className: "ml-auto min-h-11 gap-1.5 text-xs" })}
+          >
+            <FileSpreadsheet size={14} aria-hidden />
+            {bi("프로필 백업 CSV", "Export profile CSV")}
+          </button>
+          {nameInvalid && <span id="profile-name-required" className="text-xs text-fg-3">{t("account.profile.nameRequired")}</span>}
         </div>
-      </details>
-
-      {error && (
-        <p className="rounded-xl border border-bad/40 bg-bad/10 px-3.5 py-2.5 text-sm text-bad" role="alert">
-          {error}
+        <p role="status" aria-live="polite" className="text-sm text-fg-2">
+          {saved ? bi("프로필을 저장했어요.", "Your profile has been saved.")
+            : draftRecovered ? t("account.profile.draftRestored") : null}
         </p>
-      )}
 
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={editingDisabled || nameInvalid || !dirty}
-          className={buttonClass({ variant: "solid", className: "gap-1.5" })}
-        >
-          {saving ? <Loader2 size={16} className="animate-spin" /> : saved ? <Check size={16} /> : null}
-          {saving ? t("account.profile.saving") : saved ? t("account.profile.saved") : t("account.profile.saveButton")}
-        </button>
-        {nameInvalid && <span id="profile-name-required" className="text-xs text-fg-3">{t("account.profile.nameRequired")}</span>}
-      </div>
-      <p role="status" aria-live="polite" className="text-sm text-fg-2">
-        {saved ? bi("프로필을 저장했어요.", "Your profile has been saved.")
-          : draftRecovered ? t("account.profile.draftRestored") : null}
-      </p>
-
-      {/* 탈퇴 같은 위험 작업은 프로필 편집과 분리해 설정의 계정 탭에서만 다룬다. */}
-      <section className="rounded-2xl border border-line bg-panel/40 p-5">
-        <h2 className="text-sm font-semibold text-fg">
-          {bi("계정 보안과 탈퇴", "Account security and deletion")}
-        </h2>
-        <p className="mt-1.5 text-[0.78rem] leading-relaxed text-fg-3">
-          {bi(
-            "연결 계정과 계정 병합, 탈퇴는 설정의 계정 탭에서 관리해요.",
-            "Connected accounts, account merging, and deletion live in the Account tab of Settings.",
-          )}
-        </p>
-        <Link
-          href="/settings?view=account#account-security"
-          className="mt-4 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
-        >
-          {bi("설정 계정 탭 열기", "Open account settings")}
-          <ChevronRight size={14} />
-        </Link>
-      </section>
+        <section className="rounded-2xl border border-line bg-panel/40 p-5">
+          <h2 className="text-sm font-semibold text-fg">
+            {bi("계정 보안과 탈퇴", "Account security and deletion")}
+          </h2>
+          <p className="mt-1.5 text-[0.78rem] leading-relaxed text-fg-3">
+            {bi(
+              "연결 계정과 계정 병합, 탈퇴는 설정의 계정 탭에서 관리해요.",
+              "Connected accounts, account merging, and deletion live in the Account tab of Settings.",
+            )}
+          </p>
+          <Link
+            href="/settings?view=account#account-security"
+            className="mt-4 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+          >
+            {bi("설정 계정 탭 열기", "Open account settings")}
+            <ChevronRight size={14} />
+          </Link>
+        </section>
       </div>
 
       <aside className="min-w-0 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)]">
@@ -424,7 +487,6 @@ function ProfileTab({ userId }: { userId: string }) {
           userId={userId}
         />
       </aside>
-
     </form>
   );
 }
@@ -438,6 +500,7 @@ export function AccountPage() {
     getProfileDraftIdentityGeneration,
   );
   const [searchParams, setSearchParams] = useSearchParams();
+  const [urlCopied, setUrlCopied] = useState(false);
   const tabParam = searchParams.get("tab");
   const tab: Tab = isTab(tabParam) ? tabParam : "posts";
   const userId = getCurrentUserId();
@@ -446,6 +509,18 @@ export function AccountPage() {
   if (status !== "authenticated" || !userId) {
     return <SignInPrompt />;
   }
+
+  const publicProfilePath = `/u/${encodeURIComponent(userId)}`;
+
+  const copyPublicUrl = async () => {
+    try {
+      await navigator.clipboard?.writeText(`${window.location.origin}${publicProfilePath}`);
+      setUrlCopied(true);
+      window.setTimeout(() => setUrlCopied(false), 1800);
+    } catch {
+      setUrlCopied(false);
+    }
+  };
 
   const setTab = (next: Tab) => {
     const params = new URLSearchParams(searchParams);
@@ -468,16 +543,38 @@ export function AccountPage() {
   return (
     <Container size="wide" className="py-6 sm:py-10">
       <MySpaceModuleChrome />
-      <header className="mb-6 sm:mb-7">
-        <p className="eyebrow flex items-center gap-1.5 text-accent">
-          <UserRound size={14} /> {t("account.page.eyebrow")}
-        </p>
-        <h1 className="mt-2 text-[clamp(1.6rem,7vw,1.875rem)] font-bold tracking-tight sm:text-4xl">
-          {t("account.page.title")}
-        </h1>
-        <p className="lede mt-2 max-w-xl text-pretty text-sm leading-relaxed text-fg-2">
-          {t("account.page.subtitle")}
-        </p>
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
+        <div>
+          <p className="eyebrow flex items-center gap-1.5 text-accent">
+            <UserRound size={14} /> {t("account.page.eyebrow")}
+          </p>
+          <h1 className="mt-2 text-[clamp(1.6rem,7vw,1.875rem)] font-bold tracking-tight sm:text-4xl">
+            {t("account.page.title")}
+          </h1>
+          <p className="lede mt-2 max-w-xl text-pretty text-sm leading-relaxed text-fg-2">
+            {t("account.page.subtitle")}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="account-copy-public-url"
+            onClick={() => void copyPublicUrl()}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+          >
+            {urlCopied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
+            {urlCopied
+              ? bi("프로필 주소 복사됨", "Profile URL copied")
+              : bi("공개 프로필 주소 복사", "Copy public URL")}
+          </button>
+          <Link
+            href={publicProfilePath}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+          >
+            {bi("내 공개 프로필", "Public profile")}
+            <ExternalLink size={14} aria-hidden />
+          </Link>
+        </div>
       </header>
 
       <div
@@ -505,7 +602,7 @@ export function AccountPage() {
                 "-mb-px inline-flex min-h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors",
                 on
                   ? "border-accent text-fg"
-                  : "border-transparent text-fg-2 hover:text-fg"
+                  : "border-transparent text-fg-2 hover:text-fg",
               )}
             >
               {t(option.labelKey)}
@@ -523,7 +620,6 @@ export function AccountPage() {
       <section id="account-panel-activity" role="tabpanel" aria-labelledby="account-tab-activity" hidden={tab !== "activity"}>
         {tab === "activity" && <ActivityTab />}
       </section>
-      {/* 같은 계정 재로그인도 새 폼으로 열고 일반 프로필 갱신은 기존 입력을 유지한다. */}
       <section id="account-panel-profile" role="tabpanel" aria-labelledby="account-tab-profile" hidden={tab !== "profile"}>
         <ProfileTab key={`${userId}:${profileIdentityGeneration}`} userId={userId} />
       </section>
