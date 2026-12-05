@@ -19,32 +19,24 @@ export {
   type ExpandedChannelDraftV2,
 } from "../fresh-ideas/fresh-ideas-channels-localization";
 export {
-  buildShortsSrtSubtitles,
-  extractStandaloneChannelCards,
-  formatQualityAuditReportMarkdown,
-  scanConfidentialEntitiesSummary,
-  serializeChannelDraftWithHeadline,
-  type ConfidentialEntityScanSummary,
-  type HeadlineVariantKey,
-  type StandaloneChannelSliceCard,
-} from "../fresh-ideas/fresh-ideas-channel-export-pack";
-export {
   buildHybridFusedLensCard,
   synthesizeHybridLensCard,
   deidentifyInternalDraftText,
   detectKoreanRegisterDrift,
+  buildFreshIdeasSkillHandoffPackets,
+  type ChainedSkillHandoffPacket,
+  type ChainedSkillId,
+  type SeriesPartCountOption,
 } from "../fresh-ideas/fresh-ideas-quality-ecosystem";
+export {
+  extractMultimodalStructuralAnchors,
+  type MultimodalStructuralAnchors,
+} from "../fresh-ideas/fresh-ideas-structural-anchors";
 export {
   buildThreeCutStoryboardSeedPacket,
   type FreshIdeasThreeCutStoryboardPacket,
   type StoryboardCutCountOption,
 } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-export {
-  evaluateStoryboardScrollPreflight,
-  wrapKoreanBalloonLinesOptical,
-  type CutScrollPreflightItem,
-  type StoryboardScrollPreflightReport,
-} from "../fresh-ideas/fresh-ideas-storyboard-scroll-preflight";
 export {
   buildFreshIdeasSourceFromChallengeSpark,
 } from "../fresh-ideas/challenge-spark-remix";

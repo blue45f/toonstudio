@@ -11,6 +11,15 @@ import {
   computeHeadlineOverlapRatio,
   type FreshIdeaLensCardV2,
 } from "./fresh-ideas-lenses-engine";
+import {
+  buildFreshIdeasSkillHandoffPackets,
+  type ChainedSkillHandoffPacket,
+  type ChainedSkillId,
+} from "./fresh-ideas-skill-handoff";
+
+export { buildFreshIdeasSkillHandoffPackets, type ChainedSkillHandoffPacket, type ChainedSkillId };
+
+export type SeriesPartCountOption = 3 | 5;
 
 export interface QualitySafetyViolation {
   readonly code:
@@ -83,6 +92,7 @@ export interface ModeCEcosystemBundle {
   readonly stressTestAdvisorPromptKo: string;
   readonly meetingAgendaBriefKo: string;
   readonly energyTaggingSummaryKo: string;
+  readonly skillHandoffPackets: readonly ChainedSkillHandoffPacket[];
   readonly osmuPackage: OsmuThreeAssetPackage;
   readonly hybridFusion: HybridAngleFusionResult;
   readonly googleDocExportPayload: {
@@ -91,6 +101,7 @@ export interface ModeCEcosystemBundle {
     readonly appendixRemainingSeedsKo: readonly string[];
   };
   readonly ideaBankRows: readonly IdeaBankSpreadsheetRow[];
+  readonly seriesPartCount: SeriesPartCountOption;
   readonly serializedSeries: readonly SerializedSeriesEpisode[];
   readonly recommendedLensId: FreshIdeaLensCardV2["id"];
 }
@@ -100,6 +111,7 @@ const BANNED_CLICHES = [
   "오늘날 급변하는 환경에서",
   "단순한 도구가 아니라 필수",
   "결국 중요한 것은 본질",
+  "새로운 패러러다임",
   "새로운 패러다임",
   "게임 체인저",
   "혁신적인",
@@ -115,19 +127,8 @@ const REGULATED_UNSAFE_RE = /(?:처방약\s*임의\s*중단|탈세\s*방법|무�
 const MECHANICAL_PARTICLE_RE = /(?:이\(가\)|을\(를\)|은\(는\)|과\(와\)|로\(으로\)|\(으\)로)/;
 
 const GENERIC_STOP_WORDS = new Set([
-  "우리가",
-  "모두가",
-  "중요한",
-  "이유는",
-  "방법은",
-  "성공하는",
-  "더나은",
-  "진짜",
-  "핵심",
-  "본질",
-  "결국",
-  "생각",
-  "이야기",
+  "우리가", "모두가", "중요한", "이유는", "방법은", "성공하는", "더나은",
+  "진짜", "핵심", "본질", "결국", "생각", "이야기",
 ]);
 
 export function evaluateSubjectSwapSpecificity(
@@ -175,8 +176,6 @@ export function verifyVerbatimQuotesAgainstSource(
 
 /**
  * 사내 기밀·개인정보 자동 비식별화 필터 (REQ-088).
- * 법인((주)·㈜·주식회사), 고객사·파트너사·거래처, 내부 Project 코드명, 조·억·만 복합 원화 및 ₩ 금액,
- * 이메일, 하이픈·점·공백 국내 전화번호를 멱등성(idempotent) 있게 마스킹한다.
  */
 export function deidentifyInternalDraftText(rawText: string): string {
   const CORP_SENTINEL = "\uE000CORP\uE001";
@@ -240,9 +239,6 @@ function hasHapsyoEndingInLine(text: string): boolean {
   return false;
 }
 
-/**
- * 잠긴 한국어 종결어미(`haera`/`haeyo`/`hapsyo`)와 충돌하는 본문 종결 혼용 여부를 판별한다 (REQ-066).
- */
 export function detectKoreanRegisterDrift(
   draftText: string,
   expectedRegister: KoreanSpeechRegister,
@@ -426,10 +422,6 @@ export function fuseTwoLensAngles(
   });
 }
 
-/**
- * Mode C `40/60` 하이브리드 결합 결과를 Mode B 10종 채널 초안·스트리밍·3/4컷 실제 접합 콘티로
- * 즉시 승격 가능한 1급 `FreshIdeaLensCardV2` 객체로 변환한다 (REQ-096).
- */
 export function buildHybridFusedLensCard(
   lensA: FreshIdeaLensCardV2,
   lensB: FreshIdeaLensCardV2,
@@ -482,6 +474,7 @@ export function runFreshIdeasModeCWorkflow(params: {
   readonly preferredChannel?: TargetChannelId;
   readonly register?: KoreanSpeechRegister;
   readonly bridgeForeignSourceToKorea?: boolean;
+  readonly seriesPartCount?: SeriesPartCountOption;
   readonly dateIso?: string;
 }): ModeCEcosystemBundle {
   const {
@@ -494,11 +487,13 @@ export function runFreshIdeasModeCWorkflow(params: {
     preferredChannel = "linkedin-kr",
     register,
     bridgeForeignSourceToKorea = false,
+    seriesPartCount = 5,
     dateIso = new Date().toISOString().slice(0, 10),
   } = params;
 
   const primary = lenses[primaryLensIndex] ?? lenses[0]!;
   const secondary = lenses[secondaryLensIndex] ?? lenses[Math.min(1, lenses.length - 1)]!;
+  const effectiveRegister: KoreanSpeechRegister = register ?? "haeyo";
 
   const draftExpandOptions = {
     registerOverride: register,
@@ -555,7 +550,21 @@ export function runFreshIdeasModeCWorkflow(params: {
     .filter((item): item is FreshIdeaLensCardV2 => Boolean(item));
   const extraExtended = lenses.filter((l) => !seriesOrder.includes(l.id));
   const combinedSeries = [...orderedForSeries, ...extraExtended];
-  const finalSeriesPool = combinedSeries.length >= 3 ? combinedSeries.slice(0, 5) : lenses.slice(0, 5);
+
+  let finalSeriesPool: readonly FreshIdeaLensCardV2[];
+  if (seriesPartCount === 3) {
+    const playbookCandidate =
+      lenses.find((l) => l.id === "practical-playbook" && l.id !== primary.id) ??
+      combinedSeries[combinedSeries.length - 1] ??
+      primary;
+    const middleCandidate =
+      lenses.find((l) => l.id !== primary.id && l.id !== playbookCandidate.id) ??
+      secondary;
+    const dedupedThree = Array.from(new Set([primary, middleCandidate, playbookCandidate]));
+    finalSeriesPool = dedupedThree.length >= 3 ? dedupedThree.slice(0, 3) : combinedSeries.slice(0, 3);
+  } else {
+    finalSeriesPool = combinedSeries.length >= 3 ? combinedSeries.slice(0, 5) : lenses.slice(0, 5);
+  }
 
   const serializedSeries: readonly SerializedSeriesEpisode[] = Object.freeze(
     finalSeriesPool.map((lens, idx) => ({
@@ -569,15 +578,26 @@ export function runFreshIdeasModeCWorkflow(params: {
     })),
   );
 
+  const skillHandoffPackets = buildFreshIdeasSkillHandoffPackets({
+    sourceTitle,
+    targetPersonaKo,
+    lens: primary,
+    channelId: preferredChannel,
+    register: effectiveRegister,
+    preservedUrls: sourceUrl ? [sourceUrl, ...primary.preservedUrls] : primary.preservedUrls,
+  });
+
   return Object.freeze({
     voiceChainingHintKo: `match-my-writing-style 연동: ${preferredChannel} 채널 톤과 문장 호흡을 사용자 과거 작성 문서에 맞춰 보정해요.`,
     stressTestAdvisorPromptKo: `get-more-perspectives 연동: [${primary.headlineKo}] 주장을 Operator·Skeptic·Customer·Finance·Visionary 5인 관점으로 사전 검증합니다.`,
     meetingAgendaBriefKo: `prep-for-meetings 전환: [${sourceTitle}] 핵심 쟁점 1줄 + 팀 의사결정 질문 2건으로 30초 회의 브리프를 구성해요.`,
     energyTaggingSummaryKo: `focus-my-energy 연동: 저에너지 상태에는 [${primary.indexTag} · ${primary.effortTagKo}] 단문 시드부터, 집중 시간대에는 장문 뉴스레터 초안으로 배정해요.`,
+    skillHandoffPackets,
     osmuPackage,
     hybridFusion,
     googleDocExportPayload,
     ideaBankRows,
+    seriesPartCount,
     serializedSeries,
     recommendedLensId: primary.id,
   });

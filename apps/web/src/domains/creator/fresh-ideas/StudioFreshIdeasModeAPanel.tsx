@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Clapperboard, Copy, Download, ExternalLink, GitMerge, Smartphone, X } from "lucide-react";
+import { useState } from "react";
+import { Clapperboard, Copy, ExternalLink, GitMerge, X } from "lucide-react";
 
 import {
   CONTRARIAN_MODE_OPTIONS,
@@ -7,30 +7,17 @@ import {
   type FreshIdeaLensCardV2,
 } from "./fresh-ideas-lenses-engine";
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
-import type {
-  FreshIdeasThreeCutStoryboardPacket,
-  StoryboardCutCountOption,
+import {
+  MAX_MOBILE_BALLOON_CHARS,
+  type FreshIdeasThreeCutStoryboardPacket,
+  type StoryboardCutCountOption,
 } from "./fresh-ideas-storyboard-seed-packet";
-import { evaluateStoryboardScrollPreflight } from "./fresh-ideas-storyboard-scroll-preflight";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
 
-function downloadTextFileSafe(filename: string, content: string, mimeType: string): void {
-  try {
-    if (typeof document === "undefined" || typeof URL.createObjectURL !== "function") return;
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-  } catch {
-    // JSDOM 등 createObjectURL 미지원 환경 안전 폴백
-  }
+function countNonSpaceChars(text: string): number {
+  return text.replace(/\s+/gu, "").length;
 }
 
 export function FreshIdeasModeALensAndStoryboardPanel({
@@ -46,6 +33,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
   personalExperienceNoteKo = "",
   onSelectCutCount,
   onGenerateStoryboard,
+  onUpdateStoryboardCutDialogue,
   onCopyStoryboardScript,
   onApplyPersonalExperience,
   onClearPersonalExperience,
@@ -63,25 +51,14 @@ export function FreshIdeasModeALensAndStoryboardPanel({
   readonly personalExperienceNoteKo?: string;
   readonly onSelectCutCount: (count: StoryboardCutCountOption) => void;
   readonly onGenerateStoryboard: () => void;
+  readonly onUpdateStoryboardCutDialogue?: (cutNumber: number, nextDialogueKo: string) => void;
   readonly onCopyStoryboardScript?: (scriptText: string) => void;
   readonly onApplyPersonalExperience?: (experienceKo: string) => void;
   readonly onClearPersonalExperience?: () => void;
   readonly onSelectContrarianMode: (mode: ContrarianIntensityMode) => void;
 }) {
   const [experienceDraft, setExperienceDraft] = useState(personalExperienceNoteKo);
-  const [previewViewMode, setPreviewViewMode] = useState<"cards" | "scroll-375">("cards");
   const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
-
-  const scrollPreflight = useMemo(
-    () =>
-      activeStoryboardPacket
-        ? evaluateStoryboardScrollPreflight(
-            activeStoryboardPacket,
-            privacyMaskEnabled ? deidentifyInternalDraftText : (raw) => raw,
-          )
-        : null,
-    [activeStoryboardPacket, privacyMaskEnabled],
-  );
 
   const submitExperienceSlot = () => {
     const trimmed = experienceDraft.trim();
@@ -274,7 +251,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
         </ol>
       )}
 
-      {activeStoryboardPacket && scrollPreflight && (
+      {activeStoryboardPacket && (
         <div
           data-testid="fresh-ideas-v3-storyboard-packet-preview"
           className="mt-1 flex flex-col gap-2 rounded-lg border border-accent/50 bg-card p-3"
@@ -294,114 +271,40 @@ export function FreshIdeasModeALensAndStoryboardPanel({
                   <span>40/60 컷 접합</span>
                 </span>
               )}
-              <span
-                data-testid="fresh-ideas-mode-a-scroll-summary"
-                className="rounded border border-line bg-panel px-2 py-0.5 font-mono text-[11px] tabular-nums text-fg-2"
-              >
-                {scrollPreflight.summaryBadgeKo}
-              </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums">
-              <span data-testid="fresh-ideas-v3-mobile-legibility-badge" className="text-good">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
+              <span
+                data-testid="fresh-ideas-v3-mobile-legibility-badge"
+                className={activeStoryboardPacket.allCutsMobileLegible ? "text-good" : "text-warn"}
+              >
                 {activeStoryboardPacket.allCutsMobileLegible ? "모바일 45자 이내 적정" : "말풍선 길이 점검"}
               </span>
-              <button
-                type="button"
-                disabled={disabled}
-                aria-pressed={previewViewMode === "scroll-375"}
-                data-testid="fresh-ideas-mode-a-scroll-view-toggle"
-                onClick={() => setPreviewViewMode((prev) => (prev === "cards" ? "scroll-375" : "cards"))}
-                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 py-1 font-sans text-xs ${
-                  previewViewMode === "scroll-375"
-                    ? "border-accent bg-raised font-medium text-fg"
-                    : "border-line bg-panel text-fg-2 hover:bg-raised"
-                } ${MOTION_BTN}`}
-              >
-                <Smartphone size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
-                <span>{previewViewMode === "scroll-375" ? "격자 카드 보기" : "375px 스크롤 프리플라이트"}</span>
-              </button>
-              <button
-                type="button"
-                disabled={disabled}
-                data-testid="fresh-ideas-mode-a-download-sheet-btn"
-                onClick={() => {
-                  downloadTextFileSafe(
-                    `conti-preflight-${activeStoryboardPacket.packetId}.md`,
-                    scrollPreflight.shootingSheetMarkdownKo,
-                    "text/markdown;charset=utf-8",
-                  );
-                  onCopyStoryboardScript?.(scrollPreflight.shootingSheetMarkdownKo);
-                }}
-                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 font-sans text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
-              >
-                <Download size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
-                <span>연출표 .md 저장</span>
-              </button>
+              <span className="text-fg-3">
+                {activeStoryboardPacket.packetId} · {activeStoryboardPacket.telemetryBasisKo}
+              </span>
               {onCopyStoryboardScript && (
                 <button
                   type="button"
                   disabled={disabled}
                   data-testid="fresh-ideas-v3-copy-script-btn"
                   onClick={() => onCopyStoryboardScript(applyMask(activeStoryboardPacket.scriptText))}
-                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 font-sans text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
                 >
-                  <Copy size={12} strokeWidth={1.5} className="shrink-0" aria-hidden />
+                  <Copy size={12} strokeWidth={1.5} aria-hidden />
                   <span>콘티 대본 복사</span>
                 </button>
               )}
             </div>
           </div>
-
-          {previewViewMode === "scroll-375" ? (
-            <div
-              data-testid="fresh-ideas-mode-a-scroll-simulator"
-              className="mx-auto flex w-full max-w-[375px] flex-col rounded-xl border border-line bg-panel p-3"
-            >
-              {scrollPreflight.items.map((item, idx) => {
-                const sourceCut = activeStoryboardPacket.cuts[idx]!;
-                return (
-                  <div key={item.cutNumber} className="flex flex-col">
-                    <article
-                      data-testid={`fresh-ideas-scroll-cut-${item.cutNumber}`}
-                      className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3"
-                    >
-                      <div className="flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
-                        <span className="font-medium text-fg">
-                          컷 {item.cutNumber} · {item.beatRoleKo} ({item.cameraShotCode})
-                        </span>
-                        <span className={item.safeZonePassed ? "text-good" : "text-warn"}>
-                          말풍선 면적 {item.bubbleAreaRatioPct}%
-                        </span>
-                      </div>
-                      <p className="text-[11px] leading-4 text-fg-3">{sourceCut.compositionKo}</p>
-                      <div
-                        data-testid={`fresh-ideas-optical-balloon-${item.cutNumber}`}
-                        className="self-start rounded-xl border border-accent/40 bg-raised px-3 py-2 text-xs leading-5 text-fg"
-                      >
-                        {item.opticalLinesKo.map((line, lineIdx) => (
-                          <p key={lineIdx}>{line}</p>
-                        ))}
-                      </div>
-                      <p className="font-mono text-[11px] text-fg-3">조명 · {sourceCut.lightingHintKo}</p>
-                    </article>
-                    <div
-                      data-testid={`fresh-ideas-scroll-gutter-${item.cutNumber}`}
-                      className="my-1.5 flex items-center justify-between rounded border border-dashed border-line px-2.5 py-1 font-mono text-[11px] tabular-nums text-fg-3"
-                    >
-                      <span>여백 {item.gutterAfterPx}px · {item.gutterReasonKo}</span>
-                      <span>체류 {item.dwellSeconds}초</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div
-              className={`grid grid-cols-1 gap-2 ${
-                activeStoryboardPacket.cutCountOption === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"
-              }`}
-            >
-              {activeStoryboardPacket.cuts.map((cut) => (
+          <div
+            className={`grid grid-cols-1 gap-2 ${
+              activeStoryboardPacket.cutCountOption === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"
+            }`}
+          >
+            {activeStoryboardPacket.cuts.map((cut) => {
+              const nonSpaceCount = countNonSpaceChars(cut.dialogueDraftKo);
+              const overLimit = nonSpaceCount > MAX_MOBILE_BALLOON_CHARS;
+              return (
                 <article
                   key={cut.cutNumber}
                   data-testid={`fresh-ideas-v3-storyboard-cut-${cut.cutNumber}`}
@@ -411,23 +314,49 @@ export function FreshIdeasModeALensAndStoryboardPanel({
                     <span className="font-mono text-[11px] font-medium tabular-nums text-fg">
                       컷 {cut.cutNumber} · {cut.beatRoleKo}
                     </span>
-                    <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-2">
-                      {cut.cameraShotCode} · {cut.dialogueCharacterCount}자
+                    <span
+                      data-testid={`fresh-ideas-v3-cut-char-meter-${cut.cutNumber}`}
+                      className={`rounded border px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                        overLimit
+                          ? "border-warn/50 bg-warn/10 text-warn"
+                          : "border-line bg-card text-fg-2"
+                      }`}
+                    >
+                      {cut.cameraShotCode} · {nonSpaceCount}/{MAX_MOBILE_BALLOON_CHARS}자
                     </span>
                   </div>
                   <p className="text-[11px] leading-4 text-fg-2">
                     <strong className="text-fg">구도:</strong> {cut.compositionKo}
                   </p>
-                  <p className="text-[11px] leading-4 text-fg">
-                    <strong className="text-fg-2">대사 초안:</strong> {applyMask(cut.dialogueDraftKo)}
-                  </p>
+                  {onUpdateStoryboardCutDialogue && !privacyMaskEnabled ? (
+                    <label className="flex flex-col gap-1 text-[11px]">
+                      <span className="font-medium text-fg-2">대사 초안:</span>
+                      <input
+                        type="text"
+                        disabled={disabled}
+                        aria-label={`컷 ${cut.cutNumber} 대사 초안`}
+                        data-testid={`fresh-ideas-v3-cut-dialogue-input-${cut.cutNumber}`}
+                        value={cut.dialogueDraftKo}
+                        onChange={(e) => onUpdateStoryboardCutDialogue(cut.cutNumber, e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                          if (e.key === "Enter") e.currentTarget.blur();
+                        }}
+                        className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+                      />
+                    </label>
+                  ) : (
+                    <p className="text-[11px] leading-4 text-fg">
+                      <strong className="text-fg-2">대사 초안:</strong> {applyMask(cut.dialogueDraftKo)}
+                    </p>
+                  )}
                   <p className="text-[11px] leading-4 text-fg-3">
                     <strong className="text-fg-2">조명 힌트:</strong> {cut.lightingHintKo}
                   </p>
                 </article>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
         </div>
       )}
 

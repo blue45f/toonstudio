@@ -50,9 +50,6 @@ import { buildStorySeedSettingRefs, resolveStorySeedReferencedSettings } from ".
 import { createWorldLoreExamples } from "./studio-world-lore";
 import { STUDIO_WORLD_LORE_UPDATED_EVENT, ensureStudioWorldLore, readStudioWorldLore, saveStudioWorldLoreEntries, type StudioWorldLoreState } from "./studio-world-lore-store";
 import { useStudioEpisodeDocumentTargets } from "./useStudioEpisodeDocumentTargets";
-import { isScopedStudioProjectRecord } from "./studio-local-project-record-guard";
-import { enqueuePendingAiProposal, type StoryLivingSpecState } from "./studio-story-living-spec-store";
-import { buildStoryPlanningEpisodeTelemetrySource } from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { applyFreshIdeasSeedToProjectPlanning, applyThreeCutPacketToProjectBeats, buildPlanningEpisodeTelemetrySource, freshIdeasEditorHandoffHref, handoffFreshIdeasScriptToEditor, undoFreshIdeasPlanningApply, type FreshIdeasPlanningUndoToken } from "./fresh-ideas-planning-apply-bridge";
@@ -277,7 +274,6 @@ function EpisodeSynopsisSurface({
   const [storySeedNotice, setStorySeedNotice] = useState<FreshIdeasStorySeedPayload | null>(null);
   const [storyboardPacketNotice, setStoryboardPacketNotice] = useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
   const [seedAppliedBannerKo, setSeedAppliedBannerKo] = useState<string | null>(null);
-  const [freshSeedUndoPlan, setFreshSeedUndoPlan] = useState<EpisodePlanWithSynopsis | null>(null);
   const [planningApplyUndo, setPlanningApplyUndo] = useState<FreshIdeasPlanningUndoToken | null>(null);
   const [planning, setPlanning] = useProjectPlanning(projectId);
   const [source] = useProjectStorySource(projectId);
@@ -458,6 +454,9 @@ function EpisodeSynopsisSurface({
             }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-raised">
               {t("콘티 전환점·컷 목록에 사본 반영", "Apply storyboard beats to episode & beats")}
             </button>
+            <a data-testid="story-planning-open-packet-editor-link" href={freshIdeasEditorHandoffHref(projectId)} onClick={() => handoffFreshIdeasScriptToEditor(window.sessionStorage, projectId, storyboardPacketNotice.scriptText)} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg">
+              {t("편집기 콘티로 열기", "Open in comic storyboard editor")}
+            </a>
             {planningApplyUndo && !storySeedNotice ? (
               <button type="button" data-testid="story-planning-undo-fresh-seed-btn" onClick={() => {
                 const restored = undoFreshIdeasPlanningApply(window.localStorage, planningApplyUndo, window);
