@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Check,
   CheckCircle2,
   ChevronDown,
   CircleDashed,
@@ -10,6 +11,7 @@ import {
   FlaskConical,
   GitCompareArrows,
   LayoutGrid,
+  Link2,
   Presentation,
 } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -51,9 +53,6 @@ import {
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("EngineeringStoryUi", ko, en);
 
-/* ── 상태 배지 ─────────────────────────────────────────────── */
-
-/** 상태 색은 테마의 의미 토큰(good/warn/bad/cool/accent)만 사용한다. 글자 라벨로도 상태를 전달한다. */
 const STATUS_STYLES: Record<EngineeringStatus, string> = {
   live: "border-good/40 bg-good/12 text-good",
   configured: "border-accent/40 bg-accent-soft text-accent",
@@ -100,8 +99,6 @@ export function EngineeringStatusBadge({
   );
 }
 
-/* ── 하위 탭 메뉴 ──────────────────────────────────────────── */
-
 function StepMark({ step, active }: { readonly step: number; readonly active: boolean }) {
   return (
     <span
@@ -116,10 +113,6 @@ function StepMark({ step, active }: { readonly step: number; readonly active: bo
   );
 }
 
-/**
- * 기술 소개 하위 메뉴. 큰 그림(번호 없음)·핵심(발표 동선 1~4)·발표(5)·자료로 묶고, 라벨은 항상 한 줄로 유지한다.
- * 좁은 화면에서는 가로로 넘겨 보며, 현재 항목이 보이도록 가로 위치만 맞춘다(세로 스크롤은 건드리지 않음).
- */
 export function EngineeringTechNav({ className }: { readonly className?: string }) {
   useBilingualI18nRevision();
   const pathname = usePathname();
@@ -186,8 +179,6 @@ export function EngineeringTechNav({ className }: { readonly className?: string 
   );
 }
 
-/* ── 좌측 고정 아틀라스 목차(시안 P) & 모바일 접이식 목차(모바일 시안 M4) ── */
-
 function AtlasTocGroups({ currentId }: { readonly currentId: EngineeringPageId }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -235,7 +226,6 @@ function AtlasTocGroups({ currentId }: { readonly currentId: EngineeringPageId }
   );
 }
 
-/** 도감 검색을 가리지 않도록 중복 문서 메뉴를 4-트랙 목차 한 곳에 모으되 기존 링크와 선택 상태를 유지한다. */
 function EngineeringCatalogMenu({ currentId }: { readonly currentId: EngineeringPageId }) {
   useBilingualI18nRevision();
   const current = findEngineeringPage(currentId);
@@ -244,7 +234,6 @@ function EngineeringCatalogMenu({ currentId }: { readonly currentId: Engineering
   useEffect(() => {
     const menu = menuRef.current;
     if (!menu) return;
-    // summary의 네이티브 키 동작은 그대로 두고, 열린 메뉴 내부 Escape만 보완한다.
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || !menu.open) return;
       event.preventDefault();
@@ -292,8 +281,6 @@ function EngineeringCatalogMenu({ currentId }: { readonly currentId: Engineering
   );
 }
 
-/* ── 페이지 머리말 ─────────────────────────────────────────── */
-
 function PageMeta({ page }: { readonly page: EngineeringPageEntry }) {
   if (page.readingMinutes) {
     return (
@@ -314,16 +301,11 @@ function PageMeta({ page }: { readonly page: EngineeringPageEntry }) {
   return null;
 }
 
-/** 레지스트리 순서 기준 다음 페이지. 마지막 페이지에는 없다(그때는 기술 허브로 이어진다). */
 function nextEngineeringPage(id: EngineeringPageId): EngineeringPageEntry | undefined {
   const index = ENGINEERING_PAGES.findIndex((page) => page.id === id);
   return index >= 0 ? ENGINEERING_PAGES[index + 1] : undefined;
 }
 
-/**
- * 머리말 안내 줄: 이 페이지가 답하는 질문 · 이런 분께 · 다음에 읽을 것.
- * 질문과 대상은 레지스트리의 선택 필드에서 오고, 다음 페이지는 하단 이어보기와 같은 순서(레지스트리 순서)를 따른다.
- */
 function PageGuide({ page }: { readonly page: EngineeringPageEntry }) {
   const next = nextEngineeringPage(page.id);
   if (!page.question && !page.audience) return null;
@@ -357,13 +339,6 @@ function PageGuide({ page }: { readonly page: EngineeringPageEntry }) {
   );
 }
 
-/**
- * 머리말 맨 위의 페이지 대표 장면 (마스트헤드). /about/data에서 검증된 장면 헤더 문법
- * (디자인 웨이브 21 전파): 전폭 장면 밴드가 첫 화면을 열고, 제목·소개는 그 아래 종속된다.
- * 레지스트리에 매핑된 기존 브랜드 아트(workflow-20260928)를 쓴다.
- * 원본 아트 로드가 실패하면 같은 세트의 대체 아트(illustrated-20260928)로 바꾸고,
- * 그것도 실패하면 깨진 이미지를 남기지 않고 자리를 접는다.
- */
 function EngineeringPageHeroArt({ page }: { readonly page: EngineeringPageEntry }) {
   useBilingualI18nRevision();
   const [stage, setStage] = useState<"workflow" | "fallback" | "gone">("workflow");
@@ -405,16 +380,33 @@ export function EngineeringPageIntro({
   readonly title: string;
   readonly description: string;
   readonly aside?: ReactNode;
-  /**
-   * 지정하면 레지스트리 항목에서 발표 동선 단계·읽기 시간과 함께
-   * "이 페이지가 답하는 질문 · 이런 분께 · 다음에 읽을 것" 안내 줄을 보여준다.
-   */
   readonly pageId?: EngineeringPageId;
 }) {
   useBilingualI18nRevision();
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+  const pageIndex = pageId ? ENGINEERING_PAGES.findIndex((entry) => entry.id === pageId) : -1;
   const page = pageId ? findEngineeringPage(pageId) : undefined;
   const group = page ? ENGINEERING_PAGE_GROUPS.find((entry) => entry.id === page.group) : undefined;
-  // 레지스트리 머리말의 안내·정체성은 유지하고, 별도 안내가 없는 도감 검색 화면만 압축한다.
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const copyCanonicalDocLink = async () => {
+    if (!page) return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${page.href}`);
+      setCopiedLink(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+    }
+  };
+
   if (variant === "catalog" && !page) {
     return (
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-4 sm:py-5">
@@ -453,10 +445,27 @@ export function EngineeringPageIntro({
           <div className="mt-4 mb-4"><EngineeringPageHeroArt page={page} /></div>
         </details> : null}
         {page ? (
-          <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-fg-3">
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-bold text-fg-3">
+            {pageIndex >= 0 ? (
+              <span
+                data-testid="engineering-doc-position"
+                className="rounded-full border border-line bg-panel px-2.5 py-1 font-mono tabular-nums text-fg-2"
+              >
+                {`${pageIndex + 1} / ${ENGINEERING_PAGES.length}`}
+              </span>
+            ) : null}
             <PageMeta page={page} />
             <span>{bi(page.purpose.ko, page.purpose.en)}</span>
-          </p>
+            <button
+              type="button"
+              data-testid="engineering-copy-doc-link"
+              onClick={() => void copyCanonicalDocLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {copiedLink ? <Check size={13} aria-hidden="true" className="text-good" /> : <Link2 size={13} aria-hidden="true" />}
+              {copiedLink ? bi("문서 주소 복사됨", "Document link copied") : bi("문서 주소 복사", "Copy document link")}
+            </button>
+          </div>
         ) : null}
       </div>
       {aside ? <div className="lg:max-w-sm">{aside}</div> : null}
@@ -464,8 +473,6 @@ export function EngineeringPageIntro({
     </header>
   );
 }
-
-/* ── 하단 이어보기 ─────────────────────────────────────────── */
 
 function PagerCard({
   page,
@@ -499,11 +506,6 @@ function PagerCard({
   );
 }
 
-/**
- * 전체 읽기 순서(레지스트리 배열 순서) 기준 이전·다음 글 카드.
- * 발표 동선 밖의 자료 페이지(영상·참고 자료·용어집·라이선스)도 실제 앞뒤 글을 받는다.
- * 순서의 처음에는 이전 글 대신, 끝에는 다음 글 대신 기술 허브 카드를 둔다.
- */
 function EngineeringPathPager({ current, className }: { readonly current: EngineeringPageId; readonly className?: string }) {
   useBilingualI18nRevision();
   const index = ENGINEERING_PAGES.findIndex((page) => page.id === current);
@@ -518,7 +520,6 @@ function EngineeringPathPager({ current, className }: { readonly current: Engine
   );
 }
 
-/** 기술 허브로 돌아가는 카드. 동선의 처음(이전 없음)과 끝(다음 없음)에 둔다. */
 function HubCard({ alignEnd = false }: { readonly alignEnd?: boolean }) {
   return (
     <Link
@@ -538,12 +539,6 @@ function HubCard({ alignEnd = false }: { readonly alignEnd?: boolean }) {
   );
 }
 
-/* ── 공통 페이지 틀 ────────────────────────────────────────── */
-
-/**
- * 기술 하위 페이지 공통 틀. 4-트랙 목차 메뉴, 현재 트랙 빠른 전환 띠, 본문, 이어보기 순서로 놓는다.
- * 기술 문서는 설명 문서 표면(합니다체)으로 선언한다(tone-policy.ts의 explanation).
- */
 export function EngineeringPageFrame({
   pageId,
   children,
@@ -551,7 +546,6 @@ export function EngineeringPageFrame({
   pager = true,
   variant = "document",
 }: {
-  /** 문서와 도감 모두 단일 목차 진입점을 사용하고 본문을 먼저 보여준다. */
   readonly variant?: "document" | "catalog";
   readonly pageId: EngineeringPageId;
   readonly children: ReactNode;

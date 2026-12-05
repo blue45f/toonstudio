@@ -10,7 +10,7 @@
  * (`newsletter-mail-adapter.ts`, `newsletter-mail-resend.ts` 참조).
  */
 
-import { Eye, History, Mail, PenLine, Plus, Save, Send, Trash2, Users } from "lucide-react";
+import { CheckCircle2, Clock3, Eye, History, Mail, PenLine, Plus, Save, Send, Trash2, Users } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 
@@ -105,11 +105,6 @@ const AUDIENCE_SEGMENT_OPTIONS: readonly {
   },
 ];
 
-/**
- * 뉴스레터 스토어는 IndexedDB 비동기 persist라, 복원이 끝나기 전에 화면을 열면
- * 빈 초기 상태가 진짜처럼 보이고(구독자 0명·초안 없음), 그 상태에서 임시 저장을
- * 누르면 복원된 issues에 방금 만든 초안이 덮여 사라진다. 복원 완료를 게이트로 쓴다.
- */
 function useNewsletterHydrated(): boolean {
   return useSyncExternalStore(
     (cb) => useNewsletterStore.persist.onFinishHydration(cb),
@@ -140,7 +135,6 @@ export function NewsletterComposePage() {
   const penNames = useNewsletterStore((state) => state.penNames);
   const setPenName = useNewsletterStore((state) => state.setPenName);
   const claimLegacyData = useNewsletterStore((state) => state.claimLegacyData);
-  // 필명은 계정별로 갈린다 — 다른 계정의 필명·초안이 이 화면에 새지 않게 한다.
   const penName = actorId ? (penNames[actorId] ?? null) : legacyPenName;
   const subscriptions = useNewsletterStore((state) => state.subscriptions);
   const issues = useNewsletterStore((state) => state.issues);
@@ -153,8 +147,6 @@ export function NewsletterComposePage() {
   const [penNameInput, setPenNameInput] = useState<string>(
     () => penName ?? getAuthSession()?.user.name ?? "",
   );
-  // Resend 키 등록 여부는 화면 진입 시점에 읽는다 — 키 등록은 API 키 허브에서 하고,
-  // 등록 뒤 이 화면으로 돌아오면 새 상태로 다시 읽힌다.
   const [resendConfigured] = useState(() =>
     isNewsletterResendConfigured(
       loadNewsletterResendApiKey(browserNewsletterSessionStorage()),
@@ -166,8 +158,6 @@ export function NewsletterComposePage() {
   const [notice, setNotice] = useState<Notice>(null);
   const [sending, setSending] = useState(false);
 
-  // 복원이 끝난 뒤 미귀속(레거시) 데이터를 현재 계정 소유로 확정한다. 이 확정 전에는
-  // 목록 필터가 ownerId로 거르므로, 다른 계정이 먼저 귀속시킨 데이터는 보이지 않는다.
   useEffect(() => {
     if (hydrated && actorId) claimLegacyData(actorId);
   }, [hydrated, actorId, claimLegacyData]);
@@ -183,6 +173,16 @@ export function NewsletterComposePage() {
   const editingSent = editingIssue?.status === "sent";
   const editorLocked = !penName || editingSent;
   const preview = buildNewsletterPreview({ authorName: penName ?? "", title, body });
+  const titleChars = title.trim().length;
+  const bodyChars = body.trim().length;
+  const paragraphCount = preview.paragraphs.length;
+  const readingMinutes = bodyChars === 0 ? 0 : Math.max(1, Math.ceil(bodyChars / 500));
+  const readinessItems = [
+    { id: "pen", done: Boolean(penName), label: pickLang("필명", "Pen name") },
+    { id: "title", done: titleChars > 0, label: pickLang("제목", "Subject") },
+    { id: "body", done: bodyChars > 0, label: pickLang("본문", "Body") },
+  ] as const;
+  const readyCount = readinessItems.filter((item) => item.done).length;
 
   const failureCopy = (reason: SendIssueFailureReason): string => {
     switch (reason) {
@@ -223,7 +223,6 @@ export function NewsletterComposePage() {
     setNotice(null);
   };
 
-  /** 편집 내용을 초안으로 확정하고 그 ID를 돌려준다. 발송 전에도 같은 경로를 쓴다. */
   const saveDraft = (): string | null => {
     if (!penName) return null;
     if (editingId) {
@@ -235,7 +234,6 @@ export function NewsletterComposePage() {
     return created.id;
   };
 
-  /** 초안을 확정하지 못한 이유를 공지로 남긴다 — 조용히 끝나면 사용자는 저장된 줄 안다. */
   const draftFailureNotice = () => {
     setNotice({
       kind: "error",
@@ -280,8 +278,6 @@ export function NewsletterComposePage() {
         setNotice({ kind: "error", text: failureCopy(result.reason) });
       }
     } catch {
-      // 어댑터가 결과 반환이 아니라 예외로 실패하는 경우(연결 오류 등)에도
-      // 무반응으로 끝나지 않게 오류 공지를 남긴다.
       setNotice({
         kind: "error",
         text: t(
@@ -296,7 +292,6 @@ export function NewsletterComposePage() {
 
   const handleDelete = () => {
     if (!editingId) return;
-    // 확인 없이 즉시 지우면 되돌릴 수 없다 — 발송 이력이 아닌 초안이라도 확인을 거친다.
     if (!window.confirm(t("이 초안을 삭제할까요? 되돌릴 수 없어요.", "Delete this draft? This can't be undone."))) return;
     if (deleteIssue(editingId, actorId)) {
       startNew();
@@ -338,7 +333,7 @@ export function NewsletterComposePage() {
         <nav aria-label={t("뉴스레터 메뉴", "Newsletter navigation")} className="flex flex-wrap gap-2">
           <a
             href="/newsletter"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-sm font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
           >
             <Mail size={15} aria-hidden />
             {t("내 구독 관리", "My subscriptions")}
@@ -346,7 +341,7 @@ export function NewsletterComposePage() {
           <a
             href="/newsletter/compose"
             aria-current="page"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-white"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-on-accent"
           >
             <PenLine size={15} aria-hidden />
             {t("작가용 뉴스레터 발송", "Author compose")}
@@ -390,8 +385,8 @@ export function NewsletterComposePage() {
                 onClick={() => setCampaignTemplate(item.id)}
                 className={
                   active
-                    ? "rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                    : "rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                    ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                    : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
                 }
               >
                 {pickLang(item.ko, item.en)}
@@ -418,8 +413,8 @@ export function NewsletterComposePage() {
                 onClick={() => setAudienceSegment(item.id)}
                 className={
                   active
-                    ? "rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
-                    : "rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
+                    ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+                    : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg-2"
                 }
               >
                 {pickLang(item.ko, item.en)}
@@ -453,7 +448,7 @@ export function NewsletterComposePage() {
           <button
             type="button"
             onClick={() => requestAuthModalOpen({ reason: "protected-action", mode: "login" })}
-            className="mt-4 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90"
+            className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-on-accent transition-opacity hover:opacity-90"
           >
             {t("로그인하기", "Sign in")}
           </button>
@@ -475,13 +470,13 @@ export function NewsletterComposePage() {
                   value={penNameInput}
                   onChange={(event) => setPenNameInput(event.target.value)}
                   placeholder={t("예: 김밤하늘", "e.g. Your pen name")}
-                  className="rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-fg"
+                  className="min-h-11 rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-fg"
                 />
               </label>
               <button
                 type="button"
                 onClick={() => setPenName(penNameInput, actorId)}
-                className="rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:border-line-strong"
+                className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:border-line-strong"
               >
                 {t("저장", "Save")}
               </button>
@@ -513,7 +508,7 @@ export function NewsletterComposePage() {
               <button
                 type="button"
                 onClick={startNew}
-                className="flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
               >
                 <Plus size={14} /> {t("새 글", "New")}
               </button>
@@ -541,7 +536,7 @@ export function NewsletterComposePage() {
                   onChange={(event) => setTitle(event.target.value)}
                   disabled={editorLocked}
                   placeholder={t("예: 「하늘 고래」 24화 소식", "e.g. New episode news")}
-                  className="rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-fg disabled:opacity-60"
+                  className="min-h-11 rounded-xl border border-line bg-card px-3 py-2.5 text-sm text-fg disabled:opacity-60"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-sm text-fg-2">
@@ -560,6 +555,56 @@ export function NewsletterComposePage() {
               </label>
             </div>
 
+            <div
+              data-testid="newsletter-compose-metrics-bar"
+              className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs text-fg-2"
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <span className="inline-flex items-center gap-1 font-medium text-fg">
+                  <Clock3 size={13} aria-hidden="true" className="text-accent" />
+                  {readingMinutes === 0
+                    ? pickLang("예상 읽기 0분", "0 min read")
+                    : pickLang(`예상 읽기 약 ${readingMinutes}분`, `~${readingMinutes} min read`)}
+                </span>
+                <span className="tabular-nums text-fg-3">
+                  {pickLang(
+                    `제목 ${titleChars}자 · 본문 ${bodyChars}자 · ${paragraphCount}개 단락`,
+                    `Subject ${titleChars} chars · Body ${bodyChars} chars · ${paragraphCount} paragraphs`,
+                  )}
+                </span>
+                <span
+                  data-testid="newsletter-readiness-summary"
+                  className="inline-flex flex-wrap items-center gap-1.5"
+                >
+                  <span className={readyCount === 3 ? "font-semibold text-good" : "font-semibold text-fg-2"}>
+                    {pickLang(`발송 준비 ${readyCount}/3`, `Ready ${readyCount}/3`)}
+                  </span>
+                  {readinessItems.map((item) => (
+                    <span
+                      key={item.id}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                        item.done
+                          ? "border-good/40 bg-good/10 text-good"
+                          : "border-line bg-panel text-fg-3"
+                      }`}
+                    >
+                      {item.done ? <CheckCircle2 size={11} aria-hidden="true" /> : null}
+                      {item.label}
+                    </span>
+                  ))}
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="newsletter-quick-preview-btn"
+                onClick={() => navigateScreen("preview")}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:border-accent/50 hover:bg-accent-soft"
+              >
+                <Eye size={14} aria-hidden="true" />
+                {pickLang("미리보기 확인", "Open preview")}
+              </button>
+            </div>
+
             {notice && (
               <p
                 role={notice.kind === "error" ? "alert" : "status"}
@@ -575,7 +620,7 @@ export function NewsletterComposePage() {
                   type="button"
                   onClick={handleSaveDraft}
                   disabled={!penName}
-                  className="flex items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:border-line-strong disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:border-line-strong disabled:opacity-50"
                 >
                   <Save size={15} /> {t("임시 저장", "Save draft")}
                 </button>
@@ -583,7 +628,7 @@ export function NewsletterComposePage() {
                   <button
                     type="button"
                     onClick={handleDelete}
-                    className="flex items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm text-fg-2 transition-colors hover:border-line-strong hover:text-fg"
                   >
                     <Trash2 size={15} /> {t("초안 삭제", "Delete draft")}
                   </button>
@@ -592,7 +637,7 @@ export function NewsletterComposePage() {
                   type="button"
                   onClick={handleSend}
                   disabled={!penName || sending}
-                  className="flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   <Send size={15} />
                   {sending ? t("보내는 중…", "Sending…") : t("발송하기", "Send")}
@@ -665,7 +710,7 @@ export function NewsletterComposePage() {
                       <button
                         type="button"
                         onClick={() => loadIssue(issue)}
-                        className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-4 py-3 text-left transition-colors hover:border-line-strong"
+                        className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-line px-4 py-3 text-left transition-colors hover:border-line-strong"
                       >
                         <span className="text-sm font-medium text-fg">
                           {issue.title.trim() || t("(제목 없음)", "(no subject)")}
