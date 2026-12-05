@@ -295,6 +295,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "text-dominant-baseline",
+        live: true,
+        title: {
+          ko: "글자 크기 기준 맞추기",
+          en: "Align text to a size baseline",
+        },
+        detail: {
+          ko: "조판의 글자 기준에서 가운데나 매달림을 고르면 글자가 글자 크기에 비례해 올라간다. 알파벳은 기존 위치다.",
+          en: "Choosing Center or Hanging in typesetting raises the letters in proportion to the font size. Alphabetic keeps the existing position.",
+        },
+      },
+      {
         id: "text-baseline-shift",
         live: true,
         title: {

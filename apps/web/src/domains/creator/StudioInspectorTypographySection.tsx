@@ -21,7 +21,7 @@ import { Suspense, useEffect, useRef } from "react";
 
 import { toggleDynamicText } from "./lettering/studio-dynamic-text";
 import { cycleLastGlyph, glyphChoicesFor } from "./lettering/studio-glyph-palette";
-import { studioTextBaselineShiftPx } from "./lettering/studio-text-baseline-shift";
+import { studioTextBaselineShiftPx, type StudioTextDominantBaseline } from "./lettering/studio-text-baseline-shift";
 import {
   STUDIO_TEXT_SCALE_RATIO_RANGE,
   readStudioTextBoxStyleFromElement,
@@ -533,6 +533,25 @@ export function StudioInspectorTypographySection({
             </button>
           </div>
 
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>글자 기준</span>
+            <select
+              value={text.dominantBaseline ?? "alphabetic"}
+              aria-label="글자 기준"
+              data-testid="text-dominant-baseline"
+              className="min-h-11 rounded border border-line bg-card px-2 text-xs text-fg"
+              onChange={(event) => {
+                const next = event.target.value as StudioTextDominantBaseline;
+                patchEl(text.id, {
+                  dominantBaseline: next === "alphabetic" ? undefined : next,
+                } as Partial<El>);
+              }}
+            >
+              <option value="alphabetic">알파벳</option>
+              <option value="central">가운데</option>
+              <option value="hanging">매달림</option>
+            </select>
+          </label>
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>기준선 이동</span>
             <span className="flex items-center gap-2">

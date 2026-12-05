@@ -302,6 +302,8 @@ export interface TextEl {
   flowInsideCircle?: boolean;
   /** 기준선 이동(px). 양수는 글자를 위로, 음수는 아래로. 0이면 생략한다. */
   baselineShift?: number;
+  /** 글자 크기에 맞춘 기준. 없으면 알파벳 기준이다. */
+  dominantBaseline?: "alphabetic" | "central" | "hanging";
   /** 동적 글자. 켜고 꺼도 글꼴·크기·색은 지워지지 않는다. */
   dynamicText?: boolean;
   /** Lossless dialogue ruby annotations. Rendering/exporters must report unsupported spans. */

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { studioTextBaselineShiftPx } from "./studio-text-baseline-shift";
+import {
+  studioTextBaselineShiftPx,
+  studioTextDominantBaselineOffsetPx,
+  studioTextRaisedPx,
+} from "./studio-text-baseline-shift";
 
 describe("studioTextBaselineShiftPx", () => {
   it("raises text for a positive shift and clamps the range", () => {
@@ -10,5 +14,13 @@ describe("studioTextBaselineShiftPx", () => {
     expect(studioTextBaselineShiftPx(-400)).toBe(-80);
     expect(studioTextBaselineShiftPx(undefined)).toBe(0);
     expect(studioTextBaselineShiftPx(Number.NaN)).toBe(0);
+  });
+
+  it("raises central and hanging baselines by a fraction of the font size", () => {
+    expect(studioTextDominantBaselineOffsetPx("alphabetic", 20)).toBe(0);
+    expect(studioTextDominantBaselineOffsetPx(undefined, 20)).toBe(0);
+    expect(studioTextDominantBaselineOffsetPx("central", 20)).toBeCloseTo(7, 5);
+    expect(studioTextDominantBaselineOffsetPx("hanging", 20)).toBeCloseTo(16, 5);
+    expect(studioTextRaisedPx({ baselineShift: 4, dominantBaseline: "central", fontSize: 20 })).toBeCloseTo(11, 5);
   });
 });
