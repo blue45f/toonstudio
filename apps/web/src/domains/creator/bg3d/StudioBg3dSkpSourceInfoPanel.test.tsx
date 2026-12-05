@@ -73,6 +73,7 @@ describe("선택 모델의 실제 SKP 원본 정보 조회", () => {
     expect(value.read).toHaveBeenCalledTimes(1);
     expect(screen.getByText("원근 컷")).toBeTruthy();
     expect(screen.getByText("평행 컷")).toBeTruthy();
+    expect(screen.getByText("카메라 없는 장면").closest("li")?.textContent).toContain("저장된 카메라 정보 없음");
     expect(screen.getByText("원근 투영")).toBeTruthy();
     expect(screen.getByText("평행 투영")).toBeTruthy();
     expect(screen.getAllByText("원본 FOV 47.5° · 기준 미확인")).toHaveLength(2);
@@ -212,10 +213,10 @@ describe("선택 모델의 실제 SKP 원본 정보 조회", () => {
     expect(screen.queryByText("카메라 21")).toBeNull();
     expect(screen.queryByText("카메라 256")).toBeNull();
     expect(screen.getAllByRole("listitem")).toHaveLength(20);
-    fireEvent.click(screen.getByRole("button", { name: "카메라 다음 페이지" }));
+    fireEvent.click(screen.getByRole("button", { name: "장면 다음 페이지" }));
     expect(screen.getByText("카메라 21")).toBeTruthy();
     expect(screen.queryByText("카메라 1")).toBeNull();
-    fireEvent.change(screen.getByLabelText("카메라 이름 검색"), { target: { value: "카메라 256" } });
+    fireEvent.change(screen.getByLabelText("장면 이름 검색"), { target: { value: "카메라 256" } });
     expect(screen.getByText("카메라 256")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "태그 목록 · 512개" }));
     expect(screen.queryByText("태그 512")).toBeNull();

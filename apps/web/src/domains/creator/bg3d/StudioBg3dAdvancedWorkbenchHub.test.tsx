@@ -506,6 +506,7 @@ describe("StudioBg3dAdvancedWorkbenchHub", () => {
     const result = await screen.findByTestId("bg3d-skp-source-available");
     expect(within(result).getByText("원근 컷")).toBeTruthy();
     expect(within(result).getByText("평행 컷")).toBeTruthy();
+    expect(within(result).getByText("카메라 없는 장면")).toBeTruthy();
     expect(within(result).getAllByText("원본 FOV 47.5° · 기준 미확인")).toHaveLength(2);
     expect(within(result).getByText("정의 (루트 포함)").nextElementSibling?.textContent).toBe("2");
     expect(source.read).toHaveBeenCalledTimes(1); expect(insert).toHaveBeenCalledTimes(1);

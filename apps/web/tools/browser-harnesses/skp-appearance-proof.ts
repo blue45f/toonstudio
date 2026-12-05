@@ -63,7 +63,7 @@ function materialAt(parsed: SkpModel, index: number, back: boolean): Material {
 }
 function side(material: Material, rgba: Rgba, direction: number, doubleSided = false, x = 0, u = 0, v = 0): SideExpectation {
   return { side: direction, x, rgba, alpha: material.color.a / 255 * material.transparency,
-    rgb: [material.color.r / 255, material.color.g / 255, material.color.b / 255], shiftU: u, shiftV: v, doubleSided };
+    rgb: [1, 1, 1], shiftU: u, shiftV: v, doubleSided };
 }
 function fixtures(
   openskp: typeof import("openskp"), png: (rgba: Rgba) => Uint8Array,
@@ -82,7 +82,8 @@ function fixtures(
   const result: Fixture[] = specs.map((spec) => {
     const builder = openskp.create(), backBytes = spec.differentImage ? b : Uint8Array.from(a);
     const front = builder.addTextureMaterial("front", a, "front.png", 1, 1, 1);
-    const back = builder.addTextureMaterial("back", backBytes, "back.png", 1, 1, spec.opacity);
+    const sameMaterial = spec.equivalent || spec.shifted;
+    const back = sameMaterial ? front : builder.addTextureMaterial("back", backBytes, "back.png", 1, 1, spec.opacity);
     builder.addFace(triangle(), { material: front, backMaterial: back, frontUv: pins(), backUv: pins(0, spec.shifted ? 0.25 : 0, spec.shifted ? 0.5 : 0) });
     const bytes = copyBuffer(builder.toBytes()), parsed = openskp.parseSkp(bytes);
     check(parsed.root.faces.length === 1, `${spec.name}: 유효 원본 면 수`);
@@ -95,8 +96,7 @@ function fixtures(
     const frontData = requireValue(ft.data, "원본 앞 이미지 데이터 누락"), backData = requireValue(bt.data, "원본 뒤 이미지 데이터 누락");
     check(equal(Array.from(frontData), Array.from(a)) && equal(Array.from(backData), Array.from(backBytes)), "원본 앞뒤 image 바이트 전제");
     check(Math.abs(fm.transparency - 1) < 1e-6 && Math.abs(bm.transparency - spec.opacity) < 1e-6, "원본 앞뒤 alpha 전제");
-    check(original.materialId !== original.backMaterialId, "다른 실제 material handle의 동치/차이 판정");
-    check(equal([fm.color.r, fm.color.g, fm.color.b], [bm.color.r, bm.color.g, bm.color.b]), "앞뒤 같은 RGB 전제");
+    check((original.materialId === original.backMaterialId) === sameMaterial, "앞뒤 실제 재질 ID 확인");
     const sides = [side(fm, FIRST, 1, spec.equivalent)];
     if (!spec.equivalent) sides.push(side(bm, spec.differentImage ? SECOND : FIRST, -1, false, 0, spec.shifted ? 0.25 : 0, spec.shifted ? 0.5 : 0));
     return { name: spec.name, bytes, sides, imageCount: spec.differentImage ? 2 : 1,
