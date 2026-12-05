@@ -3,6 +3,7 @@ import { BookOpen, Clapperboard, Copy, ExternalLink, GraduationCap, MonitorCheck
 import { StudioCreativeHoursCard } from "../../StudioCreativeHoursCard";
 import { createCreativeWorkTimeTracker } from "../../studio-creative-work-time-tracker";
 import { StudioFreshIdeasV2WorkbenchCard } from "../../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+import { buildGrowthIpEpisodeTelemetrySource } from "../../fresh-ideas/fresh-ideas-studio-host-telemetry";
 import { StudioIpMarketAndInteractiveGuideHub } from "../../ip-market-guide-hub";
 import { StudioIpExpansionPanel } from "../../storyworld/StudioIpExpansionPanel";
 import { useCallback, useMemo, useState } from "react";
@@ -236,6 +237,16 @@ export function SocialShareSection({
       .filter(Boolean)
       .join(" ") ||
     "웹툰 연재 기획안과 회차 제작 노트를 독자 유입용 5가지 에디토리얼 각도와 10개 채널 초안으로 변환한다.";
+  const growthEpisodeTelemetrySource = useMemo(
+    () =>
+      buildGrowthIpEpisodeTelemetrySource({
+        remixTitleKo: remixTitle,
+        hasWorldLore: Boolean(state?.synopsis.world.trim()),
+        firstAdaptationEpisode: state?.adaptationEpisodes[0],
+        voiceDialogues: state?.voiceDialogues,
+      }),
+    [remixTitle, state?.adaptationEpisodes, state?.synopsis.world, state?.voiceDialogues],
+  );
 
   return (
     <GrowthSection
@@ -270,6 +281,7 @@ export function SocialShareSection({
               ? `등록 회차 ${state.novelChapters.length}화 · 각색 에피소드 ${state.adaptationEpisodes.length}화`
               : undefined
           }
+          episodeTelemetrySource={growthEpisodeTelemetrySource}
           onStatusChange={notify}
         />
       </div>

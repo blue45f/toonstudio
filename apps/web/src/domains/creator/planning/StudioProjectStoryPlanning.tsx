@@ -50,6 +50,9 @@ import { buildStorySeedSettingRefs, resolveStorySeedReferencedSettings } from ".
 import { createWorldLoreExamples } from "./studio-world-lore";
 import { STUDIO_WORLD_LORE_UPDATED_EVENT, ensureStudioWorldLore, readStudioWorldLore, saveStudioWorldLoreEntries, type StudioWorldLoreState } from "./studio-world-lore-store";
 import { useStudioEpisodeDocumentTargets } from "./useStudioEpisodeDocumentTargets";
+import { isScopedStudioProjectRecord } from "./studio-local-project-record-guard";
+import { enqueuePendingAiProposal, type StoryLivingSpecState } from "./studio-story-living-spec-store";
+import { buildStoryPlanningEpisodeTelemetrySource } from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 import { applyFreshIdeasSeedToProjectPlanning, applyThreeCutPacketToProjectBeats, buildPlanningEpisodeTelemetrySource, freshIdeasEditorHandoffHref, handoffFreshIdeasScriptToEditor, undoFreshIdeasPlanningApply, type FreshIdeasPlanningUndoToken } from "./fresh-ideas-planning-apply-bridge";
@@ -274,6 +277,7 @@ function EpisodeSynopsisSurface({
   const [storySeedNotice, setStorySeedNotice] = useState<FreshIdeasStorySeedPayload | null>(null);
   const [storyboardPacketNotice, setStoryboardPacketNotice] = useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
   const [seedAppliedBannerKo, setSeedAppliedBannerKo] = useState<string | null>(null);
+  const [freshSeedUndoPlan, setFreshSeedUndoPlan] = useState<EpisodePlanWithSynopsis | null>(null);
   const [planningApplyUndo, setPlanningApplyUndo] = useState<FreshIdeasPlanningUndoToken | null>(null);
   const [planning, setPlanning] = useProjectPlanning(projectId);
   const [source] = useProjectStorySource(projectId);
