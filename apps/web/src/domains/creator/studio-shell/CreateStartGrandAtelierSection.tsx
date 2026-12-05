@@ -224,7 +224,7 @@ export function CreateStartGrandAtelierSection({
                   <h3 className="mt-2.5 text-sm font-semibold text-fg [word-break:keep-all] sm:text-[0.9375rem]">
                     {card.title}
                   </h3>
-                  <p className="mt-1 font-mono text-[11px] tabular-nums text-fg-3">
+                  <p className="mt-1 font-mono text-xs tabular-nums text-fg-3">
                     {card.specBadge}
                   </p>
                   <p className="mt-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">
@@ -257,9 +257,9 @@ export function CreateStartGrandAtelierSection({
           }
         }}
         data-testid="create-pro-tools-disclosure"
-        className="group/pro rounded-xl border border-line bg-panel"
+        className="group/pro border-t border-line pt-4"
       >
-        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
           <span className="min-w-0 [word-break:keep-all]">
             {bt("규격 직접 정하기 · 전문 도구", "Custom size · pro tools")}
           </span>
@@ -269,7 +269,7 @@ export function CreateStartGrandAtelierSection({
         </summary>
         <section
           aria-label={bt("전문 도구와 규격 직접 정하기", "Pro tools and custom size")}
-          className="grid gap-5 border-t border-line p-4 sm:p-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(19rem,1fr)]"
+          className="mt-3 grid gap-5 pt-2 lg:grid-cols-[minmax(0,1.65fr)_minmax(19rem,1fr)]"
         >
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -299,7 +299,7 @@ export function CreateStartGrandAtelierSection({
                     <LaneIcon size={20} strokeWidth={1.6} aria-hidden="true" className="mt-0.5 shrink-0 text-fg-3" />
                     <span className="min-w-0 flex-1">
                       <strong className="block text-xs font-semibold text-fg [word-break:keep-all]">{bt(lane.koTitle, lane.enTitle)}</strong>
-                      <span className="mt-0.5 block text-[11px] leading-4 text-fg-2 [word-break:keep-all]">{bt(lane.koBody, lane.enBody)}</span>
+                      <span className="mt-0.5 block text-xs leading-5 text-fg-2 [word-break:keep-all]">{bt(lane.koBody, lane.enBody)}</span>
                     </span>
                   </Link>
                 );
@@ -390,13 +390,13 @@ export function CreateStartGrandAtelierSection({
       <section
         data-testid="create-allinone-pro-suite-disclosure"
         aria-label={bt("고급 도구 더 보기", "More advanced tools")}
-        className="mt-4 rounded-xl border border-line bg-panel p-3.5 transition-colors hover:border-line-strong"
+        className="mt-2 border-t border-line pt-4"
       >
         <button
           type="button"
           aria-expanded={allInOneSuiteOpen}
           onClick={() => setAllInOneSuiteOpen((prev) => !prev)}
-          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-1 py-2 text-left transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <span className="text-sm font-semibold text-fg [word-break:keep-all]">
             {bt("고급 도구 더 보기", "More advanced tools")}

@@ -90,10 +90,10 @@
   line-height: 1.25;
 }
 
-/* 전역 공개 GNB 활성 필. 뜻 없는 무지개 헤어라인·리본은 두지 않는다(현재 위치 밑줄은 악센트 한 색). */
+/* 전역 공개 GNB 반투명 글래스. 활성 밑줄은 public-site-shell.css의 3색 스펙트럼 잉크로 일원화한다. */
 .site-header {
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
 }
 
 /* 홈은 히어로에 주 행동이 있다. 강조 채움 단추는 화면에 하나만 둔다. */
@@ -101,12 +101,6 @@
 /* 머리줄은 로고·링크 셋·로그인·전체 메뉴만 둔다. 검색은 전체 메뉴 시트의 검색 칸과 ⌘K로, 알림은 시트의 '알림 센터'로 연다.
  * 알림 칸은 동기화가 계속 돌도록 마운트한 채 숨긴다. */
 .site-header :is(.site-header__search, .site-header__notifications) { display: none; }
-
-.site-header__ink {
-  height: 2.5px;
-  border-radius: 999px;
-  background: var(--color-accent);
-}
 
 .site-header__primary-link {
   border: 1px solid transparent;
@@ -265,12 +259,6 @@ details[data-role-journey-bar] {
 }
 
 @media (hover: hover) {
-  .site-header__primary-link:hover {
-    border-color: color-mix(in oklch, var(--ts-spectrum-collab) 34%, var(--color-line));
-    background: color-mix(in oklch, var(--ts-spectrum-collab) 10%, var(--color-raised));
-    color: var(--color-fg);
-    transform: translateY(-1px);
-  }
   [data-role-journey-bar] :is(a, button):hover {
     border-color: var(--ts-journey-tone);
     background: color-mix(in oklch, var(--ts-journey-tone) 14%, var(--color-raised));

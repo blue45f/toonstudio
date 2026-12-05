@@ -375,13 +375,6 @@ export function CreateStartPage() {
             </nav>
           </div>
 
-          <Suspense fallback={null}>
-            <LazyStudioInteractiveMotionStage
-              locale={locale.startsWith("ko") ? "ko" : "en"}
-              className="mt-5"
-            />
-          </Suspense>
-
           <details
             onToggle={(event) => {
               if (event.target === event.currentTarget && event.currentTarget.open) {
@@ -389,17 +382,23 @@ export function CreateStartPage() {
               }
             }}
             data-testid="create-atelier-disclosure"
-            className="group/atelier-more mt-5 rounded-xl border border-line bg-panel"
+            data-spectrum-domain="draw"
+            className="create-start-disclosure group/atelier-more mt-5 rounded-xl border border-line bg-panel"
           >
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
               <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
-                <Ruler size={18} strokeWidth={1.6} aria-hidden="true" className="create-start-line-icon" />
+                <span className="create-start-disclosure-icon" aria-hidden="true">
+                  <Ruler size={18} strokeWidth={1.6} aria-hidden="true" />
+                </span>
                 <span className="min-w-0">
                   <span className="block font-semibold text-fg">{bt("다른 규격과 도구 보기", "More formats & tools")}</span>
                   <span className="mt-0.5 block text-xs text-fg-3">{bt("세로 스크롤·정방형 4컷 프리셋, 3D·브러시 도구 모음", "Scroll, square 4-panel presets, 3D and brush tools")}</span>
                 </span>
               </span>
-              <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/atelier-more:rotate-180 motion-reduce:transition-none" />
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="create-start-disclosure-badge">{bt("4 규격 · 5 도구", "4 formats · 5 tools")}</span>
+                <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/atelier-more:rotate-180 motion-reduce:transition-none" />
+              </span>
             </summary>
             {atelierActivated ? (
               <div className="border-t border-line p-3 sm:p-5">
@@ -417,17 +416,23 @@ export function CreateStartPage() {
               }
             }}
             data-testid="create-ai-blueprint-disclosure"
-            className="group/ai-composer mt-3 rounded-xl border border-line bg-panel"
+            data-spectrum-domain="character"
+            className="create-start-disclosure group/ai-composer mt-3 rounded-xl border border-line bg-panel"
           >
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
               <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
-                <MessageSquareText size={18} strokeWidth={1.6} aria-hidden="true" className="create-start-line-icon" />
+                <span className="create-start-disclosure-icon" aria-hidden="true">
+                  <MessageSquareText size={18} strokeWidth={1.6} aria-hidden="true" />
+                </span>
                 <span className="min-w-0">
                   <span className="block font-semibold text-fg">{bt("글 한 줄로 콘티 초안 만들기", "Draft a storyboard from one line")}</span>
                   <span className="mt-0.5 block text-xs text-fg-3">{bt("줄거리 한 줄을 적으면 컷 구성과 대사 초안이 나와요", "Write a one-line plot to get a draft of panels and dialogue")}</span>
                 </span>
               </span>
-              <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/ai-composer:rotate-180 motion-reduce:transition-none" />
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="create-start-disclosure-badge">{bt("1줄 → 콘티", "1 line → board")}</span>
+                <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/ai-composer:rotate-180 motion-reduce:transition-none" />
+              </span>
             </summary>
             {aiComposerActivated ? (
               <div className="border-t border-line p-4 sm:p-5">
@@ -444,22 +449,40 @@ export function CreateStartPage() {
       ) : null}
 
       {activeSection === "all" ? (
-        <details className="group/workflow-more mt-3 rounded-xl border border-line bg-panel">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
-              <BookOpen size={18} strokeWidth={1.6} aria-hidden="true" className="create-start-line-icon" />
-              <span className="min-w-0">
-                <span className="block font-semibold text-fg">{bt("장르 프리셋과 제작 순서 보기", "Genre presets and production steps")}</span>
-                <span className="mt-0.5 block text-xs text-fg-3">{bt("로맨스·판타지·학원물 설정과 한 화를 끝내는 순서", "Romance, fantasy and school settings, and the steps to finish an episode")}</span>
+        <>
+          <details
+            data-testid="create-workflow-disclosure"
+            data-spectrum-domain="collab"
+            className="create-start-disclosure group/workflow-more mt-3 rounded-xl border border-line bg-panel"
+          >
+            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-medium text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span className="flex min-w-0 items-center gap-3 [word-break:keep-all]">
+                <span className="create-start-disclosure-icon" aria-hidden="true">
+                  <BookOpen size={18} strokeWidth={1.6} aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-semibold text-fg">{bt("장르 프리셋과 제작 순서 보기", "Genre presets and production steps")}</span>
+                  <span className="mt-0.5 block text-xs text-fg-3">{bt("로맨스·판타지·학원물 설정과 한 화를 끝내는 순서", "Romance, fantasy and school settings, and the steps to finish an episode")}</span>
+                </span>
               </span>
-            </span>
-            <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/workflow-more:rotate-180 motion-reduce:transition-none" />
-          </summary>
-          <div className="space-y-6 border-t border-line p-4 sm:p-5">
-            <GuidedGenreStarterCards className="mt-0" />
-            {renderStoryPipelineSection("mt-0")}
-          </div>
-        </details>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="create-start-disclosure-badge">{bt("4단계 흐름", "4-step flow")}</span>
+                <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open/workflow-more:rotate-180 motion-reduce:transition-none" />
+              </span>
+            </summary>
+            <div className="space-y-6 border-t border-line p-4 sm:p-5">
+              <GuidedGenreStarterCards className="mt-0" />
+              {renderStoryPipelineSection("mt-0")}
+            </div>
+          </details>
+
+          <Suspense fallback={null}>
+            <LazyStudioInteractiveMotionStage
+              locale={locale.startsWith("ko") ? "ko" : "en"}
+              className="mt-6"
+            />
+          </Suspense>
+        </>
       ) : null}
 
       {activeSection === "all" ? <nav aria-label={bt("다른 시작 화면", "More start pages")}

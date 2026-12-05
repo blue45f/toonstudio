@@ -10,19 +10,20 @@
   background:
     radial-gradient(
       56rem 42rem at var(--sheen-x, 76%) var(--sheen-y, 44%),
-      color-mix(in oklch, var(--reel-scene-pigment, oklch(0.735 0.175 32)) 26%, transparent),
+      color-mix(in oklch, var(--reel-scene-pigment, oklch(0.735 0.175 32)) 36%, transparent),
       transparent 66%
     ),
     radial-gradient(
       44rem 34rem at 22% 84%,
-      color-mix(in oklch, var(--reel-scene-secondary, oklch(0.8 0.155 72)) 16%, transparent),
+      color-mix(in oklch, var(--reel-scene-secondary, oklch(0.8 0.155 72)) 22%, transparent),
       transparent 64%
     ),
-    radial-gradient(ellipse at 78% 46%, color-mix(in oklch, var(--home-stage-paper) 14%, var(--home-stage-desk)), transparent 65%),
+    radial-gradient(ellipse at 78% 46%, color-mix(in oklch, var(--home-stage-paper) 16%, var(--home-stage-desk)), transparent 65%),
     var(--home-stage-desk);
   overflow: clip;
   perspective: var(--stage-perspective, 1120px);
-  clip-path: inset(6.75rem 0 0 0);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 4.5rem, black 8.5rem);
+  mask-image: linear-gradient(to bottom, transparent 0, transparent 4.5rem, black 8.5rem);
 }
 .home-reel__rail { position: relative; z-index: 1; }
 
@@ -47,7 +48,8 @@
     grid-row: 2 / 3;
     grid-column: 1 / -1;
     container-type: size;
-    clip-path: none;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   .home-reel-sheet {
     --home-reel-sheet-size: clamp(min(86cqw, 100cqh + 4rem), 100cqh - 0.5rem, 100cqw + 0.5rem);
@@ -79,17 +81,23 @@
 }
 .home-reel-scene {
   visibility: hidden;
-  filter: drop-shadow(0 24px 36px color-mix(in oklch, var(--home-stage-desk) 68%, transparent));
+  filter:
+    drop-shadow(0 0 2px color-mix(in oklch, var(--reel-scene-pigment, oklch(0.735 0.175 32)) 78%, transparent))
+    drop-shadow(0 24px 36px color-mix(in oklch, var(--home-stage-desk) 68%, transparent));
 }
 .home-reel-scene:is([data-state="active"], [data-state="backdrop"]) { visibility: visible; }
 .home-reel-scene * { transform-box: view-box; }
 
 /* ------------------------------------------------------------ 칠과 선 */
-.home-reel-desk .home-reel-paper-under2 { fill: color-mix(in oklch, var(--home-stage-paper-shade) 78%, var(--reel-scene-pigment, var(--home-stage-ink))); }
+.home-reel-desk .home-reel-paper-under2 { fill: color-mix(in oklch, var(--home-stage-paper-shade) 54%, var(--reel-scene-pigment, var(--home-stage-ink))); }
 .home-reel-desk .home-reel-paper-under { fill: var(--home-stage-paper-shade); }
 .home-reel-desk .home-reel-paper-cast { fill: color-mix(in oklch, var(--home-stage-desk) 74%, transparent); }
 .home-reel-dot { fill: var(--home-stage-ink); }
-.home-reel-scene .home-reel-paper,
+.home-reel-scene .home-reel-paper {
+  fill: var(--home-stage-paper);
+  stroke: color-mix(in oklch, var(--reel-scene-pigment, oklch(0.735 0.175 32)) 54%, transparent);
+  stroke-width: 2.8;
+}
 .home-reel-scene .home-reel-balloon-fill { fill: var(--home-stage-paper); }
 .home-reel-scene .home-reel-ink,
 .home-reel-scene .home-reel-phone { fill: var(--home-stage-ink); }
@@ -183,6 +191,9 @@
   .home-reel-sheet,
   .home-reel-desk { transform: none !important; }
   .home-reel-scene * { animation: none !important; }
+}
+:root[data-design-theme="contrast"] .home-reel-scene {
+  filter: none;
 }
 @media (forced-colors: active) {
   .home-reel__stage { display: none; }

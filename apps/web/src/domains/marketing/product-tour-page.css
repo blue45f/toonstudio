@@ -1,28 +1,63 @@
-/* /product-tour — marketing-page.css의 --mk-* 토큰만 사용한다.
-   히어로 상단 간격은 브랜드 필름 페이지와 같은 clamp를 쓴다. */
+/* /product-tour — 시네마-퍼스트 1행 압축 · marketing-page.css의 --mk-* 토큰만 사용한다. */
 .product-tour__hero {
   position: relative;
   display: grid;
-  padding-block: clamp(20px, 3.4vw, 44px) clamp(14px, 2vw, 24px);
+  padding-block: clamp(12px, 1.8vw, 22px) clamp(8px, 1.2vw, 14px);
 }
 
 .product-tour__hero-copy {
   display: grid;
   justify-items: start;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
 }
 
-.product-tour__hero-copy .mk-title { max-width: 22ch; font-size: clamp(30px, 4vw, 50px); }
-.product-tour__hero-copy .mk-lead { max-width: 52ch; }
+.product-tour__hero-copy .mk-title { max-width: 24ch; font-size: clamp(28px, 3.4vw, 44px); }
+.product-tour__hero-copy .mk-lead { max-width: 56ch; font-size: clamp(14px, 1.1vw, 16px); line-height: 1.65; }
+
+@media (min-width: 1024px) {
+  .product-tour__hero-copy {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 8px 24px;
+  }
+  .product-tour__hero-copy .mk-title,
+  .product-tour__hero-copy .mk-lead {
+    grid-column: 1;
+  }
+  .product-tour__hero-copy .mk-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    justify-self: end;
+    align-self: end;
+  }
+  .product-tour__hero-copy .product-tour__facts {
+    grid-column: 1 / -1;
+  }
+}
 
 /* 영상 아래 보조 탭(챕터별 기능·역할별 시작·새로 더해진 기능)과 마무리 */
 .product-tour__more { padding-block: clamp(20px, 3.4vw, 44px) 0; }
+.product-tour__downloads { padding-block: clamp(24px, 3.6vw, 44px) 0; }
 .product-tour__more-head { display: grid; gap: 8px; margin-bottom: 14px; }
 .product-tour__more-head .mk-h2 { font-size: clamp(22px, 2.4vw, 32px); }
 .product-tour__note { max-width: 70ch; margin-bottom: 14px; font-size: 14px; line-height: 1.7; }
-.product-tour__next { display: grid; gap: 4px; padding-block: clamp(20px, 3vw, 36px) 0; }
-.product-tour__next-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.product-tour__next { display: grid; gap: 10px; padding-block: clamp(20px, 3vw, 36px) 0; }
+.product-tour__next-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--mk-line);
+}
+.product-tour__next-links .mk-link {
+  color: var(--mk-fg-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.product-tour__next-links .mk-link:hover {
+  color: var(--mk-fg);
+}
 
 /* 영상 속 기능 바로 열기 */
 .product-tour-page__journey-grid {
@@ -94,6 +129,7 @@
   color: var(--mk-on-media);
   font-size: 12px;
   font-weight: 750;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
@@ -151,27 +187,55 @@
 /* 챕터 카드의 기능 링크와 사용 조건 배지(베타·실험·프로젝트 필요 등) */
 .product-tour__feature-open { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-width: 0; }
 
-/* 이 장면에 쓰인 기술: 도감 카드 칩 + 제작 스토리 링크(상태 배지는 색이 아니라 글자로 알린다) */
-.product-tour__tech {
-  display: grid;
-  gap: 6px;
+/* 이 장면에 쓰인 기술: 컴팩트 접기(<details>)로 카드당 배지 과부하를 해소한다. */
+.product-tour__tech-fold {
   margin-top: 2px;
-  padding-top: 10px;
+  padding-top: 6px;
   border-top: 1px dashed var(--mk-line);
 }
+
+.product-tour__tech-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--mk-fg-2);
+  border-radius: 8px;
+}
+
+.product-tour__tech-summary::-webkit-details-marker { display: none; }
+.product-tour__tech-summary:hover { color: var(--mk-fg); }
 
 .product-tour__tech-title {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
-  color: var(--mk-fg-2);
+  gap: 6px;
+  color: inherit;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
 }
 
 .product-tour__tech-title > svg { flex: none; color: var(--mk-accent); }
-.product-tour__tech-title small { color: var(--mk-fg-3); font-size: 12px; font-weight: 650; }
+
+.product-tour__tech-chevron {
+  flex: none;
+  color: var(--mk-fg-3);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.product-tour__tech-fold[open] .product-tour__tech-chevron { transform: rotate(180deg); }
+
+.product-tour__tech-body {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+}
+
 .product-tour__tech-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .product-tour__tech-chips .mk-chip { max-width: 100%; }
 
@@ -199,9 +263,9 @@
   border: 1px solid var(--mk-line-strong);
   border-radius: 999px;
   color: var(--mk-fg);
-  font-size: 11px;
+  font-size: 12px;
   font-style: normal;
-  font-weight: 800;
+  font-weight: 750;
   line-height: 1;
 }
 
@@ -336,24 +400,103 @@
   font-weight: 750;
 }
 
-.product-tour__facts { color: var(--mk-fg-2); font-size: 14px; }
-.product-tour__chapter-time {
-  padding: 16px 20px 0;
-  color: var(--mk-fg-3);
+/* IR 검토본·소개서 3장은 ServiceFlowNext 대비 차분한 보조 위계로 정돈한다. */
+.product-tour__downloads-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.product-tour__download-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px 18px;
+  background: var(--mk-surface);
+  box-shadow: none;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.product-tour__download-card:hover {
+  border-color: var(--mk-line-strong);
+  background: var(--mk-raised);
+}
+
+.product-tour__download-card .mk-badge {
+  justify-self: start;
+  border-color: var(--mk-line-strong);
+  background: transparent;
+  color: var(--mk-fg-2);
+}
+
+.product-tour__download-card h3 { font-size: 16px; font-weight: 750; color: var(--mk-fg); }
+.product-tour__download-card p { color: var(--mk-fg-2); font-size: 13px; line-height: 1.65; }
+.product-tour__download-card small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+  color: var(--mk-fg-2);
   font-size: 13px;
   font-weight: 700;
+}
+
+.product-tour__facts { color: var(--mk-fg-2); font-size: 13px; }
+
+/* concept 2개 카드(comic·space): <img> 없이 16:10 타이포그래피 슬레이트 그리드로 3열 높이를 맞춘다. */
+.product-tour__chapter-time {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--mk-line);
+  background:
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in oklch, var(--mk-line) 55%, transparent) 0 1px,
+      transparent 1px 28px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in oklch, var(--mk-line) 55%, transparent) 0 1px,
+      transparent 1px 28px
+    ),
+    radial-gradient(
+      80% 70% at 50% 45%,
+      var(--spectrum-domain-pigment-wash, color-mix(in oklch, var(--mk-accent) 12%, transparent)),
+      transparent 72%
+    ),
+    var(--mk-raised);
+  color: var(--mk-fg);
+  font-family: var(--font-display, var(--font-sans));
+  font-size: clamp(24px, 2.4vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+}
+
+.product-tour__chapter-time > span {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in oklch, var(--mk-accent) 42%, var(--mk-line-strong));
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--mk-surface) 88%, transparent);
 }
 
 @media (max-width: 1100px) {
   .product-tour-page__journey-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .product-tour__after-grid { grid-template-columns: minmax(0, 1fr); }
   .product-tour__role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .product-tour__downloads-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 620px) {
   .product-tour-page__journey-grid,
-  .product-tour__role-grid { grid-template-columns: minmax(0, 1fr); }
+  .product-tour__role-grid,
+  .product-tour__downloads-grid { grid-template-columns: minmax(0, 1fr); }
   .product-tour__after-card { grid-template-columns: minmax(0, 1fr); }
   .product-tour__after-card figure { min-height: 0; aspect-ratio: 16 / 10; }
   .product-tour__after-actions > .mk-button { flex: 1 1 100%; }
@@ -374,7 +517,8 @@
   .product-tour__feature figure img,
   .product-tour__after-card,
   .product-tour__after-card figure img,
-  .product-tour__role {
+  .product-tour__role,
+  .product-tour__tech-chevron {
     transition: none !important;
     translate: none !important;
     transform: none !important;
@@ -387,14 +531,24 @@
   box-shadow: none;
 }
 
+:root[data-design-theme="contrast"] .product-tour__chapter-time {
+  background: var(--mk-surface);
+}
+
+:root[data-design-theme="contrast"] .product-tour__visual-badge {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 @media (prefers-contrast: more), (forced-colors: active) {
   .product-tour__feature,
   .product-tour__after-card,
   .product-tour__role {
     box-shadow: none;
   }
+  .product-tour__chapter-time { background: Canvas; color: CanvasText; }
   .product-tour__feature figcaption { border: 2px solid CanvasText; }
   .product-tour__feature figcaption,
-  .product-tour__visual-badge { background: Canvas; color: CanvasText; }
+  .product-tour__visual-badge { background: Canvas; color: CanvasText; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .product-tour__visual-badge { border: 2px solid CanvasText; }
 }

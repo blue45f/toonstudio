@@ -69,7 +69,7 @@ function GalleryTabs({ value, onChange, compact = false }: { value: ShowcaseGall
             onKeyDown={(event) => moveFocus(event, index)}
             className={cn(
               // 모바일은 4칸 균등(아이콘 위·라벨 아래), sm 이상은 한 줄 알약 탭.
-              compact ? "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 text-xs font-semibold transition-colors duration-150 sm:px-3.5 sm:text-sm" : "inline-flex min-h-14 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-1 text-sm font-semibold transition-colors duration-150 sm:min-h-11 sm:flex-row sm:gap-1.5 sm:px-3.5 sm:font-medium",
+              compact ? "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 text-xs font-semibold transition-colors duration-150 active:scale-[0.97] motion-reduce:active:scale-100 sm:px-3.5 sm:text-sm" : "inline-flex min-h-14 flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-xl px-1 text-sm font-semibold transition-colors duration-150 active:scale-[0.97] motion-reduce:active:scale-100 sm:min-h-11 sm:flex-row sm:gap-1.5 sm:px-3.5 sm:font-medium",
               CHIP_FOCUS,
               active ? "bg-accent text-on-accent shadow-md shadow-accent/25" : "text-fg-2 hover:bg-raised hover:text-fg",
             )}
@@ -117,7 +117,7 @@ function FilterChip({ pressed, onClick, children }: { pressed: boolean; onClick:
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        "min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors",
+        "min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors active:scale-[0.97] motion-reduce:active:scale-100",
         CHIP_FOCUS,
         pressed ? "border-accent/60 bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised",
       )}
@@ -200,18 +200,23 @@ function ActiveFilters({ query, bt, onClear, onClearAll }: {
  * 좁은 화면에서는 정렬·필터를 한 줄 가로 레일로 두어 여러 줄로 쌓이지 않게 한다.
  * 팔로잉 탭은 정렬이 없고, 필터는 전체 작품 탭에만 있다(북마크는 내 목록이라 조건을 두지 않는다).
  */
-export function GalleryToolbar({ view, onPatch, compactFilters = false }: {
+export function GalleryToolbar({ view, onPatch, compactFilters = false, className }: {
   readonly view: GalleryView;
   /** 주소 조건을 바꾼다. 값이 null이면 그 조건을 지운다. */
   readonly onPatch: (patch: Readonly<Record<string, string | null>>) => void;
   /** 쇼케이스는 기본 보기부터 고르고, 상세 조건을 이름 있는 보조 영역에서 연다. */
   readonly compactFilters?: boolean;
+  readonly className?: string;
 }) {
   const bt = useBilingual("CreateGalleryPage");
   const { tab, query } = view;
   const showSort = tab !== "following";
   const showWorkFilters = tab === "works";
   const currentSort = SORTS.find(option => option.value === query.sort) ?? SORTS[0];
+  const activeFilterCount = (query.tag ? 1 : 0)
+    + (query.contentType !== "all" ? 1 : 0)
+    + (query.provenance ? 1 : 0)
+    + (query.portfolio ? 1 : 0);
 
   const filterControls = showSort || showWorkFilters ? (
         <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
@@ -252,12 +257,21 @@ export function GalleryToolbar({ view, onPatch, compactFilters = false }: {
       ) : null;
 
   return (
-    <div className={cn("rounded-2xl border border-line bg-panel", compactFilters ? "mb-4 flex flex-wrap items-start gap-2 p-2 sm:p-3" : "mb-6 space-y-3 p-3 sm:p-4")}>
+    <div className={cn("rounded-2xl border border-line bg-panel", compactFilters ? "mb-4 flex flex-wrap items-center gap-2 p-1.5 sm:p-2" : "mb-6 space-y-3 p-3 sm:p-4", className)}>
       <GalleryTabs value={tab} compact={compactFilters} onChange={(next) => onPatch({ tab: next === "works" ? null : next })} />
       {compactFilters && filterControls ? (
         <details className="group/gallery-filters w-14 shrink-0 rounded-xl border border-line bg-canvas/50 px-1 open:order-2 open:w-full sm:w-auto sm:px-3" aria-label={bt("작품 조건 더 보기", "More work filters")}>
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-0.5 rounded-lg text-xs font-semibold text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-accent sm:gap-2 sm:text-sm [&::-webkit-details-marker]:hidden">
-            <span className="flex flex-col items-center leading-4 sm:flex-row sm:gap-1"><span><span className="sm:hidden">{bt("조건", "Filter")}</span><span className="hidden sm:inline">{bt("조건 더 보기", "More filters")} ·</span></span><span>{bt(currentSort?.ko ?? "최신", currentSort?.en ?? "Latest")}</span></span>
+            <span className="flex flex-col items-center leading-4 sm:flex-row sm:gap-1">
+              <span>
+                <span className="sm:hidden">{bt("조건", "Filter")}</span>
+                <span className="hidden sm:inline">{bt("조건 더 보기", "More filters")} ·</span>
+              </span>
+              <span className="tabular-nums">
+                {bt(currentSort?.ko ?? "최신", currentSort?.en ?? "Latest")}
+                {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+              </span>
+            </span>
             <ChevronDown size={12} aria-hidden className="shrink-0 transition-transform group-open/gallery-filters:rotate-180 motion-reduce:transition-none" />
           </summary>
           <div className="border-t border-line py-3">{filterControls}</div>

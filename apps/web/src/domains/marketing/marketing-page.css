@@ -19,10 +19,10 @@
   --mk-accent-soft: var(--color-accent-soft);
   --mk-on-accent: var(--color-on-accent);
   --mk-warn: var(--color-warn, var(--color-accent));
-  /* 영상·삽화 위의 전경은 테마와 무관하게 밝게 유지해야 대비가 보장된다. */
-  --mk-on-media: oklch(0.98 0.01 285);
-  --mk-on-media-2: oklch(0.88 0.02 285);
-  --mk-media-scrim: oklch(0.14 0.03 285 / 0.78);
+  /* 영상·삽화 위의 전경은 테마와 무관하게 밝게 유지해야 대비가 보장된다(Warm Ink 68°, Zero-Violet). */
+  --mk-on-media: oklch(0.98 0.008 68);
+  --mk-on-media-2: oklch(0.88 0.012 68);
+  --mk-media-scrim: oklch(0.14 0.012 68 / 0.8);
   --mk-radius-lg: 24px;
   --mk-radius: 16px;
   --mk-radius-sm: 12px;
@@ -81,12 +81,14 @@
     display: flex;
     gap: 12px;
     margin-inline: calc(var(--mk-gutter) * -1);
-    padding: 2px var(--mk-gutter) 12px;
+    padding: 2px calc(var(--mk-gutter) + 1.25rem) 12px var(--mk-gutter);
     overflow-x: auto;
     overscroll-behavior-inline: contain;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: var(--mk-gutter);
     scrollbar-width: thin;
+    -webkit-mask-image: linear-gradient(to right, black 0%, black calc(100% - 2rem), transparent 100%);
+    mask-image: linear-gradient(to right, black 0%, black calc(100% - 2rem), transparent 100%);
   }
 
   .mk-shell .mk-rail > * {
@@ -267,7 +269,7 @@
   border: 1px solid var(--mk-line);
   border-radius: var(--mk-radius);
   background: linear-gradient(160deg, color-mix(in srgb, var(--mk-card) 92%, transparent), color-mix(in srgb, var(--mk-surface) 94%, transparent));
-  box-shadow: 0 22px 60px -44px oklch(0.08 0.02 285 / 0.9);
+  box-shadow: 0 22px 60px -44px oklch(0.1 0.01 68 / 0.85);
 }
 
 .mk-badge {
@@ -280,9 +282,9 @@
   border-radius: 999px;
   background: var(--mk-accent-soft);
   color: var(--mk-fg);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
 }
 
 /* 링크 옆 사용 조건 배지(베타·실험·로그인·프로젝트·데스크톱): 라우트 메타데이터에서 읽고, 색이 아니라 글자로 알린다. */
@@ -295,8 +297,8 @@
   border: 1px solid var(--mk-line-strong);
   border-radius: 999px;
   color: var(--mk-fg-2);
-  font-size: 11px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1;
 }
 .mk-condition[data-condition="beta"] { border-color: color-mix(in srgb, var(--mk-accent) 60%, transparent); color: var(--mk-fg); }
@@ -367,8 +369,14 @@
   .mk-fold[open] > summary > svg { transform: none; }
 }
 
+:root[data-design-theme="contrast"] .mk-shell .mk-rail {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
 @media (prefers-contrast: more), (forced-colors: active) {
   .mk-page { background: Canvas; color: CanvasText; }
+  .mk-shell .mk-rail { -webkit-mask-image: none; mask-image: none; }
   .mk-title :is(em, span) { background: none; color: CanvasText; }
   .mk-page .mk-condition { border: 1px solid CanvasText; color: CanvasText; }
   .mk-page :is(.mk-button, .mk-card, .mk-chip, .mk-closing, .mk-badge, .mk-fold) {
