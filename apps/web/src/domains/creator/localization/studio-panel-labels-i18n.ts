@@ -19,6 +19,10 @@ registerI18nLocaleEntries("ko", {
   "studio.assetMenu.sort.frequency": "사용 빈도순",
   // 캔버스 설정 (StudioInspectorCanvasControls)
   "studio.canvas.gridSize": "그리드 간격",
+  "studio.canvas.gridAxis": "격자 줄 방향",
+  "studio.canvas.gridAxis.both": "가로·세로",
+  "studio.canvas.gridAxis.horizontal": "가로줄만",
+  "studio.canvas.gridAxis.vertical": "세로줄만",
   "studio.canvas.surfaceLoading": "배경·종이 질감을 여는 중...",
   "studio.canvas.resizeLoading": "크기·여백을 여는 중...",
   "studio.canvas.guideLinesLoading": "가이드선을 여는 중...",
@@ -37,6 +41,10 @@ registerI18nLocaleEntries("en", {
   "studio.assetMenu.sort.frequency": "Most used",
   // 캔버스 설정 (StudioInspectorCanvasControls)
   "studio.canvas.gridSize": "Grid spacing",
+  "studio.canvas.gridAxis": "Grid line direction",
+  "studio.canvas.gridAxis.both": "Horizontal and vertical",
+  "studio.canvas.gridAxis.horizontal": "Horizontal lines only",
+  "studio.canvas.gridAxis.vertical": "Vertical lines only",
   "studio.canvas.surfaceLoading": "Opening background and paper texture...",
   "studio.canvas.resizeLoading": "Opening size and margins...",
   "studio.canvas.guideLinesLoading": "Opening guide lines...",

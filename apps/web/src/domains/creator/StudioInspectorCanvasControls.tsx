@@ -6,7 +6,7 @@
  */
 
 import { Droplets } from "lucide-react";
-import { lazy, Suspense, useId } from "react";
+import { lazy, Suspense, useId, useSyncExternalStore } from "react";
 
 import { BG_PRESETS, CANVAS_W } from "./studio-assets";
 import { GRADIENT_PRESETS, gradientToBgGrad } from "./studio-gradients";
@@ -17,6 +17,7 @@ import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioMagicResizePanel } from "./StudioMagicResizePanel";
 import { StudioPaperSurfacePicker } from "./StudioPaperSurfacePicker";
 import { StudioPercentGuideControls } from "./StudioPercentGuideControls";
+import { readStudioRectGridAxis, setStudioRectGridAxis, subscribeStudioRectGridAxis, type StudioRectGridAxis } from "./canvas/studio-rect-grid-axis";
 
 import type { PaperGrainKind } from "./brush/studio-paper-texture";
 import type { BgPreset } from "./studio-assets";
@@ -148,6 +149,7 @@ export function StudioInspectorCanvasControls({
   onShowWebtoonGuidesChange, onSnapEnabledChange, onWarmWebtoonGuides, onWebtoonThemeChange,
 }: StudioInspectorCanvasControlsProps) {
   const t = useT();
+  const gridAxis = useSyncExternalStore(subscribeStudioRectGridAxis, readStudioRectGridAxis, readStudioRectGridAxis);
   const panelGutterReasonId = useId();
   const fixedAmount = 240;
   const panelGutterDisabledReason = controlsDisabled
@@ -237,6 +239,19 @@ export function StudioInspectorCanvasControls({
                     {size}px
                   </option>
                 ))}
+              </select>
+            )}
+            {showGrid && (
+              <select
+                value={gridAxis}
+                onChange={(event) => setStudioRectGridAxis(event.currentTarget.value as StudioRectGridAxis)}
+                disabled={controlsDisabled}
+                aria-label={localizeText(t, "격자 줄 방향", "studio.canvas.gridAxis")}
+                className="min-h-11 rounded border border-line bg-card px-1 text-[10px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <option value="both">{localizeText(t, "가로·세로", "studio.canvas.gridAxis.both")}</option>
+                <option value="horizontal">{localizeText(t, "가로줄만", "studio.canvas.gridAxis.horizontal")}</option>
+                <option value="vertical">{localizeText(t, "세로줄만", "studio.canvas.gridAxis.vertical")}</option>
               </select>
             )}
           </span>

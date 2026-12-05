@@ -1,4 +1,4 @@
-import { Suspense, useRef, type Dispatch, type SetStateAction } from "react";
+import { Suspense, useRef, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import {
   Circle as KCircle,
   Ellipse,
@@ -16,6 +16,7 @@ import {
   StudioIsometricGridOverlay,
   StudioPerspectiveOverlay,
 } from "../studio-page-lazy-ui";
+import { drawStudioRectGridCadence, readStudioRectGridAxis, subscribeStudioRectGridAxis } from "./studio-rect-grid-axis";
 
 import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "../studio-advanced-ruler-document";
 import type { SharedGutterSegment } from "../studio-frame-folder";
@@ -59,6 +60,7 @@ export function StudioCanvasGuideUnderlay({
   showWebtoonGuides,
   webtoonGuides,
 }: StudioCanvasGuideUnderlayProps) {
+  const gridAxis = useSyncExternalStore(subscribeStudioRectGridAxis, readStudioRectGridAxis, readStudioRectGridAxis);
   const safeArea = showWebtoonGuides && webtoonGuides
     ? webtoonGuides.safeAreaMargin(canvasWidth)
     : null;
@@ -67,30 +69,13 @@ export function StudioCanvasGuideUnderlay({
     <>
       {showGrid && (
         <>
-          {/* grid-v- grid-h- — deterministic minor/major grid paths */}
-          {/* Konva's strokeShape() resolves paint from Shape props. Keeping stroke only on the
-              raw context made the old grid silently transparent in the browser. */}
           <Shape
             listening={false}
             perfectDrawEnabled={false}
             stroke="rgba(37, 99, 235, 0.20)"
             strokeWidth={1 / effScale}
             sceneFunc={(context, shape) => {
-              const numCols = Math.ceil(canvasWidth / gridSize);
-              const numRows = Math.ceil(canvasHeight / gridSize);
-              context.beginPath();
-              for (let index = 0; index <= numCols; index++) {
-                if (index % 5 === 0) continue;
-                const x = index * gridSize;
-                context.moveTo(x, 0);
-                context.lineTo(x, canvasHeight);
-              }
-              for (let index = 0; index <= numRows; index++) {
-                if (index % 5 === 0) continue;
-                const y = index * gridSize;
-                context.moveTo(0, y);
-                context.lineTo(canvasWidth, y);
-              }
+              drawStudioRectGridCadence(context, { canvasWidth, canvasHeight, gridSize, major: false, axis: gridAxis });
               context.strokeShape(shape);
             }}
           />
@@ -100,19 +85,7 @@ export function StudioCanvasGuideUnderlay({
             stroke="rgba(37, 99, 235, 0.42)"
             strokeWidth={1.35 / effScale}
             sceneFunc={(context, shape) => {
-              const numCols = Math.ceil(canvasWidth / gridSize);
-              const numRows = Math.ceil(canvasHeight / gridSize);
-              context.beginPath();
-              for (let index = 0; index <= numCols; index += 5) {
-                const x = index * gridSize;
-                context.moveTo(x, 0);
-                context.lineTo(x, canvasHeight);
-              }
-              for (let index = 0; index <= numRows; index += 5) {
-                const y = index * gridSize;
-                context.moveTo(0, y);
-                context.lineTo(canvasWidth, y);
-              }
+              drawStudioRectGridCadence(context, { canvasWidth, canvasHeight, gridSize, major: true, axis: gridAxis });
               context.strokeShape(shape);
             }}
           />

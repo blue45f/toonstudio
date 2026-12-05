@@ -22,7 +22,7 @@ const CONSUMERS = {
   toolsCompanion: read("../StudioToolsCompanionPage.tsx"),
 } as const;
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
-const OWNED = String.raw`studio\.(?:assetMenu\.sort\.(?:recent|frequency)|canvas\.(?:gridSize|surfaceLoading|resizeLoading|guideLinesLoading|styleLoading|paperSurface|paperSurfaceHint|paperGrainVisible)|toolsCompanion\.layoutSettings\.liveSyncDegraded)`;
+const OWNED = String.raw`studio\.(?:assetMenu\.sort\.(?:recent|frequency)|canvas\.(?:gridSize|gridAxis|gridAxis\.(?:both|horizontal|vertical)|surfaceLoading|resizeLoading|guideLinesLoading|styleLoading|paperSurface|paperSurfaceHint|paperGrainVisible)|toolsCompanion\.layoutSettings\.liveSyncDegraded)`;
 const OWNED_KEY = new RegExp(`^${OWNED}$`, "u");
 const OWNED_KEY_LITERAL = new RegExp(`"(${OWNED})"`, "gu");
 

@@ -9,6 +9,7 @@ import {
   type StudioCanvasGuideOverlayLayersProps,
   type StudioUserGuide,
 } from "./StudioCanvasGuideLayers";
+import { resetStudioRectGridAxisForTests, setStudioRectGridAxis } from "./studio-rect-grid-axis";
 
 import type { ReactNode } from "react";
 
@@ -145,6 +146,7 @@ function executeCapturedGridScene(shapeProps: Record<string, unknown>) {
 beforeEach(clearCapture);
 
 afterEach(() => {
+  resetStudioRectGridAxisForTests();
   cleanup();
   vi.restoreAllMocks();
 });
@@ -242,6 +244,29 @@ describe("StudioCanvasGuideUnderlay", () => {
 
     const minorPathKeys = new Set(minor.segments.map((segment) => segment.join(",")));
     expect(major.segments.every((segment) => !minorPathKeys.has(segment.join(",")))).toBe(true);
+  });
+
+  it("draws only horizontal grid lines when that direction is selected", () => {
+    setStudioRectGridAxis("horizontal");
+    render(
+      <StudioCanvasGuideUnderlay
+        canvasWidth={100}
+        canvasHeight={50}
+        effScale={1}
+        gridSize={10}
+        showGrid
+        showWebtoonGuides={false}
+        webtoonGuides={null}
+      />,
+    );
+    const minor = executeCapturedGridScene(capture.shapes[0]);
+    expect(minor.segments).toEqual([
+      [0, 10, 100, 10],
+      [0, 20, 100, 20],
+      [0, 30, 100, 30],
+      [0, 40, 100, 40],
+    ]);
+    resetStudioRectGridAxisForTests();
   });
 
   it("does not instantiate either grid Shape while pixel-grid display is disabled", () => {

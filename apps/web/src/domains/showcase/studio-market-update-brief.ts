@@ -427,6 +427,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "rect-grid-axis",
+        live: true,
+        title: {
+          ko: "사각 격자의 가로줄 또는 세로줄만 보기",
+          en: "Show only the horizontal or vertical lines of a grid",
+        },
+        detail: {
+          ko: "그리드를 켠 뒤 격자 줄 방향에서 가로줄만 또는 세로줄만 고르면 그 방향의 선만 남는다. 가로·세로를 고르면 둘 다 돌아온다.",
+          en: "With the grid on, choosing only horizontal or only vertical lines leaves that direction. Choosing both brings the full grid back.",
+        },
+      },
+      {
         id: "zoom-center-keyboard",
         live: true,
         title: {
