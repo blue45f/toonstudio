@@ -1,6 +1,6 @@
 import { engagementStatusText } from "./engagement-status-i18n";
 import { apiFetch } from "@/platform/api";
-import { ArrowLeft, ArrowRight, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, RotateCcw, Search, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -29,6 +29,12 @@ const TASTE_CODE_OPTIONS = [
   { id: "healing", label: "힐링·다정", keywords: ["힐링", "일상", "치유"] },
   { id: "academy", label: "아카데미·성장", keywords: ["아카데미", "학원", "성장"] },
   { id: "mystery", label: "치밀한 두뇌전", keywords: ["추리", "미스터리", "두뇌"] },
+] as const;
+
+const TASTE_QUICK_PRESETS = [
+  { id: "fantasy-action", testId: "taste-preset-fantasy-action", label: "판타지·액션 사이다", genres: ["판타지", "액션"], codes: ["regression", "catharsis"] },
+  { id: "romance-drama", testId: "taste-preset-romance-drama", label: "로맨스·로판 감성", genres: ["로맨스", "로판", "드라마"], codes: ["healing"] },
+  { id: "healing", testId: "taste-preset-healing", label: "드라마·코미디 힐링", genres: ["드라마", "코미디"], codes: ["healing", "academy"] },
 ] as const;
 
 const INTENSITY: readonly {
@@ -63,6 +69,54 @@ const STEPS = [
 type TasteFormat = "all" | "webtoon" | "webnovel";
 type TasteStatus = "all" | "ongoing" | "completed";
 
+export interface TasteSpectrumCsvInput {
+  exportedAt: string;
+  genres: readonly string[];
+  codes: readonly string[];
+  contentIntensity: ContentIntensity;
+  format: TasteFormat;
+  status: TasteStatus;
+  avoidTags: readonly string[];
+  selectedTitleIds: readonly string[];
+  recommendedTitles: ReadonlyArray<{ id: string; title: string; author: string; genres: readonly string[] }>;
+}
+
+export function escapeTasteCsvCell(raw: string): string {
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(safe)) {
+    return `"${safe.replace(/"/g, '""')}"`;
+  }
+  return safe;
+}
+
+export function buildTasteSpectrumCsv(input: TasteSpectrumCsvInput): string {
+  const rows: string[][] = [
+    ["category", "key", "value", "extra"],
+    ["meta", "exportedAt", input.exportedAt, "ISO-8601"],
+    ["preference", "genres", input.genres.join(" | "), String(input.genres.length)],
+    ["preference", "codes", input.codes.join(" | "), String(input.codes.length)],
+    ["preference", "contentIntensity", input.contentIntensity, ""],
+    ["preference", "format", input.format, ""],
+    ["preference", "status", input.status, ""],
+    ["preference", "avoidTags", input.avoidTags.join(" | "), String(input.avoidTags.length)],
+    ["preference", "selectedTitleIds", input.selectedTitleIds.join(" | "), String(input.selectedTitleIds.length)],
+  ];
+
+  for (const item of input.recommendedTitles) {
+    rows.push([
+      "recommendedTitle",
+      item.id,
+      item.title,
+      `${item.author} | ${item.genres.join("·")}`,
+    ]);
+  }
+
+  const body = rows
+    .map((cols) => cols.map((cell) => escapeTasteCsvCell(cell)).join(","))
+    .join("\r\n");
+  return `\uFEFF${body}`;
+}
+
 export function TasteOnboardingPage() {
   useDocumentTitle("취향 스펙트럼 만들기");
   useMetaRobots(NOINDEX_PRIVATE_ROBOTS);
@@ -73,6 +127,7 @@ export function TasteOnboardingPage() {
   const setTastePreferences = useEngagement((state) => state.setTastePreferences);
   const hydrated = useEngagementHydrated();
   const [popular, setPopular] = useState<Title[]>([]);
+  const [popularQuery, setPopularQuery] = useState("");
   const [step, setStep] = useState(1);
   const [selectedGenres, setSelectedGenres] = useState<string[]>([...(existing?.genres ?? [])]);
   const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
@@ -120,6 +175,16 @@ export function TasteOnboardingPage() {
     return () => controller.abort();
   }, [loadTick]);
 
+  const filteredPopular = useMemo(() => {
+    const q = popularQuery.trim().toLowerCase();
+    if (!q) return popular.slice(0, 12);
+    return popular
+      .filter((title) =>
+        `${title.title} ${title.author} ${title.genres.join(" ")}`.toLowerCase().includes(q),
+      )
+      .slice(0, 12);
+  }, [popular, popularQuery]);
+
   const recommendedTitles = useMemo(() => {
     const codeKeywords = TASTE_CODE_OPTIONS.filter((opt) => selectedCodes.includes(opt.id))
       .flatMap((opt) => opt.keywords);
@@ -157,6 +222,50 @@ export function TasteOnboardingPage() {
     formTouchedRef.current = true;
   };
 
+  const applyPreset = (genres: readonly string[], codes: readonly string[]) => {
+    touch();
+    const validGenres = ONBOARDING_GENRES.filter((genre) => genres.includes(genre));
+    setSelectedGenres(validGenres.length >= 2 ? [...validGenres] : ONBOARDING_GENRES.slice(0, 2));
+    setSelectedCodes([...codes]);
+  };
+
+  const resetSelections = () => {
+    touch();
+    setSelectedGenres([]);
+    setSelectedCodes([]);
+    setSelectedTitles([]);
+    setPopularQuery("");
+  };
+
+  const exportTasteCsv = () => {
+    const nowIso = new Date().toISOString();
+    const csv = buildTasteSpectrumCsv({
+      exportedAt: nowIso,
+      genres: selectedGenres,
+      codes: selectedCodes,
+      contentIntensity,
+      format: selectedFormat,
+      status: selectedStatus,
+      avoidTags,
+      selectedTitleIds: selectedTitles,
+      recommendedTitles: recommendedTitles.titles.map((item) => ({
+        id: item.id,
+        title: item.title,
+        author: item.author,
+        genres: item.genres,
+      })),
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-taste-spectrum-${nowIso.slice(0, 10)}.csv`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const complete = () => {
     for (const titleId of selectedTitles) {
       setRating(titleId, 5);
@@ -179,6 +288,8 @@ export function TasteOnboardingPage() {
   };
 
   const intensityLabel = INTENSITY.find((option) => option.value === contentIntensity)?.label ?? "";
+  const hasAnyStep1Selection =
+    selectedGenres.length > 0 || selectedCodes.length > 0 || selectedTitles.length > 0;
 
   return (
     <Container size="wide" className="py-8 sm:py-12">
@@ -237,6 +348,46 @@ export function TasteOnboardingPage() {
 
         {step === 1 ? (
           <div className="mt-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-panel/60 p-3">
+              <div role="group" aria-label="빠른 취향 프리셋" className="flex flex-wrap items-center gap-2">
+                {TASTE_QUICK_PRESETS.map((preset) => {
+                  const active =
+                    preset.genres.every((genre) => selectedGenres.includes(genre)) &&
+                    preset.codes.every((code) => selectedCodes.includes(code));
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      data-testid={preset.testId}
+                      aria-pressed={active}
+                      onClick={() => applyPreset(preset.genres, preset.codes)}
+                      style={{ minHeight: "44px" }}
+                      className={cn(
+                        "inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-bold transition-colors break-keep",
+                        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                        active
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                data-testid="taste-reset-selections"
+                disabled={!hasAnyStep1Selection}
+                onClick={resetSelections}
+                style={{ minHeight: "44px" }}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 break-keep"
+              >
+                <RotateCcw size={13} aria-hidden="true" />
+                선택 초기화
+              </button>
+            </div>
+
             <h2 className="font-black text-fg">좋아하는 장르를 2개 이상 골라 주세요</h2>
             <p className="mt-1 text-xs leading-5 text-fg-3">고르는 대로 위 스펙트럼 바가 장르 색으로 채워져요.</p>
             <div role="group" aria-label="선호 장르" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -306,41 +457,74 @@ export function TasteOnboardingPage() {
               })}
             </div>
 
-            <h3 className="mt-6 text-sm font-bold text-fg">재미있게 본 작품이 있으면 골라 주세요 <span className="font-semibold text-fg-3">(선택)</span></h3>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-fg">
+                재미있게 본 작품이 있으면 골라 주세요 <span className="font-semibold text-fg-3">(선택)</span>
+              </h3>
+              {popular.length > 0 ? (
+                <div className="relative w-full sm:w-56">
+                  <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+                  <input
+                    type="search"
+                    data-testid="taste-popular-search"
+                    aria-label="인기 작품 검색"
+                    value={popularQuery}
+                    onChange={(event) => setPopularQuery(event.target.value)}
+                    placeholder="작품명·작가·장르 검색"
+                    className="min-h-11 w-full rounded-xl border border-line bg-panel pl-8 pr-3 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
+                  />
+                </div>
+              ) : null}
+            </div>
             {popular.length > 0 ? (
-              <div className="mt-3 grid max-h-[300px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
-                {popular.slice(0, 12).map((title) => {
-                  const selected = selectedTitles.includes(title.id);
-                  return (
-                    <button
-                      key={title.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => {
-                        touch();
-                        setSelectedTitles((current) =>
-                          selected ? current.filter((id) => id !== title.id) : [...current, title.id],
-                        );
-                      }}
-                      className={cn(
-                        "relative flex flex-col items-center rounded-xl border bg-panel p-2 transition-colors",
-                        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                        selected ? "border-accent bg-accent-soft/30" : "border-line hover:border-line-strong",
-                      )}
-                    >
-                      <MiniPoster title={title} className="aspect-[3/4] w-14 rounded shadow-sm" />
-                      <span className="mt-1.5 block w-full px-1 text-center text-[0.65rem] font-semibold leading-4 text-fg line-clamp-1">
-                        {title.title}
-                      </span>
-                      {selected ? (
-                        <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-on-accent shadow" aria-hidden="true">
-                          ✓
+              filteredPopular.length > 0 ? (
+                <div className="mt-3 grid max-h-[300px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-4">
+                  {filteredPopular.map((title) => {
+                    const selected = selectedTitles.includes(title.id);
+                    return (
+                      <button
+                        key={title.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          touch();
+                          setSelectedTitles((current) =>
+                            selected ? current.filter((id) => id !== title.id) : [...current, title.id],
+                          );
+                        }}
+                        style={{ minHeight: "44px" }}
+                        className={cn(
+                          "relative flex min-h-11 flex-col items-center rounded-xl border bg-panel p-2 transition-colors",
+                          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                          selected ? "border-accent bg-accent-soft/30" : "border-line hover:border-line-strong",
+                        )}
+                      >
+                        <MiniPoster title={title} className="aspect-[3/4] w-14 rounded shadow-sm" />
+                        <span className="mt-1.5 block w-full px-1 text-center text-[0.65rem] font-semibold leading-4 text-fg line-clamp-1">
+                          {title.title}
                         </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
+                        {selected ? (
+                          <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-on-accent shadow" aria-hidden="true">
+                            ✓
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2.5 text-xs text-fg-3">
+                  <span>검색어와 일치하는 인기 작품이 없어요.</span>
+                  <button
+                    type="button"
+                    onClick={() => setPopularQuery("")}
+                    style={{ minHeight: "44px" }}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 font-semibold text-fg-2 hover:border-line-strong hover:text-fg"
+                  >
+                    검색어 지우기
+                  </button>
+                </div>
+              )
             ) : loading ? (
               <div role="status" aria-label={engagementStatusText("engagement.status.taste.listLoadingAria", "작품 목록을 불러오는 중")} className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {Array.from({ length: 8 }, (_, index) => (
@@ -361,7 +545,7 @@ export function TasteOnboardingPage() {
         {step === 2 ? (
           <div className="mt-6">
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-good/10 text-good">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-good/10 text-good">
                 <ShieldCheck size={18} aria-hidden="true" />
               </span>
               <div>
@@ -396,7 +580,7 @@ export function TasteOnboardingPage() {
         {step === 3 ? (
           <div className="mt-6">
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-good/10 text-good">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-good/10 text-good">
                 <ShieldCheck size={18} aria-hidden="true" />
               </span>
               <div>
@@ -434,7 +618,19 @@ export function TasteOnboardingPage() {
 
         {step === 4 ? (
           <div className="mt-6">
-            <h2 className="font-black text-fg">취향 스펙트럼이 완성됐어요</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-black text-fg">취향 스펙트럼이 완성됐어요</h2>
+              <button
+                type="button"
+                data-testid="taste-export-csv"
+                onClick={exportTasteCsv}
+                style={{ minHeight: "44px" }}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent break-keep"
+              >
+                <Download size={14} aria-hidden="true" />
+                취향 스펙트럼 CSV 저장
+              </button>
+            </div>
             <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
               <div className="rounded-2xl border border-line bg-panel p-3">
                 <dt className="text-xs font-bold text-fg-3">고른 장르</dt>

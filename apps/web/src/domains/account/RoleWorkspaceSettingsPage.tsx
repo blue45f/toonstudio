@@ -1,5 +1,12 @@
-import { Briefcase, Check, Loader2, SlidersHorizontal } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import {
+  Briefcase,
+  Check,
+  FileSpreadsheet,
+  Loader2,
+  RotateCcw,
+  SlidersHorizontal,
+} from "lucide-react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
@@ -18,14 +25,32 @@ import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-biling
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 
-/**
- * R-3 개인화 진입점 통합: 직군 프로필(층 A)과 작업환경 개인화를 설정의
- * "내 직군 · 작업환경" 한 화면으로 모은다. 프로필 편집기는 프로필 페이지(/me)와
- * 같은 서버 프로필을 편집하고, 작업환경 탭은 기존 개인화 센터 패널을 그대로 쓴다.
- * 라이브러리의 `#role-personalization` 딥링크는 요약+이 진입점 링크로 안내한다.
- */
 function bi(ko: string, en: string): string {
   return translateBilingualValueForActiveLocale("RoleWorkspaceSettingsPage", ko, en);
+}
+
+function escapeCsvCell(value: string | boolean): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildRoleProfileCsv(
+  profile: CreatorRoleProfile,
+  isKo: boolean,
+): string {
+  const header = isKo ? ["항목", "설정값"] : ["Field", "Value"];
+  const rows: Array<readonly [string, string]> = [
+    ["primaryRole", profile.primaryRole ?? ""],
+    ["secondaryRoles", profile.secondaryRoles.join(" / ")],
+    ["specialties", profile.specialties.join(" / ")],
+    ["experienceLevel", profile.experienceLevel ?? ""],
+    ["collaborationStatus", profile.collaborationStatus ?? ""],
+  ];
+  return `\uFEFF${[
+    header.map(escapeCsvCell).join(","),
+    ...rows.map((r) => r.map(escapeCsvCell).join(",")),
+  ].join("\r\n")}`;
 }
 
 const StudioLibraryPersonalizePanels = lazyRetry(
@@ -45,7 +70,9 @@ export function RoleWorkspaceSettingsPage() {
   const lang = useI18n((state) => state.lang);
   const userId = useApp((state) => state.userId);
   const { value: tab, select, isMounted } = useSiteTabs({
-    ids: ROLE_SETTINGS_TABS, fallback: "profile", param: "tab",
+    ids: ROLE_SETTINGS_TABS,
+    fallback: "profile",
+    param: "tab",
   });
 
   return (
@@ -145,9 +172,11 @@ export function RoleWorkspaceSettingsPage() {
   );
 }
 
-/** 직군 프로필 편집 — /me의 프로필 편집기와 같은 서버 프로필(creatorRoleProfile)을 저장한다. */
 function RoleProfileSettingsSection({ userId }: { readonly userId: string | null }) {
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
   const [value, setValue] = useState<CreatorRoleProfile | null>(null);
+  const [initialValue, setInitialValue] = useState<CreatorRoleProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -155,6 +184,14 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!userId) {
@@ -169,6 +206,7 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
       .then((profile) => {
         if (!alive) return;
         setValue(profile.creatorRoleProfile);
+        setInitialValue(profile.creatorRoleProfile);
         setDirty(false);
       })
       .catch((err: unknown) => {
@@ -249,18 +287,42 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
     setSaved(false);
     try {
       const updated = await updateMyProfile({ creatorRoleProfile: value });
+      if (!mountedRef.current) return;
       setValue(updated.creatorRoleProfile);
+      setInitialValue(updated.creatorRoleProfile);
       setDirty(false);
       setSaved(true);
     } catch (err) {
+      if (!mountedRef.current) return;
       setError(
         err instanceof Error
           ? err.message
           : bi("직군 프로필을 저장하지 못했어요.", "Could not save your role profile."),
       );
     } finally {
-      setSaving(false);
+      if (mountedRef.current) setSaving(false);
     }
+  };
+
+  const discardChanges = () => {
+    if (!initialValue || saving) return;
+    setValue(initialValue);
+    setDirty(false);
+    setSaved(false);
+    setError(null);
+  };
+
+  const exportCsv = () => {
+    const csv = buildRoleProfileCsv(value, isKo);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-role-profile-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
   };
 
   return (
@@ -279,10 +341,10 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
           {error}
         </p>
       ) : null}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2.5">
         <button
           type="button"
-          onClick={onSave}
+          onClick={() => void onSave()}
           disabled={saving || !dirty}
           className={buttonClass({
             variant: "solid",
@@ -295,6 +357,32 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
             : saved
               ? bi("저장됨", "Saved")
               : bi("직군 프로필 저장", "Save role profile")}
+        </button>
+        {dirty && !saving ? (
+          <button
+            type="button"
+            data-testid="role-profile-discard"
+            onClick={discardChanges}
+            className={buttonClass({
+              variant: "outline",
+              className: "min-h-11 gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            })}
+          >
+            <RotateCcw size={14} aria-hidden />
+            {bi("변경 취소", "Discard changes")}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          data-testid="role-profile-export-csv"
+          onClick={exportCsv}
+          className={buttonClass({
+            variant: "outline",
+            className: "ml-auto min-h-11 gap-1.5 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+          })}
+        >
+          <FileSpreadsheet size={14} aria-hidden />
+          {bi("직군 설정 CSV", "Export CSV")}
         </button>
         {dirty ? <span className="text-xs text-fg-3">{bi("저장 전 변경 사항이 있어요", "Unsaved changes")}</span> : null}
       </div>
