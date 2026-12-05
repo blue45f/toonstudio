@@ -63,8 +63,8 @@ const memberFixtures: CommunityCafeMember[] = [
 ];
 
 const logFixtures: CommunityCafeModerationLog[] = [
-  { id: "log-1", actorId: "owner-1", actorName: "길드장", action: "ROLE_UPDATE", targetUserId: "mod-1", detail: null, createdAt: "2026-11-05T00:00:00Z" },
-  { id: "log-2", actorId: "mod-1", actorName: "부운영자", action: "POST_REMOVE", targetUserId: "mem-9", detail: null, createdAt: "2026-11-06T00:00:00Z" },
+  { id: "log-1", actorId: "owner-1", actorName: "길드장", action: "ROLE_UPDATE", targetUserId: "mod-1", targetPostId: null, metadata: {}, createdAt: "2026-11-05T00:00:00Z" },
+  { id: "log-2", actorId: "mod-1", actorName: "부운영자", action: "POST_REMOVE", targetUserId: "mem-9", targetPostId: null, metadata: {}, createdAt: "2026-11-06T00:00:00Z" },
 ];
 
 beforeEach(() => {
