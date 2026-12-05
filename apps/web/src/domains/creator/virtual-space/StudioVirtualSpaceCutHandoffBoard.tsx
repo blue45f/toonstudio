@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
 
+import { StudioVirtualSpaceEnergyAndBriefCard } from "./StudioVirtualSpaceEnergyAndBriefCard";
 import type { SpaceCutReviewPin } from "./crdt/studio-virtual-space-yjs-doc";
 import {
   SPACE_CUT_BOTTLENECK_THRESHOLD,
@@ -279,6 +280,20 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
           </button>
         </div>
       </div>
+
+      <StudioVirtualSpaceEnergyAndBriefCard
+        cutHandoffs={cutHandoffs}
+        reviewPins={reviewPins}
+        selfDisplayName={selfDisplayName}
+        lang={lang}
+        nowMs={resolvedNow}
+        canEdit={canEdit}
+        onAcceptHandoff={onAcceptHandoff}
+        onAdvanceHandoff={onAdvanceHandoff}
+        onToggleReviewPin={onToggleReviewPin}
+        onMoveToRoom={onMoveToRoom}
+        onShareToChat={onShareToChat}
+      />
 
       <form onSubmit={handleFormSubmit} aria-label={en ? "Quick cut handoff form" : "빠른 컷 인계 등록 폼"} className="grid grid-cols-1 gap-2 rounded-lg border border-line bg-raised p-2.5 sm:grid-cols-6">
         <div className="flex flex-wrap items-center gap-1.5 sm:col-span-6" role="group" aria-label={en ? "Quick handoff presets" : "빠른 인계 프리셋"}>

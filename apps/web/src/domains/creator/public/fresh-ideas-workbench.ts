@@ -117,3 +117,11 @@ export {
   type ReviewSessionThirtySecBrief,
   type SurfaceGlanceCard,
 } from "../fresh-ideas/studio-surface-meeting-brief-bridge";
+export {
+  buildCompareReviewEnergyAndBrief,
+  buildVirtualSpaceHandoffEnergyAndBrief,
+  type CompareReviewEnergyAndBriefReport,
+  type CompareReviewTriagedAction,
+  type VirtualSpaceEnergyAndBriefReport,
+  type VirtualSpaceTriagedAction,
+} from "../fresh-ideas/studio-handoff-compare-energy-brief";
