@@ -155,3 +155,4 @@ export {
   type DivisionEnergyAndPerspectivesReport,
   type DivisionTriagedTaskAction,
 } from "../fresh-ideas/studio-division-consensus-perspectives-energy";
+export type { FreshIdeasReviewFeedbackSignal } from "../fresh-ideas/fresh-ideas-lenses-engine";

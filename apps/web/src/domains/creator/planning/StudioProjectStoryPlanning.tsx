@@ -52,7 +52,12 @@ import { STUDIO_WORLD_LORE_UPDATED_EVENT, ensureStudioWorldLore, readStudioWorld
 import { useStudioEpisodeDocumentTargets } from "./useStudioEpisodeDocumentTargets";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-import { applyFreshIdeasSeedToProjectPlanning, applyThreeCutPacketToProjectBeats, buildPlanningEpisodeTelemetrySource, freshIdeasEditorHandoffHref, handoffFreshIdeasScriptToEditor, undoFreshIdeasPlanningApply, type FreshIdeasPlanningUndoToken } from "./fresh-ideas-planning-apply-bridge";
+import { StudioFreshIdeasPlanningHandoffBar } from "./StudioFreshIdeasPlanningHandoffBar";
+import { STUDIO_PLOTR_UPDATED_EVENT, loadPlotrDocument, loadPlotrDocumentSync } from "./plotr/plotr-device-store";
+import type { PlotrDocumentState } from "./plotr/plotr-types";
+import { LIVING_SPEC_UPDATED_EVENT, type PersistedStoryLivingSpecRecord } from "./StudioStoryLivingSpecWorkbench";
+import type { StoryLivingSpecState } from "./studio-story-living-spec-store";
+import { deriveEpisodeTelemetryFromPlanningSurfaces, type FreshIdeasLivingSpecProposalBatch } from "./studio-fresh-ideas-living-spec-bridge";
 
 export { STUDIO_STORY_PLANNING_VIEWS };
 export type { StudioProjectStoryPlanningView };
@@ -271,16 +276,45 @@ function EpisodeSynopsisSurface({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [freshIdeasMounted, setFreshIdeasMounted] = useState(false);
   const [livingSpecMounted, setLivingSpecMounted] = useState(false);
+  const [livingSpecOpen, setLivingSpecOpen] = useState(false);
+  const [atelierOpenSignal, setAtelierOpenSignal] = useState(0);
+  const [incomingProposalBatch, setIncomingProposalBatch] = useState<FreshIdeasLivingSpecProposalBatch | null>(null);
+  const [plotrDoc, setPlotrDoc] = useState<PlotrDocumentState>(() => loadPlotrDocumentSync(projectId));
+  const [livingSpecState, setLivingSpecState] = useState<StoryLivingSpecState | null>(null);
   const [storySeedNotice, setStorySeedNotice] = useState<FreshIdeasStorySeedPayload | null>(null);
   const [storyboardPacketNotice, setStoryboardPacketNotice] = useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
   const [seedAppliedBannerKo, setSeedAppliedBannerKo] = useState<string | null>(null);
-  const [planningApplyUndo, setPlanningApplyUndo] = useState<FreshIdeasPlanningUndoToken | null>(null);
   const [planning, setPlanning] = useProjectPlanning(projectId);
   const [source] = useProjectStorySource(projectId);
   const [lore] = useProjectWorldLore(projectId);
   const lastSeedUndoRef = useRef<StorySeedEpisodeUpdate | null>(null);
 
+  useEffect(() => {
+    let alive = true;
+    void loadPlotrDocument(projectId).then((loaded) => {
+      if (!alive) return;
+      setPlotrDoc((prev) => (prev.projectId === loaded.projectId && prev.cuts.length === loaded.cuts.length && prev.rawScript === loaded.rawScript ? prev : loaded));
+    });
+    const onPlotrUpdated = (event: Event) => {
+      if (!(event instanceof CustomEvent) || !event.detail) return;
+      const detail = event.detail as Partial<PlotrDocumentState>;
+      if (detail.projectId === projectId && detail.schemaVersion === 1) setPlotrDoc(detail as PlotrDocumentState);
+    };
+    const onLivingSpecUpdated = (event: Event) => {
+      if (!(event instanceof CustomEvent) || !event.detail) return;
+      const detail = event.detail as Partial<PersistedStoryLivingSpecRecord>;
+      if (detail.projectId === projectId && detail.state?.projectId === projectId) {
+        const nextState = detail.state;
+        queueMicrotask(() => { if (alive) setLivingSpecState(nextState); });
+      }
+    };
+    window.addEventListener(STUDIO_PLOTR_UPDATED_EVENT, onPlotrUpdated);
+    window.addEventListener(LIVING_SPEC_UPDATED_EVENT, onLivingSpecUpdated);
+    return () => { alive = false; window.removeEventListener(STUDIO_PLOTR_UPDATED_EVENT, onPlotrUpdated); window.removeEventListener(LIVING_SPEC_UPDATED_EVENT, onLivingSpecUpdated); };
+  }, [projectId]);
+
   const bibleCharacters = useMemo(() => source?.story.bible.characters ?? [], [source]);
+  const bibleLocations = useMemo(() => source?.story.bible.locations ?? [], [source]);
   const settingRefs = useMemo<readonly StorySeedSettingRef[]>(
     () => buildStorySeedSettingRefs({ bible: source?.story.bible ?? null, profiles: source?.story.narrative.profiles ?? [], lore }),
     [source, lore],
@@ -291,18 +325,21 @@ function EpisodeSynopsisSurface({
   );
   const episodeMetrics = resolveEpisodeMetricsLoad(metricsResource);
   const appearances = useMemo(() => deriveCharacterAppearancesFromPlans(planning?.plans ?? []), [planning]);
+  const activePlan = useMemo(() => planning?.plans.find((plan) => plan.episodeId === pickedEpisodeId) ?? planning?.plans[0] ?? null, [planning, pickedEpisodeId]);
+  const liveTelemetry = useMemo(() => deriveEpisodeTelemetryFromPlanningSurfaces({
+    episodeTitleKo: activePlan ? `${activePlan.episodeNumber}화 · ${activePlan.title.trim() || "회차 기획"}` : planning?.season.title.trim() || "연재 기획",
+    episodeNumber: activePlan?.episodeNumber ?? 1, plotrDocument: plotrDoc, livingSpecState,
+  }), [activePlan, planning, plotrDoc, livingSpecState]);
   const freshIdeasContext = useMemo(() => {
-    const activePlan = planning?.plans.find((plan) => plan.episodeId === pickedEpisodeId) ?? planning?.plans[0];
     const sourceTitle = activePlan ? `${activePlan.episodeNumber}화 · ${activePlan.title.trim() || "회차 기획"}` : planning?.season.title.trim() || "연재 기획";
-    const summaryParts = [activePlan?.logline.trim(), activePlan?.goal?.trim(), activePlan?.coreConflict?.trim(), activePlan?.synopsis?.trim(), activePlan?.turningPoints.length ? `전환점: ${activePlan.turningPoints.join(", ")}` : ""].filter((part): part is string => Boolean(part));
+    const summaryParts = [activePlan?.logline.trim(), activePlan?.goal?.trim(), activePlan?.coreConflict?.trim(), activePlan?.synopsis?.trim(), activePlan?.turningPoints.length ? `전환점: ${activePlan.turningPoints.join(", ")}` : "", liveTelemetry.cutSummaryLinesKo.length > 0 ? `실측 대본 컷: ${liveTelemetry.cutSummaryLinesKo.join(" / ")}` : ""].filter((part): part is string => Boolean(part));
     const metricParts = [`기획 회차 ${planning?.plans.length ?? 0}화`, ...(bibleCharacters.length > 0 ? [`등장인물 ${bibleCharacters.length}명`] : []), ...(lore && lore.entries.length > 0 ? [`세계관 설정 ${lore.entries.length}건`] : [])];
     return {
       sourceTitle,
       sourceSummaryKo: summaryParts.join(" ") || "현재 회차의 로그라인과 전환점을 바탕으로 5대 각도 장면 아이디어를 탐색해요.",
       sourceMetricsSummaryKo: metricParts.join(" · "),
-      telemetrySource: buildPlanningEpisodeTelemetrySource(activePlan, sourceTitle),
     };
-  }, [planning, pickedEpisodeId, bibleCharacters.length, lore]);
+  }, [activePlan, planning, bibleCharacters.length, lore, liveTelemetry.cutSummaryLinesKo]);
 
   if (!planning) return null;
 
@@ -393,6 +430,7 @@ function EpisodeSynopsisSurface({
         onSavePlan={handleSavePlan}
         selectedEpisodeId={pickedEpisodeId ?? undefined}
         onSelectEpisode={onPickEpisode}
+        atelierOpenSignal={atelierOpenSignal}
         storyboardHrefForEpisode={(episodeId) => targets.selected ? studioEpisodeDocumentHref(targets.selected, episodeId, "storyboard") : null}
       />
       <div className="mt-4">
@@ -401,74 +439,23 @@ function EpisodeSynopsisSurface({
       <div className="mt-4">
         <StudioCharacterCoverageMap characters={bibleCharacters} episodes={planning.plans} appearances={appearances} episodeMetrics={episodeMetrics} onOpenEpisode={onPickEpisode} />
       </div>
-      {storySeedNotice ? (
-        <div role="status" aria-live="polite" data-testid="story-planning-fresh-ideas-seed-banner" className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent bg-raised px-4 py-3 text-xs text-fg [word-break:keep-all]">
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold text-fg">{storySeedNotice.summaryKo}</p>
-            <p className="mt-1 text-fg-2">
-              회차 목표 초안: {storySeedNotice.livingSpecSeed.goalKo} · <span className="font-mono tabular-nums">{storySeedNotice.cutSeed.cuts.length}컷</span> · 출처 <span className="font-mono tabular-nums">{storySeedNotice.cutSeed.preservedUrls.length}건</span>
-            </p>
-            {seedAppliedBannerKo ? <p data-testid="story-planning-fresh-ideas-apply-notice" className="mt-1 font-mono text-xs text-good">{seedAppliedBannerKo}</p> : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" data-testid="story-planning-apply-fresh-ideas-seed-btn" onClick={() => {
-              const applied = applyFreshIdeasSeedToProjectPlanning({ storage: window.localStorage, projectId, episodeId: targetPlan?.episodeId, payload: storySeedNotice, eventTarget: window });
-              if (applied.nextPlanning) setPlanning(applied.nextPlanning);
-              setPlanningApplyUndo(applied.undoToken);
-              setSeedAppliedBannerKo(applied.undoToken.summaryKo);
-            }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-panel">
-              {t("회차 기획·컷 목록·리빙 스펙에 사본 반영", "Apply seed copy to episode, beats & living spec")}
-            </button>
-            <a data-testid="story-planning-open-editor-handoff-link" href={freshIdeasEditorHandoffHref(projectId)} onClick={() => handoffFreshIdeasScriptToEditor(window.sessionStorage, projectId, storySeedNotice.cutSeed.scriptText)} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-panel hover:text-fg">
-              {t("편집기 콘티로 열기", "Open in comic storyboard editor")}
-            </a>
-            {planningApplyUndo ? (
-              <button type="button" data-testid="story-planning-undo-fresh-seed-btn" onClick={() => {
-                const restored = undoFreshIdeasPlanningApply(window.localStorage, planningApplyUndo, window);
-                if (restored) setPlanning(restored);
-                setPlanningApplyUndo(null);
-                setSeedAppliedBannerKo("방금 반영한 리믹스 시드·컷 사본을 이전 상태로 되돌렸어요.");
-              }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 hover:bg-card">
-                {t("방금 반영 되돌리기", "Undo last remix apply")}
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-      {storyboardPacketNotice ? (
-        <div role="status" aria-live="polite" data-testid="story-planning-storyboard-packet-banner" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-4 py-2.5 text-xs text-fg-2 [word-break:keep-all]">
-          <div className="min-w-0 flex-1">
-            <strong className="text-fg">{storyboardPacketNotice.summaryKo}</strong> · <span className="font-mono tabular-nums">{storyboardPacketNotice.packetId}</span> ({storyboardPacketNotice.cuts.map((c) => c.cameraShotCode).join(" → ")})
-            {seedAppliedBannerKo ? <p className="mt-1 font-mono text-xs text-good">{seedAppliedBannerKo}</p> : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" data-testid="story-planning-apply-storyboard-packet-btn" onClick={() => {
-              const token = applyThreeCutPacketToProjectBeats({ storage: window.localStorage, projectId, packet: storyboardPacketNotice, eventTarget: window });
-              if (targetPlan) {
-                const cutTurningPoints = storyboardPacketNotice.cuts.map((c) => `${c.cutNumber}컷(${c.cameraShotCode}·${c.beatRoleKo}): ${c.dialogueDraftKo}`);
-                const nextSynopsis = targetPlan.synopsis?.trim() ? `${targetPlan.synopsis.trim()}\n\n${storyboardPacketNotice.scriptText}` : storyboardPacketNotice.scriptText;
-                handleSavePlan({ ...targetPlan, turningPoints: [...targetPlan.turningPoints, ...cutTurningPoints].slice(0, 8), synopsis: nextSynopsis });
-              }
-              setPlanningApplyUndo(token);
-              setSeedAppliedBannerKo(token.summaryKo);
-            }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-raised">
-              {t("콘티 전환점·컷 목록에 사본 반영", "Apply storyboard beats to episode & beats")}
-            </button>
-            <a data-testid="story-planning-open-packet-editor-link" href={freshIdeasEditorHandoffHref(projectId)} onClick={() => handoffFreshIdeasScriptToEditor(window.sessionStorage, projectId, storyboardPacketNotice.scriptText)} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg">
-              {t("편집기 콘티로 열기", "Open in comic storyboard editor")}
-            </a>
-            {planningApplyUndo && !storySeedNotice ? (
-              <button type="button" data-testid="story-planning-undo-fresh-seed-btn" onClick={() => {
-                const restored = undoFreshIdeasPlanningApply(window.localStorage, planningApplyUndo, window);
-                if (restored) setPlanning(restored);
-                setPlanningApplyUndo(null);
-              }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised">
-                {t("방금 반영 되돌리기", "Undo last remix apply")}
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+      <StudioFreshIdeasPlanningHandoffBar
+        projectId={projectId}
+        targetPlan={targetPlan}
+        bibleCharacters={bibleCharacters}
+        bibleLocations={bibleLocations}
+        storySeedNotice={storySeedNotice}
+        storyboardPacketNotice={storyboardPacketNotice}
+        seedAppliedBannerKo={seedAppliedBannerKo}
+        activeBindingSource={liveTelemetry.activeBindingSource}
+        activeCutCount={liveTelemetry.activeCutCount}
+        reviewFeedback={liveTelemetry.reviewFeedback}
+        onSavePlan={handleSavePlan}
+        onReplacePlanningState={setPlanning}
+        onSetBannerMessage={setSeedAppliedBannerKo}
+        onEnqueueLivingSpecBatch={(batch) => { setIncomingProposalBatch(batch); setLivingSpecMounted(true); setLivingSpecOpen(true); }}
+        onPlotrAtelierSynced={(doc) => { setPlotrDoc(doc); setAtelierOpenSignal((prev) => prev + 1); }}
+      />
       <details data-testid="story-planning-fresh-ideas-disclosure" onToggle={(event) => { if (event.currentTarget.open) setFreshIdeasMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
         <summary onClick={() => setFreshIdeasMounted(true)} className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span>{t("아이디어 리믹스 · 스토리 컷 시드 작업대", "Idea remix · Story cut seed workbench")}</span>
@@ -477,12 +464,12 @@ function EpisodeSynopsisSurface({
         {freshIdeasMounted ? (
           <div className="mt-3 border-t border-line pt-3">
             <Suspense fallback={<PlanningBoardSkeleton />}>
-              <LazyStudioFreshIdeasWorkbenchCard sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} episodeTelemetrySource={freshIdeasContext.telemetrySource} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={(packet) => { setSeedAppliedBannerKo(null); setStoryboardPacketNotice(packet); }} />
+              <LazyStudioFreshIdeasWorkbenchCard sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} episodeTelemetrySource={liveTelemetry.telemetrySource} reviewFeedback={liveTelemetry.reviewFeedback} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={(packet) => { setSeedAppliedBannerKo(null); setStoryboardPacketNotice(packet); }} />
             </Suspense>
           </div>
         ) : null}
       </details>
-      <details data-testid="story-planning-living-spec-disclosure" onToggle={(event) => { if (event.currentTarget.open) setLivingSpecMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
+      <details open={livingSpecOpen} data-testid="story-planning-living-spec-disclosure" onToggle={(event) => { const nextOpen = event.currentTarget.open; setLivingSpecOpen(nextOpen); if (nextOpen) setLivingSpecMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
         <summary onClick={() => setLivingSpecMounted(true)} className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-[background-color,color] duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span>{t("스토리 리빙 스펙 · 3-뷰 동기화 기획실", "Story living spec · 3-view synced workbench")}</span>
           <span className="font-mono text-xs text-fg-3">{t("텍스트 ↔ 표 ↔ 컷 · Diff · 6관점 검수", "Text ↔ Table ↔ Cut · Diff · 6-view review")}</span>
@@ -490,7 +477,7 @@ function EpisodeSynopsisSurface({
         {livingSpecMounted ? (
           <div className="mt-3 border-t border-line pt-3">
             <Suspense fallback={<PlanningBoardSkeleton />}>
-              <LazyStudioStoryLivingSpecWorkbench projectId={projectId} planning={planning} characters={bibleCharacters} locations={source?.story.bible.locations ?? []} selectedEpisodeId={pickedEpisodeId} />
+              <LazyStudioStoryLivingSpecWorkbench projectId={projectId} planning={planning} characters={bibleCharacters} locations={bibleLocations} selectedEpisodeId={pickedEpisodeId} incomingProposalBatch={incomingProposalBatch} onLivingSpecStateChange={setLivingSpecState} />
             </Suspense>
           </div>
         ) : null}
