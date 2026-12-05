@@ -571,6 +571,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "text-range-baseline",
+        live: true,
+        title: {
+          ko: "크기가 다른 글자를 같은 기준선에 두기",
+          en: "Keep mixed text sizes on one baseline",
+        },
+        detail: {
+          ko: "이 글자 키우기를 누르면 그 글자만 커지고, 알파벳 기준에서는 큰 글자의 아래쪽에 맞춘다. 매달림 기준에서는 위쪽에 맞춘다.",
+          en: "Enlarge this letter grows only that letter. An alphabetic baseline lines it up with the bottom of the larger letters. A hanging baseline lines it up with the top.",
+        },
+      },
+      {
         id: "line-arrow-knife",
         live: true,
         title: {

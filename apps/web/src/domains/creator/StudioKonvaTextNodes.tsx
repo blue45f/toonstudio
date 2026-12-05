@@ -12,6 +12,7 @@ import {
 } from "./lettering/studio-dialogue-ruby-layout";
 import { studioTextRaisedPx } from "./lettering/studio-text-baseline-shift";
 import { planStudioGlyphOffsetPlacements } from "./lettering/studio-glyph-offset";
+import { planStudioTextRangeRuns } from "./lettering/studio-text-range-runs";
 import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
 import { wrapTextInCircle } from "./lettering/studio-text-ellipse-flow";
 import {
@@ -251,6 +252,53 @@ export function StudioKonvaTextNode({
             fill={el.fill}
             // listening=false so selection/transform stay on the group, not tiny ruby hits.
             listening={false}
+          />
+        ))}
+      </KGroup>
+    );
+  }
+
+  const rangeRuns = !flowInCircle && !el.wrapInBox && !rubySpans && el.fillType !== "gradient"
+    ? planStudioTextRangeRuns({
+      text,
+      fontSize: el.fontSize,
+      fill: el.fill,
+      fontStyle,
+      letterSpacing,
+      align,
+      boxWidth: el.width,
+      dominantBaseline: el.dominantBaseline,
+      ranges: el.rangeFormats,
+    })
+    : null;
+  if (rangeRuns) {
+    return (
+      <KGroup
+        studioElementId={el.id}
+        key={el.id}
+        ref={innerRef}
+        x={el.x}
+        y={el.y - studioTextRaisedPx(el)}
+        width={el.width}
+        rotation={el.rotation}
+        opacity={el.opacity ?? 1}
+        {...toKonvaSkewAttrs(el)}
+        {...interactionProps}
+        onTransformEnd={(event: Konva.KonvaEventObject<Event>) =>
+          onCommitTransform(el.id, el.fontSize, event, { minFontSize: 10, patchWidth: true })
+        }
+      >
+        {rangeRuns.map((run, index) => (
+          <KText
+            key={`${index}-${run.text}`}
+            text={run.text}
+            x={run.x}
+            y={run.y}
+            fontSize={run.fontSize}
+            fill={run.fill}
+            fontFamily={fontFamily}
+            fontStyle={run.fontStyle ?? fontStyle}
+            wrap="none"
           />
         ))}
       </KGroup>

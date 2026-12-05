@@ -30,6 +30,7 @@ import {
 import { normalizeTextPath } from "./lettering/studio-text-path";
 import { copyTextCharacterStyle, peekTextCharacterStyle } from "./lettering/studio-text-style-clipboard";
 import { StudioGlyphOffsetControls } from "./lettering/StudioGlyphOffsetControls";
+import { StudioTextRangeFormatControls } from "./lettering/StudioTextRangeFormatControls";
 import { StudioTextStylePresetControls } from "./lettering/StudioTextStylePresetControls";
 import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./studio-brand-kit";
 import {
@@ -549,6 +550,11 @@ export function StudioInspectorTypographySection({
           <StudioTextStylePresetControls
             text={text}
             onApply={(patch) => patchEl(text.id, patch as Partial<El>)}
+          />
+          <StudioTextRangeFormatControls
+            key={`range:${text.id}`}
+            text={text}
+            onChange={(rangeFormats) => patchEl(text.id, { rangeFormats } as Partial<El>)}
           />
           <StudioGlyphOffsetControls
             key={text.id}
