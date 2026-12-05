@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, PenTool, Presentation, SlidersHorizontal, StickyNote, X } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, ChevronUp, PenTool, Presentation, SlidersHorizontal, StickyNote, X } from "lucide-react";
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -83,6 +83,7 @@ export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
   onZeroWalkShortcut,
 }: SpaceTopLeftWorkDrawerProps) {
   const bt = useBilingual("SpaceTopLeftWorkDrawer");
+  const en = typeof document !== "undefined" && Boolean(document.documentElement.lang?.toLowerCase().startsWith("en"));
   const drawerId = useId();
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -337,6 +338,16 @@ export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
                   <Presentation size={14} className="shrink-0" aria-hidden />
                   <span>{bt("실시간 주석", "Annotate")}</span>
                 </button>
+                <button
+                  type="button"
+                  data-testid="space-quick-handoffs-btn"
+                  aria-pressed={soloBoardOpen === "handoffs"}
+                  onClick={() => handleSoloBoard("handoffs")}
+                  className={quickBtnClass(soloBoardOpen === "handoffs")}
+                >
+                  <ArrowRightLeft size={14} className="shrink-0" aria-hidden />
+                  <span>{en ? "Cut handoffs" : "컷 인계"}</span>
+                </button>
               </>
             ) : (
               <>
@@ -362,6 +373,15 @@ export const SpaceTopLeftWorkDrawer = memo(function SpaceTopLeftWorkDrawer({
                     <span>{bt("실시간 주석", "Annotate")}</span>
                   </button>
                 ) : null}
+                <button
+                  type="button"
+                  data-testid="space-quick-handoffs-btn"
+                  onClick={() => handlePanel("today")}
+                  className={quickBtnClass(false)}
+                >
+                  <ArrowRightLeft size={14} className="shrink-0" aria-hidden />
+                  <span>{en ? "Cut handoffs" : "컷 인계"}</span>
+                </button>
               </>
             )}
           </div>

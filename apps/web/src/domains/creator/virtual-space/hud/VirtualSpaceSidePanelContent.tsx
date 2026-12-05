@@ -178,7 +178,7 @@ export interface VirtualSpaceSidePanelContentProps {
   readonly closeWorldEditor: () => void;
   readonly onBroadcastChat?: ((message: string) => void) | undefined;
   readonly notify: (msg: string, tone?: "info" | "success" | "warn" | "error") => void;
-  readonly onOpenSoloBoard?: (tab: "whiteboard" | "stickies" | "annotation") => void;
+  readonly onOpenSoloBoard?: (tab: "whiteboard" | "stickies" | "annotation" | "handoffs") => void;
 }
 
 /**

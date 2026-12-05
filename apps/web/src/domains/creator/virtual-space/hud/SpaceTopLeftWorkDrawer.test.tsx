@@ -261,6 +261,10 @@ describe("SpaceTopLeftWorkDrawer (좌상단 단일 접이식 작업 도구 드�
     fireEvent.click(toggle);
     fireEvent.click(screen.getByTestId("space-quick-annotation-btn"));
     expect(props.onToggleSoloBoard).toHaveBeenLastCalledWith("annotation");
+
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByTestId("space-quick-handoffs-btn"));
+    expect(props.onToggleSoloBoard).toHaveBeenLastCalledWith("handoffs");
   });
 
   it("월드 미준비 또는 authoringMode에서는 업무 상태 바를 숨긴다", () => {
@@ -308,6 +312,10 @@ describe("SpaceTopLeftWorkDrawer (좌상단 단일 접이식 작업 도구 드�
     fireEvent.click(screen.getByTestId("space-work-tools-toggle"));
     fireEvent.click(screen.getByTestId("space-quick-annotation-btn"));
     expect(props.onToggleTeamAnnotation).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByTestId("space-work-tools-toggle"));
+    fireEvent.click(screen.getByTestId("space-quick-handoffs-btn"));
+    expect(props.onPanel).toHaveBeenCalledWith("today");
   });
 
   it("시맨틱 토큰·금지 문법 가드(원시 색·transition-all·localStorage·props={} 0건)를 만족한다", () => {

@@ -586,4 +586,75 @@ test.describe("가상 스튜디오 (/studio/space) 풀 E2E 검증", () => {
     expect(errors.pageErrors).toEqual([]);
     expect(errors.consoleErrors).toEqual([]);
   });
+
+  test("7. 말풍선 채팅 × 공정 브리지 원클릭 인계 등록 및 2탭 실시간 Yjs 컷 인계 검색·브리핑·완료 정리 동기화", async ({ context }) => {
+    const pageA = await context.newPage();
+    const pageB = await context.newPage();
+    await pageA.setViewportSize({ width: 1440, height: 900 });
+    await pageB.setViewportSize({ width: 1440, height: 900 });
+    await installVirtualSpaceEnvironment(pageA);
+    await installVirtualSpaceEnvironment(pageB);
+    const errorsA = attachRuntimeErrorCollector(pageA);
+    const errorsB = attachRuntimeErrorCollector(pageB);
+
+    await pageA.goto("/studio/space", { waitUntil: "domcontentloaded" });
+    await pageB.goto("/studio/space", { waitUntil: "domcontentloaded" });
+    await expect(pageA.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 45_000 });
+    await expect(pageB.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 45_000 });
+
+    // 탭 A: 말풍선 채팅 열기 -> [채색] 공정 호출 칩 -> 메시지 전송 -> 말풍선 내 '#18 인계 등록' 클릭
+    await pageA.getByRole("button", { name: /말 걸기/u }).click();
+    await pageA.getByTestId("chat-stage-tag-color").click();
+    const chatInput = pageA.getByLabel("채팅 입력");
+    await expect(chatInput).toHaveValue("[채색] ");
+    await chatInput.fill("[채색] EP.12 #18컷 선화 → 채색 부탁해요 긴급");
+    await chatInput.press("Enter");
+
+    await expect(pageA.getByRole("button", { name: "채색실 이동" })).toBeVisible();
+    const captureBtn = pageA.getByRole("button", { name: "#18 인계 보드 등록" });
+    await expect(captureBtn).toBeVisible();
+    await captureBtn.click();
+
+    // 탭 A에서 즉시 컷 인계 보드 모달이 열리고 EP.12 · #18 항목이 표시되어야 한다.
+    const boardA = pageA.getByTestId("space-cut-handoff-board");
+    await expect(boardA).toBeVisible();
+    await expect(boardA).toContainText("EP.12 · #18");
+    await expect(boardA).toContainText("긴급");
+
+    // 탭 B: 작업 도구 -> '컷 인계' 빠른 버튼 클릭 시 Yjs 실시간 동기화로 동일 항목이 즉시 보인다.
+    await ensureWorkToolsDrawerOpen(pageB);
+    await pageB.getByTestId("space-quick-handoffs-btn").click();
+    const boardB = pageB.getByTestId("space-cut-handoff-board");
+    await expect(boardB).toBeVisible();
+    await expect(boardB).toContainText("EP.12 · #18", { timeout: 10_000 });
+
+    // 탭 B: 실시간 검색 필터링 및 Escape 초기화, 마크다운 브리핑 복사 검증
+    const searchInput = boardB.getByTestId("space-cut-search-input");
+    await searchInput.fill("#999");
+    await expect(boardB).toContainText("현재 조건에 해당하는 컷 인계 내역이 없습니다");
+    await searchInput.press("Escape");
+    await expect(boardB).toContainText("EP.12 · #18");
+    await boardB.getByTestId("space-cut-copy-brief-btn").click();
+
+    // 탭 B: 수락 후 완료 단계까지 전진 -> 탭 A에도 실시간 반영 -> 완료 정리 (1) 일괄 정리 동기화
+    await boardB.getByRole("button", { name: "#18 수락" }).click();
+    await expect(boardA).toContainText("진행 중", { timeout: 10_000 });
+
+    for (let step = 0; step < 4; step += 1) {
+      await boardB.getByRole("button", { name: "#18 다음 공정 넘기기" }).click();
+    }
+    const clearDoneBtn = boardB.getByTestId("space-cut-clear-done-btn");
+    await expect(clearDoneBtn).toBeVisible();
+    await clearDoneBtn.click();
+
+    await expect(boardB).toContainText("현재 조건에 해당하는 컷 인계 내역이 없습니다");
+    await expect(boardA).toContainText("현재 조건에 해당하는 컷 인계 내역이 없습니다", { timeout: 10_000 });
+
+    await pageA.close();
+    await pageB.close();
+    expect(errorsA.pageErrors).toEqual([]);
+    expect(errorsA.consoleErrors).toEqual([]);
+    expect(errorsB.pageErrors).toEqual([]);
+    expect(errorsB.consoleErrors).toEqual([]);
+  });
 });
