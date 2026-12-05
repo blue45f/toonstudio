@@ -18,6 +18,19 @@ import {
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+type SpectrumDomainKey = "draw" | "3d" | "character" | "market" | "collab";
+
+const NAV_GROUP_DOMAIN: Readonly<Record<ProductionNavGroupId, SpectrumDomainKey>> = {
+  planning: "character",
+  storyboard: "character",
+  art: "draw",
+  lettering: "market",
+  review: "collab",
+  publish: "collab",
+  operate: "3d",
+  management: "3d",
+};
+
 const LINK_BASE_CLASS =
   "group flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none";
 
@@ -56,11 +69,11 @@ function SurfaceLink({
       <span className="min-w-0">
         <span className="block whitespace-nowrap">{label}</span>
         {!compact ? (
-          <span className="mt-0.5 hidden max-w-[11rem] truncate text-[0.6875rem] font-normal text-fg-3 lg:block">{description}</span>
+          <span className="mt-0.5 hidden max-w-[11rem] truncate text-xs font-normal text-fg-3 lg:block">{description}</span>
         ) : (
           // 그룹 안 항목은 접혀 있던 표면을 이름만으로 골라야 하는 자리라, 한 줄 설명을
           // 함께 보여 줘야 "어느 표면이 내 일인가"를 펼친 자리에서 판단할 수 있다.
-          <span className="mt-0.5 line-clamp-2 text-[0.6875rem] font-normal leading-4 text-fg-3">{description}</span>
+          <span className="mt-0.5 line-clamp-2 text-xs font-normal leading-4 text-fg-3">{description}</span>
         )}
       </span>
     </Link>
@@ -106,7 +119,7 @@ function StagePrimaryActionLink({
       <Icon className="size-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0">
         <span className="block">{bt(label.ko, label.en)}</span>
-        <span className="mt-0.5 line-clamp-2 text-[0.6875rem] font-normal leading-4 text-fg-3">
+        <span className="mt-0.5 line-clamp-2 text-xs font-normal leading-4 text-fg-3">
           {leavesProject
             ? bt("이 단계는 제작 허브 밖 화면에서 이어져요", "This stage continues outside the production hub")
             : bt("이 단계는 전용 화면 없이 관련 화면에서 이어져요", "This stage continues in a related screen")}
@@ -122,6 +135,7 @@ function StagePrimaryActionLink({
  */
 function NavGroup({
   label,
+  domain,
   marker,
   current,
   open,
@@ -129,6 +143,7 @@ function NavGroup({
   children,
 }: {
   readonly label: string;
+  readonly domain: SpectrumDomainKey;
   readonly marker: string | null;
   readonly current: boolean;
   readonly open: boolean;
@@ -139,6 +154,7 @@ function NavGroup({
   return (
     <details
       aria-label={label}
+      data-spectrum-domain={domain}
       open={open}
       onToggle={(event) => onOpenChange(event.currentTarget.open)}
       className="group/stage rounded-xl"
@@ -146,13 +162,36 @@ function NavGroup({
       <summary className={SUMMARY_CLASS}>
         <span className="flex min-w-0 items-center gap-2">
           {marker !== null ? (
-            <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-raised text-[0.6875rem] font-semibold tabular-nums text-fg-2">{marker}</span>
+            <span
+              aria-hidden="true"
+              style={
+                current
+                  ? {
+                      backgroundColor: "var(--spectrum-domain-pigment, var(--color-accent))",
+                      color: "var(--spectrum-domain-pigment-on, var(--color-on-accent))",
+                    }
+                  : {
+                      backgroundColor: "var(--spectrum-domain-pigment-soft, var(--color-raised))",
+                      color: "var(--spectrum-domain-pigment, var(--color-fg-2))",
+                    }
+              }
+              className="grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums"
+            >
+              {marker}
+            </span>
           ) : (
             <Settings2 className="size-4 shrink-0" aria-hidden="true" />
           )}
           <span className="truncate">{label}</span>
           {current ? (
-            <span className="shrink-0 rounded-full border border-line bg-accent-soft px-2 py-0.5 text-[0.6875rem] font-semibold text-accent">
+            <span
+              style={{
+                borderColor: "var(--spectrum-domain-pigment-border, var(--color-line))",
+                backgroundColor: "var(--spectrum-domain-pigment-soft, var(--color-accent-soft))",
+                color: "var(--spectrum-domain-pigment, var(--color-accent))",
+              }}
+              className="shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold"
+            >
               {bt("지금 단계", "Current")}
             </span>
           ) : null}
@@ -221,6 +260,7 @@ export function ProductionProjectNav({
           <NavGroup
             key={group.id}
             label={bt(group.stage.label.ko, group.stage.label.en)}
+            domain={NAV_GROUP_DOMAIN[group.id]}
             marker={String(index + 1)}
             current={currentStageId === group.id}
             open={isOpen(group.id)}
@@ -243,6 +283,7 @@ export function ProductionProjectNav({
       <div className="border-t border-line px-2 pb-2 pt-1 lg:px-3">
         <NavGroup
           label={bt(managementLabel.ko, managementLabel.en)}
+          domain={NAV_GROUP_DOMAIN.management}
           marker={null}
           current={false}
           open={isOpen("management")}

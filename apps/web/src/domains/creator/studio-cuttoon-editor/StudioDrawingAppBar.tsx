@@ -287,8 +287,9 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
       data-studio-form-factor={cspScorecard.deviceFormFactor}
       data-studio-csp-two-x-verified={String(cspScorecard.meetsTwoXTarget)}
       data-studio-appbar-advanced-open={advancedOpen ? "true" : "false"}
+      data-spectrum-domain="draw"
       style={{ containerType: "inline-size" }}
-      className="@container relative z-[50] flex flex-col border-b border-line bg-panel/95 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur-xl"
+      className="@container relative z-[50] flex flex-col border-b border-line bg-panel/95 pt-[env(safe-area-inset-top)] shadow-sm backdrop-blur-xl [-webkit-backdrop-filter:blur(24px)]"
     >
       <div className="flex min-h-11 shrink-0 items-center gap-1.5 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] sm:min-h-12 sm:gap-2 sm:pl-[max(0.75rem,env(safe-area-inset-left))] sm:pr-[max(0.75rem,env(safe-area-inset-right))]">
         <div className="flex min-w-0 items-center gap-1.5 pr-1">
@@ -530,7 +531,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
       </div>
 
       {advancedOpen && !s.canvasOnlyMode ? (
-        <div id="studio-drawing-appbar-advanced-panel" role="region" aria-label={tx("고급 드로잉 옵션")} data-studio-appbar-advanced-panel="true" className="absolute inset-x-0 top-full z-[55] flex max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] flex-wrap items-center gap-1.5 overflow-y-auto overscroll-contain border-b border-line bg-panel/98 py-1.5 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] shadow-lg backdrop-blur-xl sm:pl-[max(0.75rem,env(safe-area-inset-left))] sm:pr-[max(0.75rem,env(safe-area-inset-right))]">
+        <div id="studio-drawing-appbar-advanced-panel" role="region" aria-label={tx("고급 드로잉 옵션")} data-studio-appbar-advanced-panel="true" className="absolute inset-x-0 top-full z-[55] flex max-h-[calc(100dvh-4rem-env(safe-area-inset-top))] flex-wrap items-center gap-1.5 overflow-y-auto overscroll-contain border-b border-line bg-panel/98 py-1.5 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] shadow-lg backdrop-blur-xl [-webkit-backdrop-filter:blur(24px)] sm:pl-[max(0.75rem,env(safe-area-inset-left))] sm:pr-[max(0.75rem,env(safe-area-inset-right))]">
           {/* 손떨림 보정 빠른 스텝 컨트롤 */}
           <div
             data-studio-quick-stabilizer-control="true"

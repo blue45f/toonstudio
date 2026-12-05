@@ -40,6 +40,16 @@ const STAGE_ORDER: readonly StudioHeaderWorkflowStageKey[] = [
   "export",
 ];
 
+type SpectrumDomainKey = "character" | "3d" | "draw" | "market" | "collab";
+
+const STAGE_SPECTRUM_DOMAIN: Readonly<Record<StudioHeaderWorkflowStageKey, SpectrumDomainKey>> = {
+  story: "character",
+  bg3d: "3d",
+  draw: "draw",
+  lettering: "market",
+  export: "collab",
+};
+
 export interface StudioWorkflowStageCompassPopoverProps {
   readonly activeStageKey: StudioHeaderWorkflowStageKey;
   readonly activeToolCommandId?: string | null;
@@ -69,6 +79,7 @@ export function StudioWorkflowStageCompassPopover({
   const titleId = useId();
 
   const stage = resolveManualPipelineStageByEditorKey(activeStageKey);
+  const stageDomain = STAGE_SPECTRUM_DOMAIN[activeStageKey];
   const currentIndex = STAGE_ORDER.indexOf(activeStageKey);
   const nextStageKey =
     currentIndex >= 0 && currentIndex < STAGE_ORDER.length - 1
@@ -77,6 +88,7 @@ export function StudioWorkflowStageCompassPopover({
   const nextStage = nextStageKey
     ? resolveManualPipelineStageByEditorKey(nextStageKey)
     : undefined;
+  const nextStageDomain = nextStageKey ? STAGE_SPECTRUM_DOMAIN[nextStageKey] : undefined;
   const doneCount = stage.checks.filter((item) => checkedMap[item.id]).length;
 
   useEffect(() => subscribeManualPipelineChecklist(setCheckedMap), []);
@@ -140,6 +152,8 @@ export function StudioWorkflowStageCompassPopover({
         ref={triggerRef}
         type="button"
         data-studio-workflow-compass-trigger="true"
+        data-studio-workflow-stage={activeStageKey}
+        data-spectrum-domain={stageDomain}
         data-studio-allow-press-feedback="true"
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -153,7 +167,8 @@ export function StudioWorkflowStageCompassPopover({
           "See 3 key tasks, shortcuts, and jump to the next step.",
         )}
         onClick={() => setOpen((prev) => !prev)}
-        className="studio-drawing-workflow-step inline-flex items-center gap-1 px-2 text-accent"
+        className="studio-drawing-workflow-step inline-flex items-center gap-1 px-2"
+        style={{ color: "var(--spectrum-domain-pigment, var(--color-accent))" }}
       >
         <Compass size={13} aria-hidden="true" />
         <span className="hidden xl:inline">{bt("가이드", "Guide")}</span>
@@ -167,12 +182,26 @@ export function StudioWorkflowStageCompassPopover({
               aria-modal="false"
               aria-labelledby={titleId}
               data-testid="studio-workflow-compass-popover"
-              style={{ top: `${anchorRect.top}px`, left: `${anchorRect.left}px` }}
-              className={`fixed ${STUDIO_Z_CLASS.toolPopover} w-[min(24.5rem,calc(100vw-1rem))] rounded-2xl border border-line-strong bg-panel p-3.5 text-fg shadow-2xl [word-break:keep-all]`}
+              data-studio-workflow-stage={activeStageKey}
+              data-spectrum-domain={stageDomain}
+              style={{
+                top: `${anchorRect.top}px`,
+                left: `${anchorRect.left}px`,
+                boxShadow:
+                  "inset 0 2px 0 var(--spectrum-domain-pigment, var(--color-accent)), var(--atelier-elevation-floating, 0 20px 44px -16px color-mix(in oklch, var(--color-fg) 26%, transparent))",
+              }}
+              className={`fixed ${STUDIO_Z_CLASS.toolPopover} w-[min(24.5rem,calc(100vw-1rem))] overflow-hidden rounded-2xl border border-line-strong bg-panel p-3.5 text-fg [word-break:keep-all]`}
             >
               <div className="flex items-start justify-between gap-2 border-b border-line pb-2.5">
                 <div className="min-w-0">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2 py-0.5 text-[0.6875rem] font-bold tabular-nums text-accent">
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums"
+                    style={{
+                      borderColor: "var(--spectrum-domain-pigment-border, var(--color-line-strong))",
+                      backgroundColor: "var(--spectrum-domain-pigment-soft, var(--color-accent-soft))",
+                      color: "var(--spectrum-domain-pigment, var(--color-accent))",
+                    }}
+                  >
                     <Compass size={12} aria-hidden="true" />
                     {bt(
                       `${stage.stepNumber}단계 · ${stage.shortLabel.ko} (${doneCount}/${stage.checks.length})`,
@@ -202,7 +231,7 @@ export function StudioWorkflowStageCompassPopover({
               </p>
 
               <div
-                className="mt-2 flex flex-wrap items-center gap-1.5 border-y border-line/70 py-2 text-[0.6875rem]"
+                className="mt-2 flex flex-wrap items-center gap-1.5 border-y border-line/70 py-2 text-xs"
                 aria-label={bt("단계 핵심 단축키", "Stage shortcuts")}
               >
                 {stage.shortcuts.map((sc) => (
@@ -210,7 +239,7 @@ export function StudioWorkflowStageCompassPopover({
                     key={`${stage.id}-${sc.keys}`}
                     className="inline-flex items-center gap-1 rounded-md bg-raised px-1.5 py-0.5 text-fg-2"
                   >
-                    <kbd className="font-mono text-[0.65rem] font-bold text-fg">{sc.keys}</kbd>
+                    <kbd className="font-mono text-xs font-bold text-fg">{sc.keys}</kbd>
                     <span>{bt(sc.label.ko, sc.label.en)}</span>
                   </span>
                 ))}
@@ -224,9 +253,12 @@ export function StudioWorkflowStageCompassPopover({
                   {MANUAL_THREE_SUBSTAGES.map((sub) => (
                     <li
                       key={sub.badge}
-                      className="rounded-lg bg-card/70 px-2.5 py-1.5 text-[0.6875rem]"
+                      className="rounded-lg bg-raised/70 px-2.5 py-1.5 text-xs"
                     >
-                      <strong className="block font-bold text-accent">
+                      <strong
+                        className="block font-bold"
+                        style={{ color: "var(--spectrum-domain-pigment, var(--color-cool))" }}
+                      >
                         {bt(sub.title.ko, sub.title.en)}
                       </strong>
                       <span className="mt-0.5 line-clamp-2 block leading-snug text-fg-3">
@@ -254,10 +286,17 @@ export function StudioWorkflowStageCompassPopover({
                         <span
                           aria-hidden="true"
                           className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded border ${
-                            checked
-                              ? "border-accent bg-accent text-on-accent"
-                              : "border-line-strong bg-panel"
+                            checked ? "" : "border-line-strong bg-panel"
                           }`}
+                          style={
+                            checked
+                              ? {
+                                  borderColor: "var(--spectrum-domain-pigment, var(--color-accent))",
+                                  backgroundColor: "var(--spectrum-domain-pigment, var(--color-accent))",
+                                  color: "var(--spectrum-domain-pigment-on, var(--color-on-accent))",
+                                }
+                              : undefined
+                          }
                         >
                           {checked ? <Check size={11} /> : null}
                         </span>
@@ -270,8 +309,15 @@ export function StudioWorkflowStageCompassPopover({
                 })}
               </ul>
 
-              <div className="mt-2 flex items-start gap-2 rounded-xl bg-accent-soft/30 px-2.5 py-2 text-[0.6875rem] leading-relaxed text-fg-2">
-                <Lightbulb size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+              <div
+                className="mt-2 flex items-start gap-2 border-t border-line/60 pt-2.5 text-xs leading-relaxed text-fg-2"
+              >
+                <Lightbulb
+                  size={14}
+                  className="mt-0.5 shrink-0"
+                  style={{ color: "var(--spectrum-domain-pigment, var(--color-accent))" }}
+                  aria-hidden="true"
+                />
                 <span>{bt(stage.blockerTip.ko, stage.blockerTip.en)}</span>
               </div>
 
@@ -306,12 +352,17 @@ export function StudioWorkflowStageCompassPopover({
                 {nextStageKey && nextStage ? (
                   <button
                     type="button"
+                    data-spectrum-domain={nextStageDomain}
                     onClick={() => {
                       const origin = triggerRef.current;
                       setOpen(false);
                       if (origin) onActivateStage(nextStageKey, origin);
                     }}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    style={{
+                      backgroundColor: "var(--spectrum-domain-pigment, var(--color-accent))",
+                      color: "var(--spectrum-domain-pigment-on, var(--color-on-accent))",
+                    }}
+                    className="inline-flex min-h-11 items-center gap-1 rounded-xl px-3 text-xs font-bold transition-opacity hover:opacity-90 active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     {bt(`다음: ${nextStage.shortLabel.ko}`, `Next: ${nextStage.shortLabel.en}`)}
                     <ArrowRight size={13} aria-hidden="true" />

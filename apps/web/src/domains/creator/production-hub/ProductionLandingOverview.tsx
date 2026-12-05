@@ -7,7 +7,6 @@ import { ProductionPill, type ProductionTone } from "./production-ui";
 import { reviewInboxItemHref } from "./review-request-model";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { cn } from "@/shared/lib/utils";
 
 interface Copy {
   readonly ko: string;
@@ -59,12 +58,16 @@ export function ProductionLandingOverview({
     : undefined;
 
   return (
-    <div className="mb-4">
+    <div className="mb-2" data-spectrum-domain="collab">
       <h3 className="text-sm font-semibold text-fg">{bt("오늘의 제작 현황", "Production at a glance")}</h3>
-      <div className="mt-3 grid gap-3 md:grid-cols-3">
-        <div className="rounded-2xl border border-line bg-panel p-4">
+      <div className="mt-3 grid gap-4 divide-y divide-line md:grid-cols-3 md:divide-x md:divide-y-0">
+        <div className="pt-1 md:pr-4">
           <p className="flex items-center gap-2 text-xs font-semibold text-fg-2">
-            <Kanban className="size-4 text-accent" aria-hidden="true" />
+            <Kanban
+              className="size-4"
+              style={{ color: "var(--spectrum-pigment-collab, var(--color-cool, var(--color-accent)))" }}
+              aria-hidden="true"
+            />
             {bt("진행 현황", "Progress")}
           </p>
           <p className="mt-2 text-sm font-semibold tabular-nums text-fg">
@@ -77,7 +80,7 @@ export function ProductionLandingOverview({
             <span>, </span>
             {bt(`게시 준비 ${readyBuffer}회`, `${readyBuffer} ready to publish`)}
           </p>
-          <p className="mt-2 text-[0.6875rem] tabular-nums text-fg-3">
+          <p className="mt-2 text-xs tabular-nums text-fg-3">
             {nextRelease
               ? bt(`다음 공개 ${nextRelease.title} · ${formatProductionDay(nextRelease.nextReleaseAt, "미정")}`, `Next release ${nextRelease.title} · ${formatProductionDay(nextRelease.nextReleaseAt, "TBD")}`)
               : bt("다음 공개 일정이 없어요", "No release scheduled")}
@@ -87,25 +90,34 @@ export function ProductionLandingOverview({
         {nextAction && nextBucket ? (
           <Link
             to={reviewInboxItemHref(nextAction)}
-            className="group rounded-2xl border border-accent/35 bg-panel p-4 outline-none transition-colors hover:border-accent/60 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+            data-spectrum-domain="draw"
+            className="group block rounded-xl pt-3 outline-none transition-colors hover:bg-raised/60 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none md:px-4 md:py-1"
           >
             <p className="flex items-center gap-2 text-xs font-semibold text-fg-2">
-              <MousePointerClick className="size-4 text-accent" aria-hidden="true" />
+              <MousePointerClick
+                className="size-4"
+                style={{ color: "var(--spectrum-pigment-draw, var(--color-accent))" }}
+                aria-hidden="true"
+              />
               {bt("다음 행동", "Next action")}
             </p>
             <p className="mt-2">
               <ProductionPill tone={nextBucket.tone}>{bt(nextBucket.label.ko, nextBucket.label.en)}</ProductionPill>
             </p>
             <p className="mt-2 line-clamp-2 text-sm font-semibold leading-5 text-fg group-hover:text-accent">{nextAction.taskTitle}</p>
-            <p className="mt-1 flex items-center justify-between gap-2 text-[0.6875rem] tabular-nums text-fg-3">
+            <p className="mt-1 flex items-center justify-between gap-2 text-xs tabular-nums text-fg-3">
               <span className="truncate">{nextAction.projectTitle} · {bt("마감", "Due")} {formatProductionDay(nextAction.dueAt, bt("미정", "No date"))}</span>
               <ArrowRight className="size-3.5 shrink-0 text-accent transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
             </p>
           </Link>
         ) : (
-          <div className="rounded-2xl border border-line bg-panel p-4">
+          <div className="pt-3 md:px-4 md:pt-1">
             <p className="flex items-center gap-2 text-xs font-semibold text-fg-2">
-              <MousePointerClick className="size-4 text-accent" aria-hidden="true" />
+              <MousePointerClick
+                className="size-4"
+                style={{ color: "var(--spectrum-pigment-draw, var(--color-accent))" }}
+                aria-hidden="true"
+              />
               {bt("다음 행동", "Next action")}
             </p>
             <p className="mt-2 text-sm font-semibold text-fg">{bt("지금 급한 일은 없어요", "Nothing urgent right now")}</p>
@@ -113,7 +125,7 @@ export function ProductionLandingOverview({
           </div>
         )}
 
-        <div className={cn("rounded-2xl border p-4", blockedTotal > 0 ? "border-bad/30 bg-panel" : "border-line bg-panel")}>
+        <div className="pt-3 md:pl-4 md:pt-1">
           <p className="flex items-center gap-2 text-xs font-semibold text-fg-2">
             {blockedTotal > 0
               ? <AlertTriangle className="size-4 text-bad" aria-hidden="true" />

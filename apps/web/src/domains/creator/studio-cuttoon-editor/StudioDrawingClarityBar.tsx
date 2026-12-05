@@ -324,7 +324,7 @@ function StudioDrawingClarityDesktopBar({
         {/* 되돌리기·다시는 모든 화면 구성에서 제목 오른쪽 같은 자리 */}
         <StudioDrawingClarityHistory session={s} />
       </div>
-      {/* 전체에서도 펼친 7메뉴가 숨는 좁은 폭(1180px 아래)에서는 같은 `메뉴` 단추가 입구가 된다(CSS로만 드러남). */}
+      {/* 1180px 아래 및 1280~1599px(5단계 스위처 우선 노출 구간)에서는 같은 `메뉴` 단추가 7대 메뉴 입구가 된다(CSS로만 드러남). */}
       {working ? <StudioDrawingClarityMenuPopover groups={standardSevenGroups} ariaLabel={bt("표준 7대 메뉴", "Standard 7 menus")} onFocusFileTrigger={onExportTrigger} narrowOnly={menusInline} /> : null}
       {menusInline ? <nav className="studio-drawing-classic-menubar" data-studio-standard-seven-menu="true" data-studio-header-zone="menubar" onFocusCapture={(event) => {
         if (event.target instanceof HTMLElement && event.target.dataset.studioMainMenuTrigger === "file") onExportTrigger(event.target);
@@ -332,25 +332,25 @@ function StudioDrawingClarityDesktopBar({
         <StudioMainMenu groups={standardSevenGroups} presentation="quick" surface="action" ariaLabel={bt("표준 7대 메뉴", "Standard 7 menus")} />
       </nav> : null}
       {stagesInHeader ? <div className="studio-drawing-workflow-switcher" role="group" data-studio-workflow-switcher="true" aria-label={bt("5단계 제작 공정", "5-stage production workflow")}>
-        <button type="button" data-studio-workflow-stage="story" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={clarity.panel === "pages"} onClick={(event) => {
+        <button type="button" data-studio-workflow-stage="story" data-spectrum-domain="character" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={clarity.panel === "pages"} onClick={(event) => {
           const trigger = event.currentTarget;
           runStageViewTransition(() => clarity.open("pages", trigger));
         }}>
           <span>{bt("1 콘티", "1 Story")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="bg3d" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={Boolean(s.bg3dOpen)} onClick={() => runStageViewTransition(() => s.studioLeftToolRailHandlers?.toggleBg3dEditor?.())}>
+        <button type="button" data-studio-workflow-stage="bg3d" data-spectrum-domain="3d" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={Boolean(s.bg3dOpen)} onClick={() => runStageViewTransition(() => s.studioLeftToolRailHandlers?.toggleBg3dEditor?.())}>
           <span>{bt("2 3D/배경", "2 3D")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="draw" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" disabled={drawingBlocked} aria-pressed={s.tool === "draw"} onClick={() => runStageViewTransition(() => s.activatePrimaryCanvasTool?.("draw", "pen"))}
+        <button type="button" data-studio-workflow-stage="draw" data-spectrum-domain="draw" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" disabled={drawingBlocked} aria-pressed={s.tool === "draw"} onClick={() => runStageViewTransition(() => s.activatePrimaryCanvasTool?.("draw", "pen"))}
           data-unavailable-reason={drawingBlocked ? bt("현재 편집 권한이 잠겨 있어 작화 모드로 전환할 수 없어요", "Drawing mode is locked") : undefined}
           data-studio-disabled-reason={drawingBlocked ? bt("현재 편집 권한이 잠겨 있어 작화 모드로 전환할 수 없어요", "Drawing mode is locked") : undefined}
           data-tooltip={bt("작화·채색", "Draw")} data-tooltip-description={drawingBlocked ? undefined : bt("작화·채색 도구로 바꿔요.", "Switches to drawing and coloring tools.")}>
           <span>{bt("3 작화/채색", "3 Draw")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="lettering" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={s.menu === "bubble"} onClick={() => runStageViewTransition(() => { preloadStudioBubbleToolPopoverBody(); s.setMenu("bubble"); })}>
+        <button type="button" data-studio-workflow-stage="lettering" data-spectrum-domain="market" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={s.menu === "bubble"} onClick={() => runStageViewTransition(() => { preloadStudioBubbleToolPopoverBody(); s.setMenu("bubble"); })}>
           <span>{bt("4 식자", "4 Text")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="export" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={Boolean(s.exportMenuOpen)} onClick={(event) => {
+        <button type="button" data-studio-workflow-stage="export" data-spectrum-domain="collab" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={Boolean(s.exportMenuOpen)} onClick={(event) => {
           const trigger = event.currentTarget;
           runStageViewTransition(() => { onExportTrigger(trigger); s.setExportMenuOpen(true); });
         }}>

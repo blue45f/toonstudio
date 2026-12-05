@@ -4,20 +4,20 @@
   --workflow-panel: var(--color-panel);
   --workflow-card: var(--color-card);
   --workflow-line: var(--color-line);
-  --workflow-accent: var(--color-accent);
-  --workflow-cyan: var(--color-cool, var(--color-accent));
+  --workflow-accent: var(--spectrum-pigment-collab, var(--color-accent));
+  --workflow-cyan: var(--spectrum-pigment-collab, var(--color-cool, var(--color-accent)));
   min-width: 0;
   color: var(--color-fg);
   background-color: var(--workflow-canvas);
 }
 
 :root[data-design-theme="starlight"]:not([data-theme="light"]) [data-creator-workflow] {
-  --workflow-canvas: #070a14;
-  --workflow-panel: #0d1222;
-  --workflow-card: #11182b;
-  --workflow-line: #343d60;
-  --workflow-accent: #b39bff;
-  --workflow-cyan: #72ddf4;
+  --workflow-canvas: var(--color-canvas);
+  --workflow-panel: var(--color-panel);
+  --workflow-card: var(--color-card);
+  --workflow-line: var(--color-line);
+  --workflow-accent: var(--spectrum-pigment-collab, var(--color-accent));
+  --workflow-cyan: var(--spectrum-pigment-3d, var(--color-cool, var(--color-accent)));
 }
 
 [data-creator-workflow] .creator-workflow-topbar,
@@ -26,8 +26,12 @@
   min-width: 0;
   border-color: var(--workflow-line);
   background-color: var(--workflow-panel);
-  background-image: linear-gradient(110deg, color-mix(in srgb, var(--workflow-accent) 7%, transparent), transparent 60%);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--workflow-cyan) 12%, transparent);
+  background-image: linear-gradient(
+    115deg,
+    color-mix(in oklch, var(--workflow-accent) 6%, transparent),
+    transparent 56%
+  );
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--workflow-accent) 72%, transparent);
 }
 
 [data-creator-workflow] .creator-workflow-panel {
@@ -72,10 +76,23 @@
 }
 
 [data-creator-workflow] .creator-workflow-nav a[aria-current="page"] {
-  border-color: color-mix(in srgb, var(--workflow-accent) 55%, var(--workflow-line));
-  background: color-mix(in srgb, var(--workflow-accent) 13%, var(--workflow-panel));
+  border-color: color-mix(in oklch, var(--workflow-accent) 48%, var(--workflow-line));
+  background: color-mix(in oklch, var(--workflow-accent) 12%, var(--workflow-panel));
   box-shadow: inset 3px 0 var(--workflow-accent);
   color: var(--workflow-accent);
+}
+
+@supports selector(::details-content) {
+  @media (min-width: 1024px) {
+    [data-creator-workflow="production-project"] [data-production-task-menu]::details-content {
+      content-visibility: visible;
+      display: block;
+    }
+
+    [data-creator-workflow="production-project"] [data-production-task-menu] > summary {
+      display: none;
+    }
+  }
 }
 
 [data-creator-workflow] .creator-workflow-intro {

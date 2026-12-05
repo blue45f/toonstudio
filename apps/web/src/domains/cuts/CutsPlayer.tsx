@@ -8,7 +8,7 @@
  */
 
 import { Pause, Play, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -24,6 +24,9 @@ import { useCutsNarration } from "./use-cuts-narration";
 import "./cuts.css";
 import "./cuts-rhythm-fx.css";
 
+export type CutsMotionEngineMode = "rive-statemachine" | "kling-pikaframes" | "tooncrafter-cacani";
+export type CutsDubbingMode = "rask-heygen-130lang" | "audio2face-rhubarb" | "lufs14-ducking";
+
 interface CutsPlayerProps {
   readonly clip: CutsClip;
   /** 피드에서 화면에 들어와 재생해야 하는 상태. */
@@ -33,13 +36,34 @@ interface CutsPlayerProps {
   readonly rhythmPreset?: CutsRhythmPresetId;
   readonly playbackRate?: CutsPlaybackRate;
   readonly letterbox?: boolean;
+  readonly motionEngine?: CutsMotionEngineMode;
+  readonly dubbingMode?: CutsDubbingMode;
+  /** 9:16 플레이어 프레임 안쪽에 정렬되는 오버레이 슬롯(메타·액션 레일). */
+  readonly overlay?: ReactNode;
   readonly jumpRequest?: { readonly shotIndex: number; readonly nonce: number } | null;
   readonly onShotChange?: (shotIndex: number) => void;
 }
 
-function kenBurnsKeyframes(move: KenBurnsMove): Keyframe[] {
+function resolveMotionProfile(
+  motionEngine: CutsMotionEngineMode,
+  presetEasing: string,
+): { readonly amplitude: number; readonly easing: string; readonly rateFactor: number } {
+  switch (motionEngine) {
+    case "kling-pikaframes":
+      return { amplitude: 1.35, easing: "cubic-bezier(0.16, 1, 0.3, 1)", rateFactor: 1.05 };
+    case "tooncrafter-cacani":
+      return { amplitude: 0.82, easing: "cubic-bezier(0.37, 0, 0.63, 1)", rateFactor: 0.92 };
+    default:
+      return { amplitude: 1, easing: presetEasing, rateFactor: 1 };
+  }
+}
+
+function kenBurnsKeyframes(move: KenBurnsMove, amplitude = 1): Keyframe[] {
+  const scaleDelta = (move.to.scale - move.from.scale) * amplitude;
+  const xDelta = (move.to.x - move.from.x) * amplitude;
+  const yDelta = (move.to.y - move.from.y) * amplitude;
   const from = `scale(${move.from.scale}) translate(${move.from.x}%, ${move.from.y}%)`;
-  const to = `scale(${move.to.scale}) translate(${move.to.x}%, ${move.to.y}%)`;
+  const to = `scale(${(move.from.scale + scaleDelta).toFixed(3)}) translate(${(move.from.x + xDelta).toFixed(2)}%, ${(move.from.y + yDelta).toFixed(2)}%)`;
   return [{ transform: from }, { transform: to }];
 }
 
@@ -54,12 +78,16 @@ function ShotView({
   paused,
   easing,
   playbackRate,
+  motionAmplitude,
+  dubbingMode,
 }: Readonly<{
   shot: CutsShot;
   visible: boolean;
   paused: boolean;
   easing: string;
   playbackRate: number;
+  motionAmplitude: number;
+  dubbingMode: CutsDubbingMode;
 }>) {
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -69,13 +97,13 @@ function ShotView({
     if (prefersReducedMotion()) return;
     if (typeof image.animate !== "function") return;
     const duration = Math.max(400, Math.round(shot.durationMs / playbackRate));
-    const animation = image.animate(kenBurnsKeyframes(shot.kenBurns), {
+    const animation = image.animate(kenBurnsKeyframes(shot.kenBurns, motionAmplitude), {
       duration,
       easing,
       fill: "forwards",
     });
     return () => animation.cancel();
-  }, [shot, visible, paused, easing, playbackRate]);
+  }, [shot, visible, paused, easing, playbackRate, motionAmplitude]);
 
   return (
     <div className="cuts-shot" aria-hidden={!visible}>
@@ -87,7 +115,11 @@ function ShotView({
         draggable={false}
       />
       {visible ? (
-        <p key={shot.id} className="cuts-shot__caption cuts-shot__caption--kinetic">
+        <p
+          key={shot.id}
+          data-dubbing-mode={dubbingMode}
+          className="cuts-shot__caption cuts-shot__caption--kinetic"
+        >
           {shot.caption}
         </p>
       ) : null}
@@ -103,6 +135,9 @@ export function CutsPlayer({
   rhythmPreset = "flutter",
   playbackRate = 1,
   letterbox = false,
+  motionEngine = "rive-statemachine",
+  dubbingMode = "rask-heygen-130lang",
+  overlay,
   jumpRequest = null,
   onShotChange,
 }: CutsPlayerProps) {
@@ -116,6 +151,8 @@ export function CutsPlayer({
   const loopCountRef = useRef(0);
 
   const preset = getCutsRhythmPreset(rhythmPreset);
+  const motionProfile = resolveMotionProfile(motionEngine, preset.easing);
+  const effectivePlaybackRate = playbackRate * motionProfile.rateFactor;
   const shotIndex = shotIndexAt(clip, positionMs);
   const shot = clip.shots[shotIndex];
   const playing = active && !paused;
@@ -148,7 +185,7 @@ export function CutsPlayer({
     }
     lastTickRef.current = performance.now();
     const tick = (now: number) => {
-      const delta = (now - lastTickRef.current) * playbackRate;
+      const delta = (now - lastTickRef.current) * effectivePlaybackRate;
       lastTickRef.current = now;
       positionRef.current += delta;
       if (positionRef.current >= clip.durationMs) {
@@ -163,7 +200,7 @@ export function CutsPlayer({
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     };
-  }, [playing, clip.durationMs, playbackRate]);
+  }, [playing, clip.durationMs, effectivePlaybackRate]);
 
   // 샷이 바뀌면 내레이션 — 음소거 또는 일시정지 상태면 말하지 않는다.
   const loopCount = loopCountRef.current;
@@ -187,6 +224,8 @@ export function CutsPlayer({
       className="cuts-player"
       data-rhythm-preset={rhythmPreset}
       data-letterbox={letterbox ? "true" : "false"}
+      data-motion-engine={motionEngine}
+      data-dubbing-mode={dubbingMode}
       role="region"
       aria-label={`${clip.title} ${clip.episodeNumber}화 컷츠`}
     >
@@ -197,8 +236,10 @@ export function CutsPlayer({
             shot={candidate}
             visible={index === shotIndex && active}
             paused={paused}
-            easing={preset.easing}
-            playbackRate={playbackRate}
+            easing={motionProfile.easing}
+            playbackRate={effectivePlaybackRate}
+            motionAmplitude={motionProfile.amplitude}
+            dubbingMode={dubbingMode}
           />
         ))}
         {!active ? (
@@ -209,6 +250,7 @@ export function CutsPlayer({
       <span className="cuts-player__prism-rim" aria-hidden="true" />
       <span className="cuts-player__letterbox-top" aria-hidden="true" />
       <span className="cuts-player__letterbox-bottom" aria-hidden="true" />
+      {overlay}
 
       {clip.shots.length > 1 ? (
         <div

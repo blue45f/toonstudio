@@ -24,18 +24,18 @@
     linear-gradient(to top,color-mix(in srgb,var(--color-panel) 82%,transparent),transparent 46%)}
 .workspace-hero-mesh{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
   background:
-    radial-gradient(42rem 22rem at 88% -12%,color-mix(in srgb,var(--color-accent) 22%,transparent),transparent 60%),
-    radial-gradient(30rem 20rem at 4% 108%,color-mix(in srgb,#37c4be 16%,transparent),transparent 60%)}
+    radial-gradient(42rem 22rem at 88% -12%,color-mix(in oklch,var(--color-accent) 20%,transparent),transparent 60%),
+    radial-gradient(30rem 20rem at 4% 108%,color-mix(in oklch,var(--spectrum-pigment-collab,var(--color-cool)) 14%,transparent),transparent 60%)}
 .workspace-hero-cinematic>*:not(.workspace-hero-thumbnail):not(.workspace-hero-mesh){position:relative;z-index:1}
 
 /* Progress glow bar */
 .workspace-hero-progress{margin:1.1rem 0 0;max-width:26rem}
 .workspace-hero-progress-track{position:relative;height:.55rem;border-radius:999px;overflow:hidden;
-  background:color-mix(in srgb,var(--color-fg) 12%,transparent);
-  box-shadow:inset 0 1px 2px rgb(0 0 0/.25)}
+  background:color-mix(in oklch,var(--color-fg) 12%,transparent);
+  box-shadow:inset 0 1px 2px color-mix(in oklch,var(--color-canvas) 45%,transparent)}
 .workspace-hero-progress-fill{position:relative;height:100%;border-radius:inherit;
-  background:linear-gradient(90deg,var(--color-accent),#37c4be);
-  box-shadow:0 0 14px color-mix(in srgb,var(--color-accent) 75%,transparent),0 0 34px color-mix(in srgb,#37c4be 45%,transparent)}
+  background:linear-gradient(90deg,var(--color-accent),var(--spectrum-pigment-collab,var(--color-cool)));
+  box-shadow:0 0 12px color-mix(in oklch,var(--color-accent) 45%,transparent)}
 /* S3-18: 진행 바 자체는 상태 표시라 유지하되, 그 위를 반복해서 흐르는 광택은
  * 작업 표면의 상주 모션이라 제거한다(BLUEPRINT §6.2 (3) 모션 문법). */
 .workspace-hero-progress-fill::after{content:"";position:absolute;inset:0;
@@ -98,9 +98,9 @@
   font-size:.78rem;font-weight:800;padding:.55rem .85rem;border-radius:.7rem;cursor:pointer}
 .workspace-tour-back:hover{border-color:color-mix(in srgb,var(--color-accent) 45%,var(--color-line))}
 .workspace-tour-next{border:0;cursor:pointer;display:inline-flex;align-items:center;gap:.4rem;
-  background:linear-gradient(135deg,var(--color-accent),color-mix(in srgb,var(--color-accent) 72%,#37c4be));
-  color:#fff;font-size:.8rem;font-weight:900;padding:.6rem 1rem;border-radius:.7rem;
-  box-shadow:0 8px 22px color-mix(in srgb,var(--color-accent) 45%,transparent)}
+  background:linear-gradient(135deg,var(--color-accent),color-mix(in oklch,var(--color-accent) 72%,var(--spectrum-pigment-collab,var(--color-cool))));
+  color:var(--color-on-accent);font-size:.8rem;font-weight:700;padding:.6rem 1rem;border-radius:.7rem;
+  box-shadow:0 8px 22px color-mix(in oklch,var(--color-accent) 35%,transparent)}
 .workspace-tour-next:hover{filter:brightness(1.07)}
 
 @keyframes workspace-hero-progress-sheen{0%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}
@@ -196,7 +196,52 @@
   .workspace-explore-stage-grid{grid-template-columns:1fr}
 }
 
+/* ---------- Compact empty-state launcher with 5-pigment top hairline ---------- */
+.workspace-library-empty{
+  position:relative;
+  overflow:hidden;
+  display:grid;
+  justify-items:center;
+  gap:.65rem;
+  padding:1.75rem 1.25rem;
+  border:1px solid var(--color-line);
+  border-radius:1rem;
+  background:var(--color-card);
+  color:var(--color-fg);
+  text-align:center;
+  word-break:keep-all;
+}
+.workspace-library-empty-hairline{
+  position:absolute;
+  inset:0 0 auto;
+  height:var(--spectrum-hairline-thickness,1.5px);
+  background-image:var(--spectrum-hairline-gradient,linear-gradient(90deg,var(--spectrum-pigment-draw,var(--color-accent)),var(--spectrum-pigment-character,var(--color-accent-2)),var(--spectrum-pigment-market,var(--color-good)),var(--spectrum-pigment-collab,var(--color-cool)),var(--spectrum-pigment-3d,var(--color-cool))));
+  pointer-events:none;
+}
+.workspace-library-empty-mark{
+  display:grid;
+  place-items:center;
+  width:3rem;
+  height:3rem;
+  border-radius:.875rem;
+  border:1px solid var(--spectrum-domain-pigment-border,var(--color-line));
+  background:var(--spectrum-domain-pigment-soft,var(--color-accent-soft));
+  color:var(--spectrum-domain-pigment,var(--color-accent));
+}
+.workspace-library-empty h2{margin:0;font-size:1.125rem;font-weight:700;line-height:1.35;letter-spacing:-.02em;color:var(--color-fg)}
+.workspace-library-empty p{margin:0;max-width:34rem;font-size:.875rem;line-height:1.6;color:var(--color-fg-2)}
+.workspace-library-empty-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem;margin-top:.35rem}
+.workspace-library-empty-actions a,.workspace-library-sample{min-height:44px;display:inline-flex;align-items:center;gap:.45rem}
+.workspace-library-sample{margin-top:.15rem;padding:.25rem .75rem;border-radius:999px;font-size:.8125rem;font-weight:600;color:var(--spectrum-pigment-collab,var(--color-accent));text-decoration:none}
+.workspace-library-sample:hover{text-decoration:underline;text-underline-offset:3px}
+
 @media (prefers-reduced-motion:reduce){
   .workspace-hero-progress-fill::after,.workspace-hero-cta::after{animation:none;transition:none;transform:none}
   .workspace-home-layout .workspace-link-list>a{transition:none}
+}
+:root[data-design-theme="contrast"] .workspace-library-empty-hairline{height:2px;background-image:none;background-color:var(--color-line-strong)}
+@media (forced-colors:active){
+  .workspace-library-empty{border:2px solid CanvasText;background:Canvas;color:CanvasText}
+  .workspace-library-empty-hairline{background-image:none;background-color:Highlight}
+  .workspace-library-empty-mark{border-color:CanvasText;background:Canvas;color:Highlight}
 }
