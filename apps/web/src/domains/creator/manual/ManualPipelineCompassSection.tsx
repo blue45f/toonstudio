@@ -28,6 +28,7 @@ import {
   type ManualPipelineCheckState,
   type ManualPipelineStageId,
 } from "./manual-pipeline-compass";
+import { preserveManualReturnQuery } from "./manual-workbench-model";
 import type { ManualArticle } from "./studio-manual-data";
 import { findManualArticle, manualArticleHref } from "./studio-manual-search";
 
@@ -38,8 +39,10 @@ import { findManualArticle, manualArticleHref } from "./studio-manual-search";
  */
 export function ManualPipelineCompassSection({
   onNavigate,
+  currentSearch = "",
 }: {
   readonly onNavigate: () => void;
+  readonly currentSearch?: string;
 }) {
   const bt = useBilingual("StudioManualPage.pipeline");
   const [activeStageId, setActiveStageId] = useState<ManualPipelineStageId>("plan");
@@ -182,7 +185,7 @@ export function ManualPipelineCompassSection({
           </div>
           <div className="manual-symptom-diagnosis-actions">
             <Link
-              to={manualSymptomArticleHref(selectedSymptom)}
+              to={preserveManualReturnQuery(manualSymptomArticleHref(selectedSymptom), currentSearch)}
               onClick={onNavigate}
               className="manual-secondary"
             >
@@ -279,7 +282,7 @@ export function ManualPipelineCompassSection({
             </a>
             <Link
               className="manual-secondary"
-              to={manualArticleHref(activeStage.primaryArticleId)}
+              to={preserveManualReturnQuery(manualArticleHref(activeStage.primaryArticleId), currentSearch)}
               onClick={onNavigate}
             >
               <BookOpen size={15} aria-hidden="true" />
@@ -321,9 +324,10 @@ export function ManualPipelineCompassSection({
             aria-label={bt("3D 스테이지 4단계 순서", "4-step 3D stage sequence")}
           >
             {MANUAL_THREE_SUBSTAGES.map((substage) => {
-              const targetHref = substage.sectionAnchor
+              const rawHref = substage.sectionAnchor
                 ? `${manualArticleHref(substage.articleId)}#${substage.sectionAnchor}`
                 : manualArticleHref(substage.articleId);
+              const targetHref = preserveManualReturnQuery(rawHref, currentSearch);
               return (
                 <Link
                   key={substage.badge}
@@ -406,7 +410,7 @@ export function ManualPipelineCompassSection({
                   return (
                     <Link
                       key={id}
-                      to={manualArticleHref(id)}
+                      to={preserveManualReturnQuery(manualArticleHref(id), currentSearch)}
                       onClick={onNavigate}
                       className="manual-pipeline-doc-chip"
                       lang="ko"
@@ -460,8 +464,10 @@ export function ManualPipelineCompassSection({
  */
 export function ManualArticleStageBridge({
   article,
+  currentSearch = "",
 }: {
   readonly article: Pick<ManualArticle, "id">;
+  readonly currentSearch?: string;
 }) {
   const bt = useBilingual("StudioManualPage.stageBridge");
   const resolved = resolveManualStageForArticle(article.id);
@@ -485,7 +491,7 @@ export function ManualArticleStageBridge({
         <div className="manual-stage-bridge-neighbors">
           {previousStage ? (
             <Link
-              to={manualArticleHref(previousStage.primaryArticleId)}
+              to={preserveManualReturnQuery(manualArticleHref(previousStage.primaryArticleId), currentSearch)}
               className="manual-stage-bridge-jump"
             >
               <ArrowLeft size={13} aria-hidden="true" />
@@ -494,7 +500,7 @@ export function ManualArticleStageBridge({
           ) : null}
           {nextStage ? (
             <Link
-              to={manualArticleHref(nextStage.primaryArticleId)}
+              to={preserveManualReturnQuery(manualArticleHref(nextStage.primaryArticleId), currentSearch)}
               className="manual-stage-bridge-jump"
             >
               {bt(`다음 공정: ${nextStage.shortLabel.ko}`, `Next: ${nextStage.shortLabel.en}`)}
@@ -510,7 +516,7 @@ export function ManualArticleStageBridge({
           return (
             <li key={candidate.id} data-current={current ? "true" : "false"}>
               <Link
-                to={manualArticleHref(candidate.primaryArticleId)}
+                to={preserveManualReturnQuery(manualArticleHref(candidate.primaryArticleId), currentSearch)}
                 aria-current={current ? "step" : undefined}
               >
                 <span aria-hidden="true">{candidate.stepNumber}</span>

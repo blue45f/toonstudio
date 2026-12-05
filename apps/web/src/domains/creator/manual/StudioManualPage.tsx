@@ -1,6 +1,6 @@
 import { BookOpen, ExternalLink, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -11,6 +11,11 @@ import { ManualArticleView } from "./ManualArticleView";
 import { manualStudioHref } from "./manual-deep-link";
 import { ManualHomeView, ManualSearchResults } from "./ManualHomeView";
 import { ManualCategoryIcon } from "./ManualCategoryIcon";
+import { ManualOriginReturnBanner } from "./ManualInteractiveWorkbench";
+import {
+  preserveManualReturnQuery,
+  resolveManualIncomingReturnContext,
+} from "./manual-workbench-model";
 import { MANUAL_CATEGORIES, MANUAL_UPDATED } from "./studio-manual-data";
 import {
   findManualArticle,
@@ -24,11 +29,26 @@ import {
 
 import "./studio-manual.css";
 
-function ManualContents({ activeId, onNavigate, instanceId }: { readonly activeId?: string; readonly onNavigate: () => void; readonly instanceId: string }) {
+function ManualContents({
+  activeId,
+  onNavigate,
+  instanceId,
+  currentSearch,
+}: {
+  readonly activeId?: string;
+  readonly onNavigate: () => void;
+  readonly instanceId: string;
+  readonly currentSearch: string;
+}) {
   const bt = useBilingual("StudioManualPage.contents");
   return (
     <nav aria-label={bt("전체 매뉴얼 목차", "Manual contents")} className="manual-contents">
-      <Link to={MANUAL_BASE_PATH} onClick={onNavigate} aria-current={activeId ? undefined : "page"} className="manual-contents-home">
+      <Link
+        to={preserveManualReturnQuery(MANUAL_BASE_PATH, currentSearch)}
+        onClick={onNavigate}
+        aria-current={activeId ? undefined : "page"}
+        className="manual-contents-home"
+      >
         <BookOpen size={15} aria-hidden="true" />
         {bt("매뉴얼 홈", "Manual home")}
       </Link>
@@ -36,7 +56,15 @@ function ManualContents({ activeId, onNavigate, instanceId }: { readonly activeI
         <section key={category.id} aria-labelledby={`manual-contents-${instanceId}-${category.id}`}>
           <h2 id={`manual-contents-${instanceId}-${category.id}`}><ManualCategoryIcon categoryId={category.id} size={13} />{bt(category.title, category.titleEn)}</h2>
           {manualArticlesInCategory(category.id).map((article) => (
-            <Link key={article.id} to={manualArticleHref(article.id)} onClick={onNavigate} aria-current={activeId === article.id ? "page" : undefined} lang="ko">{article.title}</Link>
+            <Link
+              key={article.id}
+              to={preserveManualReturnQuery(manualArticleHref(article.id), currentSearch)}
+              onClick={onNavigate}
+              aria-current={activeId === article.id ? "page" : undefined}
+              lang="ko"
+            >
+              {article.title}
+            </Link>
           ))}
         </section>
       ))}
@@ -45,16 +73,18 @@ function ManualContents({ activeId, onNavigate, instanceId }: { readonly activeI
 }
 
 /**
- * `/studio/manual` — Notion·Figma 도움말 센터처럼 검색·목차·단계별 안내·관련 도구 바로가기를 제공한다.
+ * `/studio/manual` — 검색·목차·단계별 안내·관련 도구 바로가기와 양방향 작업 복귀 동선을 제공한다.
  * 본문은 한국어 원문이며, 화면 안내 문구는 현재 언어로 표시한다.
  */
 export function StudioManualPage() {
   const bt = useBilingual("StudioManualPage");
   const language = useI18n((state) => state.lang);
+  const location = useLocation();
   const { articleId } = useParams<{ articleId: string }>();
   const article = findManualArticle(articleId);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
+  const [dismissedReturnTo, setDismissedReturnTo] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const contentsRef = useRef<HTMLDetailsElement>(null);
   const searching = query.trim().length > 0 || category !== "all";
@@ -63,6 +93,10 @@ export function StudioManualPage() {
     ? bt("문서를 찾을 수 없어요", "Article not found")
     : article?.title ?? bt("스튜디오 매뉴얼", "Studio manual");
   const categoryTitle = article ? findManualCategory(article.category) : undefined;
+  const incomingReturnContext = resolveManualIncomingReturnContext(location.search);
+  const showOriginReturnBanner =
+    incomingReturnContext !== null && dismissedReturnTo !== incomingReturnContext.returnTo;
+  const manualHomeHref = preserveManualReturnQuery(MANUAL_BASE_PATH, location.search);
 
   useEffect(() => {
     document.title = `${title} · ${bt("ToonStudio 사용자 매뉴얼", "ToonStudio user guide")}`;
@@ -128,7 +162,7 @@ export function StudioManualPage() {
     <div className="studio-manual" data-testid="studio-manual">
       <a className="manual-skip" data-studio-skip-link="true" href="#manual-content">{bt("매뉴얼 본문으로 건너뛰기", "Skip to manual content")}</a>
       <header className="manual-header manual-no-print">
-        <Link className="manual-brand" to={MANUAL_BASE_PATH} onClick={navigateDocument}>
+        <Link className="manual-brand" to={manualHomeHref} onClick={navigateDocument}>
           <span className="manual-brand-icon" aria-hidden="true"><BookOpen size={18} /></span>
           <span>{bt("사용자 매뉴얼", "User guide")}<small>ToonStudio User Guide</small></span>
         </Link>
@@ -138,7 +172,7 @@ export function StudioManualPage() {
       </header>
       <div className="manual-layout">
         <aside className="manual-sidebar manual-no-print">
-          <ManualContents activeId={articleId} onNavigate={navigateDocument} instanceId="sidebar" />
+          <ManualContents activeId={articleId} onNavigate={navigateDocument} instanceId="sidebar" currentSearch={location.search} />
           <p className="manual-updated">
             {bt("한국어 매뉴얼", "Written in Korean")}<br />
             <time dateTime={MANUAL_UPDATED}>{bt(`${MANUAL_UPDATED.replaceAll("-", ".")} 업데이트`, `Updated ${MANUAL_UPDATED}`)}</time>
@@ -147,11 +181,18 @@ export function StudioManualPage() {
         <div className="manual-main-column">
           <details ref={contentsRef} className="manual-mobile-contents manual-no-print">
             <summary>{bt("전체 목차 열기", "Open contents")}</summary>
-            <ManualContents activeId={articleId} onNavigate={navigateDocument} instanceId="mobile" />
+            <ManualContents activeId={articleId} onNavigate={navigateDocument} instanceId="mobile" currentSearch={location.search} />
           </details>
           <article id="manual-content" tabIndex={-1} className="manual-content" aria-labelledby="manual-title">
+            {showOriginReturnBanner ? (
+              <ManualOriginReturnBanner
+                context={incomingReturnContext}
+                lang={language.startsWith("ko") ? "ko" : "en"}
+                onDismiss={() => setDismissedReturnTo(incomingReturnContext.returnTo)}
+              />
+            ) : null}
             <nav className="manual-breadcrumb manual-no-print" aria-label={bt("현재 위치", "Breadcrumb")}>
-              <Link to={MANUAL_BASE_PATH} onClick={navigateDocument}>{bt("매뉴얼", "Manual")}</Link>
+              <Link to={manualHomeHref} onClick={navigateDocument}>{bt("매뉴얼", "Manual")}</Link>
               {categoryTitle ? <><span aria-hidden="true">/</span><span>{bt(categoryTitle.title, categoryTitle.titleEn)}</span></> : null}
               {articleId ? <><span aria-hidden="true">/</span><span aria-current="page" lang={article ? "ko" : undefined}>{title}</span></> : null}
             </nav>
@@ -191,6 +232,7 @@ export function StudioManualPage() {
                 onPickQuery={pickQuery}
                 onNavigate={navigateDocument}
                 suggestions={MANUAL_SUGGESTED_QUERIES}
+                currentSearch={location.search}
               />
             ) : !articleId ? (
               <>
@@ -239,7 +281,7 @@ export function StudioManualPage() {
                   ]}
                   cta={{
                     label: bt("첫 컷 시작 문서 보기", "Read first-panel guide"),
-                    href: "/studio/manual/getting-started",
+                    href: preserveManualReturnQuery("/studio/manual/getting-started", location.search),
                   }}
                   videoSrc="/brand/page-guides/studio-manual.mp4"
                   posterSrc="/brand/atelier-editorial/hero-sunlit-atelier.webp"
@@ -248,7 +290,11 @@ export function StudioManualPage() {
                     "4-second guide showing manual search and 4-layer panel walkthrough",
                   )}
                 />
-                <ManualHomeView onNavigate={navigateDocument} />
+                <ManualHomeView
+                  onNavigate={navigateDocument}
+                  onPickQuery={pickQuery}
+                  currentSearch={location.search}
+                />
               </>
             ) : article ? (
               <ManualArticleView article={article} />
@@ -256,7 +302,7 @@ export function StudioManualPage() {
               <div className="manual-empty">
                 <h1 id="manual-title">{title}</h1>
                 <p>{bt("주소가 바뀌었거나 없는 문서예요. 목차나 검색으로 필요한 기능을 찾아보세요.","This address changed or the article doesn't exist. Use the contents or search to find what you need.")}</p>
-                <Link className="manual-secondary" to={MANUAL_BASE_PATH}>{bt("매뉴얼 홈으로 돌아가기", "Back to the manual home")}</Link>
+                <Link className="manual-secondary" to={manualHomeHref}>{bt("매뉴얼 홈으로 돌아가기", "Back to the manual home")}</Link>
               </div>
             )}
           </article>

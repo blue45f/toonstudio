@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { ReturnContextBanner } from "../../ReturnContextBanner";
 import { StudioRouteLoading } from "../../StudioLazySurfaceFallback";
 import { StudioDocumentRuntimeBoundary } from "../StudioDocumentRuntimeBoundary";
 import { useStudioDraftScope } from "../useStudioDraftScope";
@@ -52,6 +53,7 @@ export function StudioPublishRoute({ resolution }: {
 
   return (
     <StudioDocumentRuntimeBoundary documentKey={publishKey}>
+      <ReturnContextBanner />
       <Suspense fallback={<StudioRouteLoading label={t("studio.canvas.shell.loadingPublishCenter", "게시 명령 센터를 안전하게 여는 중...")} />}>
         <StudioPublishingCommandCenter workId={resolution.workId} />
       </Suspense>

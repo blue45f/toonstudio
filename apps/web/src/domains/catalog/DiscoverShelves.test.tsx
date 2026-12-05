@@ -37,7 +37,7 @@ function sampleTitle(id: string): Title {
     genres: ["판타지"],
     tags: [],
     synopsis: "",
-    cover: ["#111111", "#222222"],
+    cover: ["oklch(0.52 0.14 32)", "oklch(0.32 0.08 240)"],
     status: "ongoing",
     ageRating: "all",
     releaseYear: 2025,
@@ -114,5 +114,38 @@ describe("탐색의 간결한 오류 안내", () => {
 
     fireEvent.click(screen.getByTestId("discover-shelves-more-toggle"));
     expect(screen.queryByRole("heading", { name: "최근 공개된 작품" })).toBeNull();
+  });
+
+  it("선반 주제 전환 버튼 그룹에서 방향키와 Home/End로 포커스와 선택 선반을 이동한다", () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+
+    render(
+      <MemoryRouter>
+        <DiscoverShelves snapshot={sampleSnapshot()} loading={false} error={null} onRetry={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    const group = screen.getByRole("group", { name: "선반 주제 전환" });
+    const buttons = within(group).getAllByRole("button");
+    expect(buttons).toHaveLength(5);
+
+    buttons[0]!.focus();
+    fireEvent.keyDown(buttons[0]!, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(buttons[1]);
+    expect(buttons[1]?.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.keyDown(buttons[1]!, { key: "End" });
+    expect(document.activeElement).toBe(buttons[4]);
+    expect(buttons[4]?.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.keyDown(buttons[4]!, { key: "Home" });
+    expect(document.activeElement).toBe(buttons[0]);
+    expect(buttons[0]?.getAttribute("aria-pressed")).toBe("true");
   });
 });

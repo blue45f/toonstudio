@@ -49,7 +49,7 @@ export const DISCOVER_MOOD_OPTIONS: readonly DiscoverMoodOption[] = [
     hintKo: "로맨스·로판·감정선 몰입",
     hintEn: "Romance, drama & slow-burn emotion",
     keywords: ["로맨스", "로판", "순정", "드라마", "학원", "romance", "drama"],
-    toneVar: "var(--color-accent)",
+    toneVar: "var(--spectrum-pigment-draw, var(--color-accent))",
   },
   {
     id: "cider",
@@ -58,7 +58,7 @@ export const DISCOVER_MOOD_OPTIONS: readonly DiscoverMoodOption[] = [
     hintKo: "액션·판타지·무협·성장물",
     hintEn: "Action, fantasy & heroic momentum",
     keywords: ["액션", "판타지", "무협", "헌터", "회귀", "action", "fantasy"],
-    toneVar: "var(--color-warn)",
+    toneVar: "var(--spectrum-pigment-character, var(--color-warn))",
   },
   {
     id: "healing",
@@ -67,7 +67,7 @@ export const DISCOVER_MOOD_OPTIONS: readonly DiscoverMoodOption[] = [
     hintKo: "일상·개그·치유·감성 컷",
     hintEn: "Slice-of-life, comedy & cozy warmth",
     keywords: ["일상", "개그", "힐링", "감성", "코미디", "slice", "comedy"],
-    toneVar: "var(--color-good)",
+    toneVar: "var(--spectrum-pigment-market, var(--color-good))",
   },
   {
     id: "thrill",
@@ -76,7 +76,7 @@ export const DISCOVER_MOOD_OPTIONS: readonly DiscoverMoodOption[] = [
     hintKo: "스릴러·미스터리·추리·SF",
     hintEn: "Thriller, mystery & dark twists",
     keywords: ["스릴러", "미스터리", "공포", "추리", "범죄", "SF", "thriller", "mystery"],
-    toneVar: "var(--color-cool)",
+    toneVar: "var(--spectrum-pigment-3d, var(--color-cool))",
   },
 ];
 

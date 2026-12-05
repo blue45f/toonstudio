@@ -5,8 +5,10 @@ import { Link } from "react-router-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { ManualCategoryIcon } from "./ManualCategoryIcon";
+import { ManualCrossToolTranslator } from "./ManualInteractiveWorkbench";
 import { ManualPipelineCompassSection } from "./ManualPipelineCompassSection";
 import { ManualRolePlaybookAndXray } from "./ManualRolePlaybookAndXray";
+import { preserveManualReturnQuery } from "./manual-workbench-model";
 import { MANUAL_CATEGORIES, type ManualArticle } from "./studio-manual-data";
 import {
   findManualCategory,
@@ -35,11 +37,25 @@ function HighlightedText({ text, query }: { readonly text: string; readonly quer
   );
 }
 
-function ResultCard({ article, query, onNavigate }: { readonly article: ManualArticle; readonly query: string; readonly onNavigate: () => void }) {
+function ResultCard({
+  article,
+  query,
+  onNavigate,
+  currentSearch,
+}: {
+  readonly article: ManualArticle;
+  readonly query: string;
+  readonly onNavigate: () => void;
+  readonly currentSearch: string;
+}) {
   const bt = useBilingual("StudioManualPage.result");
   const category = findManualCategory(article.category);
   return (
-    <Link className="manual-result" to={manualArticleHref(article.id)} onClick={onNavigate}>
+    <Link
+      className="manual-result"
+      to={preserveManualReturnQuery(manualArticleHref(article.id), currentSearch)}
+      onClick={onNavigate}
+    >
       <span className="manual-result-icon" aria-hidden="true"><ManualCategoryIcon categoryId={article.category} size={18} /></span>
       <span className="manual-result-copy">
         <span className="manual-eyebrow">{category ? bt(category.title, category.titleEn) : article.category}</span>
@@ -58,6 +74,7 @@ export function ManualSearchResults({
   onPickQuery,
   onNavigate,
   suggestions,
+  currentSearch = "",
 }: {
   readonly query: string;
   readonly category: string;
@@ -65,6 +82,7 @@ export function ManualSearchResults({
   readonly onPickQuery: (query: string) => void;
   readonly onNavigate: () => void;
   readonly suggestions: readonly string[];
+  readonly currentSearch?: string;
 }) {
   const bt = useBilingual("StudioManualPage.results");
   const articles = searchManual(query, category);
@@ -76,7 +94,15 @@ export function ManualSearchResults({
       </div>
       {articles.length > 0 ? (
         <div className="manual-result-list">
-          {articles.map((article) => <ResultCard key={article.id} article={article} query={query} onNavigate={onNavigate} />)}
+          {articles.map((article) => (
+            <ResultCard
+              key={article.id}
+              article={article}
+              query={query}
+              onNavigate={onNavigate}
+              currentSearch={currentSearch}
+            />
+          ))}
         </div>
       ) : (
         <div className="manual-empty">
@@ -95,8 +121,16 @@ export function ManualSearchResults({
   );
 }
 
-/** 매뉴얼 첫 화면: 빠른 시작 4단계와 분류별 카드(예시 일러스트·문서 목록). */
-export function ManualHomeView({ onNavigate }: { readonly onNavigate: () => void }) {
+/** 매뉴얼 첫 화면: 빠른 시작 4단계, 5단계 공정 나침반, 익숙한 개념 변환표, 분류별 카드. */
+export function ManualHomeView({
+  onNavigate,
+  onPickQuery,
+  currentSearch = "",
+}: {
+  readonly onNavigate: () => void;
+  readonly onPickQuery?: (query: string) => void;
+  readonly currentSearch?: string;
+}) {
   const bt = useBilingual("StudioManualPage.home");
   return (
     <>
@@ -111,7 +145,10 @@ export function ManualHomeView({ onNavigate }: { readonly onNavigate: () => void
             const Icon = step.icon;
             return (
               <li key={step.id}>
-                <Link to={manualArticleHref(step.id)} onClick={onNavigate}>
+                <Link
+                  to={preserveManualReturnQuery(manualArticleHref(step.id), currentSearch)}
+                  onClick={onNavigate}
+                >
                   <span className="manual-step-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                   <Icon size={20} className="manual-step-icon" aria-hidden="true" />
                   <strong>{bt(step.ko, step.en)}</strong>
@@ -124,9 +161,15 @@ export function ManualHomeView({ onNavigate }: { readonly onNavigate: () => void
         </ol>
       </section>
 
-      <ManualPipelineCompassSection onNavigate={onNavigate} />
+      <ManualPipelineCompassSection onNavigate={onNavigate} currentSearch={currentSearch} />
 
       <ManualRolePlaybookAndXray onNavigate={onNavigate} />
+
+      <ManualCrossToolTranslator
+        currentSearch={currentSearch}
+        onNavigate={onNavigate}
+        onApplySearchKeyword={onPickQuery}
+      />
 
       <section className="manual-category-section" aria-labelledby="manual-categories-title">
         <div className="manual-section-heading">
@@ -168,7 +211,11 @@ export function ManualHomeView({ onNavigate }: { readonly onNavigate: () => void
                   <ul>
                     {articles.map((article) => (
                       <li key={article.id}>
-                        <Link to={manualArticleHref(article.id)} onClick={onNavigate} lang="ko">
+                        <Link
+                          to={preserveManualReturnQuery(manualArticleHref(article.id), currentSearch)}
+                          onClick={onNavigate}
+                          lang="ko"
+                        >
                           {article.title}
                           <ChevronRight size={14} aria-hidden="true" />
                         </Link>

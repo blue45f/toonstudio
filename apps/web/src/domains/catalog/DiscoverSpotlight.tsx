@@ -2,7 +2,7 @@ import "./discover-hub-layout.css";
 import "./discover-mood-curator.css";
 
 import { ArrowRight, Star } from "lucide-react";
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 
 import type { Title } from "@/shared/lib/types";
 
@@ -139,6 +139,7 @@ export interface DiscoverSpotlightProps {
 export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps) {
   const bt = useBilingual("DiscoverSpotlight");
   const articleRef = useRef<HTMLElement>(null);
+  const switchButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const pick = snapshot ? pickDiscoverSpotlight(snapshot) : null;
 
@@ -180,17 +181,44 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
     if (!node) return;
     const rect = node.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = (event.clientX - rect.left) / rect.width - 0.5;
-    const ny = (event.clientY - rect.top) / rect.height - 0.5;
-    node.style.setProperty("--tilt-rx", `${(-ny * 2.4).toFixed(2)}deg`);
-    node.style.setProperty("--tilt-ry", `${(nx * 2.8).toFixed(2)}deg`);
+    const xRatio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+    const yRatio = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+    const nx = xRatio - 0.5;
+    const ny = yRatio - 0.5;
+    node.dataset.spotlightHover = "true";
+    node.style.setProperty("--tilt-rx", `${(-ny * 2.6).toFixed(2)}deg`);
+    node.style.setProperty("--tilt-ry", `${(nx * 3.0).toFixed(2)}deg`);
+    node.style.setProperty("--spot-x", `${(xRatio * 100).toFixed(1)}%`);
+    node.style.setProperty("--spot-y", `${(yRatio * 100).toFixed(1)}%`);
   };
 
   const handlePointerLeave = () => {
     const node = articleRef.current;
     if (!node) return;
+    delete node.dataset.spotlightHover;
     node.style.setProperty("--tilt-rx", "0deg");
     node.style.setProperty("--tilt-ry", "0deg");
+    node.style.removeProperty("--spot-x");
+    node.style.removeProperty("--spot-y");
+  };
+
+  const handleSwitchKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const count = stageCandidates.length;
+    if (count <= 1) return;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIdx = (idx + 1) % count;
+    } else if (event.key === "ArrowLeft") {
+      nextIdx = (idx - 1 + count) % count;
+    } else if (event.key === "Home") {
+      nextIdx = 0;
+    } else if (event.key === "End") {
+      nextIdx = count - 1;
+    }
+    if (nextIdx === null) return;
+    event.preventDefault();
+    setSelectedIndex(nextIdx);
+    switchButtonRefs.current[nextIdx]?.focus();
   };
 
   return (
@@ -198,6 +226,7 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
       ref={articleRef}
       aria-labelledby="discover-spotlight-title"
       data-discover-spotlight=""
+      data-spotlight-slot={safeIndex}
       data-ink-enter="panel"
       style={{ "--ink-radius": "16px" } as CSSProperties}
       onPointerMove={handlePointerMove}
@@ -215,6 +244,7 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
           glyphClassName="text-7xl"
         />
         <span aria-hidden="true" className="discover-spotlight-scrim" />
+        <span aria-hidden="true" className="discover-spotlight__specular-glow" />
         <div className="discover-spotlight-copy">
           <div key={`copy-${active.id}`} className="ink-cascade flex w-full flex-col items-start">
             <div className="discover-spotlight-topline">
@@ -233,6 +263,17 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
                   {rating.toFixed(1)}
                 </span>
               ) : null}
+              {stageCandidates.length > 1 ? (
+                <span aria-hidden="true" className="discover-spotlight-progress">
+                  {stageCandidates.map((candidate, idx) => (
+                    <span
+                      key={candidate.id}
+                      data-active={idx === safeIndex ? "true" : undefined}
+                      className="discover-spotlight-progress__dot"
+                    />
+                  ))}
+                </span>
+              ) : null}
             </div>
             <h2 id="discover-spotlight-title">{active.title}</h2>
             <p className="discover-spotlight-meta">{meta}</p>
@@ -242,7 +283,7 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
             <Link
               href={`/title/${active.slug}`}
               aria-label={bt(`${active.title} 작품 보기`, `View ${active.title}`)}
-              className="discover-spotlight-action ink-arrow"
+              className="discover-spotlight-action fx-sheen ink-arrow"
             >
               {bt("작품 보기", "View story")}
               <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -259,6 +300,9 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
                   return (
                     <button
                       key={candidate.id}
+                      ref={(element) => {
+                        switchButtonRefs.current[idx] = element;
+                      }}
                       type="button"
                       aria-pressed={current}
                       aria-label={bt(
@@ -266,14 +310,7 @@ export function DiscoverSpotlight({ snapshot, loading }: DiscoverSpotlightProps)
                         `${slotNumber} Featured: ${candidate.title}`,
                       )}
                       onClick={() => setSelectedIndex(idx)}
-                      onKeyDown={(event) => {
-                        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-                        event.preventDefault();
-                        const nextIdx =
-                          (idx + (event.key === "ArrowRight" ? 1 : -1) + stageCandidates.length)
-                          % stageCandidates.length;
-                        setSelectedIndex(nextIdx);
-                      }}
+                      onKeyDown={(event) => handleSwitchKeyDown(event, idx)}
                       className="discover-spotlight-switch-btn font-display tabular-nums"
                     >
                       {slotNumber}

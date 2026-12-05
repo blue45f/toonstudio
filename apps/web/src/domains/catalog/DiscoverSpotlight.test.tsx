@@ -129,4 +129,44 @@ describe("DiscoverSpotlight", () => {
     expect(screen.getByRole("article", { name: "작품 f1" })).toBeTruthy();
     expect(within(card).getByRole("link", { name: "작품 f1 작품 보기" }).getAttribute("href")).toBe("/title/slug-f1");
   });
+
+  it("transfers DOM focus across switcher buttons on ArrowRight/ArrowLeft/Home/End and tracks pointer specular coordinates", () => {
+    renderSpotlight({ snapshot: snapshot(), loading: false });
+    const card = screen.getByRole("article", { name: "작품 lead" });
+    vi.spyOn(card, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 400,
+      bottom: 240,
+      width: 400,
+      height: 240,
+      toJSON: () => ({}),
+    });
+
+    fireEvent.pointerMove(card, { clientX: 300, clientY: 60, pointerType: "mouse" });
+    expect(card.dataset.spotlightHover).toBe("true");
+    expect(card.style.getPropertyValue("--spot-x")).toBe("75.0%");
+    expect(card.style.getPropertyValue("--spot-y")).toBe("25.0%");
+
+    fireEvent.pointerLeave(card);
+    expect(card.dataset.spotlightHover).toBeUndefined();
+    expect(card.style.getPropertyValue("--spot-x")).toBe("");
+
+    const switcher = within(card).getByRole("group", { name: "대표 추천 전환" });
+    const buttons = within(switcher).getAllByRole("button");
+    buttons[0]!.focus();
+    fireEvent.keyDown(buttons[0]!, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(buttons[1]);
+    expect(buttons[1]?.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.keyDown(buttons[1]!, { key: "End" });
+    expect(document.activeElement).toBe(buttons[2]);
+    expect(buttons[2]?.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.keyDown(buttons[2]!, { key: "Home" });
+    expect(document.activeElement).toBe(buttons[0]);
+    expect(buttons[0]?.getAttribute("aria-pressed")).toBe("true");
+  });
 });

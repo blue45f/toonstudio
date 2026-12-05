@@ -81,12 +81,14 @@ describe("DiscoverMoodTempoCurator 무드×시간 큐레이터", () => {
     expect(ciderPick[0]?.title.id).toBe("t2");
   });
 
-  it("UI에서 무드·시간을 전환하면 매칭 카드가 즉시 바뀌고 로컬 저장소에서 복원된다", () => {
-    const { unmount } = render(
+  it("UI에서 무드·시간을 전환하면 매칭 카드와 표지 썸네일이 즉시 바뀌고 로컬 저장소에서 복원된다", () => {
+    const { container, unmount } = render(
       <MemoryRouter>
         <DiscoverMoodTempoCurator snapshot={SAMPLE_SNAPSHOT} loading={false} />
       </MemoryRouter>,
     );
+
+    expect(container.querySelectorAll("[data-mood-pick-thumb]")).toHaveLength(3);
 
     fireEvent.click(screen.getByTestId("discover-mood-healing"));
     fireEvent.click(screen.getByTestId("discover-tempo-quick-5m"));
@@ -102,6 +104,34 @@ describe("DiscoverMoodTempoCurator 무드×시간 큐레이터", () => {
     );
     expect(screen.getByTestId("discover-mood-healing").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("discover-tempo-quick-5m").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("기분·시간 버튼 그룹에서 방향키와 Home/End로 선택과 포커스를 즉시 전환한다", () => {
+    render(
+      <MemoryRouter>
+        <DiscoverMoodTempoCurator snapshot={SAMPLE_SNAPSHOT} loading={false} />
+      </MemoryRouter>,
+    );
+
+    const heartBtn = screen.getByTestId("discover-mood-heart");
+    const ciderBtn = screen.getByTestId("discover-mood-cider");
+    const thrillBtn = screen.getByTestId("discover-mood-thrill");
+
+    heartBtn.focus();
+    fireEvent.keyDown(heartBtn, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(ciderBtn);
+    expect(ciderBtn.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.keyDown(ciderBtn, { key: "End" });
+    expect(document.activeElement).toBe(thrillBtn);
+    expect(thrillBtn.getAttribute("aria-pressed")).toBe("true");
+
+    const focusTempoBtn = screen.getByTestId("discover-tempo-focus-30m");
+    const bingeTempoBtn = screen.getByTestId("discover-tempo-binge-complete");
+    focusTempoBtn.focus();
+    fireEvent.keyDown(focusTempoBtn, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(bingeTempoBtn);
+    expect(bingeTempoBtn.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("스냅샷이 없을 때 가짜 작품을 만들지 않고 정직한 대체 안내와 탐색 링크를 표시한다", () => {

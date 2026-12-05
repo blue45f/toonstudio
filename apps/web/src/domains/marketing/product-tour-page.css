@@ -36,6 +36,12 @@
   grid-template-rows: auto 1fr;
   overflow: hidden;
   min-width: 0;
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--mk-accent) 34%, transparent),
+    0 22px 60px -44px oklch(0.08 0.02 245 / 0.85);
+  transition:
+    translate 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 170ms ease;
 }
 
 .product-tour__feature figure {
@@ -52,6 +58,7 @@
   height: 100%;
   object-fit: cover;
   object-position: top left;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .product-tour__feature figcaption {
@@ -81,7 +88,7 @@
   gap: 6px;
   max-width: calc(100% - 20px);
   padding: 5px 10px;
-  border: 1px solid color-mix(in srgb, var(--mk-on-media) 22%, transparent);
+  border: 1px solid color-mix(in oklch, var(--mk-on-media) 22%, transparent);
   border-radius: 999px;
   background: var(--mk-media-scrim);
   color: var(--mk-on-media);
@@ -91,11 +98,12 @@
 }
 
 .product-tour__visual-badge > svg { flex: none; }
-[data-visual="concept"] > .product-tour__visual-badge { border-color: color-mix(in srgb, var(--mk-accent-2) 60%, transparent); }
-.product-tour__visual-badge--new { right: auto; left: 10px; border-color: color-mix(in srgb, var(--mk-accent) 70%, transparent); }
+[data-visual="concept"] > .product-tour__visual-badge { border-color: color-mix(in oklch, var(--mk-accent-2) 60%, transparent); }
+.product-tour__visual-badge--new { right: auto; left: 10px; border-color: color-mix(in oklch, var(--mk-accent) 70%, transparent); }
 .product-tour__visual-badge--end { top: auto; bottom: 10px; }
 
 .product-tour__feature-copy {
+  position: relative;
   display: grid;
   align-content: start;
   gap: 10px;
@@ -197,9 +205,9 @@
   line-height: 1;
 }
 
-.product-tour__tech-status[data-status="live"] { border-color: color-mix(in srgb, var(--mk-accent) 65%, transparent); }
-.product-tour__tech-status[data-status="configured"] { border-color: color-mix(in srgb, var(--mk-accent-2) 65%, transparent); }
-.product-tour__tech-status[data-status="experimental"] { border-color: color-mix(in srgb, var(--mk-warn) 70%, transparent); }
+.product-tour__tech-status[data-status="live"] { border-color: color-mix(in oklch, var(--mk-accent) 65%, transparent); }
+.product-tour__tech-status[data-status="configured"] { border-color: color-mix(in oklch, var(--mk-accent-2) 65%, transparent); }
+.product-tour__tech-status[data-status="experimental"] { border-color: color-mix(in oklch, var(--mk-warn) 70%, transparent); }
 
 /* 이 영상은 어떻게 만들었나(접힌 기술 노트) */
 .product-tour__made { margin-top: 10px; }
@@ -234,7 +242,11 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   overflow: hidden;
   min-width: 0;
-  border-color: color-mix(in srgb, var(--mk-accent) 30%, var(--mk-line));
+  border-color: color-mix(in oklch, var(--mk-accent) 30%, var(--mk-line));
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--mk-accent) 40%, transparent);
+  transition:
+    translate 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 170ms ease;
 }
 
 .product-tour__after-card figure {
@@ -251,6 +263,7 @@
   height: 100%;
   object-fit: cover;
   object-position: top left;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .product-tour__after-copy {
@@ -287,10 +300,28 @@
   gap: 12px;
   min-height: 220px;
   padding: 22px;
-  transition: border-color 160ms ease, transform 160ms ease;
+  box-shadow: inset 0 1px 0 color-mix(in oklch, var(--mk-accent) 28%, transparent);
+  transition: border-color 160ms ease, translate 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.product-tour__role:hover { border-color: var(--mk-accent); transform: translateY(-2px); }
+@media (hover: hover) and (pointer: fine) {
+  .product-tour__feature:hover,
+  .product-tour__after-card:hover {
+    translate: 0 -3px;
+    border-color: color-mix(in oklch, var(--mk-accent) 68%, var(--mk-line-strong));
+  }
+
+  .product-tour__feature:hover figure img,
+  .product-tour__after-card:hover figure img {
+    transform: scale(1.03);
+  }
+
+  .product-tour__role:hover {
+    border-color: var(--mk-accent);
+    translate: 0 -2.5px;
+  }
+}
+
 .product-tour__role .mk-badge { justify-self: start; }
 .product-tour__role h3 { font-size: 19px; font-weight: 800; }
 .product-tour__role p { color: var(--mk-fg-2); font-size: 14px; line-height: 1.7; }
@@ -313,8 +344,6 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-
-.product-tour__feature-copy { position: relative; }
 
 @media (max-width: 1100px) {
   .product-tour-page__journey-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -341,10 +370,29 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .product-tour__role:hover { transform: none; }
+  .product-tour__feature,
+  .product-tour__feature figure img,
+  .product-tour__after-card,
+  .product-tour__after-card figure img,
+  .product-tour__role {
+    transition: none !important;
+    translate: none !important;
+    transform: none !important;
+  }
+}
+
+:root[data-design-theme="contrast"] .product-tour__feature,
+:root[data-design-theme="contrast"] .product-tour__after-card,
+:root[data-design-theme="contrast"] .product-tour__role {
+  box-shadow: none;
 }
 
 @media (prefers-contrast: more), (forced-colors: active) {
+  .product-tour__feature,
+  .product-tour__after-card,
+  .product-tour__role {
+    box-shadow: none;
+  }
   .product-tour__feature figcaption { border: 2px solid CanvasText; }
   .product-tour__feature figcaption,
   .product-tour__visual-badge { background: Canvas; color: CanvasText; }
