@@ -57,10 +57,10 @@ describe("Manual interactive workbench & bidirectional return flow", () => {
 
   it("preserves studio workspace return context across manual navigation while rejecting self-loops", () => {
     const incoming = resolveManualIncomingReturnContext(
-      "?returnTo=%2Fstudio%2Fwork%2Fep01&intent=manual-deep-link&stageId=draw",
+      "?returnTo=%2Fstudio%2Fwork%2Fep01&intent=manual-deep-link&stageId=art",
     );
     expect(incoming?.returnTo).toBe("/studio/work/ep01");
-    expect(incoming?.stageId).toBe("draw");
+    expect(incoming?.stageId).toBe("art");
 
     expect(
       resolveManualIncomingReturnContext(
@@ -115,6 +115,11 @@ describe("Manual interactive workbench & bidirectional return flow", () => {
 
   it("filters familiar workflow concepts and connects them to manual search", () => {
     renderManual("/studio/manual");
+
+    const disclosure = screen.getByTestId("manual-translator-disclosure") as HTMLDetailsElement;
+    expect(disclosure.open).toBe(false);
+    fireEvent.click(within(disclosure).getByText("클립 스튜디오 · 포토샵 용어 변환표"));
+    expect(disclosure.open).toBe(true);
 
     const translator = screen.getByTestId("manual-cross-tool-translator");
     expect(within(translator).getAllByRole("listitem")).toHaveLength(

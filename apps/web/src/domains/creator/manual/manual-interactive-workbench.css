@@ -211,7 +211,67 @@
   overflow-wrap: anywhere;
 }
 
-/* 익숙한 작업 용어 → ToonStudio 기능·단축키 변환표 */
+/* 익숙한 작업 용어 → ToonStudio 기능·단축키 변환표 (기본 접힘 disclosure) */
+.manual-translator-disclosure {
+  margin: 2rem 0;
+  border: 1px solid var(--manual-line);
+  border-radius: var(--radius-2xl);
+  background: var(--manual-surface);
+  word-break: keep-all;
+}
+
+.manual-translator-disclosure-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0.85rem 1.15rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--manual-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.manual-translator-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.manual-translator-disclosure-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.manual-translator-disclosure-count {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--manual-line);
+  border-radius: 999px;
+  background: var(--manual-bg);
+  color: var(--manual-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.manual-translator-disclosure-chevron {
+  color: var(--manual-muted);
+  transition: transform var(--atelier-motion-short, 180ms) ease;
+}
+
+.manual-translator-disclosure[open] .manual-translator-disclosure-chevron {
+  transform: rotate(180deg);
+}
+
+.manual-translator-disclosure > .manual-translator {
+  margin: 0;
+  padding: 0 1.15rem 1.15rem;
+  border-top: 1px solid var(--manual-line);
+  padding-top: 1rem;
+}
+
 .manual-translator {
   margin: 2.25rem 0;
   word-break: keep-all;
@@ -332,5 +392,32 @@
 
   .manual-translator-actions {
     justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .manual-sim-preset-btn,
+  .manual-translator-disclosure-chevron {
+    transition: none;
+  }
+}
+
+:root[data-design-theme="contrast"] .manual-origin-banner,
+:root[data-design-theme="contrast"] .manual-sim-box,
+:root[data-design-theme="contrast"] .manual-translator-disclosure {
+  background-image: none;
+  box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  .manual-origin-banner,
+  .manual-sim-box,
+  .manual-translator-disclosure,
+  .manual-translator-disclosure-count,
+  .manual-translator-row {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
   }
 }

@@ -2,7 +2,6 @@ import "./production-hub-i18n";
 import "../studio-shell/creator-workflow-surfaces.css";
 import "./production-front-door.css";
 import {
-  AlertTriangle,
   ArrowRight,
   BadgeCheck,
   BriefcaseBusiness,
@@ -40,7 +39,7 @@ import { openProductionDemoSession } from "./production-demo-adapter";
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
 import { PRODUCTION_PROCESS_LABELS } from "./production-labels";
 import { reviewInboxItemHref } from "./review-request-model";
-import { ProductionMetric, ProductionPill, ProductionSampleBadge, type ProductionTone } from "./production-ui";
+import { ProductionPill, ProductionSampleBadge, type ProductionTone } from "./production-ui";
 import { CollabNotificationInbox } from "./CollabNotificationInbox";
 import {
   collabInboxReadIds,
@@ -79,6 +78,7 @@ interface Copy {
 
 interface FlowStep {
   readonly id: string;
+  readonly domain: "3d" | "draw" | "market";
   readonly icon: LucideIcon;
   readonly title: Copy;
   readonly copy: Copy;
@@ -89,6 +89,7 @@ interface FlowStep {
 const FLOW_STEPS: readonly FlowStep[] = [
   {
     id: "board",
+    domain: "3d",
     icon: Kanban,
     title: { ko: "공정 정리", en: "Organize production" },
     copy: { ko: "담당과 마감을 정하고 진행 상태를 확인하세요.", en: "Set owners and deadlines, then follow progress." },
@@ -96,6 +97,7 @@ const FLOW_STEPS: readonly FlowStep[] = [
   },
   {
     id: "room",
+    domain: "draw",
     icon: MessageSquareMore,
     title: { ko: "원고 피드백", en: "Give manuscript feedback" },
     copy: { ko: "원고 위에 수정할 곳을 표시하세요.", en: "Mark the places that need changes on the page." },
@@ -103,6 +105,7 @@ const FLOW_STEPS: readonly FlowStep[] = [
   },
   {
     id: "approve",
+    domain: "market",
     icon: BadgeCheck,
     title: { ko: "검수·승인", en: "Review and approve" },
     copy: { ko: "수정 요청과 승인 상태를 확인하세요.", en: "Check requested changes and approvals." },
@@ -157,15 +160,16 @@ function FlowCards() {
             <li key={step.id}>
               <Link
                 to={step.href}
-                className="group flex h-full min-h-24 overflow-hidden rounded-2xl border border-line bg-card outline-none transition-colors hover:border-accent/50 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none sm:flex-col"
+                data-spectrum-domain={step.domain}
+                className="group flex h-full min-h-24 overflow-hidden rounded-2xl border border-line bg-card outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none sm:flex-col"
               >
                 <span className="production-front-step" aria-hidden="true"><Icon size={22} /></span>
                 <span className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
-                  <span className="flex items-center gap-2 text-sm font-semibold text-fg group-hover:text-accent">
+                  <span className="flex items-center gap-2 text-sm font-semibold text-fg">
                     {bt(step.title.ko, step.title.en)}
                   </span>
-                  <span className="mt-1 text-xs leading-5 text-fg-2">{bt(step.copy.ko, step.copy.en)}</span>
-                  <span className="mt-auto inline-flex items-center gap-1 pt-2 text-xs font-semibold text-accent">
+                  <span className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">{bt(step.copy.ko, step.copy.en)}</span>
+                  <span className="production-front-cta mt-auto inline-flex items-center gap-1 pt-2 text-xs font-semibold">
                     {bt("열어 보기", "Open")}
                     <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
                   </span>
@@ -273,15 +277,23 @@ function PortfolioSection({
           <Link className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })} to={`${SAMPLE_BASE}/overview`}>{bt("그동안 샘플 보기", "Open the sample meanwhile")}</Link>
         </div>
       ) : projects.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-5">
           <ProductionLandingOverview projects={projects} inboxItems={inboxItems} />
-          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-            <ProductionMetric label={bt("내 작품", "Projects")} value={String(projects.length)} detail={bt(`진행 회차 ${sum((project) => project.activeEpisodeCount)}개`, `${sum((project) => project.activeEpisodeCount)} active episodes`)} icon={LayoutDashboard} tone="accent" />
-            <ProductionMetric label={bt("위험 작품", "At risk")} value={String(projects.filter((project) => project.healthScore < 64).length)} detail={bt(`기한 초과 ${sum((project) => project.overdueTaskCount)}건`, `${sum((project) => project.overdueTaskCount)} overdue`)} icon={AlertTriangle} tone={projects.some((project) => project.healthScore < 64) ? "danger" : "success"} />
-            <ProductionMetric label={bt("완성 비축", "Ready buffer")} value={bt(`${sum((project) => project.readyBufferCount)}회`, `${sum((project) => project.readyBufferCount)}`)} detail={bt("게시 준비가 끝난 미공개 회차", "Finished, unreleased episodes")} icon={BadgeCheck} tone="success" />
-            <ProductionMetric label={bt("검수 대기", "Waiting review")} value={String(sum((project) => project.reviewTaskCount))} detail={bt(`미배정 ${sum((project) => project.unassignedTaskCount)}건`, `${sum((project) => project.unassignedTaskCount)} unassigned`)} icon={ClipboardCheck} tone="warning" />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3 text-xs tabular-nums text-fg-2">
+            <span className="inline-flex items-center gap-1.5">
+              <span>{bt("위험 작품", "At risk")}</span>
+              <ProductionPill tone={projects.some((project) => project.healthScore < 64) ? "danger" : "success"}>
+                {bt(`${projects.filter((project) => project.healthScore < 64).length}개`, String(projects.filter((project) => project.healthScore < 64).length))}
+              </ProductionPill>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span>{bt("미배정 작업", "Unassigned")}</span>
+              <ProductionPill tone={sum((project) => project.unassignedTaskCount) > 0 ? "warning" : "neutral"}>
+                {bt(`${sum((project) => project.unassignedTaskCount)}건`, String(sum((project) => project.unassignedTaskCount)))}
+              </ProductionPill>
+            </span>
           </div>
-          <div className="rounded-2xl border border-line bg-panel p-4">
+          <div className="border-t border-line pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-fg">{bt("내 통합 작업함", "My inbox")}</h3>
@@ -296,7 +308,7 @@ function PortfolioSection({
                   <Link
                     key={`${item.bucket}:${item.projectId}:${item.taskId}`}
                     to={reviewInboxItemHref(item)}
-                    className="rounded-xl border border-line bg-card p-3 outline-none transition-colors hover:border-accent/40 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+                    className="rounded-xl bg-panel p-3 outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <ProductionPill tone={bucket.tone}>{bt(bucket.label.ko, bucket.label.en)}</ProductionPill>
@@ -331,7 +343,7 @@ function PortfolioSection({
               ) : null}
             </div>
           </div>
-          <div className="rounded-2xl border border-line bg-panel p-4">
+          <div className="border-t border-line pt-4">
             <CollabNotificationInbox
               items={collabItems}
               loading={collabLoading}
@@ -340,25 +352,25 @@ function PortfolioSection({
             />
             <p className="mt-3 text-xs leading-5 text-fg-3">{bt("읽음 표시는 이 기기에 저장돼요.", "Read marks are stored on this device.")}</p>
           </div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 border-t border-line pt-4 md:grid-cols-2 xl:grid-cols-3">
             {projects.map((project) => {
               const healthTone: ProductionTone = project.healthScore >= 82 ? "success" : project.healthScore >= 64 ? "warning" : "danger";
               return (
                 <Link
                   key={project.projectId}
                   to={`/production/projects/${encodeURIComponent(project.projectId)}/overview`}
-                  className="group rounded-2xl border border-line bg-panel p-4 outline-none transition-colors hover:border-accent/40 hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+                  className="group rounded-2xl bg-panel p-4 outline-none transition-colors hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <p className="min-w-0 truncate text-base font-semibold text-fg">{project.title}</p>
                     <ProductionPill tone={healthTone} className="tabular-nums">{bt(`건강 점수 ${project.healthScore}`, `Health score ${project.healthScore}`)}</ProductionPill>
                   </div>
-                  <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
-                    <div className="rounded-lg border border-line bg-card p-2"><p className="text-fg-3">{bt("진행 회차", "Active")}</p><p className="mt-1 font-semibold text-fg">{project.activeEpisodeCount}</p></div>
-                    <div className="rounded-lg border border-line bg-card p-2"><p className="text-fg-3">{bt("막힘·지연", "Blocked")}</p><p className={cn("mt-1 font-semibold", project.blockedTaskCount + project.overdueTaskCount > 0 ? "text-bad" : "text-fg")}>{project.blockedTaskCount + project.overdueTaskCount}</p></div>
-                    <div className="rounded-lg border border-line bg-card p-2"><p className="text-fg-3">{bt("비축", "Buffer")}</p><p className="mt-1 font-semibold text-fg">{project.readyBufferCount}</p></div>
+                  <div className="mt-3 grid grid-cols-3 divide-x divide-line border-t border-line pt-3 text-center text-xs tabular-nums">
+                    <div className="px-2"><p className="text-fg-3">{bt("진행 회차", "Active")}</p><p className="mt-1 font-semibold text-fg">{project.activeEpisodeCount}</p></div>
+                    <div className="px-2"><p className="text-fg-3">{bt("막힘·지연", "Blocked")}</p><p className={cn("mt-1 font-semibold", project.blockedTaskCount + project.overdueTaskCount > 0 ? "text-bad" : "text-fg")}>{project.blockedTaskCount + project.overdueTaskCount}</p></div>
+                    <div className="px-2"><p className="text-fg-3">{bt("비축", "Buffer")}</p><p className="mt-1 font-semibold text-fg">{project.readyBufferCount}</p></div>
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-3 text-xs text-fg-2">
+                  <div className="mt-3 flex items-center justify-between gap-3 border-t border-line/70 pt-2.5 text-xs text-fg-2">
                     <span className="tabular-nums">{bt("다음 공개", "Next release")} {formatProductionDay(project.nextReleaseAt, bt("미정", "TBD"))}</span>
                     <span className="flex items-center gap-1 font-semibold text-accent">{bt("개요 열기", "Open")} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" /></span>
                   </div>
@@ -582,7 +594,12 @@ export function ProductionLandingPage() {
         </header>
   );
   return (
-    <div data-creator-workflow="production-home" data-route-ready="production-home" className="min-h-dvh bg-canvas text-fg">
+    <div
+      data-creator-workflow="production-home"
+      data-spectrum-domain="collab"
+      data-route-ready="production-home"
+      className="min-h-dvh bg-canvas text-fg"
+    >
       <CampusObjectSource objects={projects.slice(0, 8).flatMap((project) => {
         const id = encodeURIComponent(project.projectId);
         return [

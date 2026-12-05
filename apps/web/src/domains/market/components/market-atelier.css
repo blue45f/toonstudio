@@ -2,9 +2,10 @@
 .market-material-preview {
   min-width: 0;
   margin: 0;
-  border: 1px solid var(--color-line);
+  border: 1px solid color-mix(in oklch, var(--spectrum-pigment-market, var(--spectrum-domain-pigment-ring, var(--color-accent))) 30%, var(--color-line));
   border-radius: 16px;
   background: var(--color-panel);
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--spectrum-pigment-market, var(--atelier-pigment-edge, var(--color-accent))) 46%, transparent);
   overflow: hidden;
 }
 
@@ -320,6 +321,18 @@
   }
   .market-material-swatches {
     grid-template-columns: 1fr;
+  }
+}
+
+:root[data-design-theme="contrast"] .market-material-preview {
+  border-color: var(--color-line-strong);
+  box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  .market-material-preview {
+    border-color: CanvasText;
+    box-shadow: none;
   }
 }
 

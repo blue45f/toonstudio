@@ -19,6 +19,8 @@ export interface DiscoverMoodOption {
   readonly hintKo: string;
   readonly hintEn: string;
   readonly keywords: readonly string[];
+  readonly exploreGenres: readonly string[];
+  readonly exploreTags?: readonly string[];
   readonly toneVar: string;
 }
 
@@ -49,6 +51,7 @@ export const DISCOVER_MOOD_OPTIONS: readonly DiscoverMoodOption[] = [
     hintKo: "로맨스·로판·감정선 몰입",
     hintEn: "Romance, drama & slow-burn emotion",
     keywords: ["로맨스", "로판", "순정", "드라마", "학원", "romance", "drama"],
+    exploreGenres: ["로맨스", "로판", "드라마"],
     toneVar: "var(--spectrum-pigment-draw, var(--color-accent))",
   },
   {
@@ -58,6 +61,7 @@ export const DISCOVER_MOOD_OPTIONS: readonly DiscoverMoodOption[] = [
     hintKo: "액션·판타지·무협·성장물",
     hintEn: "Action, fantasy & heroic momentum",
     keywords: ["액션", "판타지", "무협", "헌터", "회귀", "action", "fantasy"],
+    exploreGenres: ["액션", "판타지", "무협"],
     toneVar: "var(--spectrum-pigment-character, var(--color-warn))",
   },
   {
@@ -67,6 +71,8 @@ export const DISCOVER_MOOD_OPTIONS: readonly DiscoverMoodOption[] = [
     hintKo: "일상·개그·치유·감성 컷",
     hintEn: "Slice-of-life, comedy & cozy warmth",
     keywords: ["일상", "개그", "힐링", "감성", "코미디", "slice", "comedy"],
+    exploreGenres: ["일상", "코미디"],
+    exploreTags: ["힐링"],
     toneVar: "var(--spectrum-pigment-market, var(--color-good))",
   },
   {
@@ -76,6 +82,7 @@ export const DISCOVER_MOOD_OPTIONS: readonly DiscoverMoodOption[] = [
     hintKo: "스릴러·미스터리·추리·SF",
     hintEn: "Thriller, mystery & dark twists",
     keywords: ["스릴러", "미스터리", "공포", "추리", "범죄", "SF", "thriller", "mystery"],
+    exploreGenres: ["스릴러", "미스터리", "SF"],
     toneVar: "var(--spectrum-pigment-3d, var(--color-cool))",
   },
 ];
@@ -196,9 +203,25 @@ export function curateStoriesForMood(
 }
 
 export function exploreHrefForMoodSelection(selection: DiscoverMoodSelection): string {
-  if (selection.tempoId === "binge-complete") return "/explore?status=completed&sort=binge";
-  if (selection.tempoId === "quick-5m") return "/explore?sort=newest";
-  return "/explore?status=ongoing&sort=popular";
+  const mood =
+    DISCOVER_MOOD_OPTIONS.find((item) => item.id === selection.moodId) ?? DISCOVER_MOOD_OPTIONS[0]!;
+  const params = new URLSearchParams();
+  if (mood.exploreGenres.length > 0) {
+    params.set("genres", mood.exploreGenres.join(","));
+  }
+  if (mood.exploreTags && mood.exploreTags.length > 0) {
+    params.set("tags", mood.exploreTags.join(","));
+  }
+  if (selection.tempoId === "binge-complete") {
+    params.set("status", "completed");
+    params.set("sort", "binge");
+  } else if (selection.tempoId === "quick-5m") {
+    params.set("sort", "newest");
+  } else {
+    params.set("status", "ongoing");
+    params.set("sort", "popular");
+  }
+  return `/explore?${params.toString()}`;
 }
 
 export function loadMoodSelection(): DiscoverMoodSelection {

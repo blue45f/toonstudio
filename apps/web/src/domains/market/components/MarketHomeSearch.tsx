@@ -76,7 +76,7 @@ export function MarketHomeSearch({
             type="search"
             aria-label={bt("찾고 싶은 소재", "Find materials")}
             value={query}
-            placeholder={bt("어떤 장면을 만들고 있나요? (예: #로판 kind:brush -호러)", "What scene are you creating? (e.g. #rofan kind:brush)")}
+            placeholder={bt("예: 학교 배경, 고백 장면, G펜 선화", "e.g. school background, confession scene, G-pen ink")}
             maxLength={CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS}
             aria-invalid={invalid || undefined}
             aria-describedby={invalid ? errorId : undefined}

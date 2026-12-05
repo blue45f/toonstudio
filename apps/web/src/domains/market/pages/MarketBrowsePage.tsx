@@ -35,7 +35,6 @@ import { useMarketResources } from "../hooks/use-market-resources";
 import { marketBrowseJsonLd } from "../models/market-jsonld";
 import { MARKET_LICENSES, marketKindMeta } from "../models/market-kind";
 import {
-  MARKET_RESOURCE_FAMILIES,
   marketResourceFamilyForKind,
   type MarketResourceFamily,
 } from "../models/market-resource-taxonomy";
@@ -413,8 +412,8 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                         : undefined
                     }
                     placeholder={t(
-                      "예: 고백 장면, 학교 배경, tag:로판 kind:brush -호러",
-                      "e.g. confession scene, tag:rofan kind:brush -horror",
+                      "예: 학교 배경, 고백 장면, G펜 선화",
+                      "e.g. school background, confession scene, G-pen ink",
                     )}
                     className="h-12 w-full appearance-none rounded-[9px] border border-line bg-card pl-10 pr-12 text-base text-fg placeholder:text-fg-3 outline-none transition-colors duration-150 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/50 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
                   />
@@ -480,35 +479,32 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             <>
               <div
                 data-testid="market-primary-filter-strip"
-                className="flex flex-wrap items-end justify-between gap-2.5 border-b border-line pb-3"
+                className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line pb-3"
               >
-                <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
-                  <label className="grid min-w-[9.5rem] flex-1 gap-1 text-xs font-medium text-fg-2 sm:max-w-[14rem]">
-                    <span className="max-sm:sr-only">{t("소재 종류", "Material kind")}</span>
-                    <select
-                      aria-label={t("소재 종류 필터", "Material kind filter")}
-                      value={activeFamily?.id ?? "all"}
-                      onChange={(event) => selectFamily(MARKET_RESOURCE_FAMILIES.find((family) => family.id === event.target.value) ?? null)}
-                      className="h-12 min-h-12 min-w-0 rounded-[9px] border border-line bg-card pl-3 pr-9 py-2 text-base leading-snug text-fg sm:text-sm"
-                    >
-                      <option value="all">{t("모든 소재", "All materials")}</option>
-                      {MARKET_RESOURCE_FAMILIES.map((family) => <option key={family.id} value={family.id}>{t(family.label, family.labelEn)}</option>)}
-                    </select>
-                  </label>
-
-                  <label className="grid min-w-[7.5rem] gap-1 text-xs font-medium text-fg-2">
-                    <span className="max-sm:sr-only">{t("정렬", "Sort")}</span>
-                    <select
-                      aria-label={t("정렬 기준", "Sort by")}
-                      value={query.sort}
-                      onChange={(event) => patchParams({ sort: event.target.value })}
-                      className="h-12 min-h-12 rounded-[9px] border border-line bg-card pl-2.5 pr-9 py-2 text-base leading-snug text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 sm:text-sm"
-                    >
-                      <option value="relevance" disabled={!query.search}>{t("관련도순", "By relevance")}</option>
-                      <option value="newest">{t("최신순", "Newest")}</option>
-                    </select>
-                  </label>
-
+                <div
+                  aria-labelledby="market-work-family-title"
+                  data-testid="market-work-family-strip"
+                  className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                >
+                  <h2 id="market-work-family-title" className="sr-only">
+                    {t("소재 종류 선택", "Choose material family")}
+                  </h2>
+                  <MarketFamilyPicker
+                    labelledBy="market-work-family-title"
+                    selected={activeFamily?.id ?? (activeKind ? null : "all")}
+                    target={{ kind: "button", onSelect: selectFamily }}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <select
+                    aria-label={t("정렬 기준", "Sort by")}
+                    value={query.sort}
+                    onChange={(event) => patchParams({ sort: event.target.value })}
+                    className="h-12 min-h-12 rounded-[9px] border border-line bg-card pl-2.5 pr-9 py-2 text-base leading-snug text-fg outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 sm:text-sm"
+                  >
+                    <option value="relevance" disabled={!query.search}>{t("관련도순", "By relevance")}</option>
+                    <option value="newest">{t("최신순", "Newest")}</option>
+                  </select>
                   <button
                     ref={filterTrigger}
                     type="button"
@@ -532,9 +528,6 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       </span>
                     ) : null}
                   </button>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-end gap-2.5">
                   {!hasInvalidQuery && !page.loading && !page.error ? (
                     <p className="text-xs text-fg-3 tabular-nums" aria-live="polite">
                       {t("현재", "Showing")} <span className="numeral tnum font-medium text-fg tabular-nums">{visibleItems.length}</span>{t("개 표시", " items")}
@@ -543,29 +536,6 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                   <MarketViewToggle value={layout} onChange={(value) => patchParams({ layout: value })} />
                 </div>
               </div>
-
-              <section
-                aria-labelledby="market-work-family-title"
-                data-testid="market-work-family-strip"
-                className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <h2
-                    id="market-work-family-title"
-                    className="shrink-0 text-xs font-semibold text-fg [word-break:keep-all]"
-                  >
-                    {t("작품 계열", "Category family")}
-                  </h2>
-                  <p className="text-xs text-fg-3 [word-break:keep-all]">
-                    {t("작업군을 고르면 관련 소재만 바로 추려 드려요.", "Pick an asset family directly to narrow results.")}
-                  </p>
-                </div>
-                <MarketFamilyPicker
-                  labelledBy="market-work-family-title"
-                  selected={activeFamily?.id ?? (activeKind ? null : "all")}
-                  target={{ kind: "button", onSelect: selectFamily }}
-                />
-              </section>
 
               <section
                 ref={filterPanel}

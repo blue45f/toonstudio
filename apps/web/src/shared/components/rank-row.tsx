@@ -138,20 +138,15 @@ export const RankRow = memo(function RankRow({
         className
       )}
     >
-      {/* Main Row Content — 1열을 3rem(48px) 이상 확보해 2자리 순위와 표지 썸네일이 겹치지 않도록 한다 */}
-      <div className="grid grid-cols-[3rem_2.25rem_minmax(0,1fr)_auto] items-center gap-2.5 px-2.5 py-2.5 sm:grid-cols-[3.5rem_2.5rem_minmax(0,1fr)_auto] sm:gap-4 sm:px-3">
-        {/* 인덱스 넘버럴 */}
-        <button
-          type="button"
-          onClick={() => setExpanded(!expanded)}
-          title={t("ranking.detailTitle")}
-          aria-label={`${rank}위 ${title.title} · ${t("ranking.detailTitle")}`}
-          aria-expanded={expanded}
-          aria-controls={detailId}
+      {/* Main Row Content — 1열 48px 이상 + 2열 54px(3:4) 표지 썸네일, 상세 토글은 우측 "왜?" 1곳으로 단일화 */}
+      <div className="grid grid-cols-[3rem_3.375rem_minmax(0,1fr)_auto] items-center gap-2.5 px-2.5 py-2.5 sm:grid-cols-[3.5rem_3.375rem_minmax(0,1fr)_auto] sm:gap-4 sm:px-3">
+        {/* 순위 배지(표시 전용 — 중복 토글 제거) */}
+        <div
+          data-rank-row-badge={rank}
           className={cn(
-            "relative flex min-h-11 w-full flex-col items-center justify-center rounded-[var(--layout-control-radius,0.625rem)] border px-1 py-1 transition-colors duration-150 cursor-pointer hover:border-accent hover:bg-accent-soft/30",
+            "relative flex min-h-11 w-full flex-col items-center justify-center rounded-[var(--layout-control-radius,0.625rem)] border px-1 py-1",
             top3 ? "border-accent/45 bg-accent/10 text-accent" : "border-line/70 bg-canvas/40 text-fg-3",
-            expanded && "border-accent bg-accent-soft/40 ring-2 ring-accent/10"
+            expanded && "border-accent bg-accent-soft/40"
           )}
         >
           <span
@@ -166,9 +161,9 @@ export const RankRow = memo(function RankRow({
           {top3 && (
             <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-accent shadow-[0_0_0_2px_oklch(0.205_0.01_66)]" />
           )}
-        </button>
+        </div>
 
-        <Link href={`/title/${title.slug}`} className="block w-9 shrink-0 sm:w-10" aria-label={`${title.title} 작품 상세`}>
+        <Link href={`/title/${title.slug}`} className="block w-[54px] shrink-0" aria-label={`${title.title} 작품 상세`}>
           <MiniPoster
             title={title}
             priority={entryIndex !== undefined && entryIndex < 6}

@@ -21,9 +21,12 @@
 .catalog-w4-spectrum-strip {
   position: absolute;
   inset: 0 0 auto 0;
-  height: 1px;
+  height: 3px;
   pointer-events: none;
-  background: color-mix(in oklch, var(--color-fg) 10%, var(--color-line));
+  background: var(
+    --w4-spectrum,
+    var(--spectrum-domain-duotone, color-mix(in oklch, var(--color-accent) 65%, var(--color-line)))
+  );
 }
 
 /* 인터랙티브 칩·필 버튼 공통 — 44px 이상 터치 타깃 & OKLCH 틴트 피드백 */

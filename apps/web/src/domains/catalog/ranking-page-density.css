@@ -29,7 +29,11 @@
   background: var(--color-raised);
 }
 .ranking-top3-card--lead {
-  background: var(--color-panel);
+  border-color: color-mix(in oklch, var(--podium-tint, var(--spectrum-domain-pigment-ring, var(--color-accent))) 44%, var(--color-line));
+  background:
+    radial-gradient(110% 95% at 0% 0%, color-mix(in oklch, var(--podium-tint, var(--spectrum-domain-pigment-wash, var(--color-accent))) 11%, transparent), transparent 62%),
+    var(--color-panel);
+  box-shadow: inset 0 2px 0 var(--podium-tint, var(--atelier-pigment-edge, var(--color-accent)));
 }
 .ranking-top3-main {
   display: grid;
@@ -67,10 +71,15 @@
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: var(--color-fg-2);
+  background: var(--ranking-score-spectrum, var(--color-fg-2));
+  opacity: 0.78;
 }
 .ranking-score-bar.is-lead {
-  background: var(--color-accent);
+  background: var(--ranking-score-spectrum, var(--color-accent));
+  opacity: 1;
+}
+.ranking-top3-why-chip {
+  padding-block: 0.25rem;
 }
 
 @media (min-width: 768px) {
@@ -88,7 +97,7 @@
 }
 @media (min-width: 1024px) {
   .ranking-top3-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr) minmax(0, 1fr);
     gap: 1rem;
   }
   .ranking-top3-card--lead .ranking-top3-main {
@@ -198,6 +207,22 @@
     grid-row: 1 / span 2;
     align-self: center;
     margin-top: 0;
+  }
+}
+:root[data-design-theme="contrast"] .ranking-top3-card--lead {
+  background-image: none;
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  .ranking-top3-card--lead {
+    background-image: none;
+    box-shadow: none;
+    border-color: CanvasText;
+  }
+  .ranking-score-bar,
+  .ranking-score-bar.is-lead {
+    background: Highlight;
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

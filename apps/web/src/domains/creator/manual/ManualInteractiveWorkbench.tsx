@@ -6,7 +6,7 @@ import {
   Copy,
   ExternalLink,
   Search,
-  Sparkles,
+  SlidersHorizontal,
   Undo2,
   X,
 } from "lucide-react";
@@ -353,7 +353,7 @@ export function ManualCrossToolTranslator({
           role="group"
           aria-label={bt("작업 분야 필터", "Filter by workflow domain")}
         >
-          <Sparkles size={15} aria-hidden="true" style={{ color: "var(--manual-accent)" }} />
+          <SlidersHorizontal size={15} aria-hidden="true" style={{ color: "var(--manual-accent)" }} />
           {DOMAIN_TABS.map((tab) => (
             <button
               key={tab.id}

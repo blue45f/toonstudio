@@ -32,6 +32,14 @@ export function Carousel({
   const items = children.filter((child) => child !== null && child !== false && child !== undefined);
   const { emblaRef, selectedIndex, snapCount, canPrev, canNext, scrollPrev, scrollNext, scrollTo, hasPagination, onKeyDown } =
     useCarousel({ active: items.length > 1 });
+  const edgeFadeMask =
+    canPrev && canNext
+      ? "linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%)"
+      : canPrev
+        ? "linear-gradient(to right, transparent 0, black 24px, black 100%)"
+        : canNext
+          ? "linear-gradient(to right, black 0, black calc(100% - 24px), transparent 100%)"
+          : undefined;
 
   return (
     // 화살표/Home/End 키보드 내비는 W3C 캐러셀 패턴(role=group + aria-roledescription=carousel)의
@@ -46,8 +54,20 @@ export function Carousel({
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
     >
-      {/* viewport — overflow-hidden. 음수 마진 없이 좌우 패딩으로 가장자리 peek 여백 확보. */}
-      <div className={cn("overflow-hidden rounded-xl", edgePaddingClassName)} ref={emblaRef}>
+      {/* viewport — py-2 -my-2 여유로 Card3D 호버 틸트·그림자 클리핑 방지 + 좌우 24px 페이드 마스크. */}
+      <div
+        data-carousel-viewport=""
+        data-can-prev={canPrev ? "true" : "false"}
+        data-can-next={canNext ? "true" : "false"}
+        data-edge-fade={canPrev && canNext ? "both" : canPrev ? "prev" : canNext ? "next" : "none"}
+        className={cn("overflow-hidden rounded-xl py-2 -my-2", edgePaddingClassName)}
+        style={
+          edgeFadeMask
+            ? { maskImage: edgeFadeMask, WebkitMaskImage: edgeFadeMask }
+            : undefined
+        }
+        ref={emblaRef}
+      >
         <div className={cn("flex", gapClassName)}>
           {items.map((child, i) => (
             <div key={i} className={cn("min-w-0 shrink-0", itemClassName)} aria-roledescription="slide">
@@ -65,7 +85,7 @@ export function Carousel({
             aria-label="이전"
             disabled={!canPrev}
             onClick={scrollPrev}
-            className="absolute left-1 top-[42%] z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-panel/95 text-fg-2 shadow-[0_8px_24px_-12px_oklch(0_0_0/0.5)] backdrop-blur-sm transition-[opacity,background,color] duration-150 hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-0 sm:-left-2 sm:grid"
+            className="absolute left-1 top-[42%] z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-panel/95 text-fg-2 shadow-[0_8px_24px_-12px_oklch(0_0_0/0.5)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)] transition-[opacity,background,color] duration-150 hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-0 sm:-left-2 sm:grid"
           >
             <ChevronLeft size={18} />
           </button>
@@ -74,7 +94,7 @@ export function Carousel({
             aria-label="다음"
             disabled={!canNext}
             onClick={scrollNext}
-            className="absolute right-1 top-[42%] z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-panel/95 text-fg-2 shadow-[0_8px_24px_-12px_oklch(0_0_0/0.5)] backdrop-blur-sm transition-[opacity,background,color] duration-150 hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-0 sm:-right-2 sm:grid"
+            className="absolute right-1 top-[42%] z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-panel/95 text-fg-2 shadow-[0_8px_24px_-12px_oklch(0_0_0/0.5)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)] transition-[opacity,background,color] duration-150 hover:bg-raised hover:text-fg disabled:pointer-events-none disabled:opacity-0 sm:-right-2 sm:grid"
           >
             <ChevronRight size={18} />
           </button>

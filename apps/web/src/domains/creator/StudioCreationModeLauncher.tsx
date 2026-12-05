@@ -253,7 +253,12 @@ export function StudioCreationModeLauncher({
                   data-accent={mode.accent}
                   data-spectrum-domain={mode.accent}
                   data-vibrant-accent={sprite.accent}
-                  className="studio-vibrant-touch-target studio-vibrant-ink-bloom studio-vibrant-press studio-vibrant-keep-all min-h-11"
+                  data-studio-allow-press-feedback="true"
+                  style={{
+                    borderColor: "var(--spectrum-domain-pigment-border, var(--color-line))",
+                    boxShadow: "inset 0 2px 0 var(--spectrum-domain-pigment, var(--color-accent))",
+                  }}
+                  className="studio-vibrant-touch-target studio-vibrant-ink-bloom studio-vibrant-press studio-vibrant-keep-all min-h-11 transition-transform active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
                   onClick={() => runMode(mode.id)}
                 >
                   <span className="studio-creation-mode-palette__art" aria-hidden="true">
@@ -267,7 +272,13 @@ export function StudioCreationModeLauncher({
                     <strong>{bt(mode.labelKo, mode.labelEn)}</strong>
                     <small>{bt(mode.descriptionKo, mode.descriptionEn)}</small>
                   </span>
-                  <span className="studio-creation-mode-palette__arrow" aria-hidden="true">↗</span>
+                  <span
+                    className="studio-creation-mode-palette__arrow"
+                    style={{ color: "var(--spectrum-domain-pigment, var(--color-accent))" }}
+                    aria-hidden="true"
+                  >
+                    ↗
+                  </span>
                 </button>
               );
             })}

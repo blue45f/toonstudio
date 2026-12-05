@@ -196,15 +196,14 @@ describe("MarketBrowsePage", () => {
 
     expect(screen.getByRole("button", { name: "검색어 지우기" }).className)
       .toContain("size-12");
-    const kind = screen.getByRole<HTMLSelectElement>("combobox", { name: "소재 종류 필터" });
-    expect(kind.value).toBe("brush");
-    // 소스 최소 크기 계약이다. 실제48px·가림·모바일 조작은 새 번들 브라우저에서 별도 검증한다.
-    expect(kind.className).toContain("min-h-12");
-    expect(kind.closest("[data-market-filter-panel]")).toBeNull();
-    openFilters();
-    const brushFamily = screen.getByRole("button", { name: "브러시" });
+    // 중복 <select aria-label="소재 종류 필터">를 제거하고 단일 MarketFamilyPicker로 통합한다.
+    expect(screen.queryByRole("combobox", { name: "소재 종류 필터" })).toBeNull();
+    const familyStrip = screen.getByTestId("market-work-family-strip");
+    expect(familyStrip.closest("[data-market-filter-panel]")).toBeNull();
+    const brushFamily = within(familyStrip).getByRole("button", { name: "브러시" });
     expect(brushFamily.className).toContain("min-h-11");
     expect(brushFamily.getAttribute("aria-pressed")).toBe("true");
+    openFilters();
     expect(screen.queryByRole("button", { name: "브러시 필터 제거" })).toBeNull();
     expect(screen.getByRole("button", { name: "검색: “ink” 필터 제거" }).className)
       .toContain("min-h-12");
@@ -213,16 +212,16 @@ describe("MarketBrowsePage", () => {
     expect(screen.getByRole("button", { name: "조건 초기화" }).className)
       .toContain("min-h-12");
     expect(screen.getByText(/현재/).closest("p")?.textContent).toContain("현재 0개 표시");
-    // 이름 있는 필터에서 이전 작업군 버튼에 도달하고, 선택 효과도 원래 URL 계약으로 이어진다.
-    fireEvent.click(screen.getByRole("button", { name: "3D" }));
+    // 단일 작업군 선택기에서 전환해도 원래 URL 계약으로 이어진다.
+    const family3d = within(familyStrip).getByRole("button", { name: "3D" });
+    fireEvent.click(family3d);
     expect(Object.fromEntries(new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "")))
       .toEqual({ q: "ink", kind: "3d-asset", license: "cc0-1.0" });
-    expect(kind.value).toBe("3d");
+    expect(family3d.getAttribute("aria-pressed")).toBe("true");
     expect(brushFamily.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(brushFamily);
     expect(Object.fromEntries(new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "")))
       .toEqual({ q: "ink", kind: "brush", license: "cc0-1.0" });
-    expect(kind.value).toBe("brush");
     expect(brushFamily.getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -552,8 +551,10 @@ describe("소재 찾기의 기본·보조 작업 구분", () => {
     const search = screen.getByRole("searchbox", { name: "어떤 소재가 필요한가요?" });
     expect(search.closest("details")).toBeNull();
     expect(screen.getByLabelText("어떤 소재가 필요한가요?")).toBe(search);
-    const kind = screen.getByRole<HTMLSelectElement>("combobox", { name: "소재 종류 필터" });
-    expect(kind.closest("details")).toBeNull(); expect(kind.value).toBe("brush");
+    expect(screen.queryByRole("combobox", { name: "소재 종류 필터" })).toBeNull();
+    const familyStrip = screen.getByTestId("market-work-family-strip");
+    expect(familyStrip.closest("details")).toBeNull();
+    expect(within(familyStrip).getByRole("button", { name: "브러시" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByRole("combobox", { name: "라이선스 필터" })).toBeNull();
     const panel = container.querySelector<HTMLElement>("[data-market-filter-panel]");
     expect(panel?.hidden).toBe(true);
@@ -609,13 +610,13 @@ describe("소재 찾기의 기본·보조 작업 구분", () => {
 });
 
 
-it("모바일 종류 선택은 검색·사용권을 보존하고 전체 소재로 돌아갈 수 있다", () => {
+it("단일 작업군 선택기는 검색·사용권을 보존하고 전체 소재로 돌아갈 수 있다", () => {
   render(<MemoryRouter initialEntries={["/market/browse?q=ink&kind=brush&license=cc0-1.0"]}><MarketBrowsePage /><LocationProbe /></MemoryRouter>);
-  const kind = screen.getByRole<HTMLSelectElement>("combobox", { name: "소재 종류 필터" });
-  fireEvent.change(kind, { target: { value: "3d" } });
+  const familyStrip = screen.getByTestId("market-work-family-strip");
+  fireEvent.click(within(familyStrip).getByRole("button", { name: "3D" }));
   const selected = new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "");
   expect(selected.get("kind")).toBe("3d-asset"); expect(selected.get("q")).toBe("ink"); expect(selected.get("license")).toBe("cc0-1.0");
-  fireEvent.change(kind, { target: { value: "all" } });
+  fireEvent.click(within(familyStrip).getByRole("button", { name: "전체" }));
   const reset = new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "");
   expect(reset.get("kind")).toBeNull(); expect(reset.get("q")).toBe("ink"); expect(reset.get("license")).toBe("cc0-1.0");
 });
@@ -645,21 +646,22 @@ describe("반응형 기본 보기와 명시적 선택", () => {
   it("모바일 보기 선택 후 검색 조건 변경과 Back에도 같은 명시 선택을 복원한다", () => {
     useMobileQuery.mockReturnValue(true);
     render(<MemoryRouter initialEntries={["/market/browse?q=old&layout=grid", "/market/browse?q=ink&kind=brush&layout=list"]}><MarketBrowsePage /><LocationProbe /><BackButton /></MemoryRouter>);
-    fireEvent.change(screen.getByRole("combobox", { name: "소재 종류 필터" }), { target: { value: "3d" } });
+    fireEvent.click(within(screen.getByTestId("market-work-family-strip")).getByRole("button", { name: "3D" }));
     expect(new URLSearchParams(screen.getByLabelText("현재 검색 쿼리").textContent ?? "").get("layout")).toBe("list");
     fireEvent.click(screen.getByRole("button", { name: "뒤로" }));
     expect(screen.getByRole("button", { name: "카드 보기" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("?q=old&layout=grid");
   });
 
-  it("1차 필터 줄에 종류·정렬·필터 버튼을 모으고 세부 카테고리는 중첩 접기 없이 평탄화하며 마켓 도구는 필터 밖에 둔다", () => {
+  it("1차 필터 줄에 단일 작업군 선택기·정렬·필터 버튼을 모으고 세부 카테고리는 중첩 접기 없이 평탄화하며 마켓 도구는 필터 밖에 둔다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/market/browse?kind=brush&license=cc0-1.0"]}>
         <MarketBrowsePage />
       </MemoryRouter>,
     );
     const primaryStrip = screen.getByTestId("market-primary-filter-strip");
-    expect(within(primaryStrip).getByRole("combobox", { name: "소재 종류 필터" })).toBeTruthy();
+    expect(within(primaryStrip).queryByRole("combobox", { name: "소재 종류 필터" })).toBeNull();
+    expect(within(primaryStrip).getByRole("button", { name: "브러시" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(primaryStrip).getByRole("combobox", { name: "정렬 기준" })).toBeTruthy();
     const filterButton = within(primaryStrip).getByRole("button", { name: /^필터\s*2$/u });
     expect(filterButton.getAttribute("aria-expanded")).toBe("false");

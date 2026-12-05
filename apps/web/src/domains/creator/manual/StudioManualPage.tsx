@@ -29,6 +29,16 @@ import {
 
 import "./studio-manual.css";
 
+const CONTENTS_CATEGORY_DOMAIN: Readonly<Record<string, "draw" | "3d" | "character" | "market" | "collab">> = {
+  start: "character",
+  drawing: "draw",
+  comic: "market",
+  three: "3d",
+  "ai-tools": "collab",
+  output: "collab",
+  help: "3d",
+};
+
 function ManualContents({
   activeId,
   onNavigate,
@@ -53,7 +63,11 @@ function ManualContents({
         {bt("매뉴얼 홈", "Manual home")}
       </Link>
       {MANUAL_CATEGORIES.map((category) => (
-        <section key={category.id} aria-labelledby={`manual-contents-${instanceId}-${category.id}`}>
+        <section
+          key={category.id}
+          data-manual-domain={CONTENTS_CATEGORY_DOMAIN[category.id] ?? "draw"}
+          aria-labelledby={`manual-contents-${instanceId}-${category.id}`}
+        >
           <h2 id={`manual-contents-${instanceId}-${category.id}`}><ManualCategoryIcon categoryId={category.id} size={13} />{bt(category.title, category.titleEn)}</h2>
           {manualArticlesInCategory(category.id).map((article) => (
             <Link

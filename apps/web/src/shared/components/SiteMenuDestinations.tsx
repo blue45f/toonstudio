@@ -43,11 +43,22 @@ const TASK_PICTOGRAMS: Readonly<Partial<Record<string, LucideIcon>>> = {
   personal: FolderOpen,
 };
 
-/** 같은 목적은 전체 메뉴와 사이트맵에서 같은 선 아이콘 하나로 그린다. 묶음마다 색을 바꾸지 않는다. */
+const GROUP_SPECTRUM_DOMAINS: Readonly<Partial<Record<string, "draw" | "3d" | "character" | "market" | "collab">>> = {
+  discover: "3d",
+  create: "draw",
+  grow: "market",
+  publish: "character",
+  connect: "collab",
+  rest: "character",
+  personal: "3d",
+};
+
+/** 같은 목적은 전체 메뉴와 사이트맵에서 같은 선 아이콘으로 그리고, 5대 도메인 스펙트럼 틴트를 연결한다. */
 export function SitePurposeGraphic({ group }: { readonly group: SiteNavigationGroup }) {
   const Icon = TASK_PICTOGRAMS[group.id] ?? LayoutGrid;
+  const spectrumDomain = GROUP_SPECTRUM_DOMAINS[group.id];
   return (
-    <span className="site-purpose-graphic" aria-hidden="true">
+    <span className="site-purpose-graphic" data-spectrum-domain={spectrumDomain} aria-hidden="true">
       <Icon size={20} strokeWidth={1.6} aria-hidden="true" />
     </span>
   );
@@ -190,6 +201,7 @@ export function SiteMenuDestinations({
               key={group.id}
               className="site-menu-group"
               data-menu-group={group.id}
+              data-spectrum-domain={GROUP_SPECTRUM_DOMAINS[group.id]}
               data-current-group={group.id === contextualGroupId ? "true" : undefined}
               open={expanded}
             >

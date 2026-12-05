@@ -87,10 +87,10 @@
   min-width: 0;
 }
 
-.studio-vivid-start-tile:nth-child(1) { --tile-pigment: var(--spectrum-pigment-draw, var(--color-accent)); }
-.studio-vivid-start-tile:nth-child(2) { --tile-pigment: var(--spectrum-pigment-character, var(--color-accent)); }
-.studio-vivid-start-tile:nth-child(3) { --tile-pigment: var(--spectrum-pigment-3d, var(--color-accent)); }
-.studio-vivid-start-tile:nth-child(4) { --tile-pigment: var(--spectrum-pigment-collab, var(--color-accent)); }
+.studio-vivid-start-tile[data-fast-start-tone="draw"] { --tile-pigment: var(--spectrum-pigment-draw, var(--color-accent)); }
+.studio-vivid-start-tile[data-fast-start-tone="character"] { --tile-pigment: var(--spectrum-pigment-character, var(--color-accent-2, var(--color-accent))); }
+.studio-vivid-start-tile[data-fast-start-tone="3d"] { --tile-pigment: var(--spectrum-pigment-3d, var(--color-cool, var(--color-accent))); }
+.studio-vivid-start-tile[data-fast-start-tone="market"] { --tile-pigment: var(--spectrum-pigment-market, var(--color-good, var(--color-accent))); }
 
 .studio-vivid-start-tile {
   --tile-pigment: var(--spectrum-domain-pigment, var(--color-accent));
@@ -106,51 +106,31 @@
   border: 1px solid color-mix(in oklch, var(--tile-pigment) 34%, var(--color-line));
   border-radius: 15px;
   background:
-    radial-gradient(110% 100% at 0% 0%, color-mix(in oklch, var(--tile-pigment) 14%, transparent), transparent 62%),
+    radial-gradient(110% 100% at 0% 0%, var(--spectrum-domain-pigment-wash, color-mix(in oklch, var(--tile-pigment) 14%, transparent)), transparent 62%),
     var(--color-card);
-  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--tile-pigment) 56%, transparent);
+  box-shadow: var(--atelier-pigment-edge, inset 0 1.5px 0 color-mix(in oklch, var(--tile-pigment) 58%, transparent));
   color: var(--color-fg);
   text-decoration: none;
   transition:
-    translate 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    scale 120ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    translate var(--atelier-motion-short, 190ms) cubic-bezier(0.22, 1, 0.36, 1),
+    scale var(--atelier-motion-micro, 110ms) cubic-bezier(0.34, 1.56, 0.64, 1),
     border-color 160ms ease,
     background-color 160ms ease;
-}
-
-.studio-vivid-start-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.studio-vivid-start-thumb {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  border-radius: 11px;
-  border: 1px solid color-mix(in oklch, var(--tile-pigment) 42%, var(--color-line));
-  background: var(--color-panel);
-  overflow: hidden;
-}
-
-.studio-vivid-start-thumb > img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .studio-vivid-start-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  background: color-mix(in oklch, var(--tile-pigment) 15%, var(--color-panel));
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in oklch, var(--tile-pigment) 34%, var(--color-line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--tile-pigment) 22%, var(--color-panel)),
+    color-mix(in oklch, var(--tile-pigment) 8%, var(--color-card))
+  );
   color: var(--tile-pigment);
 }
 
@@ -223,34 +203,131 @@
   background: var(--color-panel);
 }
 
-/* 최근 작업 대표 카드 & 원고 목록 행 — 도메인 안료 상단 림 + 3D 표지 틸트 + 합성 레이어 리프트 */
+/* 최근 작업 대표 카드 & 원고 목록 행 — 실제 포맷·kind 기반 도메인 안료 상단 림 + 3D 표지 틸트 */
 .studio-library-resume,
 .studio-library-project-row {
   --project-pigment: var(--spectrum-pigment-draw, var(--color-accent));
 }
 
-:is(.studio-library-resume, .studio-library-project-row)[data-project-kind="cuttoon"] {
-  --project-pigment: var(--spectrum-pigment-character, var(--color-accent));
+:is(.studio-library-resume, .studio-library-project-row):is(
+  [data-project-format="vertical-webtoon"],
+  [data-project-kind="webtoon"]
+) {
+  --project-pigment: var(--spectrum-pigment-draw, var(--color-accent));
 }
 
-:is(.studio-library-resume, .studio-library-project-row)[data-project-kind="illustration"] {
-  --project-pigment: var(--spectrum-pigment-collab, var(--color-accent));
+:is(.studio-library-resume, .studio-library-project-row):is(
+  [data-project-format="cuttoon"],
+  [data-project-format="page-comic"],
+  [data-project-format="storyboard"],
+  [data-project-kind="storyboard"]
+) {
+  --project-pigment: var(--spectrum-pigment-character, var(--color-accent-2, var(--color-accent)));
 }
 
-:is(.studio-library-resume, .studio-library-project-row):is([data-project-kind="comic"], [data-project-kind="novel"]) {
-  --project-pigment: var(--spectrum-pigment-3d, var(--color-accent));
+:is(.studio-library-resume, .studio-library-project-row):is(
+  [data-project-format="three-d"],
+  [data-project-kind="three-d"]
+) {
+  --project-pigment: var(--spectrum-pigment-3d, var(--color-cool, var(--color-accent)));
+}
+
+:is(.studio-library-resume, .studio-library-project-row):is(
+  [data-project-format="motion-toon"],
+  [data-project-format="animation"],
+  [data-project-format="design"],
+  [data-project-kind="animation"],
+  [data-project-kind="design"]
+) {
+  --project-pigment: var(--spectrum-pigment-market, var(--color-good, var(--color-accent)));
+}
+
+:is(.studio-library-resume, .studio-library-project-row):is(
+  [data-project-format="illustration"],
+  [data-project-format="image"],
+  [data-project-format="slides"],
+  [data-project-kind="illustration"],
+  [data-project-kind="image"],
+  [data-project-kind="slides"]
+) {
+  --project-pigment: var(--spectrum-pigment-collab, var(--color-warn, var(--color-accent)));
+}
+
+.studio-library-format-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0 0 8px !important;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in oklch, var(--project-pigment) 38%, var(--color-line));
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--project-pigment) 12%, var(--color-card));
+  color: var(--color-fg) !important;
+  font-size: 0.75rem !important;
+  font-weight: 600;
+  line-height: 1.4 !important;
+}
+
+.studio-library-format-chip > svg {
+  color: var(--project-pigment);
+  flex: none;
+}
+
+.studio-library-resume-summary {
+  margin: 6px 0 14px;
+  color: var(--color-fg-2);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.studio-library-format-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--project-pigment);
+  flex: none;
+}
+
+.studio-library-disclosure-count,
+.workspace-library-tools__count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-fg-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.workspace-library-tools {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line);
+}
+
+.workspace-library-tools__summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 [data-studio-library-vivid="true"] .studio-library-resume {
-  border-color: color-mix(in oklch, var(--project-pigment) 44%, var(--color-line-strong)) !important;
-  border-radius: 18px !important;
+  border-color: color-mix(in oklch, var(--project-pigment) 48%, var(--color-line-strong));
+  border-radius: 18px;
   background:
-    radial-gradient(95% 88% at 0% 0%, color-mix(in oklch, var(--project-pigment) 10%, transparent), transparent 58%),
-    var(--color-panel) !important;
+    radial-gradient(95% 88% at 0% 0%, color-mix(in oklch, var(--project-pigment) 11%, transparent), transparent 58%),
+    var(--color-panel);
   box-shadow:
-    inset 0 1.5px 0 color-mix(in oklch, var(--project-pigment) 56%, transparent),
-    0 18px 36px -22px color-mix(in oklch, var(--color-fg) 20%, transparent) !important;
-  transition: translate 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
+    inset 0 1.5px 0 color-mix(in oklch, var(--project-pigment) 68%, transparent),
+    0 18px 36px -22px color-mix(in oklch, var(--color-fg) 20%, transparent);
+  transition: translate var(--atelier-motion-short, 190ms) cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease;
 }
 
 [data-studio-library-vivid="true"] .studio-library-resume-cover {
@@ -267,19 +344,19 @@
 
 .studio-library-resume-arrow,
 .studio-library-row-arrow {
-  transition: translate 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: translate var(--atelier-motion-short, 180ms) cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row {
-  border-color: color-mix(in oklch, var(--project-pigment) 26%, var(--color-line)) !important;
+  border-color: color-mix(in oklch, var(--project-pigment) 28%, var(--color-line));
   background:
     radial-gradient(120% 100% at 0% 0%, color-mix(in oklch, var(--project-pigment) 7%, transparent), transparent 64%),
-    var(--color-panel) !important;
-  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--project-pigment) 42%, transparent) !important;
+    var(--color-panel);
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--project-pigment) 46%, transparent);
   transition:
-    translate 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate var(--atelier-motion-short, 190ms) cubic-bezier(0.22, 1, 0.36, 1),
     border-color 170ms ease,
-    background-color 170ms ease !important;
+    background-color 170ms ease;
 }
 
 [data-studio-library-vivid="true"] .studio-library-entry-actions > a { border-radius: 8px; }
@@ -310,26 +387,23 @@
       inset 0 1.5px 0 var(--tile-pigment),
       0 18px 36px -20px color-mix(in oklch, var(--tile-pigment) 26%, var(--color-canvas));
   }
-  .studio-vivid-start-tile:hover .studio-vivid-start-thumb > img {
-    transform: scale(1.08);
-  }
   .studio-vivid-start-tile:hover .studio-vivid-start-arrow {
     translate: 2px -2px;
     color: var(--tile-pigment);
   }
   [data-studio-library-vivid="true"] .studio-library-resume:hover {
     translate: 0 -2px;
-    border-color: var(--project-pigment) !important;
+    border-color: var(--project-pigment);
   }
   [data-studio-library-vivid="true"] .studio-library-resume:hover .studio-library-resume-arrow {
     translate: 3px 0;
   }
   [data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row:hover {
     translate: 0 -2px;
-    border-color: color-mix(in oklch, var(--project-pigment) 68%, var(--color-line-strong)) !important;
+    border-color: color-mix(in oklch, var(--project-pigment) 68%, var(--color-line-strong));
     background:
       radial-gradient(120% 100% at 0% 0%, color-mix(in oklch, var(--project-pigment) 13%, transparent), transparent 66%),
-      color-mix(in oklch, var(--color-panel) 84%, var(--color-card)) !important;
+      color-mix(in oklch, var(--color-panel) 84%, var(--color-card));
   }
   [data-studio-library-vivid="true"] .studio-library-workspace .studio-library-project-row:hover .studio-library-row-arrow {
     translate: 2.5px 0;
@@ -349,7 +423,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .studio-vivid-start-tile,
-  .studio-vivid-start-thumb > img,
   .studio-vivid-start-arrow,
   .studio-vivid-try-sample > summary > svg:last-child,
   [data-studio-library-vivid="true"] .studio-library-resume,

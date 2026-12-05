@@ -56,13 +56,14 @@ function MoodPickThumbnail({ title }: { readonly title: Title }) {
           src={title.coverImage}
           alt=""
           srcSet={coverStandardSrcSet(title.coverImage)}
-          sizes="3.25rem"
+          sizes="(max-width: 639px) 5rem, 14rem"
           className="absolute inset-0 size-full object-cover"
           fallback={<MoodPickThumbFallback title={title} />}
         />
       ) : (
         <MoodPickThumbFallback title={title} />
       )}
+      <span aria-hidden="true" className="discover-mood-pick-band" />
     </span>
   );
 }
@@ -273,11 +274,11 @@ export function DiscoverMoodTempoCurator({ snapshot, loading }: DiscoverMoodTemp
               <li key={pick.title.id}>
                 <Link
                   href={`/title/${pick.title.slug}`}
-                  className="discover-mood-pick-card flex h-full min-h-11 items-center gap-3 rounded-xl p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="discover-mood-pick-card flex h-full min-h-11 items-center gap-3 rounded-xl p-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:flex-col sm:items-stretch sm:gap-2.5"
                 >
                   <MoodPickThumbnail title={pick.title} />
                   <div className="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <span className="discover-mood-pick-reason truncate text-xs font-semibold">
                           {bt(pick.matchReasonKo, pick.matchReasonEn)}
@@ -289,7 +290,7 @@ export function DiscoverMoodTempoCurator({ snapshot, loading }: DiscoverMoodTemp
                           </span>
                         ) : null}
                       </div>
-                      <h3 className="mt-1 line-clamp-1 text-sm font-semibold text-fg">
+                      <h3 className="mt-1 line-clamp-1 text-sm font-semibold text-fg [word-break:keep-all]">
                         {pick.title.title}
                       </h3>
                       <p className="mt-0.5 line-clamp-1 text-xs text-fg-2">
@@ -298,10 +299,6 @@ export function DiscoverMoodTempoCurator({ snapshot, loading }: DiscoverMoodTemp
                           .join(" · ")}
                       </p>
                     </div>
-                    <span className="ink-arrow inline-flex items-center gap-1 text-xs font-medium text-fg-2">
-                      {bt("작품 보기", "View story")}
-                      <ArrowRight size={12} strokeWidth={1.5} aria-hidden="true" />
-                    </span>
                   </div>
                 </Link>
               </li>

@@ -36,6 +36,7 @@ import {
   saveMarketBeginnerGoal,
   type MarketBeginnerGoal,
   type MarketBeginnerGoalId,
+  type MarketBeginnerQuickFilterId,
 } from "../models/market-beginner-starter";
 import { isMarketPublicKeywordTag } from "../models/market-catalog-public";
 import { marketHomeJsonLd } from "../models/market-jsonld";
@@ -64,28 +65,25 @@ import "./market-home-visual.css";
 const MOBILE_RECENT_LIMIT = 6;
 const POPULAR_TAG_LIMIT = 8;
 
-type MarketQuickFilterId =
-  | "all"
-  | "free-cc0"
-  | "commercial"
-  | "no-ai"
-  | "team-ready"
-  | "brush"
-  | "space-3d";
+type MarketRightsFilterId = "all" | "free-cc0" | "commercial" | "no-ai" | "team-ready";
 
-const MARKET_QUICK_FILTERS: readonly {
-  readonly id: MarketQuickFilterId;
+function normalizeRightsFilter(id: MarketBeginnerQuickFilterId | undefined): MarketRightsFilterId {
+  if (id === "free-cc0" || id === "commercial" || id === "no-ai" || id === "team-ready") {
+    return id;
+  }
+  return "all";
+}
+
+const MARKET_RIGHTS_FILTERS: readonly {
+  readonly id: Exclude<MarketRightsFilterId, "all">;
   readonly ko: string;
   readonly en: string;
-  readonly dotTone: "neutral" | "good" | "accent";
+  readonly dotTone: "good" | "accent";
 }[] = [
-  { id: "all", ko: "전체", en: "All", dotTone: "neutral" },
   { id: "free-cc0", ko: "무료·CC0", en: "Free · CC0", dotTone: "good" },
-  { id: "commercial", ko: "상업용 즉시 가능", en: "Commercial ready", dotTone: "good" },
-  { id: "no-ai", ko: "No-AI 직접 제작 검증", en: "No-AI verified", dotTone: "good" },
-  { id: "team-ready", ko: "팀 공동 작업 공유 가능", en: "Team share ready", dotTone: "accent" },
-  { id: "brush", ko: "펜·브러시", en: "Pens & Brushes", dotTone: "neutral" },
-  { id: "space-3d", ko: "3D 배경·포즈", en: "3D Spaces & Poses", dotTone: "neutral" },
+  { id: "commercial", ko: "상업 허용", en: "Commercial OK", dotTone: "good" },
+  { id: "no-ai", ko: "No-AI", en: "No-AI", dotTone: "good" },
+  { id: "team-ready", ko: "팀 공유", en: "Team share", dotTone: "accent" },
 ];
 
 /** 기본 /market 진입에서는 통합 큐레이션 허브를 한눈에 펼치고, 명시적 ?section= 주소에서는 해당 구역에 집중한다. */
@@ -146,8 +144,8 @@ export function MarketHomePage() {
   const [activePresetId, setActivePresetId] = useState<MarketEcosystemPresetId>(
     () => initialStarterGoal?.presetId ?? "all",
   );
-  const [quickFilterId, setQuickFilterId] = useState<MarketQuickFilterId>(
-    () => initialStarterGoal?.quickFilterId ?? "all",
+  const [quickFilterId, setQuickFilterId] = useState<MarketRightsFilterId>(
+    () => normalizeRightsFilter(initialStarterGoal?.quickFilterId),
   );
   const [beginnerGoalId, setBeginnerGoalId] = useState<MarketBeginnerGoalId | null>(
     () => initialStarterGoal?.id ?? null,
@@ -158,7 +156,7 @@ export function MarketHomePage() {
   const handleSelectBeginnerGoal = (goal: MarketBeginnerGoal) => {
     setBeginnerGoalId(goal.id);
     setActivePresetId(goal.presetId);
-    setQuickFilterId(goal.quickFilterId);
+    setQuickFilterId(normalizeRightsFilter(goal.quickFilterId));
     saveMarketBeginnerGoal(goal.id);
   };
 
@@ -203,12 +201,6 @@ export function MarketHomePage() {
       if (quickFilterId === "team-ready") {
         return item.license === "cc0-1.0" || item.license === "cc-by-4.0";
       }
-      if (quickFilterId === "brush") {
-        return item.kind === "brush";
-      }
-      if (quickFilterId === "space-3d") {
-        return item.kind === "3d-asset" || item.kind === "3d-preset";
-      }
       return true;
     });
   }, [activePresetId, latest.items, quickFilterId]);
@@ -239,7 +231,7 @@ export function MarketHomePage() {
   }, [latest.items]);
 
   return (
-    <div className="market-home-front">
+    <div className="market-home-front" data-spectrum-domain="market">
       <MarketHomeSectionNavigation section={section} />
 
       {showBand("buy") ? (
@@ -317,22 +309,20 @@ export function MarketHomePage() {
               data-testid="market-quick-license-filters"
               className="mt-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto snap-x pb-1 pr-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,black_calc(100%-20px),transparent)] sm:mt-3 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pr-0 sm:[mask-image:none]"
             >
-              {MARKET_QUICK_FILTERS.map((chip) => {
+              {MARKET_RIGHTS_FILTERS.map((chip) => {
                 const active = quickFilterId === chip.id;
                 const dotColor = active
                   ? "bg-accent"
                   : chip.dotTone === "good"
                     ? "bg-good"
-                    : chip.dotTone === "accent"
-                      ? "bg-accent/70"
-                      : "bg-fg-3/60";
+                    : "bg-accent/70";
                 return (
                   <button
                     key={chip.id}
                     type="button"
                     aria-pressed={active}
                     onClick={() => {
-                      setQuickFilterId(chip.id);
+                      setQuickFilterId((prev) => (prev === chip.id ? "all" : chip.id));
                       setBeginnerGoalId(null);
                     }}
                     className={cn(

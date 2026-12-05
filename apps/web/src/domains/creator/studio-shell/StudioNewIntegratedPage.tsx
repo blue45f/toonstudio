@@ -11,12 +11,18 @@ import {
   createStudioTemplateHandoff,
   studioTemplateById,
   writeStudioTemplateHandoff,
+  type StudioTemplateWorkspace,
 } from "../studio-template-catalog";
 import { StudioNewIntegratedPage as StudioProjectCreatePage } from "./StudioProjectCreatePage";
 import { STUDIO_START_FORM_BACK_HREF } from "../studio-start-entry";
-import "./studio-new-visual-first.css";
-import "./studio-new-visual-gallery.css";
 
+const TEMPLATE_WORKSPACE_LABELS: Readonly<Record<StudioTemplateWorkspace, { readonly ko: string; readonly en: string }>> = {
+  comic: { ko: "웹툰 캔버스", en: "Webtoon canvas" },
+  draw: { ko: "드로잉 캔버스", en: "Drawing canvas" },
+  storyboard: { ko: "스토리보드 작업실", en: "Storyboard workspace" },
+  design: { ko: "표지·홍보 디자인", en: "Cover & promo design" },
+  slides: { ko: "발표 자료 작업실", en: "Presentation workspace" },
+};
 
 /** Preserve template intent while the existing new-project flow creates the document identity. */
 export function StudioNewIntegratedPage() {
@@ -25,6 +31,7 @@ export function StudioNewIntegratedPage() {
   useI18n((state) => state.lang);
   const bt = useBilingual("StudioNewIntegratedPage");
   const template = studioTemplateById(searchParams.get("template"));
+  const workspaceLabel = template ? TEMPLATE_WORKSPACE_LABELS[template.recommendedWorkspace] : null;
 
   useEffect(() => {
     if (!template || typeof window === "undefined") return;
@@ -49,7 +56,7 @@ export function StudioNewIntegratedPage() {
           </Link>
         </Container>
       </div>
-      {template ? (
+      {template && workspaceLabel ? (
         <div className="min-w-0 border-b border-accent/25 bg-accent-soft/35">
           <Container size="wide" className="min-w-0 py-3">
             <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -58,24 +65,24 @@ export function StudioNewIntegratedPage() {
                   <LayoutTemplate size={18} aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
-                  <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-black text-accent">
+                  <p className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-accent">
                     <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
                     <span className="break-words">{bt("템플릿 선택됨", "Template selected")}</span>
                   </p>
-                  <p className="mt-1 break-words text-sm font-black text-fg">
+                  <p className="mt-1 break-words text-sm font-semibold text-fg [word-break:keep-all]">
                     {bt(template.titleKo, template.titleEn)}
                   </p>
-                  <p className="mt-0.5 break-words text-xs leading-5 text-fg-2">
+                  <p className="mt-0.5 break-words text-xs leading-5 text-fg-2 [word-break:keep-all]">
                     {bt(
-                      `권장 작업공간: ${template.recommendedWorkspace} · 새 문서가 열리면 기본 구조를 적용해요.`,
-                      `Recommended workspace: ${template.recommendedWorkspace} · Defaults apply when the new document opens.`,
+                      `권장 작업실: ${workspaceLabel.ko} · 새 문서가 열리면 기본 구조를 적용해요.`,
+                      `Recommended workspace: ${workspaceLabel.en} · Defaults apply when the new document opens.`,
                     )}
                   </p>
                 </div>
               </div>
               <Link
                 href="/studio/new"
-                className="inline-flex min-h-12 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:text-fg sm:w-auto sm:shrink-0"
+                className="inline-flex min-h-12 w-full min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:text-fg sm:w-auto sm:shrink-0"
               >
                 <X size={14} className="shrink-0" aria-hidden="true" />
                 <span className="break-words">{bt("템플릿 없이 시작", "Start without template")}</span>

@@ -311,8 +311,19 @@
   .hb-start-card:hover .hb-start-arrow { translate: 4px 0; }
 }
 
-/* ---------- B. 10초 직접 해 보기 ---------- */
-.hb-try-stage { min-inline-size: 0; }
+/* ---------- B. 10초 직접 해 보기 (따뜻한 페이퍼 플린스) ---------- */
+.hb-try-stage {
+  min-inline-size: 0;
+  padding: clamp(0.625rem, 1.5vw, 1rem);
+  border-radius: 1.5rem;
+  border: 1px solid color-mix(in oklch, var(--hb-pigment-story) 40%, var(--hb-faint));
+  background:
+    radial-gradient(90% 90% at 10% 0%, color-mix(in oklch, var(--hb-pigment-story) 14%, transparent), transparent 64%),
+    linear-gradient(155deg, color-mix(in oklch, var(--hb-on) 8%, var(--hb-raise)), var(--hb-shade));
+  box-shadow:
+    inset 0 1px 0 var(--atelier-specular-top, color-mix(in oklch, var(--hb-on) 18%, transparent)),
+    0 24px 48px -28px color-mix(in oklch, var(--hb-shade) 92%, transparent);
+}
 
 .hb-try-placeholder {
   aspect-ratio: 320 / 168;
@@ -350,17 +361,34 @@
 
 .hb-product-step {
   --step-pigment: var(--hb-pigment-draw);
+  position: relative;
   min-inline-size: 0;
   overflow: hidden;
-  border: 1px solid color-mix(in oklch, var(--step-pigment) 42%, var(--hb-faint));
+  border: 1px solid color-mix(in oklch, var(--step-pigment) 44%, var(--hb-faint));
   border-radius: clamp(0.875rem, 2vw, 1.375rem);
   background:
     radial-gradient(100% 90% at 50% 100%, color-mix(in oklch, var(--step-pigment) 16%, transparent), transparent 68%),
     var(--hb-raise);
   box-shadow:
-    inset 0 2px 0 var(--step-pigment),
-    0 20px 42px -22px color-mix(in oklch, var(--hb-shade) 90%, transparent);
-  transition: translate 220ms var(--hb-ease), border-color 180ms ease;
+    inset 0 1.5px 0 var(--atelier-pigment-edge, color-mix(in oklch, var(--step-pigment) 78%, transparent)),
+    0 28px 54px -22px color-mix(in oklch, var(--hb-shade) 94%, transparent);
+  transition:
+    translate var(--atelier-motion-short, 220ms) var(--hb-ease),
+    border-color var(--atelier-motion-short, 180ms) ease,
+    box-shadow var(--atelier-motion-short, 220ms) var(--hb-ease);
+}
+
+/* 실제 작업 창 상단 베젤 바 */
+.hb-product-step::before {
+  content: "";
+  display: block;
+  block-size: 1.375rem;
+  border-block-end: 1px solid color-mix(in oklch, var(--hb-on) 12%, transparent);
+  background:
+    radial-gradient(circle at 0.95rem 50%, color-mix(in oklch, var(--step-pigment) 85%, transparent) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 1.65rem 50%, color-mix(in oklch, var(--hb-on) 30%, transparent) 0 3px, transparent 3.5px),
+    radial-gradient(circle at 2.35rem 50%, color-mix(in oklch, var(--hb-on) 20%, transparent) 0 3px, transparent 3.5px),
+    color-mix(in oklch, var(--hb-on) 6%, var(--hb-shade));
 }
 
 .hb-product-step[data-home-product-step="draw"] { --step-pigment: var(--hb-pigment-draw); }
@@ -371,6 +399,9 @@
   .hb-product-step:hover {
     translate: 0 -4px;
     border-color: var(--step-pigment);
+    box-shadow:
+      inset 0 1.5px 0 var(--step-pigment),
+      0 32px 60px -22px color-mix(in oklch, var(--step-pigment) 26%, var(--hb-shade));
   }
 }
 
@@ -582,12 +613,22 @@
   .hb-finale-start:active { scale: none; }
 }
 
+:root[data-design-theme="contrast"] .hb-try-stage,
+:root[data-design-theme="contrast"] .hb-product-step,
+:root[data-design-theme="contrast"] .hb-start-card,
+:root[data-design-theme="contrast"] .hb-finale,
+:root[data-design-theme="contrast"] .hb-finale-start {
+  box-shadow: none;
+}
+
 @media (forced-colors: active) {
+  .hb-try-stage,
   .hb-start-card,
   .hb-product-step,
   .hb-proof-item,
   .hb-finale,
   .hb-finale-start { border: 1px solid CanvasText; box-shadow: none; }
+  .hb-product-step::before { display: none; }
   .hb-start-art::after,
   .hb-finale-art::after { background: none; }
 }

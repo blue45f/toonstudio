@@ -1,4 +1,21 @@
-/* /showcase 전용 표면 마감 — 공유 갤러리 컴포넌트를 건드리지 않고 쇼케이스 크롬·모션만 조율한다. */
+/* /showcase 전용 표면 마감 — 아트워크-퍼스트 1행 통합 툴바 + 표지 입체감·액센트 림·광택. */
+.showcase-controls-bar {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 1024px) {
+  .showcase-controls-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
+  }
+
+  .showcase-controls-bar .showcase-search-form {
+    padding-top: 8px;
+  }
+}
+
 #main-content .showcase-surface [role="tablist"] {
   border-radius: 0.625rem;
   background: var(--color-panel);
@@ -11,9 +28,10 @@
 }
 
 #main-content .showcase-surface [role="tab"][aria-selected="true"] {
-  background: var(--color-raised);
+  border: 1px solid color-mix(in oklch, var(--color-accent) 36%, var(--color-line));
+  background: color-mix(in oklch, var(--color-accent) 12%, var(--color-raised));
   color: var(--color-fg);
-  font-weight: 600;
+  font-weight: 650;
   box-shadow: none;
 }
 
@@ -21,15 +39,31 @@
   --ink-radius: 14px;
   position: relative;
   border-radius: 0.875rem;
-  background: color-mix(in oklch, var(--color-card) 85%, transparent);
-  box-shadow: none;
+  background: color-mix(in oklch, var(--color-card) 92%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--atelier-specular-top, color-mix(in oklch, var(--color-fg) 8%, transparent)),
+    0 10px 24px -20px color-mix(in oklch, var(--color-fg) 22%, transparent);
+  transition:
+    translate var(--atelier-motion-short, 180ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    scale var(--atelier-motion-micro, 120ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    border-color var(--atelier-motion-micro, 150ms) ease,
+    background-color var(--atelier-motion-micro, 150ms) ease,
+    box-shadow var(--atelier-motion-short, 180ms) ease;
 }
 
-.showcase-surface [role="tabpanel"] .grid > a:hover {
-  transform: none;
-  box-shadow: none;
-  background: var(--color-card);
-  border-color: color-mix(in oklch, var(--color-accent) 50%, var(--color-line));
+.showcase-surface [role="tabpanel"] .grid > a:active {
+  scale: 0.985;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .showcase-surface [role="tabpanel"] .grid > a:hover {
+    translate: 0 -3px;
+    background: var(--color-card);
+    border-color: var(--spectrum-domain-pigment-ring, color-mix(in oklch, var(--color-accent) 56%, var(--color-line)));
+    box-shadow:
+      inset 0 1px 0 var(--spectrum-domain-pigment-specular, color-mix(in oklch, var(--color-accent) 32%, transparent)),
+      0 18px 34px -20px color-mix(in oklch, var(--color-accent) 34%, oklch(0.1 0.01 68 / 0.45));
+  }
 }
 
 /* 아트워크 타일 위 중립 사선 라이트 테이블 광택(ink-sheen) */
@@ -78,6 +112,22 @@
   }
 }
 
+:root[data-design-theme="contrast"] .showcase-surface [role="tabpanel"] .grid > a,
+:root[data-design-theme="contrast"] .showcase-surface [role="tabpanel"] .grid > a:hover {
+  box-shadow: none;
+  translate: none;
+}
+
+@media (forced-colors: active) {
+  .showcase-surface [role="tabpanel"] .grid > a {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+  .showcase-surface [role="tabpanel"] .grid > a > div:first-child::before {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .showcase-surface [role="tabpanel"] .grid > a,
   .showcase-surface [role="tabpanel"] .grid > a > div:first-child::before,
@@ -85,5 +135,7 @@
     animation: none !important;
     transition: none !important;
     transform: none !important;
+    translate: none !important;
+    scale: none !important;
   }
 }

@@ -310,30 +310,28 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 }
 /* 단일 44px 상단바 내 7대 표준 메뉴 · 5단계 제작 공정 스위처 · 단일 ⌘K 옴니박스 */
 .studio-drawing-classic-menubar{display:none;align-items:center;height:36px;gap:1px;padding:2px 4px;border:1px solid color-mix(in oklch,var(--color-line) 75%,transparent);border-radius:10px;background:color-mix(in oklch,var(--color-raised) 58%,var(--color-panel))}
-@media(min-width:1180px){.studio-drawing-classic-menubar{display:inline-flex}}
+@media(min-width:1180px) and (max-width:1279px),(min-width:1600px){.studio-drawing-classic-menubar{display:inline-flex}}
 .studio-drawing-classic-menubar .studio-drawing-classic-menu-item{position:relative;isolation:isolate;min-width:44px;min-height:44px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:var(--color-fg-2);font-size:12px;font-weight:600;word-break:keep-all;box-shadow:none;transition:color 150ms cubic-bezier(.16,1,.3,1)}
 .studio-drawing-workflow-switcher{display:none;align-items:center;flex-shrink:0;gap:2px;padding:0 4px;border-inline:1px solid var(--color-line)}
-@media(min-width:1660px){.studio-drawing-workflow-switcher{display:inline-flex}}
-.studio-drawing-workflow-step{--stage-ink:var(--color-accent);display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 8px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--color-fg-2);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;word-break:keep-all;cursor:pointer;transition:background-color 180ms cubic-bezier(.22,1,.36,1),border-color 180ms cubic-bezier(.22,1,.36,1),color 180ms cubic-bezier(.22,1,.36,1),box-shadow 180ms cubic-bezier(.22,1,.36,1),transform 140ms cubic-bezier(.22,1,.36,1)}
-.studio-drawing-workflow-step[data-studio-workflow-stage=story]{--stage-ink:var(--color-accent-2)}
-.studio-drawing-workflow-step[data-studio-workflow-stage=bg3d]{--stage-ink:var(--color-cool)}
-.studio-drawing-workflow-step[data-studio-workflow-stage=draw]{--stage-ink:var(--color-accent)}
-.studio-drawing-workflow-step[data-studio-workflow-stage=lettering]{--stage-ink:var(--color-good)}
-.studio-drawing-workflow-step[data-studio-workflow-stage=export]{--stage-ink:var(--color-warn)}
+@media(min-width:1280px){.studio-drawing-workflow-switcher{display:inline-flex}}@media(min-width:1660px){.studio-drawing-workflow-switcher{display:inline-flex}}
+.studio-drawing-workflow-step{--stage-ink:var(--spectrum-pigment-draw,var(--color-accent));display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 8px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--color-fg-2);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;word-break:keep-all;cursor:pointer;transition:background-color 180ms cubic-bezier(.22,1,.36,1),border-color 180ms cubic-bezier(.22,1,.36,1),color 180ms cubic-bezier(.22,1,.36,1),box-shadow 180ms cubic-bezier(.22,1,.36,1),transform 140ms cubic-bezier(.22,1,.36,1)}
+.studio-drawing-workflow-step[data-studio-workflow-stage=story]{--stage-ink:var(--spectrum-pigment-character,var(--color-accent-2))}
+.studio-drawing-workflow-step[data-studio-workflow-stage=bg3d]{--stage-ink:var(--spectrum-pigment-3d,var(--color-cool))}
+.studio-drawing-workflow-step[data-studio-workflow-stage=draw]{--stage-ink:var(--spectrum-pigment-draw,var(--color-accent))}
+.studio-drawing-workflow-step[data-studio-workflow-stage=lettering]{--stage-ink:var(--spectrum-pigment-market,var(--color-good))}
+.studio-drawing-workflow-step[data-studio-workflow-stage=export]{--stage-ink:var(--spectrum-pigment-collab,var(--color-warn))}
 .studio-drawing-workflow-step:hover:not(:disabled){background:color-mix(in oklch,var(--stage-ink) 12%,var(--color-raised));color:var(--color-fg)}
 .studio-drawing-workflow-step:active:not(:disabled){transform:scale(.96)}
-.studio-drawing-workflow-step[aria-pressed=true]{border-color:color-mix(in oklch,var(--stage-ink) 52%,var(--color-line));background:color-mix(in oklch,var(--stage-ink) 16%,var(--color-panel));color:var(--stage-ink);font-weight:700;box-shadow:0 0 0 1px color-mix(in oklch,var(--stage-ink) 28%,transparent)}
+.studio-drawing-workflow-step[aria-pressed=true]{border-color:color-mix(in oklch,var(--stage-ink) 48%,var(--color-line));background:color-mix(in oklch,var(--stage-ink) 14%,var(--color-panel));color:var(--stage-ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--stage-ink),0 0 0 1px color-mix(in oklch,var(--stage-ink) 24%,transparent)}
 .studio-drawing-workflow-step:disabled{opacity:.45;cursor:not-allowed}
 @media (min-width: 1024px) and (max-width: 1599px) {
   .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header){gap:5px;padding-inline:10px}
   .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-header-zone--brand{min-width:116px}
   .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-clarity-title{min-width:72px}
   .studio-drawing-clarity-header :is(.studio-drawing-omnibox,.studio-drawing-clarity-compact-btn,.studio-drawing-clarity-preview-btn,.studio-drawing-clarity-share,.studio-drawing-clarity-export){gap:5px;padding-inline:9px;flex-shrink:0}
+  .studio-drawing-workflow-step{padding:0 6px}
 }
-@media (min-width: 1024px) and (max-width: 1359px) {
-  .studio-drawing-omnibox>kbd{display:none}
-  .studio-drawing-classic-menubar .studio-drawing-classic-menu-item{padding:0 6px}
-}
+@media (min-width: 1024px) and (max-width: 1359px) {.studio-drawing-omnibox>kbd{display:none}.studio-drawing-classic-menubar .studio-drawing-classic-menu-item{padding:0 6px}}
 .studio-drawing-omnibox{position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;gap:6px;min-height:44px;min-width:44px;padding:0 10px;border:1px solid var(--color-line-strong);border-radius:10px;background:var(--color-card);color:var(--color-fg);font-size:12px;font-weight:600;white-space:nowrap;word-break:keep-all;cursor:pointer;transition:border-color 150ms cubic-bezier(.16,1,.3,1),background-color 150ms cubic-bezier(.16,1,.3,1),color 150ms cubic-bezier(.16,1,.3,1)}
 .studio-drawing-omnibox:hover{border-color:var(--color-accent);background:var(--color-raised)}
 .studio-drawing-omnibox>kbd{padding:2px 6px;border:1px solid color-mix(in oklch,var(--color-line-strong) 80%,transparent);border-radius:5px;background:var(--color-card);color:var(--color-fg-2);font-family:var(--font-mono);font-size:12px;line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums}
@@ -680,11 +678,11 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
   color:var(--color-fg);
 }
 :root[data-design-theme="contrast"] .studio-drawing-clarity-button[aria-pressed="true"],
+:root[data-design-theme="contrast"] .studio-drawing-workflow-step[aria-pressed="true"],
 :root[data-design-theme="contrast"] .studio-drawing-ergonomics-chip[aria-pressed="true"],
 :root[data-design-theme="contrast"] .studio-drawing-clarity-preview-btn[aria-expanded="true"],
 :root[data-design-theme="contrast"] .studio-drawing-preview-hub-chip[aria-expanded="true"]{
-  outline:2px solid var(--color-accent);
-  outline-offset:-2px;
+  outline:2px solid var(--color-accent);outline-offset:-2px;box-shadow:none;
 }
 
 /* Calm Atelier Pro Studio Chrome: 3-Zone 44px 상단 헤더 + 4-Pod 44px 브러시·옵션 인스트루먼트 바 */
@@ -1051,7 +1049,7 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 .studio-drawing-share-peers::before{content:"";width:6px;height:6px;border-radius:999px;background:var(--color-success)}
 /* 행1 `메뉴`(간단히): 표준 7메뉴를 세로 목록 팝오버로. 안쪽은 펼친 메뉴와 같은 StudioMainMenu다. */
 .studio-drawing-menu-trigger{gap:6px}
-@media (min-width:1180px){.studio-drawing-clarity-header [data-studio-menu-narrow-only="true"]{display:none}}
+@media (min-width:1180px) and (max-width:1279px),(min-width:1600px){.studio-drawing-clarity-header [data-studio-menu-narrow-only="true"]{display:none}}
 .studio-drawing-menu-popover{min-width:200px;padding:4px}
 .studio-drawing-menu-popover [role="menubar"]{flex-direction:column;align-items:stretch;gap:2px;min-width:0}
 .studio-drawing-menu-popover [role="menubar"]>*,.studio-drawing-menu-popover [role="menubar"]>*>*{display:flex;width:100%}

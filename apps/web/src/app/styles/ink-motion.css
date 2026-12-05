@@ -151,6 +151,48 @@
   }
 }
 
+/* 도메인 안료 밑줄: 호버·초점·활성 상태에서 좌→우 scaleX(0 → 1)로 그려진다. */
+.ink-domain-underline {
+  position: relative;
+}
+
+.ink-domain-underline::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 2px;
+  border-radius: 999px;
+  background: var(--spectrum-domain-pigment, var(--color-accent));
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+  transition: transform var(--atelier-motion-short, var(--ink-base)) var(--ink-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ink-domain-underline:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+.ink-domain-underline:focus-visible::after,
+.ink-domain-underline[aria-current="page"]::after,
+.ink-domain-underline[aria-selected="true"]::after,
+.ink-domain-underline[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* 도메인 안료 리본: 스펙트럼/도메인 듀오톤 리본 (첫 프레임 opacity: 1 유지) */
+.ink-pigment-ribbon {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--spectrum-hairline-thickness, 2px);
+  border-radius: 999px;
+  background: var(--spectrum-domain-duotone, var(--spectrum-hairline-gradient, var(--color-accent)));
+  transform-origin: left center;
+}
+
 /* 탭 전환·필터 전환 즉시 캐스케이드: 뷰포트 안 목록이 탭 변경 시 리듬감 있게 자리 잡는다. */
 @media (prefers-reduced-motion: no-preference) {
   .ink-cascade > * {
@@ -191,6 +233,10 @@
   /* 1회성 컷 스탬프 확인 펄스(opacity 숨김 없이 GPU scale만 사용) */
   .ink-stamp-ring {
     animation: ink-stamp-confirm 380ms var(--ink-ease) both;
+  }
+
+  .ink-pigment-ribbon {
+    animation: ink-line-draw var(--ink-slow) var(--ink-ease-draw) both;
   }
 }
 
@@ -233,18 +279,29 @@
   to { transform: scaleX(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-ink], [data-ink] *, [data-ink]::after, [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw, .ink-stamp-ring {
+  [data-ink], [data-ink] *, [data-ink]::after, [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw, .ink-stamp-ring, .ink-pigment-ribbon {
     animation: none !important;
   }
   .ink-cover :is(img, video), .ink-arrow > svg:last-child, .ink-frame::after, .ink-sheen::before, .ink-stage-tilt { transition: none !important; transform: none !important; }
+  .ink-domain-underline::after { transition: none !important; }
 }
 
-:root[data-design-theme="contrast"] :is([data-ink], [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw, .ink-stamp-ring),
+:root[data-design-theme="contrast"] :is([data-ink], [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw, .ink-stamp-ring, .ink-pigment-ribbon),
 :root[data-design-theme="contrast"] [data-ink] :is(img, video),
 :root[data-design-theme="contrast"] [data-ink="line"]::after {
   animation: none !important;
 }
 
+:root[data-design-theme="contrast"] .ink-domain-underline::after {
+  transition: none !important;
+}
+
+:root[data-design-theme="contrast"] .ink-pigment-ribbon {
+  background: var(--color-line-strong);
+}
+
 @media (forced-colors: active) {
-  [data-ink], [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw, .ink-stamp-ring { animation: none !important; clip-path: none !important; }
+  [data-ink], [data-ink-stagger] > *, [data-ink-enter], .ink-cascade > *, .ink-bar-fill, .ink-stroke-draw, .ink-stamp-ring, .ink-pigment-ribbon { animation: none !important; clip-path: none !important; }
+  .ink-domain-underline::after { transition: none !important; background: Highlight; }
+  .ink-pigment-ribbon { background: Highlight; }
 }

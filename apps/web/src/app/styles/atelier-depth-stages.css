@@ -7,6 +7,53 @@
  * - contrast 테마, forced-colors, prefers-reduced-motion에서 즉시 평면 안전 정지.
  * ========================================================================== */
 
+:root,
+[data-spectrum-domain] {
+  --atelier-specular-top: inset 0 1px 0 oklch(0.98 0.006 82 / 0.1);
+  --atelier-pigment-edge: color-mix(
+    in oklch,
+    var(--spectrum-domain-pigment, var(--color-accent)) 36%,
+    var(--color-line)
+  );
+}
+
+:root[data-theme="light"],
+:root[data-theme="light"] [data-spectrum-domain] {
+  --atelier-specular-top: inset 0 1px 0 oklch(1 0 0 / 0.78);
+  --atelier-pigment-edge: color-mix(
+    in oklch,
+    var(--spectrum-domain-pigment, var(--color-accent)) 32%,
+    var(--color-line)
+  );
+}
+
+.atelier-surface-card {
+  position: relative;
+  border: 1px solid var(--color-line);
+  background-color: var(--color-card);
+  box-shadow: var(--atelier-specular-top);
+  transition:
+    border-color var(--atelier-motion-short, 180ms) var(--atelier-ease-crisp, cubic-bezier(0.2, 0.8, 0.2, 1)),
+    box-shadow var(--atelier-motion-short, 180ms) var(--atelier-ease-crisp, cubic-bezier(0.2, 0.8, 0.2, 1));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .atelier-surface-card:hover {
+    border-color: var(--atelier-pigment-edge);
+    box-shadow:
+      var(--atelier-specular-top),
+      0 10px 24px -16px color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 28%, transparent);
+  }
+}
+
+.atelier-surface-dock {
+  border: 1px solid var(--color-line);
+  background: color-mix(in oklch, var(--color-panel) 84%, transparent);
+  box-shadow: var(--atelier-specular-top);
+  -webkit-backdrop-filter: blur(16px) saturate(1.12);
+  backdrop-filter: blur(16px) saturate(1.12);
+}
+
 @supports (transform-style: preserve-3d) {
   .atelier-stage-3d {
     position: relative;
@@ -66,7 +113,7 @@
   background: radial-gradient(
     420px circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
     oklch(0.99 0.006 82 / 0.22),
-    color-mix(in oklch, var(--accent, oklch(0.55 0.14 156)) 14%, transparent) 42%,
+    color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 14%, transparent) 42%,
     transparent 74%
   );
   transition: opacity var(--atelier-motion-short, 200ms)
@@ -83,7 +130,7 @@
 }
 
 .atelier-depth-glass-plinth {
-  background: color-mix(in oklch, var(--surface-card, oklch(0.98 0.005 84)) 84%, transparent);
+  background: color-mix(in oklch, var(--color-card) 84%, transparent);
   -webkit-backdrop-filter: blur(10px) saturate(1.08);
   backdrop-filter: blur(10px) saturate(1.08);
 }
@@ -109,22 +156,7 @@
   }
 }
 
-/* 9-테마 반응형 다색 듀오톤 안료 명암비 보정 (Zero-Violet) */
-:root[data-design-theme="aurora"],
-:root[data-design-theme="blossom"] {
-  --spectrum-pigment-draw: oklch(0.475 0.175 28);
-  --spectrum-pigment-draw-soft: oklch(0.475 0.175 28 / 0.13);
-  --spectrum-pigment-3d: oklch(0.44 0.115 245);
-  --spectrum-pigment-3d-soft: oklch(0.44 0.115 245 / 0.13);
-  --spectrum-pigment-character: oklch(0.46 0.095 72);
-  --spectrum-pigment-character-soft: oklch(0.46 0.095 72 / 0.13);
-  --spectrum-pigment-market: oklch(0.445 0.105 158);
-  --spectrum-pigment-market-soft: oklch(0.445 0.105 158 / 0.13);
-  --spectrum-pigment-collab: oklch(0.445 0.078 198);
-  --spectrum-pigment-collab-soft: oklch(0.445 0.078 198 / 0.13);
-}
-
-:root[data-design-theme="starlight"],
+/* design-themes.css에 미선언된 midnight 테마 전용 안료 명암비 보정 (Zero-Violet) */
 :root[data-design-theme="midnight"] {
   --spectrum-pigment-draw: oklch(0.755 0.155 28);
   --spectrum-pigment-draw-soft: oklch(0.755 0.155 28 / 0.16);
@@ -136,6 +168,12 @@
   --spectrum-pigment-market-soft: oklch(0.79 0.145 158 / 0.16);
   --spectrum-pigment-collab: oklch(0.805 0.125 198);
   --spectrum-pigment-collab-soft: oklch(0.805 0.125 198 / 0.16);
+}
+
+:root[data-design-theme="contrast"],
+:root[data-design-theme="contrast"] [data-spectrum-domain] {
+  --atelier-specular-top: none;
+  --atelier-pigment-edge: var(--color-line-strong);
 }
 
 :root[data-design-theme="contrast"] .atelier-stage-3d,
@@ -154,8 +192,16 @@
   display: none;
 }
 
-:root[data-design-theme="contrast"] .atelier-depth-glass-plinth {
-  background: var(--surface-card, oklch(0.16 0 0));
+:root[data-design-theme="contrast"] .atelier-surface-card {
+  border-color: var(--color-line-strong);
+  box-shadow: none;
+  transition: none;
+}
+
+:root[data-design-theme="contrast"] .atelier-depth-glass-plinth,
+:root[data-design-theme="contrast"] .atelier-surface-dock {
+  background: var(--color-card);
+  box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -165,7 +211,8 @@
   .atelier-depth-back,
   .atelier-depth-mid,
   .atelier-depth-front,
-  .atelier-scroll-depth-stage {
+  .atelier-scroll-depth-stage,
+  .atelier-surface-card {
     transform: none;
     animation: none;
     transition: none;
@@ -179,11 +226,18 @@
 }
 
 @media (forced-colors: active) {
+  :root,
+  [data-spectrum-domain] {
+    --atelier-specular-top: none;
+    --atelier-pigment-edge: CanvasText;
+  }
+
   .atelier-stage-3d,
   .atelier-depth-back,
   .atelier-depth-mid,
   .atelier-depth-front,
-  .atelier-scroll-depth-stage {
+  .atelier-scroll-depth-stage,
+  .atelier-surface-card {
     transform: none;
     animation: none;
     transition: none;
@@ -194,9 +248,19 @@
     display: none;
   }
 
-  .atelier-depth-glass-plinth {
+  .atelier-surface-card {
+    background-color: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+
+  .atelier-depth-glass-plinth,
+  .atelier-surface-dock {
     background: Canvas;
     color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

@@ -30,6 +30,19 @@ export interface StudioWorkModeBarProps {
   readonly lang?: "ko" | "en";
 }
 
+type SpectrumDomainKey = "draw" | "3d" | "character" | "market" | "collab";
+
+/** 7개 작업 모드를 5대 정본 안료에 매핑한다(인접 탭이 서로 다른 안료로 갈라져 50ms 전주의적 구분 유지). */
+const WORK_MODE_DOMAIN: Readonly<Record<StudioWorkMode, SpectrumDomainKey>> = {
+  all: "collab",
+  storyboard: "character",
+  draw: "draw",
+  color: "character",
+  post: "3d",
+  lettering: "market",
+  finish: "collab",
+};
+
 const WORK_MODE_MANUAL_HREFS: Readonly<Record<StudioWorkMode, string>> = {
   all: "/studio/manual/episode-flow",
   storyboard: "/studio/manual/episode-flow#plan-storyboard",
@@ -68,17 +81,28 @@ export function StudioWorkModeBar({
   const [coachingOpen, setCoachingOpen] = useState(false);
   const coachingId = useId();
   const meta = STUDIO_WORK_MODE_META[mode];
+  const activeDomain = WORK_MODE_DOMAIN[mode];
   const next = mode === "all" ? null : nextStudioWorkMode(mode);
+  const nextDomain = next ? WORK_MODE_DOMAIN[next] : null;
   const showSuggestion = suggestedMode != null && suggestedMode !== mode;
   const suggestionMeta = showSuggestion ? STUDIO_WORK_MODE_META[suggestedMode] : null;
   const manualHref = resolveWorkModeManualHref(mode);
 
   return (
-    <div className="border-b border-line bg-panel/60 px-3 py-2" data-work-mode-bar={mode}>
+    <div
+      className="relative border-b border-line bg-panel/60 px-3 py-2"
+      data-work-mode-bar={mode}
+      data-spectrum-domain={activeDomain}
+    >
+      <span
+        aria-hidden="true"
+        className="spectrum-editorial-hairline pointer-events-none absolute inset-x-0 top-0"
+      />
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label={lang === "ko" ? "도구 모드" : "Tool mode"} className="flex flex-wrap gap-1">
+        <div role="tablist" aria-label={lang === "ko" ? "도구 모드" : "Tool mode"} className="flex flex-wrap gap-1.5">
           {STUDIO_WORK_MODES.map((candidate) => {
             const candidateMeta = STUDIO_WORK_MODE_META[candidate];
+            const candidateDomain = WORK_MODE_DOMAIN[candidate];
             const selected = candidate === mode;
             return (
               <button
@@ -87,16 +111,36 @@ export function StudioWorkModeBar({
                 role="tab"
                 aria-selected={selected}
                 data-work-mode={candidate}
+                data-spectrum-domain={candidateDomain}
                 data-pipeline-step={candidateMeta.pipelineStep}
                 onClick={() => onModeChange(candidate)}
+                style={
+                  selected
+                    ? {
+                        backgroundColor: "var(--spectrum-domain-pigment, var(--color-accent))",
+                        borderColor: "var(--spectrum-domain-pigment, var(--color-accent))",
+                        color: "var(--spectrum-domain-pigment-on, var(--color-on-accent))",
+                      }
+                    : {
+                        borderColor: "var(--spectrum-domain-pigment-border, var(--color-line))",
+                      }
+                }
                 className={
                   selected
-                    ? "min-h-11 rounded-full bg-accent px-3 text-sm font-bold text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    : "min-h-11 rounded-full border border-line bg-panel px-3 text-sm text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    ? "min-h-11 rounded-full border px-3 text-sm font-bold transition-transform active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    : "min-h-11 rounded-full border bg-panel px-3 text-sm text-fg-2 transition-colors hover:bg-raised hover:text-fg active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 }
               >
                 {candidateMeta.stepBadge ? (
-                  <span className="mr-1 text-xs opacity-85" aria-hidden="true">
+                  <span
+                    className="mr-1 text-xs opacity-90"
+                    style={
+                      selected
+                        ? undefined
+                        : { color: "var(--spectrum-domain-pigment, var(--color-accent))" }
+                    }
+                    aria-hidden="true"
+                  >
                     {candidateMeta.stepBadge}{" "}
                   </span>
                 ) : null}
@@ -125,8 +169,14 @@ export function StudioWorkModeBar({
           {next && (
             <button
               type="button"
+              data-spectrum-domain={nextDomain ?? undefined}
               onClick={() => onModeChange(next)}
-              className="min-h-11 rounded-full border border-accent/50 px-3 text-sm font-semibold text-accent transition-colors hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              style={{
+                borderColor: "var(--spectrum-domain-pigment-border, var(--color-accent))",
+                backgroundColor: "var(--spectrum-domain-pigment-wash, var(--spectrum-domain-pigment-soft, var(--color-accent-soft)))",
+                color: "var(--spectrum-domain-pigment, var(--color-accent))",
+              }}
+              className="min-h-11 rounded-full border px-3 text-sm font-semibold transition-opacity hover:opacity-90 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {lang === "ko"
                 ? `다음 단계: ${STUDIO_WORK_MODE_META[next].labelKo}`
@@ -141,13 +191,20 @@ export function StudioWorkModeBar({
           role="region"
           aria-label={lang === "ko" ? "작업 단계 안내" : "Work stage guide"}
           data-work-mode-coaching="true"
-          className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/80 bg-card/80 px-3 py-2 text-xs"
+          data-spectrum-domain={activeDomain}
+          className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-xs"
         >
           <p className="w-full text-sm leading-6 text-fg-2">
             {lang === "ko" ? meta.descriptionKo : meta.descriptionEn}
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md bg-accent/10 px-2 py-0.5 font-bold text-accent">
+            <span
+              className="rounded-md px-2 py-0.5 font-bold"
+              style={{
+                backgroundColor: "var(--spectrum-domain-pigment-soft, var(--color-accent-soft))",
+                color: "var(--spectrum-domain-pigment, var(--color-accent))",
+              }}
+            >
               {lang === "ko" ? "단계별 핵심 단축키 & 입문자 팁" : "Stage shortcuts & beginner tip"}
             </span>
             {meta.recommendedShortcuts.map((shortcut) => (
@@ -155,7 +212,7 @@ export function StudioWorkModeBar({
                 key={`${mode}-${shortcut.key}`}
                 className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-1.5 py-0.5 text-fg-2"
               >
-                <kbd className="font-mono text-[0.68rem] font-bold text-fg">{shortcut.key}</kbd>
+                <kbd className="font-mono text-xs font-bold text-fg">{shortcut.key}</kbd>
                 <span>{lang === "ko" ? shortcut.label : (shortcut.labelEn ?? shortcut.label)}</span>
               </span>
             ))}
@@ -168,7 +225,12 @@ export function StudioWorkModeBar({
               href={manualHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center rounded-lg border border-accent/40 bg-accent/10 px-3 text-xs font-bold text-accent transition-colors hover:bg-accent/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              style={{
+                borderColor: "var(--spectrum-domain-pigment-border, var(--color-accent))",
+                backgroundColor: "var(--spectrum-domain-pigment-soft, var(--color-accent-soft))",
+                color: "var(--spectrum-domain-pigment, var(--color-accent))",
+              }}
+              className="inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-bold transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {lang === "ko" ? "이 단계 매뉴얼 열기 ↗" : "Open stage manual ↗"}
             </a>

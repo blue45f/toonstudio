@@ -132,10 +132,10 @@ export function TitlePoster({
           <div className="pointer-events-none absolute left-3 right-3 top-3 h-px bg-[oklch(0.95_0.01_85/0.28)]" />
           <div className="pointer-events-none absolute bottom-3 right-3 h-10 w-px bg-[oklch(0.95_0.01_85/0.2)]" />
 
-          <div className={cx("absolute left-0 top-0 flex items-center gap-1.5", s.pad)}>
+          <div className={cx("absolute top-0 flex items-center gap-1.5", rank != null ? "left-11" : "left-0", s.pad)}>
             <span
               className={cx(
-                "shrink-0 whitespace-nowrap rounded-md border border-[oklch(0.95_0.01_85/0.28)] bg-[oklch(0.16_0.01_70/0.56)] px-1.5 py-0.5 font-display font-semibold text-[oklch(0.95_0.01_85/0.9)] backdrop-blur-sm",
+                "shrink-0 whitespace-nowrap rounded-md border border-[oklch(0.95_0.01_85/0.28)] bg-[oklch(0.16_0.01_70/0.56)] px-1.5 py-0.5 font-display font-semibold text-[oklch(0.95_0.01_85/0.9)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]",
                 s.type
               )}
             >
@@ -146,7 +146,10 @@ export function TitlePoster({
       )}
 
       {rank != null && (
-        <div className="absolute right-2 top-2 rounded-lg border border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.56)] px-1.5 py-1 numeral text-2xl leading-none text-[oklch(0.95_0.01_85)] shadow-[0_8px_18px_-12px_oklch(0.1_0.02_70/0.8)] backdrop-blur-sm">
+        <div
+          data-title-poster-rank={rank}
+          className="absolute left-2 top-2 z-[2] rounded-lg border border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.62)] px-1.5 py-1 numeral tabular-nums text-2xl leading-none text-[oklch(0.95_0.01_85)] shadow-[0_8px_18px_-12px_oklch(0.1_0.02_70/0.8)] backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]"
+        >
           {rank}
         </div>
       )}

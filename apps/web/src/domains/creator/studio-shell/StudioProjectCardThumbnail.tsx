@@ -1,4 +1,4 @@
-import { Image as ImageIcon, LoaderCircle } from "lucide-react";
+import { Image as ImageIcon } from "lucide-react";
 import { Suspense, useEffect, useRef, useState, type ReactElement, type RefObject } from "react";
 
 import { formatI18nTemplate, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
@@ -212,11 +212,20 @@ function useNearViewport(): {
 function PreviewLoading({ locale: _locale }: { readonly locale: string }) {
   const bt = useBilingual("StudioProjectCardThumbnail.loading");
   return (
-    <div className="grid h-full place-items-center bg-panel text-fg">
-      <div className="flex items-center gap-2 text-xs font-semibold">
-        <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-        {bt("미리보기 불러오는 중", "Loading preview")}
+    <div
+      data-studio-thumbnail-skeleton="true"
+      className="flex h-full flex-col justify-between bg-panel p-3.5 text-fg-2"
+    >
+      <div className="space-y-2" aria-hidden="true">
+        <div className="h-3 w-1/3 rounded-md bg-raised" />
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <div className="h-14 rounded-lg border border-line bg-raised" />
+          <div className="h-14 rounded-lg border border-line bg-card" />
+        </div>
       </div>
+      <p className="text-xs font-medium text-fg-2">
+        {bt("미리보기 불러오는 중", "Loading preview")}
+      </p>
     </div>
   );
 }
@@ -247,7 +256,7 @@ function PreviewEmpty({
           profile={formatProfile}
           className="mx-auto h-full max-w-sm bg-card/70"
         />
-        <span className="absolute inset-x-3 bottom-3 truncate rounded-lg bg-card/90 px-2 py-1.5 text-[0.68rem] font-bold text-fg-2 shadow-sm">
+        <span className="absolute inset-x-3 bottom-3 truncate rounded-lg border border-line bg-card/90 px-2.5 py-1 text-xs font-semibold text-fg-2 shadow-sm">
           {locale.startsWith("ko") ? formatProfile.titleKo : formatProfile.titleEn}
         </span>
       </div>
@@ -262,11 +271,11 @@ function PreviewEmpty({
       <div className="min-w-0 max-w-full">
         <ImageIcon size={variant === "cover" ? 18 : 22} className="mx-auto text-accent/80" aria-hidden="true" />
         {variant === "card" ? (
-          <p className="mt-1.5 truncate text-[0.7rem] font-bold text-fg-2" title={project.title}>
+          <p className="mt-1.5 truncate text-xs font-semibold text-fg-2" title={project.title}>
             {project.title}
           </p>
         ) : null}
-        <p className="mt-1 text-[0.68rem] font-semibold leading-4 text-fg-3 sm:text-xs">
+        <p className="mt-1 text-xs font-medium leading-4 text-fg-3">
           {coverFailed
             ? bt("표지 이미지를 불러오지 못해 기본 커버로 표시해요.", "Cover image unavailable; showing default cover.")
             : bt("작업을 시작하면 미리보기가 표시돼요.", "A preview appears after you start working.")}
@@ -365,12 +374,12 @@ export function StudioProjectCardThumbnail({
         <div
           role={decorative ? undefined : "img"}
           aria-label={decorative ? undefined : previewLabel}
-          className="h-full w-full bg-white"
+          className="h-full w-full bg-card"
         >
           <Suspense fallback={<PreviewLoading locale={locale} />}>
             <LazyStudioPageThumbnail
               page={preview.page}
-              className="!h-full !rounded-none !border-0 bg-white"
+              className="!h-full !rounded-none !border-0 bg-card"
             />
           </Suspense>
         </div>
@@ -394,7 +403,7 @@ export function StudioProjectCardThumbnail({
         />
       )}
       {!decorative && (preview || storedThumbnail) ? (
-        <span className="pointer-events-none absolute bottom-2 left-2 rounded-full border border-white/20 bg-black/65 px-2 py-1 text-[0.62rem] font-black text-white shadow-sm backdrop-blur-sm">
+        <span className="pointer-events-none absolute bottom-2 left-2 rounded-full border border-line bg-panel/90 px-2.5 py-1 text-xs font-semibold text-fg shadow-sm">
           {preview
             ? bt("최근 자동 저장", "Latest autosave")
             : bt("프로젝트 미리보기", "Project preview")}

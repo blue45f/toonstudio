@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, ChevronDown, RotateCcw, Sparkles } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, ChevronDown, Compass, RotateCcw } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -19,20 +19,11 @@ export interface MarketBeginnerStarterBarProps {
   readonly onClearGoal: () => void;
 }
 
-function isDefaultStarterExpanded(): boolean {
-  if (typeof window === "undefined") return true;
-  if (typeof window.innerWidth === "number" && window.innerWidth > 0 && window.innerWidth < 768) {
-    return false;
-  }
-  return true;
-}
-
 /**
  * 소재 마켓 초보자 3초 스타터 바.
  *
- * 복잡한 필터 용어 대신 지금 막힌 작업을 1탭으로 고르면
- * 실제 프리셋·라이선스 필터를 즉시 적용하고 바로 쓸 경로를 안내한다.
- * 모바일(<768px)에서는 기본 접힘으로 실제 소재 카드가 첫 화면에 먼저 보이게 한다.
+ * 기본 접힘 <details>(요약: 목표별 추천 4종)로 첫 화면 필터 스택을 압축하고,
+ * 펼치면 지금 막힌 작업을 1탭으로 골라 프리셋·권리 필터를 즉시 적용한다.
  */
 export function MarketBeginnerStarterBar({
   activeGoalId,
@@ -42,17 +33,7 @@ export function MarketBeginnerStarterBar({
 }: MarketBeginnerStarterBarProps) {
   const t = useBilingual("MarketBeginnerStarterBar");
   const activeGoal = resolveMarketBeginnerGoal(activeGoalId);
-  const [open, setOpen] = useState<boolean>(isDefaultStarterExpanded);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mql = window.matchMedia("(min-width: 768px)");
-    const onViewportChange = (event: MediaQueryListEvent) => {
-      setOpen(event.matches);
-    };
-    mql.addEventListener("change", onViewportChange);
-    return () => mql.removeEventListener("change", onViewportChange);
-  }, []);
+  const [open, setOpen] = useState<boolean>(() => activeGoal !== null);
 
   return (
     <section
@@ -72,9 +53,9 @@ export function MarketBeginnerStarterBar({
       >
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
           <div className="flex min-w-0 items-center gap-2">
-            <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
+            <Compass className="size-4 shrink-0 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-fg [word-break:keep-all]">
-              {t("지금 급한 작업부터 고르세요", "Start with what you need right now")}
+              {t("목표별 추천 4종", "4 goal-based picks")}
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -84,7 +65,7 @@ export function MarketBeginnerStarterBar({
               </span>
             ) : (
               <span className="hidden text-xs text-fg-3 [word-break:keep-all] sm:inline">
-                {t("1탭으로 아래 목록을 바로 걸러드려요", "Filters the list below in one tap")}
+                {t("지금 급한 작업 1탭으로 거르기", "Filter in one tap by task")}
               </span>
             )}
             <ChevronDown

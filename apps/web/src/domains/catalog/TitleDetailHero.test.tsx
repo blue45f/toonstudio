@@ -125,9 +125,13 @@ describe("TitleDetailHero", () => {
     expect(screen.queryByText(/공식 감상 링크/u)).toBeNull();
   });
 
-  it("제목·작가·평점·짧은 소개와 실제 읽기 행동을 보여준다", () => {
-    renderHero(makeTitle());
+  it("제목·작가·평점·장르 칩·스펙트럼 엣지·짧은 소개와 실제 읽기 행동을 보여준다", () => {
+    const { container } = renderHero(makeTitle());
     expect(screen.getByRole("heading", { level: 1, name: "안개 속의 신호" })).toBeTruthy();
+    const genreRow = screen.getByTestId("title-detail-hero-genres");
+    expect(within(genreRow).getByText("미스터리")).toBeTruthy();
+    expect(within(genreRow).getByText("스릴러")).toBeTruthy();
+    expect(container.querySelector(".title-detail-spectrum-edge")).not.toBeNull();
     const introduction = screen.getByRole("link", { name: "소개 더 보기" });
     const introductionUrl = new URL(introduction.getAttribute("href") ?? "", "https://example.test");
     expect(introductionUrl.hash).toBe("#title-introduction");
@@ -224,10 +228,10 @@ describe("TitleDetailHero", () => {
 });
 
 describe("TitleDetailHero — 소개와 읽기 목적 분리", () => {
-  it("소개는 목적 링크로 연결하고 읽기·저장·제목을 별도로 유지한다", () => {
+  it("소개는 목적 링크로 연결하고 시놉시스 미리보기는 보조기기에서 읽히며 읽기·저장·제목을 별도로 유지한다", () => {
     renderHero(makeTitle());
     const preview = screen.getByText(makeTitle().synopsis);
-    expect(preview.getAttribute("aria-hidden")).toBe("true");
+    expect(preview.getAttribute("aria-hidden")).toBeNull();
     expect(preview.closest("details")).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).closest("details")).toBeNull();
     expect(screen.getByRole("link", { name: /회차 안내 보기/ }).closest("details")).toBeNull();
@@ -302,7 +306,7 @@ it("공식 읽기는 전체 행, 보조 행동은 같은 트랙이며 목적 메
     expect(document.activeElement).toBe(target);
   }
   expect(within(nav).getAllByRole("link").map((link) => link.textContent)).toEqual(["회차", "작품 소개", "리뷰", "더 보기"]);
-  expect(screen.getByText(makeTitle().synopsis, { selector: "p" }).getAttribute("aria-hidden")).toBe("true");
+  expect(screen.getByText(makeTitle().synopsis, { selector: "p" }).getAttribute("aria-hidden")).toBeNull();
 });
 
 describe("TitleDetailHero — 깨진 KMAS 표지 및 블러 배경 오류 방어", () => {

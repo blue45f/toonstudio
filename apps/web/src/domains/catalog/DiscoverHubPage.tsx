@@ -53,7 +53,6 @@ import {
 import { DiscoverSpotlight } from "./DiscoverSpotlight";
 import {
   DISCOVER_HOME_SNAPSHOT_URL,
-  orderTitlesByIds,
   pickDiscoverSpotlight,
   snapshotDateLabel,
   type DiscoverHomeSnapshot,
@@ -291,6 +290,10 @@ export function DiscoverHubPage() {
   // 대표 작품이 없는 상태에는 가짜 표지나 빈 카드를 만들지 않는다.
   const showSpotlight = home.loading || (home.data != null && pickDiscoverSpotlight(home.data) != null);
   const quickReturnModel = useMemo(() => {
+    const hasHistory = hydrated && recentlyViewedIds.length > 0;
+    if (hasHistory) {
+      return { hasHistory: true, featuredPicks: [] };
+    }
     const snap = home.data;
     const pool = snap
       ? [
@@ -303,18 +306,14 @@ export function DiscoverHubPage() {
         ]
       : [];
     const seen = new Set<string>();
-    const dedupedPool = pool.filter((entry) => {
-      if (seen.has(entry.id)) return false;
-      seen.add(entry.id);
-      return true;
-    });
-    const recentIds = hydrated ? recentlyViewedIds.slice(0, 4) : [];
-    const matchedRecent = recentIds.length > 0 ? orderTitlesByIds(recentIds, dedupedPool) : [];
-    return {
-      hasHistory: recentIds.length > 0,
-      recentTitles: matchedRecent,
-      featuredPicks: dedupedPool.slice(0, 3),
-    };
+    const featuredPicks = pool
+      .filter((entry) => {
+        if (seen.has(entry.id)) return false;
+        seen.add(entry.id);
+        return true;
+      })
+      .slice(0, 3);
+    return { hasHistory: false, featuredPicks };
   }, [home.data, hydrated, recentlyViewedIds]);
   const localMatches = useMemo(
     () => (query.trim().length > 0 ? collectDiscoverLocalMatches(home.data, query, 6) : null),
@@ -351,41 +350,9 @@ export function DiscoverHubPage() {
       <div className="discover-hub-hero" data-has-spotlight={showSpotlight ? "true" : "false"}>
         <div className="discover-hub-intro">
       <header className="discover-hub-header" aria-labelledby="discover-title">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 id="discover-title" data-ink="line" className="discover-hub-title font-semibold tracking-tight text-fg">
-            {bt("다음 이야기를 찾아요", "Find your next story")}
-          </h1>
-          <div
-            aria-hidden="true"
-            data-testid="discover-hero-emblem-strip"
-            className="atelier-stage-3d hidden shrink-0 items-center gap-2 rounded-xl border border-line/70 bg-card/85 px-2.5 py-1.5 sm:inline-flex"
-          >
-            <img
-              src="/assets/studio/vibrant-sprites/emblem-discover.webp"
-              alt=""
-              width={28}
-              height={28}
-              decoding="async"
-              className="atelier-depth-front size-7 rounded-lg object-contain"
-            />
-            <img
-              src="/brand/luminous-atelier-20261114/icon-nav-discover-cuts.webp"
-              alt=""
-              width={26}
-              height={26}
-              decoding="async"
-              className="size-6.5 rounded-md border border-line/60 object-cover"
-            />
-            <img
-              src="/brand/luminous-atelier-20261114/scene-market-discover-aurora.webp"
-              alt=""
-              width={48}
-              height={28}
-              decoding="async"
-              className="h-7 w-12 rounded-md border border-line/60 object-cover"
-            />
-          </div>
-        </div>
+        <h1 id="discover-title" data-ink="line" className="discover-hub-title font-semibold tracking-tight text-fg">
+          {bt("다음 이야기를 찾아요", "Find your next story")}
+        </h1>
         <div className="discover-hub-search">
         <form onSubmit={submit} role="search" className="discover-hub-search-form grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2">
           <label className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-[10px] border border-line-strong bg-card px-3.5 transition-colors duration-150 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 motion-reduce:transition-none">
@@ -456,56 +423,35 @@ export function DiscoverHubPage() {
       <section aria-labelledby="discover-shelves-title" className="discover-hub-shelves min-w-0">
         <h2 id="discover-shelves-title" className="sr-only">{bt("작품 둘러보기", "Browse stories")}</h2>
         <DiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
-        <section
-          aria-label={bt("최근 본 작품 이어보기", "Continue reading")}
-          data-testid="discover-quick-return-bar"
-          className="discover-quick-return-bar mb-6 flex flex-col gap-2 border-b border-line pb-3.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4"
-        >
-          <span className="shrink-0 text-xs font-medium text-fg-3">
-            {bt("최근 본 작품 이어보기", "Continue reading")}
-          </span>
-          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0">
-            {quickReturnModel.hasHistory ? (
-              <>
-                {quickReturnModel.recentTitles.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/title/${item.slug}`}
-                    className="ink-arrow inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-panel px-3 text-xs font-medium text-fg transition-colors duration-150 hover:bg-raised hover:text-accent motion-reduce:transition-none"
-                  >
-                    <span>{`${item.title} ${bt("이어보기", "Resume")}`}</span>
-                    <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
-                  </Link>
-                ))}
+        {!quickReturnModel.hasHistory ? (
+          <section
+            aria-label={bt("최근 본 작품 이어보기", "Continue reading")}
+            data-testid="discover-quick-return-bar"
+            className="discover-quick-return-bar mb-5 flex flex-col gap-2 border-b border-line pb-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4"
+          >
+            <span className="shrink-0 text-xs font-medium text-fg-3">
+              {bt("최근 본 작품 이어보기", "Continue reading")}
+            </span>
+            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0">
+              {quickReturnModel.featuredPicks.map((item) => (
                 <Link
-                  href="/library"
-                  className="inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg motion-reduce:transition-none"
+                  key={item.id}
+                  href={`/title/${item.slug}`}
+                  className="ink-arrow inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-panel/75 px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none"
                 >
-                  {bt("최근 열람 서재", "Recent history")}
+                  <span>{`${item.title} ${bt("첫 화부터", "Start Ep. 1")}`}</span>
+                  <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
                 </Link>
-              </>
-            ) : (
-              <>
-                {quickReturnModel.featuredPicks.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/title/${item.slug}`}
-                    className="ink-arrow inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-panel/75 px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none"
-                  >
-                    <span>{`${item.title} ${bt("첫 화부터", "Start Ep. 1")}`}</span>
-                    <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
-                  </Link>
-                ))}
-                <Link
-                  href="/ranking"
-                  className="ink-arrow inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent-soft/60 motion-reduce:transition-none"
-                >
-                  {bt("추천 에피소드 바로가기", "Jump to featured episodes")}
-                </Link>
-              </>
-            )}
-          </div>
-        </section>
+              ))}
+              <Link
+                href="/ranking"
+                className="ink-arrow inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent-soft/60 motion-reduce:transition-none"
+              >
+                {bt("추천 에피소드 바로가기", "Jump to featured episodes")}
+              </Link>
+            </div>
+          </section>
+        ) : null}
         {localMatches && (localMatches.titles.length > 0 || localMatches.genres.length > 0 || localMatches.tags.length > 0) ? (
           <div
             data-testid="discover-local-matches"
@@ -546,7 +492,7 @@ export function DiscoverHubPage() {
         <PageMotionExplainerBanner
           id="discover-story-guide"
           locale={bt("ko", "en") === "en" ? "en" : "ko"}
-          domain="market"
+          domain="collab"
           defaultCollapsed
           kicker={bt("4초 탐색 가이드", "4s Discovery Guide")}
           heading={bt(

@@ -1,7 +1,7 @@
 import "./catalog-page-controls.css";
 import "./ranking-page-density.css";
 import { Calculator, Compass, GitCompare, HelpCircle, PenLine, Trophy, type LucideIcon } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { PlatformId } from "@/shared/lib/types";
@@ -21,8 +21,9 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
 import { useApiResource } from "@/platform/use-api-resource";
 import { statsAreEstimated } from "@/shared/lib/estimate";
+import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
 import { PLATFORM_LIST } from "@/shared/lib/platforms";
-import { RANK_AXES, type RankAxis, type RankedTitle } from "@/shared/lib/ranking";
+import { PERIODS, RANK_AXES, type RankAxis, type RankPeriod, type RankedTitle } from "@/shared/lib/ranking";
 import {
   formatI18nTemplate,
   useBilingual,
@@ -70,10 +71,17 @@ export function RankingTopThreeSpotlight({
         const rankText = String(entry.rank).padStart(2, "0");
         const isLead = idx === 0;
         const isExpanded = expandedId === entry.title.id;
+        const primaryGenre = entry.title.genres[0];
+        const podiumTint = primaryGenre ? genreColor(primaryGenre, 0.72) : undefined;
+        const scoreSpectrum = spectrumGradient(entry.title.genres, 90);
         return (
           <article
             key={entry.title.id}
-            style={{ "--ink-i": idx, "--ink-radius": "14px" } as CSSProperties}
+            style={{
+              "--ink-i": idx,
+              "--ink-radius": "14px",
+              ...(podiumTint ? { "--podium-tint": podiumTint } : {}),
+            } as CSSProperties}
             className={`ranking-top3-card ink-frame flex w-full flex-col ${isLead ? "ranking-top3-card--lead" : ""}`}
           >
             <div className="ranking-top3-main">
@@ -88,6 +96,8 @@ export function RankingTopThreeSpotlight({
                   title={entry.title}
                   size={isLead ? "md" : "sm"}
                   priority
+                  interactiveTilt
+                  tint={podiumTint}
                   as="div"
                   titleAs="div"
                   hideOverlayText
@@ -126,7 +136,11 @@ export function RankingTopThreeSpotlight({
                   <div className="ranking-score-track" aria-hidden="true">
                     <span
                       className={`ranking-score-bar ink-bar-fill ${isLead ? "is-lead" : ""}`}
-                      style={{ "--ink-i": idx, width: `${ratio}%` } as CSSProperties}
+                      style={{
+                        "--ink-i": idx,
+                        "--ranking-score-spectrum": scoreSpectrum,
+                        width: `${ratio}%`,
+                      } as CSSProperties}
                     />
                   </div>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -137,27 +151,29 @@ export function RankingTopThreeSpotlight({
                     />
                     <div className="flex items-center gap-2">
                       {completionPct > 0 ? (
-                        <span className="text-[11px] tabular-nums text-fg-3">
+                        <span className="text-xs tabular-nums text-fg-3">
                           {bt("완독", "Read")} {completionPct}%
                         </span>
                       ) : null}
                       <AvailabilityDots availability={entry.title.availability} max={2} />
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    aria-expanded={isExpanded}
-                    data-testid={`ranking-top3-why-${entry.title.id}`}
-                    onClick={() => setExpandedId(isExpanded ? null : entry.title.id)}
-                    className={`mt-2.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors duration-150 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none ${
-                      isExpanded
-                        ? "border-accent bg-accent-soft text-accent"
-                        : "border-line bg-panel/70 text-fg-2 hover:border-accent/50 hover:text-fg"
-                    }`}
-                  >
-                    <HelpCircle size={13} aria-hidden="true" />
-                    {bt("왜 이 순위?", "Why this rank?")}
-                  </button>
+                  <div className="mt-2 flex items-center justify-end">
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      data-testid={`ranking-top3-why-${entry.title.id}`}
+                      onClick={() => setExpandedId(isExpanded ? null : entry.title.id)}
+                      className={`ranking-top3-why-chip inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors duration-150 active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-none ${
+                        isExpanded
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-line bg-panel/70 text-fg-2 hover:border-accent/50 hover:text-fg"
+                      }`}
+                    >
+                      <HelpCircle size={13} aria-hidden="true" />
+                      {bt("왜 이 순위?", "Why this rank?")}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -193,20 +209,47 @@ export function RankingPage() {
   useBilingualI18nRevision();
   useInstallLocalSearchBridge();
   const bt = useBilingual("RankingPage");
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const axis: RankAxis =
     RANK_AXES.find((entry) => entry.key === searchParams.get("axis"))?.key ?? "popular";
+  const period: RankPeriod =
+    PERIODS.find((entry) => entry.key === searchParams.get("period"))?.key ?? "weekly";
   const platformParam = searchParams.get("platform");
   const platformIds = new Set(PLATFORM_LIST.map((platform) => platform.id));
   const platform: PlatformId | "all" = platformIds.has(platformParam as PlatformId)
     ? (platformParam as PlatformId)
     : "all";
 
+  const handleRankingQuerySync = useCallback(
+    (patch: { axis?: RankAxis; period?: RankPeriod; platform?: PlatformId | "all" }) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (patch.axis !== undefined) {
+            if (patch.axis === "popular") next.delete("axis");
+            else next.set("axis", patch.axis);
+          }
+          if (patch.period !== undefined) {
+            if (patch.period === "weekly") next.delete("period");
+            else next.set("period", patch.period);
+          }
+          if (patch.platform !== undefined) {
+            if (patch.platform === "all") next.delete("platform");
+            else next.set("platform", patch.platform);
+          }
+          return next;
+        },
+        { replace: true, preventScrollReset: true },
+      );
+    },
+    [setSearchParams],
+  );
+
   const isJsdom =
     typeof navigator !== "undefined" && /jsdom/iu.test(navigator.userAgent);
   const podiumApiUrl = isJsdom
     ? null
-    : `/api/ranking?axis=${encodeURIComponent(axis)}&platform=${encodeURIComponent(platform)}&period=weekly&type=all&limit=6`;
+    : `/api/ranking?axis=${encodeURIComponent(axis)}&platform=${encodeURIComponent(platform)}&period=${encodeURIComponent(period)}&type=all&limit=6`;
   const rawPodium = useApiResource<RankingResponse>(
     podiumApiUrl,
     bt("상위 순위를 불러오지 못했어요.", "Couldn't load top rankings."),
@@ -230,8 +273,13 @@ export function RankingPage() {
 
       <section id="ranking-board" aria-labelledby="ranking-board-title">
         <h2 id="ranking-board-title" className="sr-only">{bt("랭킹 보드", "Ranking board")}</h2>
-        <RankingTopThreeSpotlight items={topItems} axis={axis} axisKey={`${axis}-${platform}`} />
-        <RankingBoard initialAxis={axis} initialPlatform={platform} />
+        <RankingTopThreeSpotlight items={topItems} axis={axis} axisKey={`${axis}-${period}-${platform}`} />
+        <RankingBoard
+          initialAxis={axis}
+          initialPeriod={period}
+          initialPlatform={platform}
+          onQuerySync={handleRankingQuerySync}
+        />
       </section>
 
       <SiteDisclosure

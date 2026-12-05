@@ -204,7 +204,12 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
 
   const aggregate = project.aggregate;
   return (
-    <div data-creator-workflow="production-project" data-route-ready="production-project" className="min-h-dvh bg-canvas text-fg">
+    <div
+      data-creator-workflow="production-project"
+      data-spectrum-domain="collab"
+      data-route-ready="production-project"
+      className="min-h-dvh bg-canvas text-fg"
+    >
       <ProductionProjectHeader aggregate={aggregate} access={project.access} roleLens={roleLens} onRoleLensChange={setRoleLens} saveState={project.saveState} isDemo={project.isDemo} />
       <div className={cn("mx-auto grid grid-cols-1 lg:grid-cols-[13.5rem_minmax(0,1fr)]", LAYOUT_TOKENS.width.app)}>
         <ProductionProjectNav projectId={aggregate.projectId} surface={surface} />
@@ -253,16 +258,26 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
           </Suspense>
           <ProductionPlanningGuide projectId={aggregate.projectId} />
           {surface === "production" || surface === "handoff" ? (
-            <>
+            <section
+              aria-label={bt("확장 협업 실험 모듈", "Experimental collaboration modules")}
+              className="mt-6 space-y-2.5 border-t border-line pt-4"
+            >
+              <p className="px-1 text-xs font-semibold text-fg-3">
+                {bt("확장 협업 실험실 · 필요할 때만 펼쳐 확인하세요", "Experimental collaboration labs · expand only when needed")}
+              </p>
               <details
                 data-testid="studio-division-os-disclosure"
-                className="group/division-os mt-4 rounded-2xl border border-line bg-panel"
+                className="group/division-os rounded-2xl border border-line/80 bg-panel/70"
                 aria-label={bt("분업 역할·외주 정산 작업대", "Division roles & outsource workbench")}
                 onToggle={(event) => setDivisionOsOpen(event.currentTarget.open)}
               >
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-fg-2 outline-none transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <Network className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                    <Network
+                      className="size-4 shrink-0"
+                      style={{ color: "var(--spectrum-pigment-collab, var(--color-accent))" }}
+                      aria-hidden="true"
+                    />
                     <span className="min-w-0 [word-break:keep-all]">
                       {bt("분업 역할·외주 정산 작업대", "Division roles & outsource workbench")}
                     </span>
@@ -280,13 +295,17 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
               </details>
               <details
                 data-testid="studio-global-plaza-disclosure"
-                className="group/global-plaza mt-4 rounded-2xl border border-line bg-panel"
+                className="group/global-plaza rounded-2xl border border-line/80 bg-panel/70"
                 aria-label={bt("해외 번역·협업 인력 광장 (실험용)", "Global translation & collaboration plaza (Experimental)")}
                 onToggle={(event) => setGlobalPlazaOpen(event.currentTarget.open)}
               >
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-fg-2 outline-none transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <Globe2 className="size-4 shrink-0 text-accent" aria-hidden="true" />
+                    <Globe2
+                      className="size-4 shrink-0"
+                      style={{ color: "var(--spectrum-pigment-3d, var(--color-cool, var(--color-accent)))" }}
+                      aria-hidden="true"
+                    />
                     <span className="min-w-0 [word-break:keep-all]">
                       {bt("해외 번역·협업 인력 광장 (실험용)", "Global translation & collaboration plaza (Experimental)")}
                     </span>
@@ -306,7 +325,7 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
                   </div>
                 ) : null}
               </details>
-            </>
+            </section>
           ) : null}
         </div>
       </div>

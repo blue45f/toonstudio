@@ -406,14 +406,22 @@ export function StudioProjectLibraryManagementContent({
       {/* 보관함·저장·제작 관리는 작품이 모였거나 보관함·휴지통에 무언가 있을 때만 목록 뒤에 둔다. */}
       {listToolsVisible || viewCounts.archived > 0 || viewCounts.trash > 0 || view !== "active" ? <div className="studio-library-secondary-tools">
         <details
-          className="studio-library-auxiliary-management group rounded-[10px] border border-line bg-panel"
+          className="studio-library-auxiliary-management group"
           data-studio-library-secondary-drawer="true"
         >
           <summary className="studio-library-disclosure-summary">
-            <span>{bi("보관함·저장·제작 관리", "Archive, storage & production")}</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span>{bi("보관함·저장·제작 관리", "Archive, storage & production")}</span>
+              <span className="studio-library-disclosure-count tabular-nums">
+                {formatI18nTemplate(String(bi("보관 {value0} · 휴지통 {value1}", "Archive {value0} · Trash {value1}")), {
+                  value0: viewCounts.archived,
+                  value1: viewCounts.trash,
+                })}
+              </span>
+            </span>
             <ChevronDown size={15} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
-          <div className="border-t border-line p-3.5">
+          <div className="border-t border-line px-1 py-3.5">
             {view === "active" ? (
               <nav className="studio-library-management-links mb-3 border-b border-line pb-3" aria-label={bi("내 작업 보기", "My work views")}>
                 {(["active", "archived", "trash"] as const).map((candidate) => (

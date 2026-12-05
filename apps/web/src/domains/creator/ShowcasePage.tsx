@@ -52,7 +52,7 @@ function ShowcaseSearchForm({ searchText, searchable, onFind }: {
     <form
       role="search"
       aria-label={bt("불러온 작품에서 찾기", "Find in loaded works")}
-      className="mb-3"
+      className="showcase-search-form"
       onSubmit={(event) => {
         event.preventDefault();
         if (!searchable || composingRef.current) return;
@@ -63,7 +63,7 @@ function ShowcaseSearchForm({ searchText, searchable, onFind }: {
         onFind(next || null);
       }}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 lg:flex-nowrap">
         <input
           ref={inputRef}
           type="search"
@@ -104,7 +104,10 @@ function ShowcaseSearchForm({ searchText, searchable, onFind }: {
           </button>
         ) : null}
       </div>
-      <p id="showcase-search-scope" className="mt-1.5 text-xs leading-5 text-fg-3">
+      <p
+        id="showcase-search-scope"
+        className={searchable ? "sr-only" : "mt-1.5 text-xs leading-5 text-fg-3"}
+      >
         {searchable
           ? bt("불러온 목록 안에서 제목과 작가만 찾아요", "Search titles and creators in the loaded list only")
           : bt(
@@ -135,10 +138,12 @@ export function ShowcasePage() {
       <SiteContextualSubNav pathnameOverride="/showcase" className="mb-4" />
       <ShowcaseHeader />
 
-      <section aria-labelledby="showcase-browse-title" className="mt-5">
-        <ShowcaseSearchForm searchText={searchText} searchable={searchable} onFind={(q) => patchView({ q })} />
-        <GalleryToolbar view={view} onPatch={patchView} compactFilters />
-        <div className="mb-5 mt-5">
+      <section aria-labelledby="showcase-browse-title" className="mt-4">
+        <div className="showcase-controls-bar" data-testid="showcase-unified-toolbar">
+          <ShowcaseSearchForm searchText={searchText} searchable={searchable} onFind={(q) => patchView({ q })} />
+          <GalleryToolbar view={view} onPatch={patchView} compactFilters className="mb-0" />
+        </div>
+        <div className="mb-4 mt-4">
           <h2
             id="showcase-browse-title"
             data-ink="line"

@@ -145,13 +145,13 @@ export function TitleDetailQuickDecisionRibbon({
           </div>
         </div>
 
-        {/* 우측: 1클릭 1화 바로 읽기 + 3컷 리믹스 브리지 */}
+        {/* 우측: 경량 아웃라인 보조 1화 이동 + 3컷 리믹스 브리지 (히어로 단일 주 CTA와 경쟁하지 않음) */}
         <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
           {model.readFirstAction.kind === "internal" ? (
             <Link
               href={model.readFirstAction.href}
               data-testid="title-decision-read-first"
-              className="catalog-w4-action inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-2 [word-break:keep-all]"
+              className="catalog-w4-action inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/55 bg-accent-soft/65 px-4 py-2 text-xs font-semibold text-accent hover:border-accent hover:bg-accent-soft [word-break:keep-all]"
             >
               <BookOpen size={15} strokeWidth={1.6} aria-hidden="true" />
               {bt(model.readFirstAction.labelKo, model.readFirstAction.labelEn)}
@@ -168,7 +168,7 @@ export function TitleDetailQuickDecisionRibbon({
                   ? `${bt(model.readFirstAction.labelKo, model.readFirstAction.labelEn)} (${model.readFirstAction.platformName})`
                   : bt(model.readFirstAction.labelKo, model.readFirstAction.labelEn)
               }
-              className="catalog-w4-action inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-2 [word-break:keep-all]"
+              className="catalog-w4-action inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/55 bg-accent-soft/65 px-4 py-2 text-xs font-semibold text-accent hover:border-accent hover:bg-accent-soft [word-break:keep-all]"
             >
               <BookOpen size={15} strokeWidth={1.6} aria-hidden="true" />
               {bt(model.readFirstAction.labelKo, model.readFirstAction.labelEn)}
@@ -178,7 +178,7 @@ export function TitleDetailQuickDecisionRibbon({
             <a
               href={model.readFirstAction.href}
               data-testid="title-decision-read-first"
-              className="catalog-w4-action inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:bg-accent-2 [word-break:keep-all]"
+              className="catalog-w4-action inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/55 bg-accent-soft/65 px-4 py-2 text-xs font-semibold text-accent hover:border-accent hover:bg-accent-soft [word-break:keep-all]"
             >
               <Layers size={15} strokeWidth={1.6} aria-hidden="true" />
               {bt(model.readFirstAction.labelKo, model.readFirstAction.labelEn)}

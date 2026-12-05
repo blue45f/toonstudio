@@ -28,7 +28,16 @@ import { resolveSiteArtCardMetaForSubNavGroup } from "./site-experience/site-art
 import "./site-contextual-subnav.css";
 import "./site-experience/site-art-ui.css";
 
-const MAX_PRIMARY_RIBBON_ITEMS = 16;
+export const MAX_PRIMARY_RIBBON_ITEMS = 5;
+
+const SUBNAV_GROUP_ACCENT_VARS: Readonly<Record<ContextualHubGroupId, string>> = {
+  "promo-cuts-hub": "var(--spectrum-pigment-draw, var(--color-accent))",
+  "discover-hub": "var(--spectrum-pigment-3d, var(--color-accent))",
+  "community-hub": "var(--spectrum-pigment-character, var(--color-accent))",
+  "studio-hub": "var(--spectrum-pigment-draw, var(--color-accent))",
+  "market-hub": "var(--spectrum-pigment-market, var(--color-accent))",
+  "personal-library-hub": "var(--spectrum-pigment-collab, var(--color-accent))",
+};
 
 const SUBNAV_GROUP_ICONS: Readonly<Record<ContextualHubGroupId, LucideIcon>> = {
   "promo-cuts-hub": Film,
@@ -122,7 +131,7 @@ export function SiteContextualSubNav({
   if (!group) return null;
 
   const title = isKo ? group.koTitle : group.enTitle;
-  const style = { "--subnav-accent": group.accentToken } as CSSProperties;
+  const style = { "--subnav-accent": SUBNAV_GROUP_ACCENT_VARS[group.id] ?? group.accentToken } as CSSProperties;
   const nbCard = resolveSiteArtCardMetaForSubNavGroup(group.id);
   const simplicity = resolvePageSimplicityProfile(group.id);
   const goalCopy = isKo ? simplicity.koPrimaryGoal : simplicity.enPrimaryGoal;

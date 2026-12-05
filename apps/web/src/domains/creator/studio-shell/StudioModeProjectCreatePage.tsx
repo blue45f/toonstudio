@@ -1,7 +1,4 @@
-import {
-  Lightbulb,
-  Upload,
-} from "lucide-react";
+import { Lightbulb, Upload } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -14,73 +11,38 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import {
-  DEFAULT_WEBTOON_ONBOARDING_SELECTION,
-  createStudioWebtoonOnboardingProfile,
-  webtoonOnboardingProjectHref,
-  webtoonOnboardingSelectionFromSearchParams,
-  writeStudioWebtoonOnboardingProfile,
-  type WebtoonOnboardingSelection,
+  DEFAULT_WEBTOON_ONBOARDING_SELECTION, createStudioWebtoonOnboardingProfile,
+  webtoonOnboardingProjectHref, webtoonOnboardingSelectionFromSearchParams,
+  writeStudioWebtoonOnboardingProfile, type WebtoonOnboardingSelection,
 } from "@/shared/lib/webtoon-production-onboarding";
 
 import {
-  STUDIO_AUXILIARY_WORKSPACE_OPTIONS,
-  STUDIO_PROJECT_COLLABORATION_OPTIONS,
-  STUDIO_PROJECT_PURPOSE_OPTIONS,
-  studioProjectDefinitionFromSelection,
-  studioProjectFormatDocumentTitle,
-  studioProjectFormatProfile,
-  studioProjectFormatTemplate,
-  studioProjectFormatTemplateId,
-  type StudioAuxiliaryWorkspaceOption,
-  type StudioProjectFormatProfile,
+  STUDIO_AUXILIARY_WORKSPACE_OPTIONS, STUDIO_PROJECT_COLLABORATION_OPTIONS, STUDIO_PROJECT_PURPOSE_OPTIONS,
+  studioProjectDefinitionFromSelection, studioProjectFormatDocumentTitle, studioProjectFormatProfile,
+  studioProjectFormatTemplate, studioProjectFormatTemplateId,
+  type StudioAuxiliaryWorkspaceOption, type StudioProjectFormatProfile,
 } from "../studio-project-format-catalog";
 import type {
-  StudioProjectCollaboration, StudioProjectKind,
-  StudioProjectFormat,
-  StudioProjectPurpose,
-  StudioProjectStartPoint,
+  StudioProjectCollaboration, StudioProjectFormat, StudioProjectKind, StudioProjectPurpose, StudioProjectStartPoint,
 } from "../studio-project-definition";
 import {
-  resolveStudioCreateLane,
-  studioCreateExplicitLane,
-  studioCreateLanding,
-  studioCreateLaneForStartPoint,
-  studioCreateLaneSpec,
-  type StudioCreateLane,
+  resolveStudioCreateLane, studioCreateExplicitLane, studioCreateLanding,
+  studioCreateLaneForStartPoint, studioCreateLaneSpec, type StudioCreateLane,
 } from "../studio-create-lane";
 import { buildStudioModeLaunchHref, resolveStudioModeCreationPlan } from "../studio-mode-creation-plan";
-import {
-  createStudioProjectWithInitialDocument,
-  reuseOrCreateStudioProjectWithInitialDocument,
-} from "../studio-project-creation";
+import { createStudioProjectWithInitialDocument, reuseOrCreateStudioProjectWithInitialDocument } from "../studio-project-creation";
 import { STUDIO_PROJECT_CREATE_TEMPLATES } from "../save-first/studio-project-create-options";
 import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
 import {
-  CANVAS_DIMENSION_MAX,
-  CANVAS_DIMENSION_MIN,
-  CANVAS_HEIGHT_INPUT_ID,
-  CANVAS_WIDTH_INPUT_ID,
-  COLLABORATION_ICONS,
-  PROJECT_TITLE_INPUT_ID,
-  hrefWithFormat,
-  normalizedRequestedTemplate,
-  onboardingStartPointFromProject,
-  parseCanvasDimension,
-  projectPurposeFromOnboarding,
-  projectStartPointFromOnboarding,
-  requestedAuxiliary,
-  requestedCollaboration,
-  requestedDpi,
-  requestedFormat,
-  requestedSizeOverride,
-  requestedStartPoint,
-  standaloneDocumentTitle,
+  CANVAS_DIMENSION_MAX, CANVAS_DIMENSION_MIN, CANVAS_HEIGHT_INPUT_ID, CANVAS_WIDTH_INPUT_ID,
+  COLLABORATION_ICONS, PROJECT_TITLE_INPUT_ID, hrefWithFormat, normalizedRequestedTemplate,
+  onboardingStartPointFromProject, parseCanvasDimension, projectPurposeFromOnboarding,
+  projectStartPointFromOnboarding, requestedAuxiliary, requestedCollaboration, requestedDpi,
+  requestedFormat, requestedSizeOverride, requestedStartPoint, standaloneDocumentTitle,
   type AuxiliaryKind,
 } from "./studio-mode-project-create-helpers";
 import {
-  readStudioCreateSessionDraft,
-  useStudioHistoryEntrySessionKey,
-  writeStudioCreateSessionDraft,
+  readStudioCreateSessionDraft, useStudioHistoryEntrySessionKey, writeStudioCreateSessionDraft,
   type StudioCreatedWorkReceipt,
 } from "./studio-mode-project-create-session";
 import { StudioCanvasSafeZoneSimulator } from "./guided-flow/StudioCanvasSafeZoneSimulator";
@@ -88,6 +50,7 @@ import { findGuidedGenreStarter } from "./guided-flow/studio-guided-flow-catalog
 import { StudioCreateProductionPlanSection } from "./guided-flow/StudioCreateProductionPlanSection";
 import { StudioCreateKeyboardForm } from "./StudioCreateKeyboardForm";
 import { StudioCreateLaunchSummary, StudioCreateReturnToStart } from "./StudioCreateLaunchSummary";
+import { StudioCreateQuickLaunchBar, StudioCreateSampleTitleRow } from "./StudioCreateQuickLaunchBar";
 import { StudioCreateQuickPresetStrip, type StudioCreateQuickPreset } from "./StudioCreateQuickPresetStrip";
 import { StudioCreateReviewDetails } from "./StudioCreateReviewDetails";
 import { StudioJourneyStepBar } from "./StudioJourneyStepBar";
@@ -201,43 +164,24 @@ export function StudioModeProjectCreatePage() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, [creating]);
 
+  const sessionDraftSnapshot = useMemo(
+    () => ({
+      formatId, auxiliaryKind, templateId, title, titleEdited, lane, startPoint, purpose,
+      collaboration, onboardingEnabled, selection, sizeOverride, dpi, activeQuickPresetId,
+      step: stepFlow.step,
+    }),
+    [
+      activeQuickPresetId, auxiliaryKind, collaboration, dpi, formatId, lane, onboardingEnabled,
+      purpose, selection, sizeOverride, startPoint, stepFlow.step, templateId, title, titleEdited,
+    ],
+  );
+
   useEffect(() => {
     writeStudioCreateSessionDraft(sessionKey, {
-      formatId,
-      auxiliaryKind,
-      templateId,
-      title,
-      titleEdited,
-      lane,
-      startPoint,
-      purpose,
-      collaboration,
-      onboardingEnabled,
-      selection,
-      sizeOverride,
-      dpi,
-      activeQuickPresetId,
-      step: stepFlow.step,
+      ...sessionDraftSnapshot,
       createdReceipt: createdReceiptRef.current,
     });
-  }, [
-    activeQuickPresetId,
-    auxiliaryKind,
-    collaboration,
-    formatId,
-    lane,
-    onboardingEnabled,
-    purpose,
-    selection,
-    sessionKey,
-    sizeOverride,
-    dpi,
-    startPoint,
-    stepFlow.step,
-    templateId,
-    title,
-    titleEdited,
-  ]);
+  }, [sessionDraftSnapshot, sessionKey]);
 
   const format = studioProjectFormatProfile(formatId);
   const auxiliary = STUDIO_AUXILIARY_WORKSPACE_OPTIONS.find((option) => option.id === auxiliaryKind) ?? null;
@@ -384,21 +328,7 @@ export function StudioModeProjectCreatePage() {
       };
       createdReceiptRef.current = nextReceipt;
       writeStudioCreateSessionDraft(sessionKey, {
-        formatId,
-        auxiliaryKind,
-        templateId,
-        title,
-        titleEdited,
-        lane,
-        startPoint,
-        purpose,
-        collaboration,
-        onboardingEnabled,
-        selection,
-        sizeOverride,
-        dpi,
-        activeQuickPresetId,
-        step: stepFlow.step,
+        ...sessionDraftSnapshot,
         createdReceipt: nextReceipt,
       });
       ensureStudioSaveProfile(window.localStorage, result.project.id, {
@@ -455,6 +385,11 @@ export function StudioModeProjectCreatePage() {
     return create();
   }
 
+  const activeAdvancedCount =
+    (sizeOverride ? 1 : 0)
+    + (!auxiliary && purpose !== "serial" ? 1 : 0)
+    + (!auxiliary && collaboration !== "solo" ? 1 : 0);
+
   return (
     <StudioCreateStepScope onReturn={returnToReview}>
     <div
@@ -492,12 +427,12 @@ export function StudioModeProjectCreatePage() {
               className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl border border-accent/40 bg-accent-soft/35 px-4 py-3 text-sm text-fg"
             >
               <Lightbulb size={16} className="shrink-0 text-accent" aria-hidden="true" />
-              <span className="font-black text-accent">{bt("가져온 아이디어", "Imported idea")}</span>
-              <span className="min-w-0 break-words font-bold [word-break:keep-all]">{importedIdea}</span>
+              <span className="font-semibold text-accent">{bt("가져온 아이디어", "Imported idea")}</span>
+              <span className="min-w-0 break-words font-semibold [word-break:keep-all]">{importedIdea}</span>
               <button
                 type="button"
                 onClick={focusName}
-                className="ml-auto inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-bold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                className="ml-auto inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
               >
                 {bt("프로젝트 이름으로 채웠어요 · 확인하기", "Used as the project name · Review")}
               </button>
@@ -506,17 +441,35 @@ export function StudioModeProjectCreatePage() {
 
           <StudioCreateStepPanel step={1} current={stepFlow.step}>
             <StudioCreateFormatStep format={format} auxiliary={auxiliary} locale={locale} onFormat={chooseFormat} onAuxiliary={chooseAuxiliary}
-              primaryAction={<StudioCreateStepActions step={1} onStep={stepFlow.goTo} />} />
+              primaryAction={(
+                <StudioCreateQuickLaunchBar
+                  step={1}
+                  formatId={auxiliary ? null : format.id}
+                  targetTitle={targetTitle}
+                  width={documentWidth}
+                  height={documentHeight}
+                  nextStepLabel={nextStepLabel}
+                  ready={titleReady && sizeReady}
+                  onStep={stepFlow.goTo}
+                  onJumpToReview={returnToReview}
+                />
+              )}
+            />
             <details className="studio-create-genre-options" data-studio-create-genres="true" open={Boolean(activeQuickPresetId) || undefined}>
-              <summary>{bt("장르 예시로 시작하기", "Start from a genre example")}</summary>
-          <StudioCreateQuickPresetStrip
-            activePresetId={activeQuickPresetId}
-            onSelectPreset={applyQuickPreset}
-            onQuickStart={titleReady && sizeReady ? returnToReview : undefined}
-            quickStartLabel={bt("시작 전 확인", "Review before starting")}
-            quickStartSummary={`${title.trim() || targetTitle} · ${documentWidth} × ${documentHeight}px · ${nextStepLabel}`}
-            creating={creating}
-          />
+              <summary className="studio-create-disclosure-summary">
+                <span>{bt("장르·한 줄 AI로 채우기", "Fill with genre examples or one-line AI")}</span>
+                <span className="studio-create-disclosure-badge tabular-nums" data-active-count={activeQuickPresetId ? 1 : 0}>
+                  {activeQuickPresetId ? bt("1개 적용됨", "1 active") : bt("4개 예시", "4 presets")}
+                </span>
+              </summary>
+              <StudioCreateQuickPresetStrip
+                activePresetId={activeQuickPresetId}
+                onSelectPreset={applyQuickPreset}
+                onQuickStart={titleReady && sizeReady ? returnToReview : undefined}
+                quickStartLabel={bt("시작 전 확인", "Review before starting")}
+                quickStartSummary={`${title.trim() || targetTitle} · ${documentWidth} × ${documentHeight}px · ${nextStepLabel}`}
+                creating={creating}
+              />
             </details>
           </StudioCreateStepPanel>
           <StudioCreateStepPanel step={2} current={stepFlow.step}>
@@ -528,7 +481,7 @@ export function StudioModeProjectCreatePage() {
           >
             <div className="mt-4 grid gap-3 md:grid-cols-2">
               <div>
-                <label className="block text-xs font-bold text-fg-2" htmlFor={PROJECT_TITLE_INPUT_ID}>
+                <label className="block text-xs font-semibold text-fg-2" htmlFor={PROJECT_TITLE_INPUT_ID}>
                   {bt("프로젝트 이름", "Project name")}
                   <input
                     id={PROJECT_TITLE_INPUT_ID}
@@ -543,39 +496,19 @@ export function StudioModeProjectCreatePage() {
                       setTitle(event.target.value);
                       setTitleEdited(true);
                     }}
-                    className="mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm font-bold text-fg outline-none focus:border-accent"
+                    className="mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent"
                   />
                 </label>
                 {!titleReady ? <p id="studio-create-name-step-reason" role="alert" className="mt-2 text-sm text-danger">{bt("프로젝트 이름을 입력해 주세요.", "Enter a project name.")}</p> : null}
-                <details className="studio-create-genre-options" aria-label={bt("임시 제목 예시", "Working title examples")}>
-                  <summary>{bt("이름 예시 보기", "See name examples")}</summary>
-                <div className="flex flex-wrap items-center gap-1.5 p-2">
-                  <span className="text-[0.68rem] text-fg-3">{bt("임시 제목:", "Quick title:")}</span>
-                  {([
-                    ["1화 초안", "Episode 1 Draft"],
-                    ["비 오는 날의 만남", "Rainy Day Encounter"],
-                    ["일상 4컷 기록", "4-Panel Daily Note"],
-                  ] as const).map(([koTitle, enTitle]) => {
-                    const sample = bt(koTitle, enTitle);
-                    return (
-                      <button
-                        key={koTitle}
-                        type="button"
-                        onClick={() => {
-                          setActiveQuickPresetId(null);
-                          setTitle(sample);
-                          setTitleEdited(true);
-                        }}
-                        className="min-h-12 rounded-full border border-line bg-panel/70 px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                      >
-                        {sample}
-                      </button>
-                    );
-                  })}
-                </div>
-                </details>
+                <StudioCreateSampleTitleRow
+                  onSelectTitle={(sample) => {
+                    setActiveQuickPresetId(null);
+                    setTitle(sample);
+                    setTitleEdited(true);
+                  }}
+                />
               </div>
-              <label className="block text-xs font-bold text-fg-2" htmlFor="studio-mode-template">
+              <label className="block text-xs font-semibold text-fg-2" htmlFor="studio-mode-template">
                 {bt("형식·초기 크기", "Format and initial size")}
                 <select
                   id="studio-mode-template"
@@ -586,7 +519,7 @@ export function StudioModeProjectCreatePage() {
                     setTemplateId(event.target.value);
                     setSizeOverride(null);
                   }}
-                  className="mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm font-bold text-fg outline-none focus:border-accent"
+                  className="mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent"
                 >
                   {(auxiliary ? auxiliaryTemplates : format.templates).map((option) => (
                     <option key={option.id} value={option.id}>
@@ -595,34 +528,32 @@ export function StudioModeProjectCreatePage() {
                   ))}
                 </select>
                 {!auxiliary ? (
-                  <span className="mt-1.5 block text-[0.68rem] leading-5 text-fg-2">
+                  <span className="mt-1.5 block text-xs leading-5 text-fg-2">
                     {bt(mainTemplate.detailKo, mainTemplate.detailEn)}
                   </span>
                 ) : null}
               </label>
             </div>
-            <details className="studio-create-genre-options">
-              <summary>{bt("원고 크기 미리보기", "Preview the canvas size")}</summary>
-            <StudioCanvasSafeZoneSimulator
-              width={documentWidth}
-              height={documentHeight}
-              formatId={auxiliary ? undefined : format.id}
-              pageCount={selectedPageCount}
-            />
-            </details>
           </FormStepSection>
           <details ref={advancedSettingsRef} className="mt-4 rounded-3xl border border-line bg-card p-4 sm:p-5" data-studio-create-advanced="true">
-            <summary className="min-h-12 cursor-pointer content-center rounded-xl text-sm font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              {bt("크기·제작 목적·협업 설정 (선택)", "Size, purpose and collaboration (optional)")}
-              <span className="mt-1 block text-xs font-normal leading-5 text-fg-2">{bt("직접 정할 필요가 있을 때만 바꾸세요. 접어도 선택한 값은 유지돼요.", "Change these only when needed. Collapsing this section keeps your choices.")}</span>
+            <summary className="studio-create-disclosure-summary min-h-12 cursor-pointer rounded-xl text-sm font-semibold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              <span className="min-w-0">
+                <span className="block">{bt("크기·협업·미리보기 고급 설정", "Size, collaboration & preview settings")}</span>
+                <span className="mt-0.5 block text-xs font-normal leading-5 text-fg-2">{bt("직접 정할 필요가 있을 때만 바꾸세요. 접어도 선택한 값은 유지돼요.", "Change these only when needed. Collapsing this section keeps your choices.")}</span>
+              </span>
+              <span className="studio-create-disclosure-badge tabular-nums" data-active-count={activeAdvancedCount}>
+                {activeAdvancedCount > 0
+                  ? bt(`${activeAdvancedCount}개 변경됨`, `${activeAdvancedCount} active`)
+                  : bt("기본값", "Default")}
+              </span>
             </summary>
             {!sizeReady ? <p id="studio-create-size-step-reason" role="alert" className="mt-3 text-sm text-danger">{bt("너비와 높이는 1부터 1,000,000 사이의 정수로 입력해 주세요.", "Enter width and height as whole numbers between 1 and 1,000,000.")}</p> : null}
             <fieldset className="mt-4" data-studio-create-custom-size="true">
-              <legend className="text-xs font-bold text-fg-2">
+              <legend className="text-xs font-semibold text-fg-2">
                 {bt("캔버스 크기 직접 입력", "Enter canvas size directly")}
               </legend>
               <div className="mt-2 flex flex-wrap items-end gap-3" data-studio-create-dimensions="true">
-                <label className="block text-xs font-bold text-fg-2" htmlFor={CANVAS_WIDTH_INPUT_ID}>
+                <label className="block text-xs font-semibold text-fg-2" htmlFor={CANVAS_WIDTH_INPUT_ID}>
                   {bt("너비(px)", "Width (px)")}
                   <input
                     id={CANVAS_WIDTH_INPUT_ID}
@@ -642,11 +573,11 @@ export function StudioModeProjectCreatePage() {
                         height: sizeOverride?.height ?? String(modePlan.document.height),
                       });
                     }}
-                    className="mt-2 min-h-11 w-36 rounded-xl border border-line bg-panel px-3 text-sm font-bold text-fg outline-none focus:border-accent"
+                    className="mt-2 min-h-11 w-36 rounded-xl border border-line bg-panel px-3 text-sm font-semibold tabular-nums text-fg outline-none focus:border-accent"
                   />
                 </label>
-                <span aria-hidden="true" className="pb-3 text-sm font-black text-fg-2">×</span>
-                <label className="block text-xs font-bold text-fg-2" htmlFor={CANVAS_HEIGHT_INPUT_ID}>
+                <span aria-hidden="true" className="pb-3 text-sm font-semibold text-fg-2">×</span>
+                <label className="block text-xs font-semibold text-fg-2" htmlFor={CANVAS_HEIGHT_INPUT_ID}>
                   {bt("높이(px)", "Height (px)")}
                   <input
                     id={CANVAS_HEIGHT_INPUT_ID}
@@ -666,20 +597,20 @@ export function StudioModeProjectCreatePage() {
                         height: event.target.value,
                       });
                     }}
-                    className="mt-2 min-h-11 w-36 rounded-xl border border-line bg-panel px-3 text-sm font-bold text-fg outline-none focus:border-accent"
+                    className="mt-2 min-h-11 w-36 rounded-xl border border-line bg-panel px-3 text-sm font-semibold tabular-nums text-fg outline-none focus:border-accent"
                   />
                 </label>
                 {sizeOverride ? (
                   <button
                     type="button"
                     onClick={() => setSizeOverride(null)}
-                    className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-bold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                    className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
                     {bt("템플릿 크기로 되돌리기", "Reset to template size")}
                   </button>
                 ) : null}
               </div>
-              <p className="mt-1.5 text-[0.68rem] leading-5 text-fg-2">
+              <p className="mt-1.5 text-xs leading-5 text-fg-2">
                 {sizeOverride
                   ? bt(
                     "템플릿 기본 크기와 다르게 직접 지정한 크기로 첫 문서를 만들어요.",
@@ -693,9 +624,9 @@ export function StudioModeProjectCreatePage() {
             </fieldset>
 
             {!auxiliary ? (
-              <div className="mt-4 grid gap-4 lg:grid-cols-2">
+              <div className="mt-4 grid gap-4 border-t border-line pt-4 lg:grid-cols-2">
                 <fieldset>
-                  <legend className="text-xs font-bold text-fg-2">{bt("제작 목적", "Production purpose")}</legend>
+                  <legend className="text-xs font-semibold text-fg-2">{bt("제작 목적", "Production purpose")}</legend>
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     {STUDIO_PROJECT_PURPOSE_OPTIONS.map((option) => {
                       const active = purpose === option.id;
@@ -711,7 +642,7 @@ export function StudioModeProjectCreatePage() {
                           )}
                         >
                           <strong className="block text-xs text-fg">{bt(option.titleKo, option.titleEn)}</strong>
-                          <span className="mt-1 block text-[0.68rem] leading-5 text-fg-2">
+                          <span className="mt-1 block text-xs leading-5 text-fg-2">
                             {bt(option.descriptionKo, option.descriptionEn)}
                           </span>
                         </button>
@@ -721,7 +652,7 @@ export function StudioModeProjectCreatePage() {
                 </fieldset>
 
                 <fieldset>
-                  <legend className="text-xs font-bold text-fg-2">{bt("작업 방식", "Collaboration")}</legend>
+                  <legend className="text-xs font-semibold text-fg-2">{bt("작업 방식", "Collaboration")}</legend>
                   <div className="mt-2 grid gap-2 sm:grid-cols-3">
                     {STUDIO_PROJECT_COLLABORATION_OPTIONS.map((option) => {
                       const Icon = COLLABORATION_ICONS[option.id];
@@ -739,7 +670,7 @@ export function StudioModeProjectCreatePage() {
                         >
                           <Icon size={16} className={active ? "text-accent" : "text-fg-2"} aria-hidden="true" />
                           <strong className="mt-2 block text-xs text-fg">{bt(option.titleKo, option.titleEn)}</strong>
-                          <span className="mt-1 line-clamp-2 block text-[0.68rem] leading-5 text-fg-2">
+                          <span className="mt-1 line-clamp-2 block text-xs leading-5 text-fg-2">
                             {bt(option.descriptionKo, option.descriptionEn)}
                           </span>
                         </button>
@@ -756,9 +687,26 @@ export function StudioModeProjectCreatePage() {
                 )}
               </p>
             )}
+            <div className="mt-4 border-t border-line pt-4">
+              <StudioCanvasSafeZoneSimulator
+                width={documentWidth}
+                height={documentHeight}
+                formatId={auxiliary ? undefined : format.id}
+                pageCount={selectedPageCount}
+              />
+            </div>
             <StudioCreateReturnToStart />
           </details>
-            <StudioCreateStepActions step={2} onStep={stepFlow.goTo} ready={titleReady && sizeReady} />
+            <StudioCreateQuickLaunchBar
+              step={2}
+              formatId={auxiliary ? null : format.id}
+              targetTitle={title.trim() || targetTitle}
+              width={documentWidth}
+              height={documentHeight}
+              nextStepLabel={nextStepLabel}
+              ready={titleReady && sizeReady}
+              onStep={stepFlow.goTo}
+            />
           </StudioCreateStepPanel>
           <StudioCreateStepPanel step={3} current={stepFlow.step}>
             <StudioCreateStepActions step={3} onStep={stepFlow.goTo} />
@@ -785,10 +733,9 @@ export function StudioModeProjectCreatePage() {
               onSyncStartPoint={chooseStartPoint} onSyncPurpose={setPurpose} onSyncCollaboration={setCollaboration}
             />
           ) : null}
-          <details className="studio-create-genre-options">
-            <summary>{bt("작품 제작 흐름 보기", "See the production journey")}</summary>
+          <div className="mt-4 border-t border-line pt-4">
             <StudioJourneyStepBar currentStep="start" startHref="/create" allowCurrentStepLink />
-          </details>
+          </div>
           </StudioCreateStepPanel>
           </>}
         </StudioCreateKeyboardForm>

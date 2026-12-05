@@ -10,7 +10,34 @@ import { RANK_AXES } from "@/shared/lib/ranking";
 
 import { RankingPage } from "./RankingPage";
 
-vi.mock("@/shared/components/ranking-board", () => ({ RankingBoard: ({ initialAxis, initialPlatform }: { initialAxis: string; initialPlatform: string }) => <div data-testid="ranking-board" data-axis={initialAxis} data-platform={initialPlatform} /> }));
+vi.mock("@/shared/components/ranking-board", () => ({
+  RankingBoard: ({
+    initialAxis,
+    initialPeriod,
+    initialPlatform,
+    onQuerySync,
+  }: {
+    initialAxis: string;
+    initialPeriod?: string;
+    initialPlatform: string;
+    onQuerySync?: (patch: { axis?: string; period?: string; platform?: string }) => void;
+  }) => (
+    <div
+      data-testid="ranking-board"
+      data-axis={initialAxis}
+      data-period={initialPeriod ?? "weekly"}
+      data-platform={initialPlatform}
+    >
+      <button
+        type="button"
+        data-testid="mock-sync-rating-monthly"
+        onClick={() => onQuerySync?.({ axis: "rating", period: "monthly" })}
+      >
+        동기화
+      </button>
+    </div>
+  ),
+}));
 vi.mock("@/shared/components/ranking-method", () => ({ RankingMethod: () => <p>산식 본문</p> }));
 vi.mock("@/shared/components/share-page-button", () => ({ SharePageButton: () => <button type="button">랭킹 공유</button> }));
 
@@ -120,7 +147,7 @@ it("다음 행동은 카드 대신 간결한 링크로 제공하고 상세 설�
   expect(within(next).getByRole("link", { name: /조건으로 탐색.*장르·태그·상태/u })).toBeTruthy();
 });
 
-it("상위 3편 스포트라이트 카드가 세로 플렉스+2열 본문(.ranking-top3-main)을 유지하고 RankRow 1열이 48px 이상을 확보한다", () => {
+it("상위 3편 스포트라이트 카드가 비대칭 1위 포디움(1.32fr:1fr:1fr)·54px 썸네일·단일 토글·URL 동기화를 유지한다", () => {
   const pageSource = readFileSync(resolve(process.cwd(), "apps/web/src/domains/catalog/RankingPage.tsx"), "utf8");
   const densityCss = readFileSync(resolve(process.cwd(), "apps/web/src/domains/catalog/ranking-page-density.css"), "utf8");
   const rankRowSource = readFileSync(resolve(process.cwd(), "apps/web/src/shared/components/rank-row.tsx"), "utf8");
@@ -132,19 +159,29 @@ it("상위 3편 스포트라이트 카드가 세로 플렉스+2열 본문(.ranki
   expect(pageSource).toContain('as="div"');
   expect(pageSource).toContain('titleAs="div"');
   expect(pageSource).toContain("hideOverlayText");
+  expect(pageSource).toContain("interactiveTilt");
   expect(pageSource).not.toContain("priority={idx === 0}");
-  expect(rankRowSource).toContain("grid-cols-[3rem_2.25rem_minmax(0,1fr)_auto]");
-  expect(rankRowSource).toContain("sm:grid-cols-[3.5rem_2.5rem_minmax(0,1fr)_auto]");
+  expect(rankRowSource).toContain("grid-cols-[3rem_3.375rem_minmax(0,1fr)_auto]");
+  expect(rankRowSource).toContain("sm:grid-cols-[3.5rem_3.375rem_minmax(0,1fr)_auto]");
+  expect(rankRowSource).toContain("data-rank-row-badge={rank}");
   expect(rankRowSource).toContain("priority={entryIndex !== undefined && entryIndex < 6}");
 
-  // 전 뷰포트(375px~1920px) 전체 너비 균등 3열 정렬 및 폴백 표지 3:4 비율·여백 일관성 계약
+  // 전 뷰포트(375px~1920px) 정렬, 데스크톱 1.32fr:1fr:1fr 비대칭 1위 포디움 및 폴백 표지 3:4 비율 일관성 계약
   expect(densityCss).toMatch(/\.ranking-top3-grid\s*\{[^}]*width:\s*100%;[^}]*align-items:\s*stretch;/u);
   expect(densityCss).toMatch(/\.ranking-top3-card\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*padding:\s*1rem;/u);
   expect(densityCss).toMatch(/\.ranking-top3-cover\s+\.cover-card-poster\s*\{[^}]*aspect-ratio:\s*3\s*\/\s*4;[^}]*width:\s*100%;/u);
   expect(densityCss).toMatch(/@media\s*\(min-width:\s*768px\)\s*and\s*\(max-width:\s*1023px\)\s*\{[\s\S]*\.ranking-top3-main\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/u);
-  expect(densityCss).toMatch(/@media\s*\(min-width:\s*1024px\)\s*\{[\s\S]*\.ranking-top3-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/u);
+  expect(densityCss).toMatch(/@media\s*\(min-width:\s*1024px\)\s*\{[\s\S]*\.ranking-top3-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1\.32fr\) minmax\(0, 1fr\) minmax\(0, 1fr\);/u);
   expect(densityCss).not.toContain("1.35fr");
   expect(pageSource).toContain('className="ranking-top3-grid ink-cascade mb-5 w-full"');
+
+  renderPage("/ranking");
+  const board = screen.getByTestId("ranking-board");
+  expect(board.getAttribute("data-axis")).toBe("popular");
+  expect(board.getAttribute("data-period")).toBe("weekly");
+  fireEvent.click(screen.getByTestId("mock-sync-rating-monthly"));
+  expect(board.getAttribute("data-axis")).toBe("rating");
+  expect(board.getAttribute("data-period")).toBe("monthly");
 });
 
 it("산식 설명은 중첩 없는 단일 SiteDisclosure에 둔다", () => {

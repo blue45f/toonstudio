@@ -9,10 +9,162 @@
   scroll-margin-block-start: 6rem;
   scroll-margin-block-end: 6rem;
 }
+
+/* 5종 판형 도메인 안료 매핑 (Worker 1 폴백 병기) */
+[data-format-pigment="draw"] { --format-pigment: var(--spectrum-pigment-draw, var(--color-accent)); }
+[data-format-pigment="character"] { --format-pigment: var(--spectrum-pigment-character, var(--color-accent-2, var(--color-accent))); }
+[data-format-pigment="market"] { --format-pigment: var(--spectrum-pigment-market, var(--color-good, var(--color-accent))); }
+[data-format-pigment="3d"] { --format-pigment: var(--spectrum-pigment-3d, var(--color-cool, var(--color-accent))); }
+
+.studio-create-format-card {
+  box-shadow: var(--atelier-pigment-edge, inset 0 1.5px 0 color-mix(in oklch, var(--format-pigment, var(--color-accent)) 45%, transparent));
+  border-color: color-mix(in oklch, var(--format-pigment, var(--color-accent)) 28%, var(--color-line));
+}
+.studio-create-format-card.is-active {
+  border-color: var(--format-pigment, var(--color-accent));
+  background:
+    radial-gradient(100% 90% at 50% 0%, var(--spectrum-domain-pigment-wash, color-mix(in oklch, var(--format-pigment, var(--color-accent)) 12%, transparent)), transparent 65%),
+    var(--color-panel);
+  box-shadow: inset 0 2px 0 var(--format-pigment, var(--color-accent));
+}
+
+.studio-format-visual-surface.is-active {
+  border-color: color-mix(in oklch, var(--format-pigment, var(--color-accent)) 56%, var(--color-line));
+  background: color-mix(in oklch, var(--format-pigment, var(--color-accent)) 10%, var(--color-panel));
+}
+.studio-format-frame {
+  border-color: color-mix(in oklch, var(--format-pigment, var(--color-accent)) 46%, var(--color-line-strong));
+  background: linear-gradient(135deg, color-mix(in oklch, var(--format-pigment, var(--color-accent)) 16%, var(--color-panel)), var(--color-panel));
+}
+.studio-format-frame-chip {
+  background: color-mix(in oklch, var(--format-pigment, var(--color-accent)) 26%, var(--color-raised));
+}
+.studio-format-frame-badge {
+  background: var(--format-pigment, var(--color-accent));
+  color: var(--color-on-accent);
+}
+.studio-format-frame-play {
+  color: var(--format-pigment, var(--color-accent));
+}
+.studio-format-frame-orb {
+  border-color: color-mix(in oklch, var(--format-pigment, var(--color-accent)) 52%, transparent);
+  background: color-mix(in oklch, var(--format-pigment, var(--color-accent)) 18%, transparent);
+}
+.studio-format-preview-card {
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--format-pigment, var(--color-accent)) 55%, transparent);
+}
+.studio-format-preview-eyebrow {
+  color: var(--format-pigment, var(--color-accent));
+}
+
+.studio-create-preset-tile {
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--format-pigment, var(--color-accent)) 46%, transparent);
+}
+.studio-create-preset-tile.is-active {
+  border-color: var(--format-pigment, var(--color-accent));
+}
+
+.studio-create-quick-launch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin: 0.85rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in oklch, var(--format-pigment, var(--color-accent)) 34%, var(--color-line));
+  border-radius: 1rem;
+  background:
+    radial-gradient(90% 100% at 0% 50%, color-mix(in oklch, var(--format-pigment, var(--color-accent)) 10%, transparent), transparent 62%),
+    var(--color-card);
+  box-shadow: inset 0 1.5px 0 color-mix(in oklch, var(--format-pigment, var(--color-accent)) 52%, transparent);
+}
+.studio-create-quick-launch-meta {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: 0.65rem;
+}
+.studio-create-quick-launch-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--format-pigment, var(--color-accent));
+}
+.studio-create-quick-launch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.studio-create-quick-launch-actions .studio-create-step-actions {
+  margin: 0;
+}
+.studio-create-fast-review-btn {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  font-size: 0.875rem;
+  font-weight: 600;
+  word-break: keep-all;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.studio-create-fast-review-btn:hover {
+  border-color: var(--format-pigment, var(--color-accent));
+  background: var(--color-raised);
+}
+.studio-create-fast-review-btn:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.studio-create-disclosure-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  list-style: none;
+}
+.studio-create-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+.studio-create-disclosure-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 0.1875rem 0.625rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-panel);
+  color: var(--color-fg-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.studio-create-disclosure-badge:not([data-active-count="0"]) {
+  border-color: color-mix(in oklch, var(--color-accent) 45%, var(--color-line));
+  background: var(--color-accent-soft);
+  color: var(--color-fg);
+}
+
 @media (max-width: 639px) {
   [data-studio-outcome-create="true"] [data-studio-create-format] > [data-studio-format-visual] {
     height: 4.25rem;
     margin-top: 0;
+  }
+  .studio-create-quick-launch-actions {
+    width: 100%;
+  }
+  .studio-create-quick-launch-actions .studio-create-step-actions {
+    flex: 1;
   }
 }
 
@@ -42,5 +194,29 @@
 @media (max-width: 639px) {
   [data-studio-outcome-create="true"] [data-studio-create-form] :is(input, select) {
     font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-create-fast-review-btn,
+  .studio-create-format-card {
+    transition: none;
+  }
+}
+:root[data-design-theme="contrast"] .studio-create-format-card,
+:root[data-design-theme="contrast"] .studio-create-quick-launch-bar,
+:root[data-design-theme="contrast"] .studio-format-preview-card {
+  background-image: none;
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  .studio-create-format-card,
+  .studio-create-quick-launch-bar,
+  .studio-format-preview-card,
+  .studio-create-disclosure-badge {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
   }
 }

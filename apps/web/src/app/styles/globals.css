@@ -125,6 +125,16 @@
   --color-muted-foreground: var(--color-fg-2);
   --color-border: var(--color-line);
   --color-destructive: var(--color-bad);
+  /* 5대 도메인 안료·활성 도메인 별칭 — TSX에서 원시 색 없이 바로 소비한다. */
+  --color-pigment-draw: var(--spectrum-pigment-draw);
+  --color-pigment-3d: var(--spectrum-pigment-3d);
+  --color-pigment-character: var(--spectrum-pigment-character);
+  --color-pigment-market: var(--spectrum-pigment-market);
+  --color-pigment-collab: var(--spectrum-pigment-collab);
+  --color-domain: var(--spectrum-domain-pigment);
+  --color-domain-soft: var(--spectrum-domain-pigment-soft);
+  --color-domain-border: var(--spectrum-domain-pigment-border);
+  --color-domain-on: var(--spectrum-domain-pigment-on);
 
   /* 타이포 — grotesque=데이터/serif=문학/sans=한국어UI */
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont,
@@ -133,7 +143,7 @@
   --font-serif: "Nanum Myeongjo", "Pretendard Variable", ui-serif, Georgia, serif;
 
   /* 모션 */
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* 반경 */

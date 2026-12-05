@@ -3,6 +3,14 @@ import type { StudioProjectKind } from "./studio-project-library-reader";
 import { STUDIO_WEBTOON_CANVAS_PRESETS } from "./studio-webtoon-canvas-presets";
 
 export type StudioProjectFormatVisual = "vertical-scroll" | "card-sequence" | "page-spread" | "timeline" | "canvas";
+export type StudioFormatPigmentDomain = "draw" | "character" | "market" | "3d";
+
+export function studioFormatPigmentDomain(formatId: StudioProjectFormat | null | undefined): StudioFormatPigmentDomain {
+  if (formatId === "cuttoon") return "character";
+  if (formatId === "motion-toon") return "market";
+  if (formatId === "illustration") return "3d";
+  return "draw";
+}
 
 export interface StudioProjectFormatTemplateOption {
   readonly id: string;
@@ -279,6 +287,9 @@ export function studioProjectFormatFromLegacy(
   kind?: string | null,
   templateId?: string | null,
 ): StudioProjectFormat | null {
+  if (kind === "four-cut" || templateId === "four-cut-classic" || templateId?.startsWith("four-cut-")) {
+    return "cuttoon";
+  }
   if (kind === "animation" || templateId?.startsWith("motion-toon-")) return "motion-toon";
   if (kind === "illustration" || templateId?.startsWith("illustration-")) return "illustration";
   if (kind !== "webtoon" && !templateId?.startsWith("webtoon-") && !templateId?.startsWith("cuttoon-") && !templateId?.startsWith("page-comic-")) return null;
