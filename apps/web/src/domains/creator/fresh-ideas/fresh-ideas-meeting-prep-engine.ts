@@ -5,6 +5,7 @@
  */
 
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
+import type { AdvisoryPanelReviewResult } from "./fresh-ideas-skill-chaining-engine";
 import { deidentifyInternalDraftText, type ChainedSkillId } from "./fresh-ideas-quality-ecosystem";
 
 export type ChainingTabId = "perspectives" | "energy" | "voice" | "meeting";
@@ -30,12 +31,15 @@ export interface MeetingPrepBriefResult {
   readonly syncTypeLabelKo: string;
   readonly horizon: MeetingTimeHorizonId;
   readonly walkInEscapeHatchActive: boolean;
+  readonly relayedFromAdvisory: boolean;
   readonly headerLineKo: string;
   readonly glanceCard: MeetingGlanceCard;
   readonly mustDoItemsKo: readonly string[];
   readonly mustKnowItemsKo: readonly string[];
   readonly watchOutItemsKo: readonly string[];
   readonly openingMoveKo: string;
+  readonly preMeetingMemoHeadlineKo: string;
+  readonly preMeetingMemoBodyKo: string;
   readonly clipboardBriefKo: string;
 }
 
@@ -51,6 +55,7 @@ export function buildMeetingPrepBrief(params: {
   readonly syncType?: MeetingSyncTypeId;
   readonly horizon?: MeetingTimeHorizonId;
   readonly customCommitmentKo?: string;
+  readonly relayedAdvisory?: AdvisoryPanelReviewResult | null;
   readonly preservedUrls?: readonly string[];
   readonly privacyMaskEnabled?: boolean;
 }): MeetingPrepBriefResult {
@@ -60,6 +65,7 @@ export function buildMeetingPrepBrief(params: {
     syncType = "editorial-review",
     horizon = "standard-30m",
     customCommitmentKo = "",
+    relayedAdvisory = null,
     preservedUrls = [],
     privacyMaskEnabled = false,
   } = params;
@@ -123,13 +129,16 @@ export function buildMeetingPrepBrief(params: {
   );
 
   const mustKnowItemsKo = Object.freeze([
+    ...(relayedAdvisory
+      ? [`5인 자문단 표결 반영 (${relayedAdvisory.voteSummaryKo}): ${mask(relayedAdvisory.consensusVerdictKo)}`]
+      : []),
     `핵심 전환 각도: ${safeAngle}`,
     `합의된 안전 경계: ${boundaryNote}`,
     ...(preservedUrls.length > 0 ? [`참조 출처 보존됨: ${preservedUrls.join(", ")}`] : []),
   ]);
 
   const watchOutItemsKo = Object.freeze([
-    topRiskKo,
+    relayedAdvisory ? `자문단 반전 임계치 주의: ${mask(relayedAdvisory.decisionFlipThresholdKo)}` : topRiskKo,
     ...(safeCommitment
       ? [`미회신 주의: "${safeCommitment}" 관련 후속 확인이 늦어지면 다음 검수 승인 게이트가 밀릴 수 있어요.`]
       : ["범위 확장 경계: 전체 회차 동시 개편 요구가 나오면 다음 주 오전 집중 구간 안건으로 분리 배정하세요."]),
@@ -163,11 +172,15 @@ export function buildMeetingPrepBrief(params: {
     openingMoveKo,
   ].join("\n");
 
+  const preMeetingMemoHeadlineKo = `[사전 안건 공유] ${safeTitle} — ${lens.labelKo} 기준선 합의 건`;
+  const preMeetingMemoBodyKo = `${contextAndGoalKo} 핵심 준비 사항은 ${mustDoItemsKo[0]}이며, ${watchOutItemsKo[0]}`;
+
   return Object.freeze({
     syncType,
     syncTypeLabelKo,
     horizon,
     walkInEscapeHatchActive,
+    relayedFromAdvisory: Boolean(relayedAdvisory),
     headerLineKo,
     glanceCard: Object.freeze({
       contextAndGoalKo,
@@ -178,6 +191,8 @@ export function buildMeetingPrepBrief(params: {
     mustKnowItemsKo,
     watchOutItemsKo,
     openingMoveKo,
+    preMeetingMemoHeadlineKo,
+    preMeetingMemoBodyKo,
     clipboardBriefKo,
   });
 }

@@ -39,6 +39,7 @@ export interface AdvisoryPanelReviewResult {
 }
 
 export type EnergyBandwidthState = "sharp" | "steady" | "fried";
+export type CreatorChronotypeId = "morning" | "night" | "balanced";
 export type CognitiveDemandTier = "deep-work" | "steady-work" | "low-drain";
 
 export interface EnergyTriagedTask {
@@ -55,6 +56,8 @@ export interface EnergyTriagedTask {
 export interface EnergyTriageResult {
   readonly bandwidth: EnergyBandwidthState;
   readonly bandwidthLabelKo: string;
+  readonly chronotype: CreatorChronotypeId;
+  readonly chronotypeWindowLabelKo: string;
   readonly hardDeadlineOverrideActive: boolean;
   readonly doNow: EnergyTriagedTask;
   readonly quickWin: EnergyTriagedTask;
@@ -277,13 +280,20 @@ const BANDWIDTH_LABEL_KO: Readonly<Record<EnergyBandwidthState, string>> = {
   fried: "에너지 방전 (Fried)",
 };
 
+const CHRONOTYPE_PEAK_KO: Readonly<Record<CreatorChronotypeId, string>> = {
+  morning: "오전 09:30~12:00 골든타임",
+  night: "야간 21:00~23:30 심야 몰입 구간",
+  balanced: "오후 16:30~18:30 세컨드 윈드 구간",
+};
+
 export function triageSeedsByEnergyBandwidth(params: {
   readonly bandwidth: EnergyBandwidthState;
   readonly hardDeadlineToday: boolean;
   readonly lenses: readonly FreshIdeaLensCardV2[];
+  readonly chronotype?: CreatorChronotypeId;
   readonly privacyMaskEnabled?: boolean;
 }): EnergyTriageResult {
-  const { bandwidth, hardDeadlineToday, lenses, privacyMaskEnabled = false } = params;
+  const { bandwidth, hardDeadlineToday, lenses, chronotype = "morning", privacyMaskEnabled = false } = params;
   const mask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
 
   const mapped: readonly EnergyTriagedTask[] = lenses.map((lens, idx) => {
@@ -343,14 +353,16 @@ export function triageSeedsByEnergyBandwidth(params: {
         ...item,
         reasonKo:
           item.tier === "deep-work"
-            ? "다음 골든타임(오전 집중 구간)으로 보호 배정"
-            : "주 작업 완료 후 오후 안정 리듬 구간에 배정",
+            ? `다음 ${CHRONOTYPE_PEAK_KO[chronotype]}으로 보호 배정`
+            : "주 작업 완료 후 안정 리듬 구간에 배정",
       })),
   );
 
   return Object.freeze({
     bandwidth,
     bandwidthLabelKo: BANDWIDTH_LABEL_KO[bandwidth],
+    chronotype,
+    chronotypeWindowLabelKo: CHRONOTYPE_PEAK_KO[chronotype],
     hardDeadlineOverrideActive,
     doNow: Object.freeze(rawDoNow),
     quickWin: Object.freeze(quickWin),
@@ -401,9 +413,20 @@ export function calibratePersonalVoiceDraft(params: {
   readonly customSampleKo?: string;
   readonly baseHeadlineKo: string;
   readonly baseBodyKo: string;
+  readonly extraBannedWords?: readonly string[];
   readonly privacyMaskEnabled?: boolean;
 }): VoiceCalibratedDraftResult {
-  const { presetId, customSampleKo = "", baseHeadlineKo, baseBodyKo, privacyMaskEnabled = false } = params;
+  const {
+    presetId,
+    customSampleKo = "",
+    baseHeadlineKo,
+    baseBodyKo,
+    extraBannedWords = [],
+    privacyMaskEnabled = false,
+  } = params;
+  const mergedExcludedCliches = Object.freeze(
+    Array.from(new Set([...DEFAULT_EXCLUDED_CLICHES, ...extraBannedWords.map((w) => w.trim()).filter(Boolean)])),
+  );
   const trimmedSample = customSampleKo.trim();
   const effectivePreset: VoicePresetId =
     trimmedSample.length >= 8 ? "custom-sample" : presetId === "custom-sample" ? "concise-lead" : presetId;
@@ -425,7 +448,7 @@ export function calibratePersonalVoiceDraft(params: {
             openingHabitKo: `첫 문장 리듬 반영 ("${firstClause}...")`,
             closingHabitKo: reg === "hapsyo" ? "명확한 다음 액션 확인형 마무리" : "부담 없는 의견 질문형 마무리",
             punctuationHabitKo: trimmedSample.includes("·") ? "가운뎃점(·) 병렬 정리 선호" : "느낌표 배제 · 마침표 완결",
-            excludedCliches: DEFAULT_EXCLUDED_CLICHES,
+            excludedCliches: mergedExcludedCliches,
           };
         })()
       : effectivePreset === "formal-partner"
@@ -438,7 +461,7 @@ export function calibratePersonalVoiceDraft(params: {
             openingHabitKo: "안건 핵심 요약으로 바로 진입",
             closingHabitKo: "검토 요청 및 회신 기준일 명시",
             punctuationHabitKo: "수치·단위 명확 표기 · 느낌표 무사용",
-            excludedCliches: DEFAULT_EXCLUDED_CLICHES,
+            excludedCliches: mergedExcludedCliches,
           }
         : effectivePreset === "warm-creator-note"
           ? {
@@ -450,7 +473,7 @@ export function calibratePersonalVoiceDraft(params: {
               openingHabitKo: "작업실 현장 장면 한 줄로 시작",
               closingHabitKo: "독자·동료 경험 질문으로 여운 마무리",
               punctuationHabitKo: "자연스러운 구어 연결 · 번역투 배제",
-              excludedCliches: DEFAULT_EXCLUDED_CLICHES,
+              excludedCliches: mergedExcludedCliches,
             }
           : {
               presetId: "concise-lead",
@@ -461,7 +484,7 @@ export function calibratePersonalVoiceDraft(params: {
               openingHabitKo: "인사말 생략 · 결론 명제 첫 줄 배치",
               closingHabitKo: "실행 기준선 1줄 잠금",
               punctuationHabitKo: "수식어 최소화 · 가운뎃점(·) 압축",
-              excludedCliches: DEFAULT_EXCLUDED_CLICHES,
+              excludedCliches: mergedExcludedCliches,
             };
 
   let cleanedBody = baseBodyKo.replace(/!+/gu, ".");

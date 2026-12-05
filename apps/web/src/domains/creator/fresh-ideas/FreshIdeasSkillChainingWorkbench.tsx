@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowUpRight, Check, Copy, Flame, PenTool, Scale, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy, Flame, PenTool, Scale, Users } from "lucide-react";
 
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
 import type { ModeCEcosystemBundle } from "./fresh-ideas-quality-ecosystem";
@@ -10,6 +10,7 @@ import {
   evaluateAdvisoryPanelReview,
   triageSeedsByEnergyBandwidth,
   type AdvisorySpecialistSwapId,
+  type CreatorChronotypeId,
   type EnergyBandwidthState,
   type VoicePresetId,
 } from "./fresh-ideas-skill-chaining-engine";
@@ -53,7 +54,10 @@ export function FreshIdeasSkillChainingWorkbench({
     setLocalTabState({ tab, basedOnSeq: requestedTab?.seq ?? localTabState.basedOnSeq });
   const [advisorLensIndex, setAdvisorLensIndex] = useState<number | null>(null);
   const [specialistSwap, setSpecialistSwap] = useState<AdvisorySpecialistSwapId>("none");
+  const [relayAdvisoryToMeeting, setRelayAdvisoryToMeeting] = useState(false);
+  const [relayedMeetingMemo, setRelayedMeetingMemo] = useState<{ readonly headlineKo: string; readonly bodyKo: string } | null>(null);
   const [bandwidth, setBandwidth] = useState<EnergyBandwidthState>("steady");
+  const [chronotype, setChronotype] = useState<CreatorChronotypeId>("morning");
   const [hardDeadlineToday, setHardDeadlineToday] = useState(false);
   const [voicePreset, setVoicePreset] = useState<VoicePresetId>("concise-lead");
   const [voiceSampleDraft, setVoiceSampleDraft] = useState("");
@@ -79,9 +83,10 @@ export function FreshIdeasSkillChainingWorkbench({
         bandwidth,
         hardDeadlineToday,
         lenses,
+        chronotype,
         privacyMaskEnabled,
       }),
-    [bandwidth, hardDeadlineToday, lenses, privacyMaskEnabled],
+    [bandwidth, hardDeadlineToday, lenses, chronotype, privacyMaskEnabled],
   );
 
   const voiceCalibrated = useMemo(
@@ -89,11 +94,11 @@ export function FreshIdeasSkillChainingWorkbench({
       calibratePersonalVoiceDraft({
         presetId: committedVoiceSample ? "custom-sample" : voicePreset,
         customSampleKo: committedVoiceSample,
-        baseHeadlineKo: modeC.osmuPackage.linkedInFeedCut.headlineVariants.directThesisKo,
-        baseBodyKo: modeC.osmuPackage.linkedInFeedCut.bodySectionsKo[0] ?? primaryLens.angleKo,
+        baseHeadlineKo: relayedMeetingMemo?.headlineKo ?? modeC.osmuPackage.linkedInFeedCut.headlineVariants.directThesisKo,
+        baseBodyKo: relayedMeetingMemo?.bodyKo ?? (modeC.osmuPackage.linkedInFeedCut.bodySectionsKo[0] ?? primaryLens.angleKo),
         privacyMaskEnabled,
       }),
-    [voicePreset, committedVoiceSample, modeC.osmuPackage.linkedInFeedCut, primaryLens.angleKo, privacyMaskEnabled],
+    [voicePreset, committedVoiceSample, relayedMeetingMemo, modeC.osmuPackage.linkedInFeedCut, primaryLens.angleKo, privacyMaskEnabled],
   );
 
   const copyText = async (tag: string, text: string) => {
@@ -215,6 +220,19 @@ export function FreshIdeasSkillChainingWorkbench({
                 {copiedTag?.startsWith("perspectives") ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
                 <span>자문 리포트 복사</span>
               </button>
+              <button
+                type="button"
+                disabled={disabled}
+                data-testid="fresh-ideas-relay-perspectives-to-meeting-btn"
+                onClick={() => {
+                  setRelayAdvisoryToMeeting(true);
+                  setActiveTab("meeting");
+                }}
+                className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-raised px-2.5 py-1 text-xs font-medium text-fg ${MOTION_BTN}`}
+              >
+                <span>자문 결론 → 30초 회의 브리프</span>
+                <ArrowRight size={12} strokeWidth={1.5} aria-hidden />
+              </button>
             </div>
           </div>
 
@@ -276,21 +294,45 @@ export function FreshIdeasSkillChainingWorkbench({
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              disabled={disabled}
-              aria-pressed={hardDeadlineToday}
-              data-testid="fresh-ideas-energy-deadline-toggle"
-              onClick={() => setHardDeadlineToday((prev) => !prev)}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs ${
-                hardDeadlineToday
-                  ? "border-warn bg-warn/10 font-medium text-warn"
-                  : "border-line bg-panel text-fg-2 hover:bg-raised"
-              } ${MOTION_BTN}`}
-            >
-              <Flame size={13} strokeWidth={1.5} aria-hidden />
-              <span>오늘 마감 긴급 (10분 쪼개기)</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  ["morning", "오전 집중형"],
+                  ["night", "야간 몰입형"],
+                  ["balanced", "밸런스형"],
+                ] as const
+              ).map(([chronoId, label]) => (
+                <button
+                  key={chronoId}
+                  type="button"
+                  disabled={disabled}
+                  data-testid={`fresh-ideas-energy-chronotype-${chronoId}`}
+                  onClick={() => setChronotype(chronoId)}
+                  className={`min-h-11 rounded-lg border px-2 py-1 font-mono text-[11px] ${
+                    chronotype === chronoId
+                      ? "border-accent bg-raised font-medium text-fg"
+                      : "border-line bg-panel text-fg-3 hover:bg-raised"
+                  } ${MOTION_BTN}`}
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={disabled}
+                aria-pressed={hardDeadlineToday}
+                data-testid="fresh-ideas-energy-deadline-toggle"
+                onClick={() => setHardDeadlineToday((prev) => !prev)}
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs ${
+                  hardDeadlineToday
+                    ? "border-warn bg-warn/10 font-medium text-warn"
+                    : "border-line bg-panel text-fg-2 hover:bg-raised"
+                } ${MOTION_BTN}`}
+              >
+                <Flame size={13} strokeWidth={1.5} aria-hidden />
+                <span>오늘 마감 긴급 (10분 쪼개기)</span>
+              </button>
+            </div>
           </div>
 
           <div
@@ -331,7 +373,7 @@ export function FreshIdeasSkillChainingWorkbench({
               <p className="text-fg-3">{energyTriage.quickWin.reasonKo}</p>
             </div>
             <div className="rounded border border-line bg-panel p-2.5 text-xs">
-              <span className="font-mono text-[11px] text-fg-3">SAVE FOR LATER (다음 집중 구간 보호)</span>
+              <span className="font-mono text-[11px] text-fg-3">SAVE FOR LATER ({energyTriage.chronotypeWindowLabelKo} 보호)</span>
               <ul className="mt-1 space-y-1 text-fg-2">
                 {energyTriage.saveForLater.map((item) => (
                   <li key={item.lensIndexTag} className="truncate">
@@ -373,6 +415,17 @@ export function FreshIdeasSkillChainingWorkbench({
                   {label}
                 </button>
               ))}
+              {relayedMeetingMemo && (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  data-testid="fresh-ideas-voice-relayed-meeting-badge"
+                  onClick={() => setRelayedMeetingMemo(null)}
+                  className={`min-h-11 rounded-lg border border-accent bg-raised px-2.5 py-1 font-mono text-[11px] text-fg ${MOTION_BTN}`}
+                >
+                  회의 사전 메모 연동됨 (해제)
+                </button>
+              )}
             </div>
             <button
               type="button"
@@ -422,6 +475,9 @@ export function FreshIdeasSkillChainingWorkbench({
             <span>어조 잠금: {voiceCalibrated.voiceCard.registerLabelKo}</span>
             <span>문장 호흡: {voiceCalibrated.voiceCard.cadenceLabelKo}</span>
             <span>기준 소스: {voiceCalibrated.voiceCard.sourceLabelKo}</span>
+            <span>도입 습관: {voiceCalibrated.voiceCard.openingHabitKo}</span>
+            <span>마무리 습관: {voiceCalibrated.voiceCard.closingHabitKo}</span>
+            <span>구두점 규칙: {voiceCalibrated.voiceCard.punctuationHabitKo}</span>
           </div>
 
           <p
@@ -439,12 +495,18 @@ export function FreshIdeasSkillChainingWorkbench({
           sourceTitle={sourceTitle || primaryLens.headlineKo}
           lenses={lenses}
           selectedLensIndex={effectiveLensIdx}
+          relayedAdvisory={relayAdvisoryToMeeting ? panelReview : null}
           preservedUrls={preservedUrls}
           privacyMaskEnabled={privacyMaskEnabled}
           copied={Boolean(copiedTag?.startsWith("meeting"))}
           onChangeLensIndex={setAdvisorLensIndex}
+          onClearAdvisoryRelay={() => setRelayAdvisoryToMeeting(false)}
           onCopyBrief={(text) => void copyText("meeting", text)}
-          onJumpToTab={(targetTab) => setActiveTab(targetTab)}
+          onRelayToVoiceMemo={(memo) => setRelayedMeetingMemo(memo)}
+          onJumpToTab={(targetTab, urgentWalkIn) => {
+            if (targetTab === "energy" && urgentWalkIn) setHardDeadlineToday(true);
+            setActiveTab(targetTab);
+          }}
           onSelectLensToModeB={onSelectLensToModeB}
         />
       )}

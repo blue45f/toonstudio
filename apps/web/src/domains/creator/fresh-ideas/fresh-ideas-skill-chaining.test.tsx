@@ -231,4 +231,33 @@ describe("FreshIdeasSkillChainingWorkbench Mode C 4-Skill UI Integration", () =>
     fireEvent.click(within(workbench).getByTestId("fresh-ideas-energy-start-donow-btn"));
     expect(screen.getByTestId("fresh-ideas-mode-b-panel")).toBeTruthy();
   });
+
+  it("supports creator chronotype peak windows and stateful Advisory -> Meeting -> Voice -> Energy relay", () => {
+    const lenses = buildSampleLenses();
+    const nightTriage = triageSeedsByEnergyBandwidth({
+      bandwidth: "steady",
+      hardDeadlineToday: false,
+      lenses,
+      chronotype: "night",
+    });
+    expect(nightTriage.chronotypeWindowLabelKo).toContain("21:00~23:30");
+
+    render(
+      <StudioFreshIdeasV2WorkbenchCard
+        sourceTitle="침수 도서관 시즌1 판권 피칭"
+        sourceSummaryKo="주간 70컷 완결 지표를 바탕으로 애니메이션 옵션 범위와 파일럿 기준선을 합의한다."
+      />,
+    );
+
+    fireEvent.click(screen.getByText(/Mode C · 결합/));
+    const workbench = screen.getByTestId("fresh-ideas-skill-chaining-workbench");
+
+    fireEvent.click(within(workbench).getByTestId("fresh-ideas-relay-perspectives-to-meeting-btn"));
+    expect(within(workbench).getByTestId("fresh-ideas-meeting-relayed-advisory-badge")).toBeTruthy();
+
+    fireEvent.click(within(workbench).getByTestId("fresh-ideas-meeting-chain-voice-btn"));
+    expect(within(workbench).getByTestId("fresh-ideas-voice-relayed-meeting-badge")).toBeTruthy();
+    expect(within(workbench).getByTestId("fresh-ideas-voice-draft-output").textContent).toContain("[사전 안건 공유]");
+    expect(within(workbench).getByTestId("fresh-ideas-voice-card-snapshot").textContent).toContain("도입 습관:");
+  });
 });

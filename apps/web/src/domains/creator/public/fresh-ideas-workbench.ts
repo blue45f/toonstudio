@@ -54,6 +54,7 @@ export {
   type AdvisorySpecialistSwapId,
   type AdvisoryStanceId,
   type CognitiveDemandTier,
+  type CreatorChronotypeId,
   type EnergyBandwidthState,
   type EnergyTriageResult,
   type EnergyTriagedTask,

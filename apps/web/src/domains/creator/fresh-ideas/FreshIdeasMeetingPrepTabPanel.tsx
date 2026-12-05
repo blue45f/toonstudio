@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowUpRight, CalendarClock, Check, Clock, Copy, PenTool, Scale } from "lucide-react";
 
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
+import type { AdvisoryPanelReviewResult } from "./fresh-ideas-skill-chaining-engine";
 import {
   buildMeetingPrepBrief,
   type MeetingSyncTypeId,
@@ -16,24 +17,30 @@ export function FreshIdeasMeetingPrepTabPanel({
   sourceTitle,
   lenses,
   selectedLensIndex,
+  relayedAdvisory = null,
   preservedUrls = [],
   privacyMaskEnabled = false,
   copied,
   onChangeLensIndex,
+  onClearAdvisoryRelay,
   onCopyBrief,
   onJumpToTab,
+  onRelayToVoiceMemo,
   onSelectLensToModeB,
 }: {
   readonly disabled?: boolean;
   readonly sourceTitle: string;
   readonly lenses: readonly FreshIdeaLensCardV2[];
   readonly selectedLensIndex: number;
+  readonly relayedAdvisory?: AdvisoryPanelReviewResult | null;
   readonly preservedUrls?: readonly string[];
   readonly privacyMaskEnabled?: boolean;
   readonly copied: boolean;
   readonly onChangeLensIndex: (idx: number) => void;
+  readonly onClearAdvisoryRelay?: () => void;
   readonly onCopyBrief: (text: string) => void;
-  readonly onJumpToTab: (tab: "perspectives" | "voice") => void;
+  readonly onJumpToTab: (tab: "perspectives" | "voice" | "energy", urgentWalkIn?: boolean) => void;
+  readonly onRelayToVoiceMemo?: (memo: { readonly headlineKo: string; readonly bodyKo: string }) => void;
   readonly onSelectLensToModeB?: (lensIndex: number) => void;
 }) {
   const [syncType, setSyncType] = useState<MeetingSyncTypeId>("editorial-review");
@@ -51,10 +58,11 @@ export function FreshIdeasMeetingPrepTabPanel({
         syncType,
         horizon,
         customCommitmentKo: committedNote,
+        relayedAdvisory,
         preservedUrls,
         privacyMaskEnabled,
       }),
-    [sourceTitle, activeLens, syncType, horizon, committedNote, preservedUrls, privacyMaskEnabled],
+    [sourceTitle, activeLens, syncType, horizon, committedNote, relayedAdvisory, preservedUrls, privacyMaskEnabled],
   );
 
   const commitInput = () => {
@@ -223,11 +231,27 @@ export function FreshIdeasMeetingPrepTabPanel({
           type="button"
           disabled={disabled}
           data-testid="fresh-ideas-meeting-chain-voice-btn"
-          onClick={() => onJumpToTab("voice")}
+          onClick={() => {
+            onRelayToVoiceMemo?.({
+              headlineKo: brief.preMeetingMemoHeadlineKo,
+              bodyKo: brief.preMeetingMemoBodyKo,
+            });
+            onJumpToTab("voice");
+          }}
           className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
         >
           <PenTool size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
           <span>내 말투 사전 공유 메모로 다듬기</span>
+        </button>
+        <button
+          type="button"
+          disabled={disabled}
+          data-testid="fresh-ideas-meeting-chain-energy-btn"
+          onClick={() => onJumpToTab("energy", brief.walkInEscapeHatchActive)}
+          className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+        >
+          <Clock size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+          <span>에너지 DO NOW 배정</span>
         </button>
         {onSelectLensToModeB && (
           <button
