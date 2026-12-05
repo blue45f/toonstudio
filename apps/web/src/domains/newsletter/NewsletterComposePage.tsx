@@ -105,11 +105,6 @@ const AUDIENCE_SEGMENT_OPTIONS: readonly {
   },
 ];
 
-/**
- * 뉴스레터 스토어는 IndexedDB 비동기 persist라, 복원이 끝나기 전에 화면을 열면
- * 빈 초기 상태가 진짜처럼 보이고(구독자 0명·초안 없음), 그 상태에서 임시 저장을
- * 누르면 복원된 issues에 방금 만든 초안이 덮여 사라진다. 복원 완료를 게이트로 쓴다.
- */
 function useNewsletterHydrated(): boolean {
   return useSyncExternalStore(
     (cb) => useNewsletterStore.persist.onFinishHydration(cb),
@@ -140,7 +135,6 @@ export function NewsletterComposePage() {
   const penNames = useNewsletterStore((state) => state.penNames);
   const setPenName = useNewsletterStore((state) => state.setPenName);
   const claimLegacyData = useNewsletterStore((state) => state.claimLegacyData);
-  // 필명은 계정별로 갈린다 — 다른 계정의 필명·초안이 이 화면에 새지 않게 한다.
   const penName = actorId ? (penNames[actorId] ?? null) : legacyPenName;
   const subscriptions = useNewsletterStore((state) => state.subscriptions);
   const issues = useNewsletterStore((state) => state.issues);
@@ -153,8 +147,6 @@ export function NewsletterComposePage() {
   const [penNameInput, setPenNameInput] = useState<string>(
     () => penName ?? getAuthSession()?.user.name ?? "",
   );
-  // Resend 키 등록 여부는 화면 진입 시점에 읽는다 — 키 등록은 API 키 허브에서 하고,
-  // 등록 뒤 이 화면으로 돌아오면 새 상태로 다시 읽힌다.
   const [resendConfigured] = useState(() =>
     isNewsletterResendConfigured(
       loadNewsletterResendApiKey(browserNewsletterSessionStorage()),
@@ -166,8 +158,6 @@ export function NewsletterComposePage() {
   const [notice, setNotice] = useState<Notice>(null);
   const [sending, setSending] = useState(false);
 
-  // 복원이 끝난 뒤 미귀속(레거시) 데이터를 현재 계정 소유로 확정한다. 이 확정 전에는
-  // 목록 필터가 ownerId로 거르므로, 다른 계정이 먼저 귀속시킨 데이터는 보이지 않는다.
   useEffect(() => {
     if (hydrated && actorId) claimLegacyData(actorId);
   }, [hydrated, actorId, claimLegacyData]);
@@ -233,7 +223,6 @@ export function NewsletterComposePage() {
     setNotice(null);
   };
 
-  /** 편집 내용을 초안으로 확정하고 그 ID를 돌려준다. 발송 전에도 같은 경로를 쓴다. */
   const saveDraft = (): string | null => {
     if (!penName) return null;
     if (editingId) {
@@ -245,7 +234,6 @@ export function NewsletterComposePage() {
     return created.id;
   };
 
-  /** 초안을 확정하지 못한 이유를 공지로 남긴다 — 조용히 끝나면 사용자는 저장된 줄 안다. */
   const draftFailureNotice = () => {
     setNotice({
       kind: "error",
@@ -290,8 +278,6 @@ export function NewsletterComposePage() {
         setNotice({ kind: "error", text: failureCopy(result.reason) });
       }
     } catch {
-      // 어댑터가 결과 반환이 아니라 예외로 실패하는 경우(연결 오류 등)에도
-      // 무반응으로 끝나지 않게 오류 공지를 남긴다.
       setNotice({
         kind: "error",
         text: t(
@@ -306,7 +292,6 @@ export function NewsletterComposePage() {
 
   const handleDelete = () => {
     if (!editingId) return;
-    // 확인 없이 즉시 지우면 되돌릴 수 없다 — 발송 이력이 아닌 초안이라도 확인을 거친다.
     if (!window.confirm(t("이 초안을 삭제할까요? 되돌릴 수 없어요.", "Delete this draft? This can't be undone."))) return;
     if (deleteIssue(editingId, actorId)) {
       startNew();

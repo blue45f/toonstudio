@@ -40,12 +40,6 @@ function browserSessionStorage(): Storage | null {
   }
 }
 
-/**
- * 세션 키 3종(Unsplash·Resend·fal)의 구성 여부를 "010" 형태 스냅샷으로 읽는다.
- * 카드 안에서 키를 연결·해제하면 세션 저장소가 바뀌므로, 포커스·가시성·클릭
- * 시점에 다시 읽어 첫 화면 요약이 카드 상태와 어긋나지 않게 한다.
- * 키 원문은 이 훅을 통과하지 않는다 — 구성 여부만 읽는다.
- */
 function readSessionKeyPresenceSnapshot(): string {
   const unsplash = isStudioStockImageConfigured(
     loadStudioStockImageAccessKey(browserSessionStorage()),
@@ -122,18 +116,6 @@ const KEY_GUIDE = [
   },
 ] as const;
 
-/**
- * API 키 허브 — 모든 외부 연동 키를 한 화면에서 관리한다.
- *
- * - AI API 키: 상태만 표시, 편집은 `/settings/ai` 소유 (기존 소유권 유지)
- * - Unsplash Access Key: 인라인 원클릭 연결 플로우
- * - Resend 키: 뉴스레터 실발송 BYOK (연결 테스트 없음 — 실발송으로만 확인)
- * - fal.ai 키: 캐릭터·화풍 LoRA 학습/생성 BYOK (연결 테스트 없음 — 과금 호출이라 부르지 않음)
- * - 키 원문은 절대 렌더·로그하지 않고 마스킹 + 복사만 제공한다
- *
- * 첫 화면은 "고급 도구"임을 밝히고, 내 연결 상태 요약과 키별 용도 안내를 먼저
- * 보여 준다 — 카드마다 들어가 보지 않아도 왜·무엇이 필요한지 읽히게 한다.
- */
 export function ApiKeyHubPage() {
   const location = useLocation();
   const keyParams = new URLSearchParams(location.search);
@@ -203,7 +185,6 @@ export function ApiKeyHubPage() {
       </Link>
 
       <header className="mb-7 mt-3" data-site-page-header-size="default">
-
         <div className="max-w-3xl">
             <p className="eyebrow flex items-center gap-1.5 text-accent">
               <KeyRound size={14} aria-hidden /> API KEY HUB

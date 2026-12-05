@@ -267,14 +267,11 @@ export function CutsStudioPage() {
   const clips = useCutsStore((state) => state.clips);
   const remixPolicyOverrides = useCutsStore((state) => state.remixPolicyOverrides);
   const bindCutsOwner = useCutsStore((state) => state.bindCutsOwner);
-  // 복원 전에는 리믹스 정책이 비어 있어 허용 판정이 뒤집힐 수 있다 — bind와
-  // 게시를 복원 뒤로 미룬다.
   const cutsHydrated = useCutsHydrated();
   useEffect(() => {
     if (cutsHydrated) bindCutsOwner(actorId);
   }, [cutsHydrated, actorId, bindCutsOwner]);
 
-  // 피드의 "리믹스 만들기" 진입 — ?remixOf={titleId}:{episodeNumber}
   const remixOfParam = searchParams.get("remixOf");
   const remixEpisode = useMemo(() => {
     if (!remixOfParam) return null;
@@ -291,7 +288,6 @@ export function CutsStudioPage() {
   }, [remixOfParam]);
   const remixParamInvalid = remixOfParam !== null && remixEpisode === null;
 
-  // 원작 메타에 박을 원본 클립 ID — 스토어 원본을 우선하고, 없으면 빌더 규약 ID.
   const originalClipId = useMemo(() => {
     if (!remixEpisode) return null;
     const original = clips.find(
@@ -340,7 +336,6 @@ export function CutsStudioPage() {
     });
   };
 
-  // 선택한 회차가 리믹스 진입 대상과 같을 때만 리믹스 초안으로 만든다.
   const isRemixDraft =
     remixEpisode !== null
     && selected?.titleId === remixEpisode.titleId
@@ -375,7 +370,6 @@ export function CutsStudioPage() {
       });
       return;
     }
-    // 리믹스는 게시 직전에 허용 여부를 다시 판정한다 (미리보기 뒤 껐으면 차단).
     if (isRemixDraft) {
       const decision = guardRemixPublish(selected, remixPolicyOverrides, actorId);
       if (!decision.ok) {
@@ -385,7 +379,6 @@ export function CutsStudioPage() {
     }
     const clip: CutsClip = { ...draft, createdBy: actorId, publishedAt: new Date().toISOString() };
     publishClip(clip);
-    // 활동 보상: 컷츠 게시 포인트 적립(일일 상한·중복 방지는 포인트 원장이 판정한다).
     awardCutsClipPublished(clip.id);
     setPublishedId(clip.id);
     setStep("done");
