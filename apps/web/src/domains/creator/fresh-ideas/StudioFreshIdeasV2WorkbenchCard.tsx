@@ -1,11 +1,11 @@
 /**
- * `@unslop` 9-Pass Studio Fresh Ideas v3 Workbench Card (100-Capability + Episode Telemetry + 3/4-Cut Storyboard Bridge).
+ * `@unslop` 9-Pass Studio Fresh Ideas v3 Workbench Card (100-Capability + 14-Lens Storyboard + Hybrid Promotion).
  * Zero decorative emojis, zero raw HEX colors, 4px spacing grid, tabular-nums index tags,
  * 44px touch targets, concentric radii, and explicit property motion transitions.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Database, Layers, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { BookOpen, Database, GitMerge, Layers, ShieldCheck, SlidersHorizontal, X } from "lucide-react";
 
 import {
   FRESH_IDEAS_100_CAPABILITIES, loadFreshIdeasUserConfig, loadPreferredSessionLensId,
@@ -19,12 +19,12 @@ import {
   type BlindSpotAxisId, type ContrarianIntensityMode, type FreshIdeaLensCardV2,
 } from "./fresh-ideas-lenses-engine";
 import { expandLensToChannelDraft } from "./fresh-ideas-channels-localization";
-import {
-  auditFreshIdeasQualityAndSafety, deidentifyInternalDraftText, runFreshIdeasModeCWorkflow,
-  type IdeaBankSpreadsheetRow,
-} from "./fresh-ideas-quality-ecosystem";
+import { auditFreshIdeasQualityAndSafety, runFreshIdeasModeCWorkflow, type IdeaBankSpreadsheetRow } from "./fresh-ideas-quality-ecosystem";
 import { streamFreshIdeasRemixDraft } from "./fresh-ideas-streaming-cloud-bridge";
-import { buildStructuredGoogleDocMarkdown, serializeIdeaBankCsv, type StoredIdeaBankRecord } from "./fresh-ideas-workspace-export-bridge";
+import {
+  buildStructuredGoogleDocMarkdown, serializeIdeaBankCsv, serializeIdeaBankCsvWithBom,
+  type StoredIdeaBankRecord,
+} from "./fresh-ideas-workspace-export-bridge";
 import { parseCrossLabFreshIdeasEnvelope, synthesizeCrossLabsUnifiedRemix, type CrossLabFreshIdeasEnvelopeV2 } from "./fresh-ideas-cross-labs-adapter";
 import { buildFreshIdeasStorySeedPayload, type FreshIdeasStorySeedPayload } from "./fresh-ideas-story-seed-bridge";
 import {
@@ -34,11 +34,11 @@ import {
 import {
   buildThreeCutStoryboardSeedPacket,
   type FreshIdeasThreeCutStoryboardPacket,
-  type StoryboardCutCountMode,
+  type StoryboardCutCountOption,
 } from "./fresh-ideas-storyboard-seed-packet";
 import { studioLocalDatabaseOwnershipBusyUserMessage } from "../studio-local-database-ownership";
 import { freshIdeasIdeaBank } from "./fresh-ideas-idea-bank-repository";
-import { StudioFreshIdeasModeAPanel } from "./StudioFreshIdeasModeAPanel";
+import { FreshIdeasModeALensAndStoryboardPanel } from "./StudioFreshIdeasModeAPanel";
 import { FreshIdeasModeBChannelPanel } from "./StudioFreshIdeasV2ModeBPanel";
 import { FreshIdeasModeCEcosystemPanel, FreshIdeasSourceAndDeconstructDrawer, type CustomSourceDraftState } from "./StudioFreshIdeasV2Subpanels";
 
@@ -61,10 +61,8 @@ export interface StudioFreshIdeasV2WorkbenchCardProps {
   readonly sourceMetricsSummaryKo?: string;
   readonly disabled?: boolean;
   readonly crossLabsEnvelope?: CrossLabFreshIdeasEnvelopeV2;
-  /** 현재 열린 원고 페이지·컷 데이터(생략 시 0컷 오프닝 3컷 설계 모드 안전 폴백). */
   readonly episodeTelemetrySource?: EpisodeTelemetrySourceInput;
   readonly onExportStorySeed?: (payload: FreshIdeasStorySeedPayload) => void;
-  /** 선택 렌즈에서 결정론 3컷·4컷 콘티 초안 패킷 생성 시 호출되는 1클릭 브리지 콜백. */
   readonly onCreateStoryboardSeedPacket?: (packet: FreshIdeasThreeCutStoryboardPacket) => void;
   readonly onStatusChange?: (summaryKo: string) => void;
 }
@@ -86,9 +84,10 @@ export function StudioFreshIdeasV2WorkbenchCard({
   );
   const [activeMode, setActiveMode] = useState<FreshIdeasMode>("mode-a-5-lens");
   const [selectedLensIndex, setSelectedLensIndex] = useState<number>(0);
-  const [hybridLensOverride, setHybridLensOverride] = useState<FreshIdeaLensCardV2 | null>(null);
-  const [storyboardCutCountMode, setStoryboardCutCountMode] = useState<StoryboardCutCountMode>(3);
-  const [deidentifyBeforeExport, setDeidentifyBeforeExport] = useState<boolean>(true);
+  const [promotedHybridLens, setPromotedHybridLens] = useState<FreshIdeaLensCardV2 | null>(null);
+  const [storyboardCutCount, setStoryboardCutCount] = useState<StoryboardCutCountOption>(3);
+  const [privacyMaskEnabled, setPrivacyMaskEnabled] = useState<boolean>(false);
+  const [modeBCopyNoticeKo, setModeBCopyNoticeKo] = useState<string>("");
   const [selectedChannelId, setSelectedChannelId] = useState<TargetChannelId>(
     () => userConfig.preferredChannels[0] ?? "linkedin-kr",
   );
@@ -119,7 +118,6 @@ export function StudioFreshIdeasV2WorkbenchCard({
   const [savedRecords, setSavedRecords] = useState<readonly StoredIdeaBankRecord[]>([]);
   const [bankError, setBankError] = useState("");
   const [exportNoticeKo, setExportNoticeKo] = useState<string>("");
-  const [modeBCopyNoticeKo, setModeBCopyNoticeKo] = useState<string>("");
   const [storyboardPacketState, setStoryboardPacketState] = useState<{
     readonly key: string;
     readonly packet: FreshIdeasThreeCutStoryboardPacket;
@@ -190,7 +188,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
 
     if (crossLabsUnified && validatedCrossLabsEnvelope) {
       const unified = synthesizeCrossLabsUnifiedRemix(validatedCrossLabsEnvelope);
-      const activeLens = hybridLensOverride ?? unified.lenses[selectedLensIndex] ?? unified.lenses[0]!;
+      const activeLens = promotedHybridLens ?? unified.lenses[selectedLensIndex] ?? unified.lenses[0]!;
       return {
         effectiveTitle, bundle, deconstruction, blindSpotAxes,
         targetPersonaKo: "3대 랩스 통합 스튜디오 제작팀",
@@ -200,7 +198,6 @@ export function StudioFreshIdeasV2WorkbenchCard({
         modeBDraft: expandLensToChannelDraft(activeLens, selectedChannelId, {
           registerOverride: selectedRegister,
           bridgeForeignSourceToKorea: bridgeForeignToKorea,
-          extraBannedPhrases: userConfig.extraBannedPhrases,
         }),
         modeC: unified.modeC, audit: unified.audit,
         crossLabsBadgeKo: unified.summaryBadgeKo,
@@ -221,24 +218,22 @@ export function StudioFreshIdeasV2WorkbenchCard({
     const activeLenses = includeExtendedLens && !swapCoreWithExtended
       ? [...swappedBaseLenses, buildExtendedLensCardById(effectiveExtendedId, bundle, deconstruction)]
       : swappedBaseLenses;
-    const activeLens = hybridLensOverride ?? activeLenses[selectedLensIndex] ?? activeLenses[0]!;
+    const activeLens = promotedHybridLens ?? activeLenses[selectedLensIndex] ?? activeLenses[0]!;
     const effectiveKoreaBridge = bridgeForeignToKorea || bundle.isForeignContext;
     const modeBDraft = expandLensToChannelDraft(activeLens, selectedChannelId, {
       registerOverride: selectedRegister,
       bridgeForeignSourceToKorea: effectiveKoreaBridge,
-      extraBannedPhrases: userConfig.extraBannedPhrases,
     });
     const modeC = runFreshIdeasModeCWorkflow({
       sourceTitle: effectiveTitle,
       sourceUrl: bundle.preservedUrls[0],
       targetPersonaKo: bundle.targetPersonaKo,
-      lenses: rawCoreLenses,
-      primaryLensIndex: Math.min(selectedLensIndex, rawCoreLenses.length - 1),
+      lenses: activeLenses,
+      primaryLensIndex: Math.min(selectedLensIndex, activeLenses.length - 1),
       secondaryLensIndex: selectedLensIndex === 2 ? 0 : 2,
       preferredChannel: selectedChannelId,
       register: selectedRegister,
       bridgeForeignSourceToKorea: effectiveKoreaBridge,
-      extraBannedPhrases: userConfig.extraBannedPhrases,
     });
     const audit = auditFreshIdeasQualityAndSafety(
       activeLenses,
@@ -259,18 +254,18 @@ export function StudioFreshIdeasV2WorkbenchCard({
     sourceTitle, sourceSummaryKo, sourceMetricsSummaryKo, episodeTelemetry, customDraft,
     contrarianMode, preferredCoreLensId, selectedBlindSpotAxis, includeExtendedLens,
     swapCoreWithExtended, selectedExtendedLensId, crossLabsUnified, crossLabsEnvelope,
-    selectedLensIndex, hybridLensOverride, selectedChannelId, selectedRegister, bridgeForeignToKorea,
+    selectedLensIndex, promotedHybridLens, selectedChannelId, selectedRegister, bridgeForeignToKorea,
     userConfig.extraBannedPhrases,
   ]);
 
-  const makeStoryboardKey = (lens: FreshIdeaLensCardV2, cutMode: StoryboardCutCountMode) =>
+  const makeStoryboardKey = (lens: FreshIdeaLensCardV2, cutCount: StoryboardCutCountOption) =>
     [
-      lens.id, lens.indexTag, pipeline.effectiveTitle, selectedRegister, String(cutMode),
+      lens.id, lens.indexTag, pipeline.effectiveTitle, selectedRegister, String(cutCount),
       episodeTelemetry.mode, String(episodeTelemetry.cutCount),
       String(episodeTelemetry.totalDialogueChars), String(episodeTelemetry.bg3dCutCount),
     ].join("|");
 
-  const currentStoryboardPacketKey = makeStoryboardKey(pipeline.activeLens, storyboardCutCountMode);
+  const currentStoryboardPacketKey = makeStoryboardKey(pipeline.activeLens, storyboardCutCount);
   const activeStoryboardPacket =
     storyboardPacketState?.key === currentStoryboardPacketKey ? storyboardPacketState.packet : null;
 
@@ -287,15 +282,16 @@ export function StudioFreshIdeasV2WorkbenchCard({
       extraBannedPhrases: [...userConfig.extraBannedPhrases, phrase],
     });
     setUserConfig(next);
-    onStatusChange?.(`사용자 금지 표현 등록: ${phrase}`);
+    onStatusChange?.(`팀 금칙어 추가: ${phrase}`);
   };
 
   const handleRemoveBannedPhrase = (phrase: string) => {
     const next = saveFreshIdeasUserConfig({
       ...userConfig,
-      extraBannedPhrases: userConfig.extraBannedPhrases.filter((p) => p !== phrase),
+      extraBannedPhrases: userConfig.extraBannedPhrases.filter((item) => item !== phrase),
     });
     setUserConfig(next);
+    onStatusChange?.(`팀 금칙어 해제: ${phrase}`);
   };
 
   const handleRunStream = async () => {
@@ -307,20 +303,15 @@ export function StudioFreshIdeasV2WorkbenchCard({
     setStreamProgressPct(0);
     try {
       const gen = streamFreshIdeasRemixDraft({
-        lens: pipeline.activeLens,
-        channelId: selectedChannelId,
-        registerOverride: selectedRegister,
-        bridgeForeignSourceToKorea: bridgeForeignToKorea || pipeline.bundle.isForeignContext,
-        extraBannedPhrases: userConfig.extraBannedPhrases,
-        signal: controller.signal,
-        chunkDelayMs: 0,
+        lens: pipeline.activeLens, channelId: selectedChannelId,
+        registerOverride: selectedRegister, signal: controller.signal, chunkDelayMs: 0,
       });
       for await (const chunk of gen) {
         if (controller.signal.aborted) break;
         setStreamedText(chunk.accumulatedText);
         setStreamProgressPct(chunk.progressPct);
       }
-      onStatusChange?.(`Fresh Ideas 스트리밍 초안 완료 (${pipeline.modeBDraft.channelLabelKo})`);
+      onStatusChange?.(`Fresh Ideas v2.2 스트리밍 초안 완료 (${pipeline.modeBDraft.channelLabelKo})`);
     } finally {
       setIsStreaming(false);
     }
@@ -362,12 +353,6 @@ export function StudioFreshIdeasV2WorkbenchCard({
       return { records, notice: `아이디어 뱅크 상태 변경: ${status}`, emitStatus: true };
     }, "아이디어 뱅크 상태를 바꾸지 못했어요. 다시 시도해 주세요.");
 
-  const handleDeleteBankRecord = (recordId: string) =>
-    runIdeaBankTask(async () => {
-      const records = await freshIdeasIdeaBank.remove(recordId);
-      return { records, notice: `아이디어 뱅크 항목 삭제 완료 (잔여 ${records.length}건)`, emitStatus: true };
-    }, "아이디어 뱅크 항목을 삭제하지 못했어요.");
-
   const handleImportLegacyBank = () =>
     runIdeaBankTask(async () => {
       const { records, imported } = await freshIdeasIdeaBank.importLegacy();
@@ -381,7 +366,11 @@ export function StudioFreshIdeasV2WorkbenchCard({
       return { records: await freshIdeasIdeaBank.list() };
     }, "아이디어 뱅크를 다시 열지 못했어요.", false);
 
-  const publishWithClipboard = async (text: string, formatMessage: (copied: boolean) => string) => {
+  const publishWithClipboard = async (
+    text: string,
+    formatMessage: (copied: boolean) => string,
+    target: "mode-c" | "mode-b" = "mode-c",
+  ) => {
     let copied = false;
     try {
       if (navigator.clipboard?.writeText) {
@@ -392,31 +381,13 @@ export function StudioFreshIdeasV2WorkbenchCard({
       copied = false;
     }
     const msg = formatMessage(copied);
-    setExportNoticeKo(msg);
+    if (target === "mode-b") setModeBCopyNoticeKo(msg);
+    else setExportNoticeKo(msg);
     onStatusChange?.(msg);
-    return msg;
-  };
-
-  const handleCopyModeBDraft = async () => {
-    const rawDraft = [
-      pipeline.modeBDraft.headlineVariants.directThesisKo,
-      ...pipeline.modeBDraft.bodySectionsKo,
-      `예상 반박 선제 대응: ${pipeline.modeBDraft.preemptiveObjectionKo}`,
-      `마무리 제안: ${pipeline.modeBDraft.closingCtaKo}`,
-    ].join("\n\n");
-    const finalDraft = deidentifyBeforeExport ? deidentifyInternalDraftText(rawDraft) : rawDraft;
-    const msg = await publishWithClipboard(
-      finalDraft,
-      (copied) =>
-        `${pipeline.modeBDraft.channelLabelKo} 초안 준비 완료 (${finalDraft.length}자${
-          deidentifyBeforeExport ? " · 비식별화 적용" : ""
-        }${copied ? " · 클립보드 복사됨" : ""})`,
-    );
-    setModeBCopyNoticeKo(msg);
   };
 
   const handleCopyDocsMarkdown = async () => {
-    const md = buildStructuredGoogleDocMarkdown(pipeline.modeC, { deidentify: deidentifyBeforeExport });
+    const md = buildStructuredGoogleDocMarkdown(pipeline.modeC);
     await publishWithClipboard(
       md,
       (copied) => `Google Docs 마크다운+4시드 부록 준비 (${md.length}자${copied ? " · 클립보드 복사됨" : ""})`,
@@ -424,19 +395,29 @@ export function StudioFreshIdeasV2WorkbenchCard({
   };
 
   const handleExportSheetsCsv = async () => {
-    const csv = serializeIdeaBankCsv(pipeline.modeC.ideaBankRows, { deidentify: deidentifyBeforeExport });
+    const csv = serializeIdeaBankCsv(pipeline.modeC.ideaBankRows);
     await publishWithClipboard(
       csv,
       (copied) => `Google Sheets 7열 CSV 직렬화 완료 (${pipeline.modeC.ideaBankRows.length}행${copied ? " · 클립보드 복사됨" : ""})`,
     );
   };
 
-  const handleExportSavedBankCsv = async () => {
-    const csv = serializeIdeaBankCsv(savedRecords, { deidentify: deidentifyBeforeExport });
-    await publishWithClipboard(
-      csv,
-      (copied) => `누적 아이디어 뱅크 CSV 직렬화 완료 (${savedRecords.length}행${copied ? " · 클립보드 복사됨" : ""})`,
-    );
+  const handleDownloadSheetsCsvFile = () => {
+    const bomCsv = serializeIdeaBankCsvWithBom(pipeline.modeC.ideaBankRows);
+    try {
+      const blob = new Blob([bomCsv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `fresh-ideas-bank-${pipeline.modeC.ideaBankRows[0]?.dateIso ?? "export"}.csv`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      // JSDOM 등 URL.createObjectURL 미지원 환경 안전 폴백
+    }
+    const msg = `UTF-8 BOM 7열 CSV 파일 준비 완료 (${pipeline.modeC.ideaBankRows.length}행)`;
+    setExportNoticeKo(msg);
+    onStatusChange?.(msg);
   };
 
   const handleExportStorySeed = async () => {
@@ -449,18 +430,30 @@ export function StudioFreshIdeasV2WorkbenchCard({
     await publishWithClipboard(payload.clipboardTextKo, (copied) => `${payload.summaryKo}${copied ? " · 클립보드 복사됨" : ""}`);
   };
 
-  const handleCreateStoryboardPacketForLens = async (lensTarget: FreshIdeaLensCardV2) => {
+  const generateStoryboardForLens = async (lens: FreshIdeaLensCardV2, cutCount: StoryboardCutCountOption) => {
     const packet = buildThreeCutStoryboardSeedPacket({
-      lens: lensTarget,
+      lens,
       telemetry: episodeTelemetry,
       sourceTitle: pipeline.effectiveTitle,
       register: selectedRegister,
-      cutCountMode: storyboardCutCountMode,
       preservedUrls: pipeline.bundle.preservedUrls,
+      cutCountOption: cutCount,
     });
-    setStoryboardPacketState({ key: makeStoryboardKey(lensTarget, storyboardCutCountMode), packet });
+    setStoryboardPacketState({ key: makeStoryboardKey(lens, cutCount), packet });
     onCreateStoryboardSeedPacket?.(packet);
     await publishWithClipboard(packet.clipboardMarkdownKo, (copied) => `${packet.summaryKo}${copied ? " · 클립보드 복사됨" : ""}`);
+  };
+
+  const handlePromoteHybridToModeB = (hybridLens: FreshIdeaLensCardV2) => {
+    setPromotedHybridLens(hybridLens);
+    setActiveMode("mode-b-channel-draft");
+    onStatusChange?.(`40/60 하이브리드 승격 완료: ${hybridLens.indexTag} ${hybridLens.labelKo}`);
+  };
+
+  const handlePromoteHybridToStoryboard = async (hybridLens: FreshIdeaLensCardV2) => {
+    setPromotedHybridLens(hybridLens);
+    setActiveMode("mode-a-5-lens");
+    await generateStoryboardForLens(hybridLens, storyboardCutCount);
   };
 
   return (
@@ -474,11 +467,24 @@ export function StudioFreshIdeasV2WorkbenchCard({
           <span className="text-sm font-medium text-fg">Fresh Ideas v3 에디토리얼 리믹스 워크벤치</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {promotedHybridLens && (
+            <button
+              type="button"
+              disabled={disabled}
+              data-testid="fresh-ideas-active-hybrid-badge"
+              onClick={() => setPromotedHybridLens(null)}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-raised px-2.5 py-1 font-mono text-xs text-fg ${MOTION_BTN}`}
+            >
+              <GitMerge size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+              <span>결합 활성: {promotedHybridLens.indexTag}</span>
+              <X size={12} strokeWidth={1.5} aria-hidden />
+            </button>
+          )}
           <span
             data-testid="fresh-ideas-v2-capability-badge"
             className="inline-flex items-center gap-1.5 rounded border border-line bg-raised px-2 py-1 font-mono text-xs tabular-nums text-fg-2"
           >
-            <ShieldCheck size={14} strokeWidth={1.5} className="shrink-0 text-good" aria-hidden />
+            <ShieldCheck size={14} strokeWidth={1.5} className={pipeline.audit.passed ? "shrink-0 text-good" : "shrink-0 text-warn"} aria-hidden />
             {FRESH_IDEAS_100_CAPABILITIES.length}/100 규격 · Unslop {pipeline.audit.score100}점
           </span>
           <span
@@ -490,6 +496,19 @@ export function StudioFreshIdeasV2WorkbenchCard({
           </span>
         </div>
       </div>
+
+      {pipeline.audit.violations.length > 0 && (
+        <div
+          data-testid="fresh-ideas-audit-violations"
+          className="rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[11px] text-fg-2"
+        >
+          {pipeline.audit.violations.map((v, idx) => (
+            <p key={`${v.code}-${idx}`} className="font-mono">
+              [{v.code}] {v.detailKo}
+            </p>
+          ))}
+        </div>
+      )}
 
       <div
         data-testid="fresh-ideas-v3-episode-telemetry-badge"
@@ -525,20 +544,13 @@ export function StudioFreshIdeasV2WorkbenchCard({
       </div>
 
       <FreshIdeasSourceAndDeconstructDrawer
-        disabled={disabled}
-        draft={customDraft}
-        bundle={pipeline.bundle}
-        deconstruction={pipeline.deconstruction}
-        blindSpotAxes={pipeline.blindSpotAxes}
-        selectedBlindSpotAxis={selectedBlindSpotAxis}
-        extraBannedPhrases={userConfig.extraBannedPhrases}
-        onChangeDraft={setCustomDraft}
+        disabled={disabled} draft={customDraft} bundle={pipeline.bundle}
+        deconstruction={pipeline.deconstruction} blindSpotAxes={pipeline.blindSpotAxes}
+        selectedBlindSpotAxis={selectedBlindSpotAxis} onChangeDraft={setCustomDraft}
         onSelectBlindSpotAxis={(axis) => {
           setSelectedBlindSpotAxis(axis);
           onStatusChange?.(`5축 사각지대 전환: ${axis}`);
         }}
-        onAddBannedPhrase={handleAddBannedPhrase}
-        onRemoveBannedPhrase={handleRemoveBannedPhrase}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -555,7 +567,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
               disabled={disabled} data-testid={`fresh-ideas-mode-${modeId}`}
               onClick={() => {
                 setActiveMode(modeId);
-                onStatusChange?.(`Fresh Ideas 모드 전환: ${label}`);
+                onStatusChange?.(`Fresh Ideas v2.2 모드 전환: ${label}`);
               }}
               className={`min-h-11 rounded-lg border px-3 py-1.5 text-xs font-medium ${
                 activeMode === modeId ? "border-accent bg-raised text-fg" : "border-line bg-panel text-fg-3 hover:bg-raised"
@@ -626,13 +638,13 @@ export function StudioFreshIdeasV2WorkbenchCard({
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">
         {pipeline.activeLenses.map((lens, idx) => {
-          const active = !hybridLensOverride && idx === selectedLensIndex;
+          const active = !promotedHybridLens && idx === selectedLensIndex;
           return (
             <button
               key={lens.id} type="button" disabled={disabled}
               data-testid={`fresh-ideas-v2-lens-${lens.indexTag}`}
               onClick={() => {
-                setHybridLensOverride(null);
+                setPromotedHybridLens(null);
                 setSelectedLensIndex(idx);
                 if (CORE_LENS_ID_SET.has(lens.id)) {
                   setPreferredCoreLensId(recordSessionLensAffinity(lens.id as CoreLensId));
@@ -657,72 +669,56 @@ export function StudioFreshIdeasV2WorkbenchCard({
       </div>
 
       {activeMode === "mode-a-5-lens" && (
-        <StudioFreshIdeasModeAPanel
+        <FreshIdeasModeALensAndStoryboardPanel
           disabled={disabled}
           activeLens={pipeline.activeLens}
-          isHybridOverrideActive={Boolean(hybridLensOverride)}
-          targetPersonaKo={pipeline.targetPersonaKo}
+          hasPromotedHybrid={Boolean(promotedHybridLens)}
           crossLabsBadgeKo={pipeline.crossLabsBadgeKo}
           crossLabsTelemetryState={pipeline.crossLabsTelemetryState}
-          cutCountMode={storyboardCutCountMode}
+          targetPersonaKo={pipeline.targetPersonaKo}
+          storyboardCutCount={storyboardCutCount}
           activeStoryboardPacket={activeStoryboardPacket}
-          onChangeCutCountMode={setStoryboardCutCountMode}
-          onClearHybridOverride={() => setHybridLensOverride(null)}
+          onSelectCutCount={setStoryboardCutCount}
+          onGenerateStoryboard={() => void generateStoryboardForLens(pipeline.activeLens, storyboardCutCount)}
           onSelectContrarianMode={setContrarianMode}
-          onCreateStoryboardPacket={() => void handleCreateStoryboardPacketForLens(pipeline.activeLens)}
         />
       )}
 
       {activeMode === "mode-b-channel-draft" && (
         <FreshIdeasModeBChannelPanel
-          disabled={disabled}
-          selectedChannelId={selectedChannelId}
-          selectedRegister={selectedRegister}
-          bridgeForeignToKorea={bridgeForeignToKorea}
-          deidentifyBeforeExport={deidentifyBeforeExport}
-          hasConfidentialRedaction={pipeline.audit.hasConfidentialRedaction}
-          isStreaming={isStreaming}
-          streamedText={streamedText}
-          streamProgressPct={streamProgressPct}
-          modeBDraft={pipeline.modeBDraft}
-          copyNoticeKo={modeBCopyNoticeKo}
-          onSelectChannelId={setSelectedChannelId}
+          disabled={disabled} selectedChannelId={selectedChannelId} selectedRegister={selectedRegister}
+          bridgeForeignToKorea={bridgeForeignToKorea} privacyMaskEnabled={privacyMaskEnabled}
+          extraBannedPhrases={userConfig.extraBannedPhrases} copyNoticeKo={modeBCopyNoticeKo}
+          isStreaming={isStreaming} streamedText={streamedText} streamProgressPct={streamProgressPct}
+          modeBDraft={pipeline.modeBDraft} onSelectChannelId={setSelectedChannelId}
           onChangeRegister={handleChangeRegister}
           onToggleKoreaBridge={() => setBridgeForeignToKorea((prev) => !prev)}
-          onToggleDeidentify={() => setDeidentifyBeforeExport((prev) => !prev)}
-          onCopyDraft={() => void handleCopyModeBDraft()}
-          onRunStream={() => void handleRunStream()}
-          onStopStream={handleStopStream}
+          onTogglePrivacyMask={() => setPrivacyMaskEnabled((prev) => !prev)}
+          onCopyChannelDraft={(text) =>
+            void publishWithClipboard(
+              text,
+              (copied) => `${pipeline.modeBDraft.channelLabelKo} 초안 준비 완료 (${text.length}자${copied ? " · 복사됨" : ""})`,
+              "mode-b",
+            )
+          }
+          onAddBannedPhrase={handleAddBannedPhrase}
+          onRemoveBannedPhrase={handleRemoveBannedPhrase}
+          onRunStream={() => void handleRunStream()} onStopStream={handleStopStream}
         />
       )}
 
       {activeMode === "mode-c-ecosystem" && (
         <FreshIdeasModeCEcosystemPanel
-          disabled={disabled}
-          lenses={pipeline.activeLenses}
-          modeC={pipeline.modeC}
-          exportNoticeKo={exportNoticeKo}
-          bankError={bankError}
-          onImportLegacyBank={() => void handleImportLegacyBank()}
-          onReopenBank={() => void handleReopenBank()}
-          savedRecords={savedRecords}
-          onSaveToIdeaBank={() => void handleSaveToIdeaBank()}
-          onCopyDocsMarkdown={() => void handleCopyDocsMarkdown()}
-          onExportSheetsCsv={() => void handleExportSheetsCsv()}
-          onExportSavedBankCsv={() => void handleExportSavedBankCsv()}
+          disabled={disabled} lenses={pipeline.activeLenses} modeC={pipeline.modeC}
+          exportNoticeKo={exportNoticeKo} bankError={bankError}
+          onImportLegacyBank={() => void handleImportLegacyBank()} onReopenBank={() => void handleReopenBank()}
+          savedRecords={savedRecords} onSaveToIdeaBank={() => void handleSaveToIdeaBank()}
+          onCopyDocsMarkdown={() => void handleCopyDocsMarkdown()} onExportSheetsCsv={() => void handleExportSheetsCsv()}
+          onDownloadSheetsCsvFile={handleDownloadSheetsCsvFile}
           onExportStorySeed={() => void handleExportStorySeed()}
-          onPromoteHybridToModeB={(hybrid) => {
-            setHybridLensOverride(hybrid);
-            setActiveMode("mode-b-channel-draft");
-            onStatusChange?.(`40/60 하이브리드 각도(${hybrid.indexTag}) Mode B 초안 전환`);
-          }}
-          onPromoteHybridToStoryboard={(hybrid) => {
-            setHybridLensOverride(hybrid);
-            setActiveMode("mode-a-5-lens");
-            void handleCreateStoryboardPacketForLens(hybrid);
-          }}
+          onPromoteHybridToModeB={handlePromoteHybridToModeB}
+          onPromoteHybridToStoryboard={(hybrid) => void handlePromoteHybridToStoryboard(hybrid)}
           onChangeRecordStatus={(id, status) => void handleChangeBankStatus(id, status)}
-          onDeleteRecord={(id) => void handleDeleteBankRecord(id)}
         />
       )}
     </section>

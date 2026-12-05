@@ -1,22 +1,22 @@
 /**
  * Fresh Ideas v2.2 Workspace Export Bridge.
- * Produces RFC-4180 Google Sheets CSV, Google Docs Markdown + 4-Seed Appendix, and composable Idea Bank records.
+ * Produces RFC-4180 Google Sheets CSV (+ UTF-8 BOM download variant), Google Docs Markdown + 4-Seed Appendix,
+ * and composable/filterable Idea Bank records.
  */
 
-import {
-  deidentifyInternalDraftText,
-  type IdeaBankSpreadsheetRow,
-  type ModeCEcosystemBundle,
+import type {
+  IdeaBankSpreadsheetRow,
+  ModeCEcosystemBundle,
 } from "./fresh-ideas-quality-ecosystem";
 
 export const IDEA_BANK_LIMIT = 200;
+
+export type IdeaBankStatusFilter = "All" | IdeaBankSpreadsheetRow["draftStatus"];
 
 export interface StoredIdeaBankRecord extends IdeaBankSpreadsheetRow {
   readonly id: string;
   readonly savedAtIso: string;
 }
-
-export type IdeaBankStatusFilter = "all" | IdeaBankSpreadsheetRow["draftStatus"];
 
 function escapeCsvCell(value: string): string {
   const safe = value.replace(/\r?\n/g, " ");
@@ -26,10 +26,7 @@ function escapeCsvCell(value: string): string {
   return safe;
 }
 
-export function serializeIdeaBankCsv(
-  rows: readonly IdeaBankSpreadsheetRow[],
-  options?: { readonly deidentify?: boolean },
-): string {
+export function serializeIdeaBankCsv(rows: readonly IdeaBankSpreadsheetRow[]): string {
   const header = [
     "Date",
     "Source Title & URL",
@@ -40,16 +37,13 @@ export function serializeIdeaBankCsv(
     "Draft Status",
   ].join(",");
 
-  const sanitize = (text: string) =>
-    options?.deidentify ? deidentifyInternalDraftText(text) : text;
-
   const body = rows.map((row) =>
     [
       row.dateIso,
-      sanitize(row.sourceTitleAndUrl),
+      row.sourceTitleAndUrl,
       row.lensId,
-      sanitize(row.headlineKo),
-      sanitize(row.targetPersonaAndChannel),
+      row.headlineKo,
+      row.targetPersonaAndChannel,
       row.effortTagKo,
       row.draftStatus,
     ]
@@ -60,10 +54,43 @@ export function serializeIdeaBankCsv(
   return [header, ...body].join("\n");
 }
 
-export function buildStructuredGoogleDocMarkdown(
-  bundle: ModeCEcosystemBundle,
-  options?: { readonly deidentify?: boolean },
-): string {
+/** Excel·Numbers·Sheets 한글 깨짐 방지를 위한 UTF-8 BOM 포함 CSV 직렬화. */
+export function serializeIdeaBankCsvWithBom(rows: readonly IdeaBankSpreadsheetRow[]): string {
+  return `\uFEFF${serializeIdeaBankCsv(rows)}`;
+}
+
+/** 로컬 아이디어 뱅크의 상태(`All`/`Seed`/`Drafted`/`Published`) 및 키워드 검색 필터링. */
+export function filterStoredIdeaBankRecords(
+  records: readonly StoredIdeaBankRecord[],
+  options?: {
+    readonly statusFilter?: IdeaBankStatusFilter;
+    readonly query?: string;
+  },
+): readonly StoredIdeaBankRecord[] {
+  const statusFilter = options?.statusFilter ?? "All";
+  const normalizedQuery = (options?.query ?? "").trim().toLocaleLowerCase("ko-KR");
+
+  return Object.freeze(
+    records.filter((record) => {
+      if (statusFilter !== "All" && record.draftStatus !== statusFilter) {
+        return false;
+      }
+      if (!normalizedQuery) return true;
+      const haystack = [
+        record.lensId,
+        record.headlineKo,
+        record.sourceTitleAndUrl,
+        record.targetPersonaAndChannel,
+        record.effortTagKo,
+      ]
+        .join(" ")
+        .toLocaleLowerCase("ko-KR");
+      return haystack.includes(normalizedQuery);
+    }),
+  );
+}
+
+export function buildStructuredGoogleDocMarkdown(bundle: ModeCEcosystemBundle): string {
   const { googleDocExportPayload, serializedSeries } = bundle;
   const lines = [
     `# ${googleDocExportPayload.titleKo}`,
@@ -80,8 +107,7 @@ export function buildStructuredGoogleDocMarkdown(
     "",
     ...serializedSeries.map((ep) => `${ep.partNumber}. ${ep.episodeTitleKo} — ${ep.cliffhangerBridgeKo}`),
   ];
-  const joined = lines.join("\n");
-  return options?.deidentify ? deidentifyInternalDraftText(joined) : joined;
+  return lines.join("\n");
 }
 
 function isIdeaBankRecord(value: unknown): value is StoredIdeaBankRecord {
@@ -133,35 +159,4 @@ export function updateIdeaBankRecordStatus(
   return Object.freeze(existing.map((item) =>
     item.id === recordId ? { ...item, draftStatus: nextStatus } : item,
   ));
-}
-
-export function removeIdeaBankRecord(
-  existing: readonly StoredIdeaBankRecord[],
-  recordId: string,
-): readonly StoredIdeaBankRecord[] {
-  if (!existing.some((item) => item.id === recordId)) {
-    throw new Error("삭제할 아이디어를 찾을 수 없어요.");
-  }
-  return Object.freeze(existing.filter((item) => item.id !== recordId));
-}
-
-export function filterIdeaBankRecords(
-  records: readonly StoredIdeaBankRecord[],
-  options?: {
-    readonly statusFilter?: IdeaBankStatusFilter;
-    readonly searchQuery?: string;
-  },
-): readonly StoredIdeaBankRecord[] {
-  const statusFilter = options?.statusFilter ?? "all";
-  const normalizedQuery = (options?.searchQuery ?? "").trim().toLocaleLowerCase("ko-KR");
-
-  return Object.freeze(
-    records.filter((record) => {
-      if (statusFilter !== "all" && record.draftStatus !== statusFilter) return false;
-      if (!normalizedQuery) return true;
-      const haystack = `${record.lensId} ${record.headlineKo} ${record.sourceTitleAndUrl} ${record.targetPersonaAndChannel}`
-        .toLocaleLowerCase("ko-KR");
-      return haystack.includes(normalizedQuery);
-    }),
-  );
 }
