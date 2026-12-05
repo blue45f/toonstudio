@@ -163,6 +163,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "os-clipboard-image",
+        live: true,
+        title: {
+          ko: "운영체제 클립보드 이미지를 캔버스에 붙이기",
+          en: "Paste an OS clipboard image onto the canvas",
+        },
+        detail: {
+          ko: "붙여넣기에 파일이 없어도 운영체제 클립보드의 PNG·JPEG·WebP·GIF를 읽어 캔버스 레이어로 넣는다. 글자를 입력 중인 칸에서는 붙이지 않는다.",
+          en: "When a paste carries no file, a PNG, JPEG, WebP, or GIF on the OS clipboard still becomes a canvas layer. It does not paste while typing in a field.",
+        },
+      },
+      {
         id: "cross-track-copy",
         live: true,
         title: {
