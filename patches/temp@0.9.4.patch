@@ -1,0 +1,36 @@
+diff --git a/lib/temp.js b/lib/temp.js
+index 106e6496219da5171a6c9542043e8373ea56e17c..2653d77f91105cad0de259af03cb51779b4df831 100644
+--- a/lib/temp.js
++++ b/lib/temp.js
+@@ -3,11 +3,17 @@ let path = require('path');
+ let cnst = require('constants');
+ 
+ let os         = require('os');
+-let rimraf     = require('rimraf');
+ let mkdirp     = require('mkdirp');
+ let osTmpdir   = require('os').tmpdir();
+ 
+-const rimrafSync = rimraf.sync;
++// GHSA-c6wh-w8c3-cv3g: rimraf 2→glob 7 전이 의존성을 끊고 Node fs.rm으로 대체한다.
++const rimrafSync = function(target) {
++  fs.rmSync(target, { recursive: true, force: true, maxRetries: 6 });
++};
++const rimraf = function(target, _options, callback) {
++  const cb = typeof _options === 'function' ? _options : callback;
++  fs.rm(target, { recursive: true, force: true, maxRetries: 6 }, cb);
++};
+ 
+ //== helpers
+ //
+diff --git a/package.json b/package.json
+index 3d7b9a7ddbbbeead317b0a3c7f7ff327fde15e36..e53ad465c6f397b3cdb48f7b2ea635d28f1e87bf 100644
+--- a/package.json
++++ b/package.json
+@@ -21,7 +21,6 @@
+   },
+   "main": "./lib/temp",
+   "dependencies": {
+-    "rimraf": "~2.6.2",
+     "mkdirp": "^0.5.1"
+   },
+   "keywords": [

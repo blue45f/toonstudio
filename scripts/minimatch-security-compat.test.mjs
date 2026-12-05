@@ -62,21 +62,17 @@ describe("수정 버전 minimatch의 구형 소비자 호환", () => {
     expect(esm.match(["Button.tsx"], "*.tsx")).toEqual(["Button.tsx"]);
   });
 
-  it("glob 7 callback과 glob 14 Promise가 실제 파일을 동일하게 탐색한다", async () => {
+  it("glob 14 Promise API와 asar가 쓰는 sync 탐색이 실제 파일을 찾는다", async () => {
     const directory = mkdtempSync(join(tmpdir(), "toon-glob-compat-"));
     try {
       writeFileSync(join(directory, "Button.tsx"), "");
       writeFileSync(join(directory, "skip.txt"), "");
-      const legacyRequire = installedRequire("glob", "7.2.3");
-      const legacy = legacyRequire("glob");
-      expect(legacyRequire("minimatch/package.json").version).toBe("3.1.5");
       const currentRequire = installedRequire("glob", "14.0.7");
       const current = currentRequire("glob");
-      // glob 14.0.7이 의존하는 minimatch는 lockfile 기준 11.0.10(11.x 수정 버전)이다.
+      // GHSA-c6wh-w8c3-cv3g: glob 7 경로는 asar 4·chrome-launcher 1·temp 패치로 제거했고
+      // lockfile의 glob 14.0.7 + minimatch 11.0.10만 남긴다.
       expect(currentRequire("minimatch/package.json").version).toBe("11.0.10");
-      expect(legacy.sync("*.tsx", { cwd: directory })).toEqual(["Button.tsx"]);
-      expect(await new Promise((resolve, reject) => legacy("*.tsx", { cwd: directory },
-        (error, matches) => error ? reject(error) : resolve(matches)))).toEqual(["Button.tsx"]);
+      expect(current.globSync("*.tsx", { cwd: directory })).toEqual(["Button.tsx"]);
       expect(await current.glob("*.tsx", { cwd: directory })).toEqual(["Button.tsx"]);
       const controller = new AbortController();
       controller.abort();

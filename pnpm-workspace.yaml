@@ -65,10 +65,16 @@ allowBuilds:
   electron-winstaller: false
 
 overrides:
-  # glob 7의 callback API는 유지하고 Promise API를 쓰는 rimraf 4/6 경로만 올린다.
-  # CVE-2026-137196 / GHSA-qxr8-q827-836c · GHSA-c6wh-w8c3-cv3g:
-  # ignore 패턴 braceExpandMax/brace 경로 우회 — 14.0.7으로 올린다.
+  # GHSA-c6wh-w8c3-cv3g: ignore 패턴 brace 경로 우회 — 14.0.7으로 올린다.
+  # electron-builder/LHCI 경로의 glob@7(callback API)은 아래 asar·chrome-launcher·temp 패치로
+  # 트리에서 제거하고, Promise API를 쓰는 rimraf 4/6·asar 4만 남긴다.
   'glob@>=9.0.0 <14.0.7': 14.0.7
+  # app-builder-lib가 고정한 asar 3.4.1(glob 7)을 glob 14를 쓰는 4.3.4로 수렴한다.
+  '@electron/asar@<4.3.4': 4.3.4
+  # @lhci/cli의 chrome-launcher 0.13(rimraf 3→glob 7)을 rimraf 없는 1.2.3으로 올린다.
+  'chrome-launcher@<1': 1.2.3
+  # temp 패치가 rimraf 호출을 fs.rm으로 바꿨으므로 전이 의존성 자체를 제거한다.
+  'temp>rimraf': '-'
   # 구형 API를 유지하며 공식 수정의 증폭·쌍별 처리 제한을 백포트한다.
   # CVE-2026-118764 / GHSA-g3hv-75wg-m249: 백포트 패치(10.x)는 Dependabot이 취약 버전으로 계속 표시하므로
   # 4~10 범위를 레지스트리 수정판으로 유지한다. GHSA-c859-jr93-m5j4와 GHSA-cf2h-pxjq-68xw도 반영한다.
@@ -207,3 +213,4 @@ patchedDependencies:
   ktx2-encoder@0.6.0: patches/ktx2-encoder@0.6.0.patch
   manifold-3d@3.5.1: patches/manifold-3d@3.5.1.patch
   p5.brush@2.2.1: patches/p5.brush@2.2.1.patch
+  temp@0.9.4: patches/temp@0.9.4.patch
