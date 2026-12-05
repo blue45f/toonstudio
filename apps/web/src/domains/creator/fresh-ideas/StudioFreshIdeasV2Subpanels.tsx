@@ -1,11 +1,12 @@
 /**
  * Subpanels for StudioFreshIdeasV2WorkbenchCard:
  * 1) Multi-Source Ingestion, Trigger Router, Cold-Start 3-Path Chooser & Pre-Lens Deconstruction Inspector
- * 2) Mode C Ecosystem Chaining (40/60 Hybrid Fusion Promotion, 1-to-3 OSMU, 5-Part Series, Filterable Idea Bank & BOM CSV)
+ * 2) Mode C Ecosystem Chaining (40/60 Hybrid Fusion Promotion, 1-to-3 OSMU, 5-Part Series, Closed-Loop Idea Bank & BOM CSV)
  */
 
 import { useMemo, useState } from "react";
 import {
+  ArrowUpRight,
   CheckCircle2,
   Clapperboard,
   Copy,
@@ -16,9 +17,8 @@ import {
   FileText,
   GitMerge,
   Layers,
-  RotateCcw,
-  Shield,
   SlidersHorizontal,
+  Trash2,
 } from "lucide-react";
 
 import {
@@ -87,7 +87,6 @@ export function FreshIdeasSourceAndDeconstructDrawer({
   blindSpotAxes,
   selectedBlindSpotAxis,
   onChangeDraft,
-  onResetToLiveSource,
   onSelectBlindSpotAxis,
 }: {
   readonly disabled?: boolean;
@@ -97,7 +96,6 @@ export function FreshIdeasSourceAndDeconstructDrawer({
   readonly blindSpotAxes: readonly BlindSpotAxisFinding[];
   readonly selectedBlindSpotAxis?: BlindSpotAxisId;
   readonly onChangeDraft: (next: CustomSourceDraftState) => void;
-  readonly onResetToLiveSource?: () => void;
   readonly onSelectBlindSpotAxis: (axis: BlindSpotAxisId) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -137,43 +135,6 @@ export function FreshIdeasSourceAndDeconstructDrawer({
           data-testid="fresh-ideas-source-drawer-body"
           className="mt-3 flex flex-col gap-3 border-t border-line pt-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              disabled={disabled}
-              data-testid="fresh-ideas-preset-review-feedback"
-              onClick={() =>
-                onChangeDraft({
-                  ...draft,
-                  enabled: true,
-                  kind: "meeting-transcript",
-                  titleKo: "PD 검수 반려 피드백 · 1화 클라이맥스 선굵기 지적",
-                  contentKo:
-                    "PD 검수 메모: 3D 배경 투시는 안정적이지만 주인공 클로즈업 외곽선이 얇아 시선이 분산되고 감정선 전달이 지연된다. 하지만 일정상 전면 재작화는 불가하다.",
-                  secondDocTitleKo: "독자 베스트 댓글 이탈 반응",
-                  secondDocContentKo:
-                    "베스트 댓글 요약: 세계관 설명 말풍선이 한 컷에 몰려 스크롤이 멈추고 하이라이트 대사가 눈에 안 들어온다.",
-                })
-              }
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-raised px-3 py-1.5 text-xs font-medium text-fg ${MOTION_BTN}`}
-            >
-              <Layers size={13} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
-              <span>검수 반려 + 독자 댓글 교차 리믹스 프리셋</span>
-            </button>
-            {draft.enabled && onResetToLiveSource && (
-              <button
-                type="button"
-                disabled={disabled}
-                data-testid="fresh-ideas-source-reset-btn"
-                onClick={onResetToLiveSource}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
-              >
-                <RotateCcw size={13} strokeWidth={1.5} className="shrink-0" aria-hidden />
-                <span>원본 라이브 원고 복원</span>
-              </button>
-            )}
-          </div>
-
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {coldStartOptions.map((opt) => (
               <button
@@ -367,6 +328,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
 
 export function FreshIdeasModeCEcosystemPanel({
   disabled = false,
+  privacyMaskEnabled = false,
   lenses,
   modeC,
   exportNoticeKo,
@@ -379,20 +341,18 @@ export function FreshIdeasModeCEcosystemPanel({
   onExportSheetsCsv,
   onDownloadSheetsCsvFile,
   onExportStorySeed,
-  privacyMaskEnabled = false,
-  onTogglePrivacyMask,
   onPromoteHybridToModeB,
   onPromoteHybridToStoryboard,
-  onSelectSeriesEpisodeToModeB,
   onChangeRecordStatus,
+  onReopenRecordToModeB,
+  onDeleteRecord,
 }: {
   readonly disabled?: boolean;
+  readonly privacyMaskEnabled?: boolean;
   readonly lenses: readonly FreshIdeaLensCardV2[];
   readonly modeC: ModeCEcosystemBundle;
   readonly exportNoticeKo: string;
   readonly bankError: string;
-  readonly privacyMaskEnabled?: boolean;
-  readonly onTogglePrivacyMask?: () => void;
   readonly onImportLegacyBank: () => void;
   readonly onReopenBank: () => void;
   readonly savedRecords: readonly StoredIdeaBankRecord[];
@@ -403,15 +363,17 @@ export function FreshIdeasModeCEcosystemPanel({
   readonly onExportStorySeed?: () => void;
   readonly onPromoteHybridToModeB?: (hybridLens: FreshIdeaLensCardV2) => void;
   readonly onPromoteHybridToStoryboard?: (hybridLens: FreshIdeaLensCardV2) => void;
-  readonly onSelectSeriesEpisodeToModeB?: (lensIndex: number) => void;
   readonly onChangeRecordStatus: (recordId: string, status: IdeaBankSpreadsheetRow["draftStatus"]) => void;
+  readonly onReopenRecordToModeB?: (record: StoredIdeaBankRecord) => void;
+  readonly onDeleteRecord?: (recordId: string) => void;
 }) {
-  const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
   const [fusionIdxA, setFusionIdxA] = useState(0);
   const [fusionIdxB, setFusionIdxB] = useState(2);
   const [osmuTab, setOsmuTab] = useState<"newsletter" | "linkedin" | "shorts">("linkedin");
   const [bankStatusFilter, setBankStatusFilter] = useState<IdeaBankStatusFilter>("All");
   const [bankSearchQuery, setBankSearchQuery] = useState("");
+
+  const applyMask = (text: string) => (privacyMaskEnabled ? deidentifyInternalDraftText(text) : text);
 
   const lensA = lenses[fusionIdxA] ?? lenses[0]!;
   const lensB = lenses[fusionIdxB] ?? lenses[Math.min(2, lenses.length - 1)]!;
@@ -461,23 +423,6 @@ export function FreshIdeasModeCEcosystemPanel({
           >
             이전 브라우저 기록 가져오기
           </button>
-          {onTogglePrivacyMask && (
-            <button
-              type="button"
-              disabled={disabled}
-              aria-pressed={privacyMaskEnabled}
-              data-testid="fresh-ideas-mode-c-privacy-toggle"
-              onClick={onTogglePrivacyMask}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs ${
-                privacyMaskEnabled
-                  ? "border-accent bg-raised font-medium text-fg"
-                  : "border-line bg-card text-fg-2 hover:bg-raised"
-              } ${MOTION_BTN}`}
-            >
-              <Shield size={13} strokeWidth={1.5} className="shrink-0" aria-hidden />
-              <span>비식별 마스킹</span>
-            </button>
-          )}
           <button
             type="button"
             disabled={disabled}
@@ -564,8 +509,8 @@ export function FreshIdeasModeCEcosystemPanel({
               </select>
             </div>
           </div>
-          <p className="mt-2 leading-5 text-fg-2">{customFusion.top40HookFrameKo}</p>
-          <p className="mt-1 leading-5 text-fg-3">{customFusion.bottom60ProofResolutionKo}</p>
+          <p className="mt-2 leading-5 text-fg-2">{applyMask(customFusion.top40HookFrameKo)}</p>
+          <p className="mt-1 leading-5 text-fg-3">{applyMask(customFusion.bottom60ProofResolutionKo)}</p>
           {(onPromoteHybridToModeB || onPromoteHybridToStoryboard) && (
             <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-line pt-2.5">
               {onPromoteHybridToModeB && (
@@ -595,7 +540,10 @@ export function FreshIdeasModeCEcosystemPanel({
           )}
         </div>
 
-        <div className="rounded-lg border border-line bg-card p-3">
+        <div
+          data-testid="fresh-ideas-mode-c-osmu-card"
+          className="rounded-lg border border-line bg-card p-3"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 font-medium text-fg">
               <Layers size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
@@ -625,10 +573,10 @@ export function FreshIdeasModeCEcosystemPanel({
               ))}
             </div>
           </div>
-          <p data-testid="fresh-ideas-osmu-headline" className="mt-2 font-medium text-fg">
+          <p className="mt-2 font-medium text-fg">
             {applyMask(activeOsmuDraft.headlineVariants.directThesisKo)}
           </p>
-          <p data-testid="fresh-ideas-osmu-body" className="mt-1 whitespace-pre-line leading-5 text-fg-2">
+          <p className="mt-1 whitespace-pre-line leading-5 text-fg-2">
             {applyMask(activeOsmuDraft.bodySectionsKo[0] ?? "")}
           </p>
         </div>
@@ -639,21 +587,10 @@ export function FreshIdeasModeCEcosystemPanel({
           <span className="font-medium text-fg">
             5부작 연재 커리큘럼 · 스킬 체이닝 ({modeC.serializedSeries.length}부작)
           </span>
-          <ul className="mt-2 space-y-1.5 text-fg-2">
+          <ul className="mt-2 space-y-1 text-fg-2">
             {modeC.serializedSeries.map((ep) => (
-              <li key={ep.partNumber} className="flex items-center justify-between gap-2">
-                <span className="min-w-0 flex-1 truncate">{applyMask(ep.episodeTitleKo)}</span>
-                {onSelectSeriesEpisodeToModeB && (
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    data-testid={`fresh-ideas-promote-series-part-${ep.partNumber}`}
-                    onClick={() => onSelectSeriesEpisodeToModeB(ep.partNumber - 1)}
-                    className={`min-h-11 shrink-0 rounded-lg border border-line bg-panel px-2.5 py-1 font-mono text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}
-                  >
-                    초안 전개
-                  </button>
-                )}
+              <li key={ep.partNumber} className="truncate">
+                {applyMask(ep.episodeTitleKo)}
               </li>
             ))}
           </ul>
@@ -662,8 +599,8 @@ export function FreshIdeasModeCEcosystemPanel({
               <CheckCircle2 size={12} strokeWidth={1.5} className="shrink-0 text-good" aria-hidden />
               {modeC.voiceChainingHintKo}
             </p>
-            <p>{modeC.stressTestAdvisorPromptKo}</p>
-            <p>{modeC.meetingAgendaBriefKo}</p>
+            <p>{applyMask(modeC.stressTestAdvisorPromptKo)}</p>
+            <p>{applyMask(modeC.meetingAgendaBriefKo)}</p>
             <p>{modeC.energyTaggingSummaryKo}</p>
           </div>
         </div>
@@ -713,27 +650,56 @@ export function FreshIdeasModeCEcosystemPanel({
               {filteredRecords.slice(0, 25).map((rec) => (
                 <li
                   key={rec.id}
-                  className="flex items-center justify-between gap-2 rounded border border-line bg-panel px-2.5 py-1.5"
+                  data-testid={`fresh-ideas-bank-row-${rec.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-panel px-2.5 py-1.5"
                 >
                   <span className="min-w-0 flex-1 truncate text-xs text-fg-2">
-                    <strong className="font-mono text-fg">{rec.lensId}</strong> · {rec.headlineKo}
+                    <strong className="font-mono text-fg">{rec.lensId}</strong> ·{" "}
+                    {applyMask(rec.headlineKo)}
                   </span>
-                  <select
-                    aria-label={`${rec.lensId} 진행 상태`}
-                    data-testid={`fresh-ideas-bank-status-${rec.id}`}
-                    value={rec.draftStatus}
-                    onChange={(e) =>
-                      onChangeRecordStatus(
-                        rec.id,
-                        e.target.value as IdeaBankSpreadsheetRow["draftStatus"],
-                      )
-                    }
-                    className="min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-[11px] text-fg"
-                  >
-                    <option value="Seed">Seed</option>
-                    <option value="Drafted">Drafted</option>
-                    <option value="Published">Published</option>
-                  </select>
+                  <div className="flex items-center gap-1.5">
+                    {onReopenRecordToModeB && (
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        aria-label={`${rec.lensId} 초안 열기`}
+                        data-testid={`fresh-ideas-bank-open-${rec.id}`}
+                        onClick={() => onReopenRecordToModeB(rec)}
+                        className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 py-1 text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                      >
+                        <ArrowUpRight size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
+                        <span>초안 열기</span>
+                      </button>
+                    )}
+                    <select
+                      aria-label={`${rec.lensId} 진행 상태`}
+                      data-testid={`fresh-ideas-bank-status-${rec.id}`}
+                      value={rec.draftStatus}
+                      onChange={(e) =>
+                        onChangeRecordStatus(
+                          rec.id,
+                          e.target.value as IdeaBankSpreadsheetRow["draftStatus"],
+                        )
+                      }
+                      className="min-h-11 rounded-lg border border-line bg-card px-2 font-mono text-[11px] text-fg"
+                    >
+                      <option value="Seed">Seed</option>
+                      <option value="Drafted">Drafted</option>
+                      <option value="Published">Published</option>
+                    </select>
+                    {onDeleteRecord && (
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        aria-label={`${rec.lensId} 시드 삭제`}
+                        data-testid={`fresh-ideas-bank-delete-${rec.id}`}
+                        onClick={() => onDeleteRecord(rec.id)}
+                        className={`inline-flex min-h-11 items-center justify-center rounded-lg border border-line bg-card px-2.5 text-fg-3 hover:bg-raised hover:text-bad ${MOTION_BTN}`}
+                      >
+                        <Trash2 size={13} strokeWidth={1.5} aria-hidden />
+                      </button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>

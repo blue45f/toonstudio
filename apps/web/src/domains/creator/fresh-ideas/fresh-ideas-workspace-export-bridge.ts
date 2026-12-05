@@ -1,12 +1,16 @@
 /**
- * Fresh Ideas v2.2 Workspace Export Bridge.
+ * Fresh Ideas v2.3 Workspace Export Bridge & Closed-Loop Idea Bank Helpers.
  * Produces RFC-4180 Google Sheets CSV (+ UTF-8 BOM download variant), Google Docs Markdown + 4-Seed Appendix,
- * and composable/filterable Idea Bank records.
+ * and composable/filterable/reopenable Idea Bank records.
  */
 
-import type {
-  IdeaBankSpreadsheetRow,
-  ModeCEcosystemBundle,
+import { SUPPORTED_CHANNEL_OPTIONS } from "./fresh-ideas-channels-localization";
+import type { AnyLensId, TargetChannelId } from "./fresh-ideas-contracts";
+import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
+import {
+  deidentifyInternalDraftText,
+  type IdeaBankSpreadsheetRow,
+  type ModeCEcosystemBundle,
 } from "./fresh-ideas-quality-ecosystem";
 
 export const IDEA_BANK_LIMIT = 200;
@@ -18,6 +22,25 @@ export interface StoredIdeaBankRecord extends IdeaBankSpreadsheetRow {
   readonly savedAtIso: string;
 }
 
+const VALID_ANY_LENS_IDS = new Set<string>([
+  "contrarian-take",
+  "personal-story-hook",
+  "data-evidence-angle",
+  "practical-playbook",
+  "what-they-missed",
+  "historical-parallel",
+  "failure-autopsy",
+  "cross-domain-analogy",
+  "three-year-backcast",
+  "unit-economics",
+  "myth-vs-reality",
+  "workflow-stack",
+  "uncomfortable-tradeoff",
+  "scale-10x-01x",
+]);
+
+const SUPPORTED_CHANNEL_IDS = new Set<string>(SUPPORTED_CHANNEL_OPTIONS.map((opt) => opt.id));
+
 function escapeCsvCell(value: string): string {
   const safe = value.replace(/\r?\n/g, " ");
   if (/[",]/.test(safe)) {
@@ -26,7 +49,11 @@ function escapeCsvCell(value: string): string {
   return safe;
 }
 
-export function serializeIdeaBankCsv(rows: readonly IdeaBankSpreadsheetRow[]): string {
+export function serializeIdeaBankCsv(
+  rows: readonly IdeaBankSpreadsheetRow[],
+  options?: { readonly deidentify?: boolean },
+): string {
+  const fmt = (text: string) => (options?.deidentify ? deidentifyInternalDraftText(text) : text);
   const header = [
     "Date",
     "Source Title & URL",
@@ -40,10 +67,10 @@ export function serializeIdeaBankCsv(rows: readonly IdeaBankSpreadsheetRow[]): s
   const body = rows.map((row) =>
     [
       row.dateIso,
-      row.sourceTitleAndUrl,
+      fmt(row.sourceTitleAndUrl),
       row.lensId,
-      row.headlineKo,
-      row.targetPersonaAndChannel,
+      fmt(row.headlineKo),
+      fmt(row.targetPersonaAndChannel),
       row.effortTagKo,
       row.draftStatus,
     ]
@@ -55,8 +82,11 @@ export function serializeIdeaBankCsv(rows: readonly IdeaBankSpreadsheetRow[]): s
 }
 
 /** Excel·Numbers·Sheets 한글 깨짐 방지를 위한 UTF-8 BOM 포함 CSV 직렬화. */
-export function serializeIdeaBankCsvWithBom(rows: readonly IdeaBankSpreadsheetRow[]): string {
-  return `\uFEFF${serializeIdeaBankCsv(rows)}`;
+export function serializeIdeaBankCsvWithBom(
+  rows: readonly IdeaBankSpreadsheetRow[],
+  options?: { readonly deidentify?: boolean },
+): string {
+  return `\uFEFF${serializeIdeaBankCsv(rows, options)}`;
 }
 
 /** 로컬 아이디어 뱅크의 상태(`All`/`Seed`/`Drafted`/`Published`) 및 키워드 검색 필터링. */
@@ -90,22 +120,28 @@ export function filterStoredIdeaBankRecords(
   );
 }
 
-export function buildStructuredGoogleDocMarkdown(bundle: ModeCEcosystemBundle): string {
+export function buildStructuredGoogleDocMarkdown(
+  bundle: ModeCEcosystemBundle,
+  options?: { readonly deidentify?: boolean },
+): string {
+  const fmt = (text: string) => (options?.deidentify ? deidentifyInternalDraftText(text) : text);
   const { googleDocExportPayload, serializedSeries } = bundle;
   const lines = [
-    `# ${googleDocExportPayload.titleKo}`,
+    `# ${fmt(googleDocExportPayload.titleKo)}`,
     "",
     "## 본문 초안 (Mode B)",
     "",
-    googleDocExportPayload.mainDraftKo,
+    fmt(googleDocExportPayload.mainDraftKo),
     "",
     "## 부록 1 · 잔여 4개 아이디어 씨앗 (후속 연재용)",
     "",
-    ...googleDocExportPayload.appendixRemainingSeedsKo.map((seed) => `- ${seed}`),
+    ...googleDocExportPayload.appendixRemainingSeedsKo.map((seed) => `- ${fmt(seed)}`),
     "",
     "## 부록 2 · 5부작 연재 커리큘럼",
     "",
-    ...serializedSeries.map((ep) => `${ep.partNumber}. ${ep.episodeTitleKo} — ${ep.cliffhangerBridgeKo}`),
+    ...serializedSeries.map(
+      (ep) => `${ep.partNumber}. ${fmt(ep.episodeTitleKo)} — ${fmt(ep.cliffhangerBridgeKo)}`,
+    ),
   ];
   return lines.join("\n");
 }
@@ -169,4 +205,74 @@ export function removeIdeaBankRecord(
     throw new Error("삭제할 아이디어를 찾을 수 없어요.");
   }
   return Object.freeze(existing.filter((item) => item.id !== recordId));
+}
+
+/**
+ * 저장된 아이디어 뱅크 행을 Mode B 채널 초안 워크플로로 즉시 재열기할 수 있도록
+ * 일치하는 활성 렌즈 또는 복원된 `FreshIdeaLensCardV2` 및 대상 채널 ID를 반환한다.
+ */
+export function rehydrateIdeaBankRecordForModeB(
+  record: StoredIdeaBankRecord,
+  activeLenses: readonly FreshIdeaLensCardV2[],
+): {
+  readonly lens: FreshIdeaLensCardV2;
+  readonly matchedLensIndex: number | null;
+  readonly channelId?: TargetChannelId;
+} {
+  const rawLensSlug = record.lensId.replace(/^\d{2}-/u, "");
+  const indexPrefixMatch = /^(\d{2})-/u.exec(record.lensId);
+  const indexTag = indexPrefixMatch?.[1] ?? "01";
+
+  const channelSuffix = record.targetPersonaAndChannel.split("·").pop()?.trim() ?? "";
+  const channelId = SUPPORTED_CHANNEL_IDS.has(channelSuffix)
+    ? (channelSuffix as TargetChannelId)
+    : undefined;
+
+  const exactIdx = activeLenses.findIndex(
+    (l) => l.headlineKo === record.headlineKo && (l.id === rawLensSlug || `${l.indexTag}-${l.id}` === record.lensId),
+  );
+  if (exactIdx >= 0) {
+    return Object.freeze({
+      lens: activeLenses[exactIdx]!,
+      matchedLensIndex: exactIdx,
+      channelId,
+    });
+  }
+
+  const parsedLensId: AnyLensId = VALID_ANY_LENS_IDS.has(rawLensSlug)
+    ? (rawLensSlug as AnyLensId)
+    : "contrarian-take";
+  const sameIdTemplate = activeLenses.find((l) => l.id === parsedLensId);
+  const preservedUrls = Object.freeze(
+    Array.from(
+      new Set(
+        (record.sourceTitleAndUrl.match(/https?:\/\/[^\s)>"']+/giu) ?? []).map((u) =>
+          u.replace(/[.,;)]+$/u, ""),
+        ),
+      ),
+    ),
+  );
+  const sourceTitleOnly =
+    record.sourceTitleAndUrl.replace(/\s*\(https?:\/\/[^)]+\)\s*$/iu, "").trim() || "복원된 시드";
+
+  const synthesized: FreshIdeaLensCardV2 = Object.freeze({
+    id: parsedLensId,
+    indexTag: sameIdTemplate?.indexTag ?? indexTag,
+    labelKo: sameIdTemplate?.labelKo ?? "아이디어 뱅크 복원 시드",
+    labelEn: sameIdTemplate?.labelEn ?? "Rehydrated Seed",
+    headlineKo: record.headlineKo,
+    angleKo: `${sourceTitleOnly}의 핵심 병목을 기준선 잠금과 사전 검수 게이트 관점으로 재구성해 실행 기준을 세워요.`,
+    effortTagKo: record.effortTagKo,
+    experienceSlotPromptKo:
+      parsedLensId === "personal-story-hook"
+        ? `[실제 경험 슬롯: ${sourceTitleOnly} 진행 중 수동 재작업 병목을 겪고 기준선을 바꿨던 사건]`
+        : undefined,
+    preservedUrls,
+  });
+
+  return Object.freeze({
+    lens: synthesized,
+    matchedLensIndex: null,
+    channelId,
+  });
 }

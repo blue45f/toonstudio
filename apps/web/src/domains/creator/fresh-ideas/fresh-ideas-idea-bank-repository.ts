@@ -92,11 +92,10 @@ export function createFreshIdeasIdeaBankRepository({
         ids.add(id);
         additions.push({ ...row, id });
       }
-      const records = [...current.records, ...additions];
+      const records = [...current.records, additions].flat();
       if (records.length > IDEA_BANK_LIMIT) {
         throw new Error("아이디어 뱅크 한도를 초과하여 기존 기록을 가져오지 못했어요.");
       }
-      // 원본에는 쓰지 않는다. 기록과 이관 표식을 동일 SQLite 행으로 커밋한다.
       await persist(database, { legacyImported: true, records });
       return { records, imported: additions.length };
     }),

@@ -56,7 +56,7 @@ describe("Fresh Ideas 아이디어 뱅크 SQLite 권위", () => {
     expect(readLegacy).toHaveBeenCalledTimes(2);
   });
 
-  it("동시 편집을 순서대로 저장하고 상태 변경 쓰기 실패는 기존 상태를 유지한다", async () => {
+  it("동시 편집을 순서대로 저장하고 상태 변경·삭제 및 쓰기 실패 복구를 정확히 보장한다", async () => {
     const { db, repo } = setup(JSON.stringify([legacyRecord]));
     await repo.importLegacy();
     await Promise.all([
@@ -67,6 +67,10 @@ describe("Fresh Ideas 아이디어 뱅크 SQLite 권위", () => {
     db.kvSet.mockRejectedValueOnce(new Error("쓰기 거부"));
     await expect(repo.updateStatus(legacyRecord.id, "Published")).rejects.toThrow("쓰기 거부");
     expect((await repo.list()).find((r) => r.id === legacyRecord.id)?.draftStatus).toBe("Seed");
+
+    const afterRemove = await repo.remove(legacyRecord.id);
+    expect(afterRemove.map((r) => r.headlineKo)).toEqual(["세 번째", "두 번째"]);
+    await expect(repo.remove("non-existent-id")).rejects.toThrow("삭제할 아이디어를 찾을 수 없어요.");
   });
 
   it("알 수 없는 정본을 빈 은행으로 간주하거나 덮어쓰지 않는다", async () => {

@@ -1,5 +1,5 @@
 /**
- * Quality Gates, Safety Guardrails, Register-Drift Audit & Mode C Ecosystem Chaining Engine (REQ-071 ~ REQ-100).
+ * Quality Gates, Safety Guardrails & Mode C Ecosystem Chaining Engine (REQ-065, REQ-066, REQ-071 ~ REQ-100).
  */
 
 import type { KoreanSpeechRegister, TargetChannelId } from "./fresh-ideas-contracts";
@@ -17,6 +17,8 @@ export interface QualitySafetyViolation {
     | "UNSLOP_EMOJI"
     | "BANNED_CLICHE"
     | "UNSLOP_EXCLAMATION"
+    | "MECHANICAL_PARTICLE"
+    | "REGISTER_MIXING"
     | "VAGUE_PLACEHOLDER"
     | "FABRICATED_STORY"
     | "LOW_ORTHOGONALITY"
@@ -24,9 +26,7 @@ export interface QualitySafetyViolation {
     | "REGULATED_DOMAIN_UNSAFE"
     | "GENERIC_HEADLINE"
     | "GENERIC_SUBJECT_SWAP"
-    | "UNVERIFIED_QUOTE"
-    | "MECHANICAL_PARTICLE"
-    | "REGISTER_DRIFT";
+    | "UNVERIFIED_QUOTE";
   readonly detailKo: string;
 }
 
@@ -42,6 +42,7 @@ export interface QualitySafetyAuditReport {
   readonly maxPairwiseOverlap: number;
   readonly subjectSwapPassed: boolean;
   readonly verbatimQuotesVerified: boolean;
+  readonly registerConsistent: boolean;
   readonly violations: readonly QualitySafetyViolation[];
   readonly deidentifiedPreviewKo: string;
   readonly unconnectedFallbackGuideKo: string;
@@ -109,9 +110,29 @@ const BANNED_CLICHES = [
   "game-changer",
   "ai-powered",
 ];
+const MECHANICAL_PARTICLE_RE =
+  /(?:이\(가\)|가\(이\)|을\(를\)|를\(을\)|은\(는\)|는\(은\)|과\(와\)|와\(과\)|로\(으로\)|으로\(로\)|\(으\)로)/u;
 const VAGUE_PLACEHOLDER_RE = /\[\s*(?:X|XX|X%|XX%|TBD|\.\.\.|수치|수치\s*입력|데이터\s*입력)\s*\]/i;
 const REGULATED_UNSAFE_RE = /(?:처방약\s*임의\s*중단|탈세\s*방법|무조건\s*레버리지\s*올인)/;
-const MECHANICAL_PARTICLE_RE = /(?:이\(가\)|을\(를\)|은\(는\)|과\(와\))/;
+
+const HAPSYO_SUFFIX_RE = /(?:습니다|습니까|십시오)[.?](?=\s|$)/u;
+const HAEYO_ENDING_RE =
+  /(?:해요|돼요|이에요|예요|있어요|없어요|많아요|같아요|보세요|주세요|두세요|할게요|있나요|인가요|나와요|갈라요|짚어요|줄여요|불러요|이어져요|사라져요|길어져요|달라져요|잠가요|늘어나요|줄어들어요|생각해요|작동해요|검증해요|적용해요|분리해요)[.?](?=\s|$)/u;
+const HAERA_ENDING_RE =
+  /(?:한다|된다|이다|있다|없다|많다|보라|두라|줄었다|시작됐다|길어진다|사라진다|달라진다|잠근다|나온다|가른다|멈춘다|지킨다|늘어난다|줄어든다)[.](?=\s|$)/u;
+
+function containsHapsyoEnding(text: string): boolean {
+  if (HAPSYO_SUFFIX_RE.test(text)) return true;
+  for (const match of text.matchAll(/([가-힣])니(?:다|까)[.?](?=\s|$)/gu)) {
+    const ch = match[1];
+    if (!ch) continue;
+    const code = ch.charCodeAt(0) - 0xac00;
+    if (code >= 0 && code % 28 === 17) {
+      return true;
+    }
+  }
+  return false;
+}
 
 const GENERIC_STOP_WORDS = new Set([
   "우리가",
@@ -173,48 +194,50 @@ export function verifyVerbatimQuotesAgainstSource(
 }
 
 /**
- * 사내 기밀·개인정보 자동 비식별화 필터 (REQ-088).
- * 고객사/파트너사 실명, 쉼표·무쉼표 원화 매출·비용 수치, 이메일, 국내 전화번호를 안전하게 마스킹한다.
+ * 사내 기밀·법인명·복합 원화 금액·개인 연락처 멱등(Idempotent) 자동 비식별화 필터 (REQ-088).
  */
 export function deidentifyInternalDraftText(rawText: string): string {
+  const CORP_SENTINEL = "\uE000CORP_ENTITY\uE001";
+  const MID_SENTINEL = "\uE000MID_PARTNER\uE001";
+
   return rawText
-    .replace(/(?:\(주\)|㈜)?[가-힣A-Za-z0-9]{1,20}\s*(?:고객사|파트너사|거래처)/g, "국내 중견 파트너사")
+    .replace(/국내 기업 파트너사/gu, CORP_SENTINEL)
+    .replace(/국내 중견 파트너사/gu, MID_SENTINEL)
+    .replace(/(?:\(주\)|㈜|주식회사\s*)[가-힣A-Za-z0-9]{2,24}/gu, CORP_SENTINEL)
+    .replace(/[가-힣A-Za-z0-9]{2,24}(?:\(주\)|㈜)/gu, CORP_SENTINEL)
+    .replace(/([가-힣A-Za-z0-9]+)\s*(?:고객사|파트너사)/gu, MID_SENTINEL)
+    .replaceAll(CORP_SENTINEL, "국내 기업 파트너사")
+    .replaceAll(MID_SENTINEL, "국내 중견 파트너사")
+    .replace(/₩\s*\d{1,3}(?:,\d{3})+(?:\.\d+)?/gu, "[비공개 매출·비용 구간]")
     .replace(
-      /(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*(?:조|억|천만|백만|만))\s*(?:\d{1,4}(?:,\d{3})*\s*(?:천만|백만|만)?\s*)?원/g,
+      /\d+(?:,\d{3})*(?:\.\d+)?\s*(?:조|억)\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:억|천만|백만|만)?\s*원/gu,
       "[비공개 매출·비용 구간]",
     )
-    .replace(/\d{1,3}(?:,\d{3})+\s*원/g, "[비공개 매출·비용 구간]")
-    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[담당자 연락처 비식별화]")
-    .replace(/(?<!\d)0\d{1,2}-\d{3,4}-\d{4}(?!\d)/g, "[담당자 연락처 비식별화]");
+    .replace(/\d{1,3}(?:,\d{3})+\s*(?:조|억|천만|백만|만)?\s*원/gu, "[비공개 매출·비용 구간]")
+    .replace(/\d+(?:\.\d+)?\s*(?:조|억|천만|백만|만)\s*원/gu, "[비공개 매출·비용 구간]")
+    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/gu, "[담당자 연락처 비식별화]")
+    .replace(/(?<!\d)0\d{1,2}[-.\s]\d{3,4}[-.\s]\d{4}(?!\d)/gu, "[담당자 연락처 비식별화]");
 }
 
-/**
- * 잠긴 한국어 종결어미(`haera`/`haeyo`/`hapsyo`)와 충돌하는 본문 종결 혼용 여부를 판별한다.
- */
-export function detectKoreanRegisterDrift(
+function detectRegisterMixingDetail(
   draftText: string,
   expectedRegister: KoreanSpeechRegister,
-): boolean {
-  const stripped = draftText
-    .replace(/"[^"\n]*"/g, "")
-    .split("\n")
-    .filter(
-      (line) =>
-        !/^(\[이메일 제목줄\]|\[프리뷰 텍스트\]|슬라이드\s*1\s*\(표지\)|참고 원문 출처:)/u.test(
-          line.trim(),
-        ),
-    )
-    .join("\n");
+): string | null {
+  const unquoted = draftText.replace(/"[^"\n]*"/gu, "");
+  const hasHapsyo = containsHapsyoEnding(unquoted);
+  const hasHaeyo = HAEYO_ENDING_RE.test(unquoted);
+  const hasHaera = HAERA_ENDING_RE.test(unquoted);
 
-  const hasHaera = /(?:한다|된다|이다|있다|없다|보라)\.(?:\s|$)/u.test(stripped);
-  const hasHaeyo = /(?:해요|돼요|이에요|예요|있어요|없어요|보세요|두세요)\.(?:\s|$)/u.test(stripped);
-  const hasHapsyo = /(?:합니다|됩니다|입니다|있습니다|없습니다|보십시오|두십시오|하겠습니다)\.(?:\s|$)/u.test(
-    stripped,
-  );
-
-  if (expectedRegister === "haera") return hasHaeyo || hasHapsyo;
-  if (expectedRegister === "haeyo") return hasHaera || hasHapsyo;
-  return hasHaera || hasHaeyo;
+  if (expectedRegister === "haeyo" && (hasHapsyo || hasHaera)) {
+    return `해요체 잠금 상태에서 ${hasHapsyo ? "합쇼체" : "해라체"} 종결어미 혼용이 감지됐어요.`;
+  }
+  if (expectedRegister === "haera" && (hasHapsyo || hasHaeyo)) {
+    return `해라체 잠금 상태에서 ${hasHapsyo ? "합쇼체" : "해요체"} 종결어미 혼용이 감지됐어요.`;
+  }
+  if (expectedRegister === "hapsyo" && (hasHaeyo || hasHaera)) {
+    return `합쇼체 잠금 상태에서 ${hasHaeyo ? "해요체" : "해라체"} 종결어미 혼용이 감지됐어요.`;
+  }
+  return null;
 }
 
 export function auditFreshIdeasQualityAndSafety(
@@ -251,16 +274,11 @@ export function auditFreshIdeasQualityAndSafety(
   if (corpus.includes("!")) {
     violations.push({ code: "UNSLOP_EXCLAMATION", detailKo: "느낌표(!) 사용이 감지됐어요." });
   }
-  if (MECHANICAL_PARTICLE_RE.test(corpus)) {
+  const particleMatch = MECHANICAL_PARTICLE_RE.exec(corpus);
+  if (particleMatch) {
     violations.push({
       code: "MECHANICAL_PARTICLE",
-      detailKo: "기계적 병기 조사(이(가)·을(를)·은(는)·과(와))가 감지됐어요.",
-    });
-  }
-  if (options?.expectedRegister && detectKoreanRegisterDrift(draftText, options.expectedRegister)) {
-    violations.push({
-      code: "REGISTER_DRIFT",
-      detailKo: `잠긴 종결어미(${options.expectedRegister})와 다른 문장 어미 혼용이 감지됐어요.`,
+      detailKo: `기계적 병기 조사(${particleMatch[0]})가 감지됐어요.`,
     });
   }
   const vagueMatch = VAGUE_PLACEHOLDER_RE.exec(corpus);
@@ -275,6 +293,15 @@ export function auditFreshIdeasQualityAndSafety(
       code: "REGULATED_DOMAIN_UNSAFE",
       detailKo: "의료·법률·금융 민감 도메인 안전선을 위반하는 표현이 감지됐어요.",
     });
+  }
+
+  let registerConsistent = true;
+  if (options?.expectedRegister) {
+    const mixingDetail = detectRegisterMixingDetail(draftText, options.expectedRegister);
+    if (mixingDetail) {
+      registerConsistent = false;
+      violations.push({ code: "REGISTER_MIXING", detailKo: mixingDetail });
+    }
   }
 
   for (const url of expectedUrls) {
@@ -340,6 +367,7 @@ export function auditFreshIdeasQualityAndSafety(
     maxPairwiseOverlap,
     subjectSwapPassed,
     verbatimQuotesVerified,
+    registerConsistent,
     violations: Object.freeze(violations),
     deidentifiedPreviewKo: deidentifyInternalDraftText(draftText),
     unconnectedFallbackGuideKo:
@@ -362,14 +390,11 @@ export function fuseTwoLensAngles(
   });
 }
 
-/**
- * Mode C `40/60` 하이브리드 결합 결과를 Mode B 10종 채널 초안·스트리밍·3/4컷 스토리보드로
- * 즉시 승격 가능한 1급 `FreshIdeaLensCardV2` 객체로 변환한다 (REQ-096).
- */
 export function buildHybridFusedLensCard(
   lensA: FreshIdeaLensCardV2,
   lensB: FreshIdeaLensCardV2,
 ): FreshIdeaLensCardV2 {
+  const isDistinct = lensA.id !== lensB.id;
   const mergedUrls = Object.freeze(
     Array.from(new Set([...lensA.preservedUrls, ...lensB.preservedUrls])),
   );
@@ -379,11 +404,17 @@ export function buildHybridFusedLensCard(
 
   return Object.freeze({
     id: lensA.id,
-    indexTag: `${lensA.indexTag}+${lensB.indexTag}`,
-    labelKo: `${lensA.labelKo}×${lensB.labelKo} 결합`,
-    labelEn: `${lensA.labelEn} × ${lensB.labelEn}`,
-    headlineKo: `${lensA.headlineKo} — ${lensB.labelKo} 기준선 결합`,
-    angleKo: `${lensA.angleKo} 이어서 ${lensB.angleKo}`,
+    secondaryLensId: isDistinct ? lensB.id : undefined,
+    secondaryLabelKo: isDistinct ? lensB.labelKo : undefined,
+    secondaryHeadlineKo: isDistinct ? lensB.headlineKo : undefined,
+    secondaryAngleKo: isDistinct ? lensB.angleKo : undefined,
+    indexTag: isDistinct ? `${lensA.indexTag}+${lensB.indexTag}` : lensA.indexTag,
+    labelKo: isDistinct ? `${lensA.labelKo}×${lensB.labelKo} 결합` : lensA.labelKo,
+    labelEn: isDistinct ? `${lensA.labelEn} × ${lensB.labelEn}` : lensA.labelEn,
+    headlineKo: isDistinct
+      ? `${lensA.headlineKo} — ${lensB.labelKo} 기준선 결합`
+      : lensA.headlineKo,
+    angleKo: isDistinct ? `${lensA.angleKo} 이어서 ${lensB.angleKo}` : lensA.angleKo,
     effortTagKo: "35분 40/60 하이브리드",
     contrarianMode: lensA.contrarianMode ?? lensB.contrarianMode,
     falsifiableBoundaryKo: lensB.falsifiableBoundaryKo ?? lensA.falsifiableBoundaryKo,
@@ -394,14 +425,20 @@ export function buildHybridFusedLensCard(
       `마찰·전환 (${lensA.labelKo}): ${lensA.angleKo}`,
       `하단 60% 근거 (${lensB.labelKo}): ${lensB.headlineKo}`,
       `결론·실행 기준 (${lensB.labelKo}): ${lensB.angleKo}`,
-    ]),
+    ] as const),
     retrievalPlaceholdersKo: mergedPlaceholders.length > 0 ? Object.freeze(mergedPlaceholders) : undefined,
     playbookStepsKo: lensB.playbookStepsKo ?? lensA.playbookStepsKo,
     preservedUrls: mergedUrls,
   });
 }
 
-export const synthesizeHybridLensCard = buildHybridFusedLensCard;
+function currentIsoDateString(): string {
+  try {
+    return new Date().toISOString().slice(0, 10);
+  } catch {
+    return "2026-12-05";
+  }
+}
 
 export function runFreshIdeasModeCWorkflow(params: {
   readonly sourceTitle: string;
@@ -425,7 +462,7 @@ export function runFreshIdeasModeCWorkflow(params: {
     preferredChannel = "linkedin-kr",
     register,
     bridgeForeignSourceToKorea = false,
-    dateIso = new Date().toISOString().slice(0, 10),
+    dateIso = currentIsoDateString(),
   } = params;
 
   const primary = lenses[primaryLensIndex] ?? lenses[0]!;
@@ -455,15 +492,13 @@ export function runFreshIdeasModeCWorkflow(params: {
     ),
   });
 
-  const sourceTitleAndUrl = sourceUrl ? `${sourceTitle} (${sourceUrl})` : sourceTitle;
-  const fiveBankLenses =
+  const bankSeedPool =
     lenses.length <= 5
       ? lenses
-      : lenses.slice(0, 5).some((l) => l.id === primary.id)
-        ? lenses.slice(0, 5)
-        : [...lenses.slice(0, 4), primary];
+      : [primary, ...lenses.filter((l) => l.id !== primary.id).slice(0, 4)];
+  const sourceTitleAndUrl = sourceUrl ? `${sourceTitle} (${sourceUrl})` : sourceTitle;
   const ideaBankRows: readonly IdeaBankSpreadsheetRow[] = Object.freeze(
-    fiveBankLenses.map((lens): IdeaBankSpreadsheetRow => ({
+    bankSeedPool.map((lens): IdeaBankSpreadsheetRow => ({
       dateIso,
       sourceTitleAndUrl,
       lensId: `${lens.indexTag}-${lens.id}`,
@@ -484,9 +519,7 @@ export function runFreshIdeasModeCWorkflow(params: {
   const orderedForSeries = seriesOrder
     .map((id) => lenses.find((l) => l.id === id))
     .filter((item): item is FreshIdeaLensCardV2 => Boolean(item));
-  const extraExtended = lenses.filter((l) => !seriesOrder.includes(l.id));
-  const combinedSeries = [...orderedForSeries, ...extraExtended];
-  const finalSeriesPool = combinedSeries.length >= 3 ? combinedSeries.slice(0, 5) : lenses.slice(0, 5);
+  const finalSeriesPool = orderedForSeries.length >= 3 ? orderedForSeries : lenses.slice(0, 5);
 
   const serializedSeries: readonly SerializedSeriesEpisode[] = Object.freeze(
     finalSeriesPool.map((lens, idx) => ({

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { Copy, Play, Plus, Shield, Square, X } from "lucide-react";
 
 import {
@@ -69,6 +69,13 @@ export function FreshIdeasModeBChannelPanel({
     if (!trimmed) return;
     onAddBannedPhrase?.(trimmed);
     setBannedDraft("");
+  };
+
+  const handleBannedInputKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      handleSubmitBannedPhrase();
+    }
   };
 
   const handleCopyDraft = () => {
@@ -201,11 +208,8 @@ export function FreshIdeasModeBChannelPanel({
           >
             {readiness.budgetLabelKo}
           </span>
-          <span data-testid="fresh-ideas-mode-b-pacing-badge" className="text-fg-2">
-            {modeBDraft.pacingTelemetry.budgetStatusKo}
-          </span>
           <span className="text-fg-3">
-            검수 {readiness.passedChecksCount}/{readiness.totalChecksCount} 통과 · 종결 {modeBDraft.register}
+            검수 {readiness.passedChecksCount}/{readiness.totalChecksCount} 통과 · 첫 단락 {readiness.hookFoldChars}자
           </span>
         </div>
         {copyNoticeKo && (
@@ -246,13 +250,7 @@ export function FreshIdeasModeBChannelPanel({
               value={bannedDraft}
               placeholder="추가 차단할 상투어 입력"
               onChange={(e) => setBannedDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleSubmitBannedPhrase();
-                }
-              }}
+              onKeyDown={handleBannedInputKeyDown}
               className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
             />
             <button

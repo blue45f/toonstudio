@@ -1,6 +1,7 @@
 /**
- * Fresh Ideas v2.2 Streaming Cloud AI & Deterministic Fallback Bridge.
- * Supports progressive chunk streaming with AbortController cancellation and live @unslop sanitization.
+ * Fresh Ideas v2.3 Streaming Cloud AI & Deterministic Fallback Bridge.
+ * Supports progressive chunk streaming with AbortController cancellation, Korea market bridge parity,
+ * custom team banned-phrase redaction, and live @unslop sanitization.
  */
 
 import {
@@ -41,13 +42,24 @@ export interface FreshIdeasStreamSummary {
   readonly draft: ExpandedChannelDraftV2;
 }
 
+function escapeRegExp(literal: string): string {
+  return literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function sanitizeStreamToken(
   raw: string,
   register: KoreanSpeechRegister,
   extraBannedPhrases?: readonly string[],
 ): string {
-  const withoutEmoji = raw.replace(/[🔥📖📊✅🎯💡✨🚀🎉]/gu, "");
-  return localizeKoreanEditorialCopy(withoutEmoji, { register, extraBannedPhrases });
+  let cleaned = raw.replace(/[🔥📖📊✅🎯💡✨🚀🎉]/gu, "");
+  if (extraBannedPhrases && extraBannedPhrases.length > 0) {
+    for (const phrase of extraBannedPhrases) {
+      const trimmed = phrase.trim();
+      if (!trimmed) continue;
+      cleaned = cleaned.replace(new RegExp(escapeRegExp(trimmed), "giu"), "검증 기준");
+    }
+  }
+  return localizeKoreanEditorialCopy(cleaned, { register });
 }
 
 function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
@@ -75,7 +87,6 @@ export async function* streamFreshIdeasRemixDraft(
   const draft = expandLensToChannelDraft(request.lens, request.channelId, {
     registerOverride: request.registerOverride,
     bridgeForeignSourceToKorea: request.bridgeForeignSourceToKorea,
-    extraBannedPhrases: request.extraBannedPhrases,
   });
   const register = draft.register;
   let accumulated = "";
@@ -99,6 +110,7 @@ export async function* streamFreshIdeasRemixDraft(
         headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         body: JSON.stringify({
           lensId: request.lens.id,
+          secondaryLensId: request.lens.secondaryLensId,
           channelId: request.channelId,
           register,
           bridgeForeignSourceToKorea: Boolean(request.bridgeForeignSourceToKorea),
