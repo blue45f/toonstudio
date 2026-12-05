@@ -30,6 +30,7 @@ import {
   StudioTextEditFallbackModal,
 } from "../studio-page-lazy-ui";
 
+import { StudioFrameDrawingRoleBar } from "./StudioFrameDrawingRoleBar";
 import { localizeText } from "./studio-canvas-viewport-primitives";
 import { AiAssetNotice } from "./StudioCanvasAiAssetNotice";
 import type {
@@ -383,6 +384,11 @@ export const StudioCanvasModalsBody = memo(function StudioCanvasModalsBody({
       )}
       {frameAnimOpen && frameAnimEl && (
         <Suspense fallback={null}>
+          <StudioFrameDrawingRoleBar
+            frames={frameAnimEl.frames ?? []}
+            activeFrameId={frameAnimEl.activeFrameId}
+            onFramesChange={(frames) => patchEl(frameAnimEl.id, { frames })}
+          />
           <StudioFrameAnimationPanel
             element={frameAnimEl}
             title={title}

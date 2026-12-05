@@ -36,6 +36,7 @@ import {
 } from "./nextgen-web-platform-enhancer";
 import { BENCHMARK_PAGE_COPY } from "./showcase-ui-copy";
 import { StudioBrushFilterMatrixSection } from "./StudioBrushFilterMatrixSection";
+import { StudioMarketUpdateBriefSection } from "./StudioMarketUpdateBriefSection";
 import { StudioNextGenInnovationsStrip } from "./StudioNextGenInnovationsStrip";
 
 import { UiUxDesignComparisonSection } from "@/domains/marketing/public/ui-ux-design-comparison";
@@ -298,6 +299,8 @@ export function StudioCompetitorBenchmarkPage() {
             </div>
           </div>
         </header>
+
+        <StudioMarketUpdateBriefSection locale={locale} />
 
         {/* 2. 한눈에 보는 7×9 시각 히트맵 · 1:1 맞대결 · SVG 커버리지 도표 · 툴 체인 전환 */}
         <BenchmarkVisualMatrixSection locale={locale} onSelectAxis={handleSelectAxis} />

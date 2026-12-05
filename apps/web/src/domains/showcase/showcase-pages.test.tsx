@@ -234,6 +234,12 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
 
     const root = screen.getByTestId("studio-benchmark-page");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ToonStudio와 그림 도구 6종 비교");
+    const updateBrief = screen.getByTestId("market-update-detail");
+    expect(updateBrief.textContent).toContain("5.2.1");
+    expect(updateBrief.textContent).toContain("제안");
+    fireEvent.click(screen.getByTestId("market-update-product-krita"));
+    expect(screen.getByTestId("market-update-detail").textContent).toContain("5.3.5");
+    expect(screen.getByTestId("market-update-detail").textContent).not.toContain("5.2.1");
     expect(screen.getByTestId("benchmark-live-probe")).toBeTruthy();
 
     for (const api of NEXTGEN_CHROME_API_SPECS) {
@@ -275,6 +281,7 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
       useI18n.getState().setLang("en");
     });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("ToonStudio compared with 6 drawing tools");
+    expect(screen.getByTestId("market-update-brief").textContent).toContain("Proposal");
     expect(root.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
   });
 });

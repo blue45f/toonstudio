@@ -37,10 +37,14 @@ function clamp(n: number, min: number, max: number): number {
 
 // ── 프레임 데이터 모델 ──────────────────────────────────────────────
 
+/** 셀의 작화 역할. 없으면 일반 셀이다. 키는 기준 그림, 중간 참고는 그 사이 포즈다. */
+export type StudioFrameDrawingRole = "key" | "breakdown";
+
 export interface StudioAnimFrame {
   id: string;
   src: string; // 래스터화된 PNG dataURL(프레임 1장, stage 캡처 결과)
   durationMs?: number; // 이 프레임만의 개별 노출 시간. 미설정 시 fps 기반 균등 시간.
+  drawingRole?: StudioFrameDrawingRole;
 }
 
 // 프레임 상한 — 각 프레임이 PNG dataURL 통째로 문서 JSON에 인라인 저장되므로(기존 ImageEl.src와
@@ -78,13 +82,43 @@ export function removeFrame(frames: StudioAnimFrame[], id: string): StudioAnimFr
   return next.length === frames.length ? frames : next;
 }
 
-/** id 프레임을 바로 뒤에 복제(newId). 상한 도달 시 무추가(원본 반환). 순수. */
+/** id 프레임을 바로 뒤에 복제(newId). 상한 도달 시 무추가(원본 반환). 복제본은 일반 셀로 시작한다. 순수. */
 export function duplicateFrame(frames: StudioAnimFrame[], id: string, newId: string): StudioAnimFrame[] {
   if (frames.length >= MAX_ANIM_FRAMES) return frames;
   const index = frames.findIndex((f) => f.id === id);
   if (index === -1) return frames;
-  const copy: StudioAnimFrame = { ...frames[index]!, id: newId };
+  const source = frames[index]!;
+  const copy: StudioAnimFrame = { id: newId, src: source.src };
+  if (source.durationMs !== undefined) copy.durationMs = source.durationMs;
   return [...frames.slice(0, index + 1), copy, ...frames.slice(index + 1)];
+}
+
+/**
+ * 셀의 키/중간 참고 표시를 켠다. 같은 역할을 다시 주면 일반 셀로 되돌린다.
+ * 없는 id는 원본 배열을 그대로 반환한다. 순수.
+ */
+export function toggleFrameDrawingRole(
+  frames: StudioAnimFrame[],
+  id: string,
+  role: StudioFrameDrawingRole,
+): StudioAnimFrame[] {
+  const index = frames.findIndex((frame) => frame.id === id);
+  if (index === -1) return frames;
+  const source = frames[index]!;
+  const next = frames.slice();
+  if (source.drawingRole === role) {
+    const cleared: StudioAnimFrame = { id: source.id, src: source.src };
+    if (source.durationMs !== undefined) cleared.durationMs = source.durationMs;
+    next[index] = cleared;
+    return next;
+  }
+  next[index] = { ...source, drawingRole: role };
+  return next;
+}
+
+export function readFrameDrawingRole(frame: StudioAnimFrame | undefined): StudioFrameDrawingRole | "inbetween" {
+  if (frame?.drawingRole === "key" || frame?.drawingRole === "breakdown") return frame.drawingRole;
+  return "inbetween";
 }
 
 /** id 프레임을 toIndex(범위 클램프)로 이동. 순수. */
