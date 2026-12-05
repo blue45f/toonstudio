@@ -2,17 +2,18 @@
  * MyMembershipsPage.tsx
  *
  * 팬용 내 멤버십 관리 페이지 (`/memberships`).
- * 가입 중인 멤버십 목록과 해지를 제공한다.
+ * 가입 중인 멤버십 목록, 월 구독 합계, 상태·검색 필터 및 CSV 원장 저장을 제공한다.
  */
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
 import "../../monetization-i18n";
-import { Crown } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Crown, FileSpreadsheet, Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
-import { useT } from "@/shared/lib/i18n";
-import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
+import { useI18n, useT } from "@/shared/lib/i18n";
+import { defineBilingualText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -20,7 +21,11 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { Container } from "@/shared/components/section";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
-import type { MembershipSubscription } from "../models/membership-model";
+import {
+  formatMembershipKrw,
+  type MembershipSubscription,
+  type SubscriptionStatus,
+} from "../models/membership-model";
 import {
   listSubscriptionsByMember,
   subscribeMembershipStore,
@@ -29,9 +34,50 @@ import { MyMembershipCard } from "../components/MyMembershipCard";
 import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav";
 
 const BROWSE_CTA = defineBilingualText("myMembershipsPage", "browseCta", "멤버십 작품 찾아보기", "Browse membership titles");
+export type MembershipListStatusFilter = "all" | SubscriptionStatus;
+
+function parseStatusFilter(raw: string | null): MembershipListStatusFilter {
+  return raw === "active" || raw === "cancelled" || raw === "expired" ? raw : "all";
+}
+
+function escapeCsvCell(value: string | number): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildMyMembershipsCsv(
+  rows: readonly MembershipSubscription[],
+  isKo: boolean,
+): string {
+  const header = isKo
+    ? ["구독 ID", "창작자 ID", "티어 ID", "상태", "월 구독료(KRW)", "시작일", "다음 갱신·만료일"]
+    : ["Subscription ID", "Creator ID", "Tier ID", "Status", "Monthly Price(KRW)", "Started At", "Period End"];
+  const body = rows.map((sub) =>
+    [
+      sub.id,
+      sub.creatorId,
+      sub.tierId,
+      sub.status,
+      sub.monthlyPriceKrw,
+      sub.startedAt,
+      sub.currentPeriodEnd,
+    ]
+      .map(escapeCsvCell)
+      .join(","),
+  );
+  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
+}
 
 export function MyMembershipsPage() {
   const t = useT();
+  const bt = useBilingual("domains.monetization.MyMembershipsPage");
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusFilter = parseStatusFilter(searchParams.get("status"));
+  const searchQuery = searchParams.get("q") ?? "";
+
   const { data: session, ready, status } = useSession();
   const [subscriptions, setSubscriptions] = useState<readonly MembershipSubscription[]>([]);
 
@@ -48,6 +94,50 @@ export function MyMembershipsPage() {
   }, [refresh]);
 
   useDocumentTitle(t("membership.myPage.documentTitle"));
+
+  const summary = useMemo(() => {
+    const active = subscriptions.filter((sub) => sub.status === "active");
+    const monthlySpend = active.reduce((sum, sub) => sum + sub.monthlyPriceKrw, 0);
+    return {
+      total: subscriptions.length,
+      activeCount: active.length,
+      cancelledCount: subscriptions.filter((sub) => sub.status === "cancelled").length,
+      expiredCount: subscriptions.filter((sub) => sub.status === "expired").length,
+      monthlySpend,
+    };
+  }, [subscriptions]);
+
+  const filteredSubscriptions = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    return subscriptions.filter((sub) => {
+      if (statusFilter !== "all" && sub.status !== statusFilter) return false;
+      if (needle && !`${sub.creatorId} ${sub.tierId} ${sub.id}`.toLowerCase().includes(needle)) {
+        return false;
+      }
+      return true;
+    });
+  }, [searchQuery, statusFilter, subscriptions]);
+
+  const updateFilter = (key: "status" | "q", value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === "all") next.delete(key);
+    else next.set(key, value);
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleExportCsv = () => {
+    if (filteredSubscriptions.length === 0) return;
+    const csv = buildMyMembershipsCsv(filteredSubscriptions, isKo);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-memberships-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   if (!ready) {
     return (
@@ -70,7 +160,7 @@ export function MyMembershipsPage() {
           <button
             type="button"
             onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "my-memberships", mode: "login" })}
-            className={cn(buttonClass({ variant: "solid" }), "mt-4")}
+            className={cn(buttonClass({ variant: "solid" }), "mt-4 min-h-11")}
           >
             {t("membership.myPage.login")}
           </button>
@@ -82,12 +172,26 @@ export function MyMembershipsPage() {
   return (
     <Container className="py-8">
       <CreatorMonetizationNav current="/memberships" />
-      <header>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-fg">
-          <Crown className="h-6 w-6 text-accent" aria-hidden />
-          {t("membership.myPage.title")}
-        </h1>
-        <p className="mt-1 text-sm text-fg-3">{t("membership.myPage.subtitle")}</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-fg">
+            <Crown className="h-6 w-6 text-accent" aria-hidden />
+            {t("membership.myPage.title")}
+          </h1>
+          <p className="mt-1 text-sm text-fg-3">{t("membership.myPage.subtitle")}</p>
+        </div>
+        {subscriptions.length > 0 ? (
+          <button
+            type="button"
+            data-testid="my-memberships-export-csv"
+            disabled={filteredSubscriptions.length === 0}
+            onClick={handleExportCsv}
+            className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5 text-xs" })}
+          >
+            <FileSpreadsheet className="h-4 w-4" aria-hidden />
+            {bt("구독 내역 CSV 저장", "Export CSV")}
+          </button>
+        ) : null}
       </header>
 
       {subscriptions.length === 0 ? (
@@ -100,14 +204,83 @@ export function MyMembershipsPage() {
           primary={{ href: "/discover", label: t(BROWSE_CTA) }}
         />
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {subscriptions.map((subscription) => (
-            <MyMembershipCard
-              key={subscription.id}
-              subscription={subscription}
-              onChanged={refresh}
-            />
-          ))}
+        <div className="mt-6 space-y-4">
+          <div
+            data-testid="my-memberships-summary"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel/60 p-4"
+          >
+            <div>
+              <p className="text-xs font-semibold text-fg-3">
+                {bt("월 정기 후원 합계 (유효 구독 기준)", "Active monthly recurring total")}
+              </p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-fg">
+                {isKo
+                  ? formatMembershipKrw(summary.monthlySpend)
+                  : `${summary.monthlySpend.toLocaleString("en-US")} KRW`}
+              </p>
+            </div>
+            <p className="text-xs text-fg-2">
+              {bt(
+                `구독 중 ${summary.activeCount}건 · 해지 예정 ${summary.cancelledCount}건 · 만료 ${summary.expiredCount}건`,
+                `Active ${summary.activeCount} · Cancelled ${summary.cancelledCount} · Expired ${summary.expiredCount}`,
+              )}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div role="group" aria-label={bt("구독 상태 필터", "Filter by subscription status")} className="flex flex-wrap gap-1.5">
+              {([
+                ["all", `${bt("전체", "All")} (${summary.total})`],
+                ["active", `${bt("구독 중", "Active")} (${summary.activeCount})`],
+                ["cancelled", `${bt("해지됨", "Cancelled")} (${summary.cancelledCount})`],
+                ["expired", `${bt("만료됨", "Expired")} (${summary.expiredCount})`],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  data-testid={`my-memberships-filter-${key}`}
+                  aria-pressed={statusFilter === key}
+                  onClick={() => updateFilter("status", key)}
+                  className={cn(
+                    "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
+                    statusFilter === key
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-line bg-card text-fg-2 hover:border-accent/45",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className="relative min-w-0 flex-1 sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+              <input
+                type="search"
+                data-testid="my-memberships-search"
+                value={searchQuery}
+                onChange={(event) => updateFilter("q", event.target.value)}
+                placeholder={bt("창작자·티어 ID 검색", "Search creator or tier ID")}
+                aria-label={bt("창작자·티어 ID 검색", "Search creator or tier ID")}
+                className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg"
+              />
+            </label>
+          </div>
+
+          {filteredSubscriptions.length === 0 ? (
+            <p className="rounded-2xl border border-dashed border-line bg-panel/35 p-8 text-center text-sm text-fg-3">
+              {bt("선택한 조건에 맞는 멤버십 구독이 없어요.", "No memberships match these filters.")}
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {filteredSubscriptions.map((subscription) => (
+                <MyMembershipCard
+                  key={subscription.id}
+                  subscription={subscription}
+                  onChanged={refresh}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </Container>

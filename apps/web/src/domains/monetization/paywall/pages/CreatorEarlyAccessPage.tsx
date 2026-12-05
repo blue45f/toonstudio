@@ -4,8 +4,18 @@
  * 창작자용 얼리 액세스 정책 관리 (`/creator/early-access`).
  * 작품별 서포터 선공개 기간과 무료 미리보기 컷 구분선을 설정한다.
  */
-import { CalendarClock, Eye, Plus, Scissors, Trash2, Zap } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import {
+  CalendarClock,
+  Eye,
+  FileSpreadsheet,
+  PenLine,
+  Plus,
+  Scissors,
+  Search,
+  Trash2,
+  Zap,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
@@ -35,6 +45,36 @@ import {
 import { EarlyAccessReaderPreview } from "../components/EarlyAccessReaderPreview";
 import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav";
 
+const DAY_PRESETS = [7, 14, 21, 30] as const;
+export type EarlyAccessListFilter = "all" | "enabled" | "disabled";
+
+function escapeCsvCell(value: string | number): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildEarlyAccessPoliciesCsv(
+  rows: readonly EarlyAccessPolicy[],
+  isKo: boolean,
+): string {
+  const header = isKo
+    ? ["작품 ID", "작품명", "선공개 일수", "무료 미리보기 컷 수", "활성 상태"]
+    : ["Title ID", "Title Name", "Holdback Days", "Free Preview Cuts", "Status"];
+  const body = rows.map((policy) =>
+    [
+      policy.titleId,
+      policy.titleName,
+      policy.earlyAccessDays,
+      resolvePreviewCutCount(policy),
+      policy.enabled ? (isKo ? "활성" : "Enabled") : (isKo ? "일시중지" : "Disabled"),
+    ]
+      .map(escapeCsvCell)
+      .join(","),
+  );
+  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
+}
+
 export function CreatorEarlyAccessPage() {
   const t = useT();
   const isKo = getLang().startsWith("ko");
@@ -46,6 +86,16 @@ export function CreatorEarlyAccessPage() {
   const [days, setDays] = useState("14");
   const [previewCuts, setPreviewCuts] = useState(String(DEFAULT_PREVIEW_CUT_COUNT));
   const [errorKey, setErrorKey] = useState<string | null>(null);
+  const [policyFilter, setPolicyFilter] = useState<EarlyAccessListFilter>(() => {
+    if (typeof window === "undefined") return "all";
+    const raw = new URLSearchParams(window.location.search).get("eapFilter");
+    return raw === "enabled" || raw === "disabled" ? raw : "all";
+  });
+  const [policySearch, setPolicySearch] = useState(() =>
+    typeof window === "undefined"
+      ? ""
+      : new URLSearchParams(window.location.search).get("eapQ") ?? "",
+  );
 
   const creatorId = session?.user.id ?? null;
   const authenticated = ready && status === "authenticated" && Boolean(creatorId);
@@ -60,6 +110,52 @@ export function CreatorEarlyAccessPage() {
   }, [refresh]);
 
   useDocumentTitle(t("paywall.creatorPage.documentTitle"));
+
+  const syncWindowUrl = (nextFilter: EarlyAccessListFilter, nextQ: string) => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (nextFilter === "all") params.delete("eapFilter");
+    else params.set("eapFilter", nextFilter);
+    if (!nextQ.trim()) params.delete("eapQ");
+    else params.set("eapQ", nextQ);
+    const search = params.toString() ? `?${params.toString()}` : "";
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${search}${window.location.hash}`);
+  };
+
+  const filteredPolicies = useMemo(() => {
+    const needle = policySearch.trim().toLowerCase();
+    return policies.filter((policy) => {
+      if (policyFilter === "enabled" && !policy.enabled) return false;
+      if (policyFilter === "disabled" && policy.enabled) return false;
+      if (needle && !`${policy.titleName} ${policy.titleId}`.toLowerCase().includes(needle)) {
+        return false;
+      }
+      return true;
+    });
+  }, [policies, policyFilter, policySearch]);
+
+  const loadPolicyIntoForm = (policy: EarlyAccessPolicy) => {
+    setTitleName(policy.titleName);
+    setTitleId(policy.titleId);
+    setDays(String(policy.earlyAccessDays));
+    setPreviewCuts(String(resolvePreviewCutCount(policy)));
+    setPreviewTitleId(policy.titleId);
+    setErrorKey(null);
+  };
+
+  const handleExportCsv = () => {
+    if (filteredPolicies.length === 0) return;
+    const csv = buildEarlyAccessPoliciesCsv(filteredPolicies, isKo);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `early-access-policies-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   const handleSave = () => {
     if (!creatorId) return;
@@ -141,27 +237,41 @@ export function CreatorEarlyAccessPage() {
   return (
     <Container className="py-8">
       <CreatorMonetizationNav current="/creator/early-access" />
-      <header>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-fg">
-          <CalendarClock className="h-6 w-6 text-accent" aria-hidden />
-          {t("paywall.creatorPage.title")}
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm text-fg-3">{t("paywall.creatorPage.subtitle")}</p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-fg">
+            <CalendarClock className="h-6 w-6 text-accent" aria-hidden />
+            {t("paywall.creatorPage.title")}
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-fg-3">{t("paywall.creatorPage.subtitle")}</p>
+          {policies.length > 0 && (
+            <p role="status" className="mt-3 inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-fg">
+              <Zap className="h-4 w-4 text-accent" aria-hidden />
+              {t("paywall.creatorPage.statusSummary", {
+                total: policies.length,
+                active: policies.filter((policy) => policy.enabled).length,
+              })}
+              {" · "}
+              {Math.min(...policies.map((policy) => policy.earlyAccessDays)) === Math.max(...policies.map((policy) => policy.earlyAccessDays))
+                ? t("paywall.creatorPage.statusDaysSingle", { days: policies[0].earlyAccessDays })
+                : t("paywall.creatorPage.statusDaysRange", {
+                    min: Math.min(...policies.map((policy) => policy.earlyAccessDays)),
+                    max: Math.max(...policies.map((policy) => policy.earlyAccessDays)),
+                  })}
+            </p>
+          )}
+        </div>
         {policies.length > 0 && (
-          <p role="status" className="mt-3 inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-fg">
-            <Zap className="h-4 w-4 text-accent" aria-hidden />
-            {t("paywall.creatorPage.statusSummary", {
-              total: policies.length,
-              active: policies.filter((policy) => policy.enabled).length,
-            })}
-            {" · "}
-            {Math.min(...policies.map((policy) => policy.earlyAccessDays)) === Math.max(...policies.map((policy) => policy.earlyAccessDays))
-              ? t("paywall.creatorPage.statusDaysSingle", { days: policies[0].earlyAccessDays })
-              : t("paywall.creatorPage.statusDaysRange", {
-                  min: Math.min(...policies.map((policy) => policy.earlyAccessDays)),
-                  max: Math.max(...policies.map((policy) => policy.earlyAccessDays)),
-                })}
-          </p>
+          <button
+            type="button"
+            data-testid="eap-export-csv"
+            disabled={filteredPolicies.length === 0}
+            onClick={handleExportCsv}
+            className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5 text-xs" })}
+          >
+            <FileSpreadsheet className="h-4 w-4" aria-hidden />
+            {isKo ? "정책 목록 CSV 저장" : "Export policies CSV"}
+          </button>
         )}
       </header>
 
@@ -208,6 +318,25 @@ export function CreatorEarlyAccessPage() {
                   onChange={(event) => setDays(event.target.value)}
                   className="mt-1 min-h-11 w-full rounded-xl border border-line bg-bg px-3 py-2 text-sm tabular-nums text-fg focus:border-accent focus:outline-none"
                 />
+                <div role="group" aria-label={isKo ? "선공개 일수 프리셋" : "Holdback day presets"} className="mt-2 flex flex-wrap gap-1.5">
+                  {DAY_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      data-testid={`eap-preset-days-${preset}`}
+                      aria-pressed={days === String(preset)}
+                      onClick={() => setDays(String(preset))}
+                      className={cn(
+                        "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
+                        days === String(preset)
+                          ? "border-accent bg-accent text-on-accent"
+                          : "border-line bg-panel text-fg-2 hover:border-accent/45",
+                      )}
+                    >
+                      {isKo ? `${preset}일` : `${preset}d`}
+                    </button>
+                  ))}
+                </div>
                 <p className="mt-1 text-xs text-fg-3">
                   {t("paywall.creatorPage.daysHint", { min: EARLY_ACCESS_DAYS_MIN, max: EARLY_ACCESS_DAYS_MAX })}
                 </p>
@@ -255,17 +384,68 @@ export function CreatorEarlyAccessPage() {
           </section>
 
           <section aria-label={t("paywall.creatorPage.listTitle")} className="space-y-3">
+            {policies.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div role="group" aria-label={isKo ? "정책 상태 필터" : "Policy status filter"} className="flex flex-wrap gap-1.5">
+                  {([
+                    ["all", isKo ? "전체" : "All"],
+                    ["enabled", isKo ? "활성" : "Enabled"],
+                    ["disabled", isKo ? "비활성" : "Paused"],
+                  ] as const).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      data-testid={`eap-filter-${key}`}
+                      aria-pressed={policyFilter === key}
+                      onClick={() => {
+                        setPolicyFilter(key);
+                        syncWindowUrl(key, policySearch);
+                      }}
+                      className={cn(
+                        "min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors",
+                        policyFilter === key
+                          ? "border-accent bg-accent text-on-accent"
+                          : "border-line bg-card text-fg-2 hover:border-accent/45",
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <label className="relative min-w-0 flex-1 sm:max-w-xs">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+                  <input
+                    type="search"
+                    data-testid="eap-policy-search"
+                    value={policySearch}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      setPolicySearch(next);
+                      syncWindowUrl(policyFilter, next);
+                    }}
+                    placeholder={isKo ? "작품명·ID 검색" : "Search title or ID"}
+                    aria-label={isKo ? "작품명·ID 검색" : "Search title or ID"}
+                    className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg"
+                  />
+                </label>
+              </div>
+            )}
+
             {policies.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-line p-10 text-center">
                 <Zap className="mx-auto h-8 w-8 text-fg-3/50" aria-hidden />
                 <p className="mt-2 text-sm font-semibold text-fg">{t("paywall.creatorPage.emptyTitle")}</p>
                 <p className="mx-auto mt-1 max-w-md text-xs text-fg-3">{t("paywall.creatorPage.emptyBody")}</p>
               </div>
+            ) : filteredPolicies.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-line p-6 text-center text-xs text-fg-3">
+                {isKo ? "선택한 조건에 맞는 정책이 없어요." : "No policies match these filters."}
+              </p>
             ) : (
-              policies.map((policy) => {
+              filteredPolicies.map((policy) => {
                 const cutCount = resolvePreviewCutCount(policy);
                 return (
-                  <article key={policy.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-4">
+                  <article key={policy.id} data-testid={`eap-card-${policy.titleId}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line p-4">
                     <div>
                       <h3 className="text-sm font-bold text-fg">{policy.titleName}</h3>
                       <p className="text-xs tabular-nums text-fg-3">
@@ -276,7 +456,16 @@ export function CreatorEarlyAccessPage() {
                         {policy.enabled ? t("paywall.creatorPage.enabled") : t("paywall.creatorPage.disabled")}
                       </p>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        data-testid={`eap-load-form-${policy.titleId}`}
+                        onClick={() => loadPolicyIntoForm(policy)}
+                        className={cn(buttonClass({ variant: "outline", size: "sm" }), "min-h-11 gap-1")}
+                      >
+                        <PenLine className="h-3.5 w-3.5" aria-hidden />
+                        {isKo ? "폼에 불러오기" : "Edit in form"}
+                      </button>
                       <button
                         type="button"
                         onClick={() => setPreviewTitleId(policy.titleId)}
