@@ -45,3 +45,20 @@ export {
 } from "../fresh-ideas/challenge-spark-remix";
 export { MULTIMODAL_QUICK_PRESETS, type MultimodalQuickPreset, type ReleaseChangeBreakdown } from "../fresh-ideas/fresh-ideas-structural-anchors";
 export { StudioFreshIdeasSeriesCard, type StudioFreshIdeasSeriesCardProps } from "../fresh-ideas/StudioFreshIdeasSeriesCard";
+export {
+  calibratePersonalVoiceDraft,
+  evaluateAdvisoryPanelReview,
+  triageSeedsByEnergyBandwidth,
+  type AdvisorVerdictItem,
+  type AdvisoryPanelReviewResult,
+  type AdvisorySpecialistSwapId,
+  type AdvisoryStanceId,
+  type CognitiveDemandTier,
+  type EnergyBandwidthState,
+  type EnergyTriageResult,
+  type EnergyTriagedTask,
+  type ExtractedVoiceCard,
+  type VoiceCalibratedDraftResult,
+  type VoicePresetId,
+} from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
+export { FreshIdeasSkillChainingWorkbench } from "../fresh-ideas/FreshIdeasSkillChainingWorkbench";

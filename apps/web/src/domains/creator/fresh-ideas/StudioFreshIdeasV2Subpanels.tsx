@@ -20,6 +20,7 @@ import {
 } from "./fresh-ideas-quality-ecosystem";
 import { MULTIMODAL_QUICK_PRESETS } from "./fresh-ideas-structural-anchors";
 import { filterStoredIdeaBankRecords, type IdeaBankStatusFilter, type StoredIdeaBankRecord } from "./fresh-ideas-workspace-export-bridge";
+import { FreshIdeasSkillChainingWorkbench } from "./FreshIdeasSkillChainingWorkbench";
 import { StudioFreshIdeasSeriesCard } from "./StudioFreshIdeasSeriesCard";
 
 const MOTION_BTN =
@@ -563,6 +564,14 @@ export function FreshIdeasModeCEcosystemPanel({
           </p>
         </div>
       </div>
+
+      <FreshIdeasSkillChainingWorkbench
+        disabled={disabled}
+        lenses={lenses}
+        modeC={modeC}
+        privacyMaskEnabled={privacyMaskEnabled}
+        onSelectLensToModeB={onSelectSeriesEpisodeToModeB}
+      />
 
       <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         <StudioFreshIdeasSeriesCard
