@@ -281,10 +281,15 @@ describe("StudioBrushLibrarySheet", () => {
   it("keeps catalog search, tabs, close, and favorites at 44px touch density", () => {
     const html = renderSheet({ onToggleFavorite: vi.fn() });
 
-    expect(html).toContain("size-11");
-    expect(html).toContain("min-h-11");
-    expect(html).toContain("min-w-11");
-    expect(html).toContain("grid size-11 place-items-center");
+    const dom = new DOMParser().parseFromString(html, "text/html");
+    expect(dom.querySelector('[data-studio-brush-library-close]')?.classList.contains("size-11")).toBe(true);
+    expect(dom.querySelector('[data-studio-brush-favorite="pen"]')?.classList.contains("size-11")).toBe(true);
+    expect(dom.querySelector('input[type="search"]')?.classList.contains("min-h-11")).toBe(true);
+    const tabs = [...dom.querySelectorAll('[role="tab"]')];
+    expect(tabs.length).toBeGreaterThan(0);
+    for (const tab of tabs) {
+      expect(tab.classList.contains("min-h-11") && tab.classList.contains("min-w-11")).toBe(true);
+    }
     expect(html).toContain('role="group" aria-label="브러시 표시 방식"');
     expect(html).toContain('data-studio-brush-view-option="stroke"');
     expect(html).toContain('data-studio-brush-view-option="tile"');
@@ -413,12 +418,14 @@ describe("StudioBrushLibrarySheet", () => {
     const longestNameItem = STUDIO_LISTED_ALL_BRUSH_CATALOG_ITEMS.reduce((longest, item) =>
       item.name.length > longest.name.length ? item : longest
     );
+    stubScrollportWidth(320);
     render(
       <StudioBrushLibrarySheet
         open
         activeBrushId="pen"
         onClose={vi.fn()}
         onSelect={vi.fn()}
+        onToggleFavorite={vi.fn()}
       />
     );
 
@@ -428,7 +435,11 @@ describe("StudioBrushLibrarySheet", () => {
     });
 
     const result = screen.getByRole("button", { name: `${longestNameItem.name} 선택` });
-    expect(result.className).toContain("pr-11");
+    const favorite = screen.getByRole("button", { name: `${longestNameItem.name} 즐겨찾기` });
+    expect(result.parentElement).toBe(favorite.parentElement);
+    expect(result.parentElement?.classList.contains("flex")).toBe(true);
+    expect([...result.classList]).toEqual(expect.arrayContaining(["min-w-0", "flex-1"]));
+    expect([...favorite.classList]).toEqual(expect.arrayContaining(["size-11", "shrink-0"]));
     expect(result.querySelector("span.min-w-0.flex-1")).toBeTruthy();
     expect(result.querySelector("span.truncate")).toBeTruthy();
   });

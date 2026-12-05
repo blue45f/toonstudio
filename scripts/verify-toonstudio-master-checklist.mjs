@@ -41,7 +41,7 @@ const CORE_REQUIRED_SPRITES = [
 
 const SITEWIDE_HUB_HEADINGS = [
   ["catalog/DiscoverHubPage.tsx", /<h1\b[^>]*\bid="discover-title"/, /<VibrantPageIdentityBanner\s+pageId="discover"/],
-  ["catalog/LibraryPage.tsx", /<header\b[^>]*>\s*<h1\b/],
+  ["catalog/LibraryPage.tsx", /<header\b[^>]*>(?:(?!<\/header\s*>)[\s\S])*?<h1\b/u],
   ["community/CommunityPage.tsx", /<h1>\{t\(COPY\.heroTitle\)\}<\/h1>/],
   ["market/pages/MarketHomePage.tsx", /<h1\b[^>]*>\s*\{t\(/, /<VibrantPageIdentityBanner\s+pageId="market"/],
   ["marketing/PricingWorkstyleMatcher.tsx", /<h2\b[^>]*>\s*\{t\(/],

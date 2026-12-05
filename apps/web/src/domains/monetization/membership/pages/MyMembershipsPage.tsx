@@ -21,52 +21,20 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { Container } from "@/shared/components/section";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
-import {
-  formatMembershipKrw,
-  type MembershipSubscription,
-  type SubscriptionStatus,
-} from "../models/membership-model";
+import { formatMembershipKrw, type MembershipSubscription, type SubscriptionStatus } from "../models/membership-model";
 import {
   listSubscriptionsByMember,
   subscribeMembershipStore,
 } from "../models/membership-store";
 import { MyMembershipCard } from "../components/MyMembershipCard";
 import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav";
+import { buildMyMembershipsCsv } from "./membership-subscriptions-csv";
 
 const BROWSE_CTA = defineBilingualText("myMembershipsPage", "browseCta", "멤버십 작품 찾아보기", "Browse membership titles");
 export type MembershipListStatusFilter = "all" | SubscriptionStatus;
 
 function parseStatusFilter(raw: string | null): MembershipListStatusFilter {
   return raw === "active" || raw === "cancelled" || raw === "expired" ? raw : "all";
-}
-
-function escapeCsvCell(value: string | number): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildMyMembershipsCsv(
-  rows: readonly MembershipSubscription[],
-  isKo: boolean,
-): string {
-  const header = isKo
-    ? ["구독 ID", "창작자 ID", "티어 ID", "상태", "월 구독료(KRW)", "시작일", "다음 갱신·만료일"]
-    : ["Subscription ID", "Creator ID", "Tier ID", "Status", "Monthly Price(KRW)", "Started At", "Period End"];
-  const body = rows.map((sub) =>
-    [
-      sub.id,
-      sub.creatorId,
-      sub.tierId,
-      sub.status,
-      sub.monthlyPriceKrw,
-      sub.startedAt,
-      sub.currentPeriodEnd,
-    ]
-      .map(escapeCsvCell)
-      .join(","),
-  );
-  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
 }
 
 export function MyMembershipsPage() {

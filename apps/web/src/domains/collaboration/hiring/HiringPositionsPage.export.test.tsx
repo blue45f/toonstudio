@@ -3,11 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  buildHiringEscrowBudgetCsv,
-  buildHiringPositionsCsv,
-  HiringPositionsPage,
-} from "./HiringPositionsPage";
+import { HiringPositionsPage } from "./HiringPositionsPage";
+import { buildHiringEscrowBudgetCsv, buildHiringPositionsCsv } from "./hiring-positions-csv";
 import { emptyTerms } from "./hiring-form-values";
 import { api } from "@/platform/api";
 

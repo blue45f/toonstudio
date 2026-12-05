@@ -36,6 +36,7 @@ describe("studio-crew-cutdep-energy-perspectives", () => {
     });
 
     expect(koReport.overloadedSeatCount).toBe(1);
+    expect(koReport.freshIdeasPaceSeed.bottleneckStageId).toBe("ink");
     expect(koReport.unsignedContractCount).toBe(1);
     expect(koReport.doNowAction?.kind).toBe("rebalance-cuts");
     expect(koReport.calibratedCrewMemo).toContain("[담당자-비식별]");
@@ -84,6 +85,7 @@ describe("studio-crew-cutdep-energy-perspectives", () => {
     });
 
     expect(koReport.deadlineRiskLevel).toBe("overrun");
+    expect(koReport.freshIdeasPaceSeed.bottleneckStageId).toBe(overrunDag.bottleneckNodeId === "bg-3d-layout" ? "bg3d" : "ink");
     expect(koReport.doNowAction?.kind).toBe("scale-inking-crew");
     expect(koReport.doNowAction?.savedHours).toBeGreaterThan(0);
 

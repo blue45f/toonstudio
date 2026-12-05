@@ -80,6 +80,11 @@ describe("studio-layer-settlement-brief-perspectives", () => {
 
     expect(koReport.unsettledOrderCount).toBe(2);
     expect(koReport.scopeCreepOrderCount).toBe(2);
+    expect(koReport.freshIdeasPaceSeed).toMatchObject({
+      bottleneckStageId: "ink",
+      recommendedCoreLensId: "what-they-missed",
+      recommendedLensIndex: 4,
+    });
     expect(koReport.doNowAction?.orderId).toBe("ord-line-1");
     expect(koReport.calibratedSettlementMemo).toContain("[주문코드-비식별]");
 

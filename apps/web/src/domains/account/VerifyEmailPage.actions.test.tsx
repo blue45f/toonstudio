@@ -3,11 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  buildEmailVerificationReceiptCsv,
-  sanitizeVerifyReturnPath,
-  VerifyEmailPage,
-} from "./VerifyEmailPage";
+import { VerifyEmailPage } from "./VerifyEmailPage";
+import { buildEmailVerificationReceiptCsv, sanitizeVerifyReturnPath } from "./email-verification-receipt";
 
 const apiRaw = vi.hoisted(() => vi.fn());
 

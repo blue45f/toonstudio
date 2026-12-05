@@ -6,6 +6,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Layers, SlidersHorizontal } from "lucide-react";
 
+import { FreshIdeasSourceRecallNotice } from "./FreshIdeasSourceRecallNotice";
+
 import {
   loadFreshIdeasUserConfig, loadPreferredSessionLensId,
   recordSessionLensAffinity, saveFreshIdeasUserConfig,
@@ -25,7 +27,7 @@ import {
 } from "./fresh-ideas-quality-ecosystem";
 import { streamFreshIdeasRemixDraft } from "./fresh-ideas-streaming-cloud-bridge";
 import {
-  buildStructuredGoogleDocMarkdown, rehydrateIdeaBankRecordForModeB, resolveRovingKeyIndex,
+  buildIdeaBankSourceDraft, buildStructuredGoogleDocMarkdown, rehydrateIdeaBankRecordForModeB, resolveRovingKeyIndex,
   sanitizeUnslopText, serializeIdeaBankCsv, serializeIdeaBankCsvWithBom, type StoredIdeaBankRecord,
 } from "./fresh-ideas-workspace-export-bridge";
 import { parseCrossLabFreshIdeasEnvelope, synthesizeCrossLabsUnifiedRemix, type CrossLabFreshIdeasEnvelopeV2 } from "./fresh-ideas-cross-labs-adapter";
@@ -125,6 +127,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
   const [isStreaming, setIsStreaming] = useState<boolean>(false);
   const [savedRecords, setSavedRecords] = useState<readonly StoredIdeaBankRecord[]>([]);
   const [bankError, setBankError] = useState("");
+  const [sourceBeforeBankRecall, setSourceBeforeBankRecall] = useState<CustomSourceDraftState | null>(null);
   const [exportNoticeKo, setExportNoticeKo] = useState<string>("");
   const [storyboardPacketState, setStoryboardPacketState] = useState<{
     readonly key: string;
@@ -407,6 +410,16 @@ export function StudioFreshIdeasV2WorkbenchCard({
       const records = await freshIdeasIdeaBank.remove(recordId);
       return { records, notice: `아이디어 뱅크 시드 삭제 완료 (잔여 ${records.length}건)`, emitStatus: true };
     }, "아이디어 뱅크 시드를 삭제하지 못했어요.");
+  const handleRecallBankSource = (record: StoredIdeaBankRecord) => {
+    const { matchedLensIndex } = rehydrateIdeaBankRecordForModeB(record, pipeline.activeLenses);
+    setSourceBeforeBankRecall(customDraft);
+    setCustomDraft(buildIdeaBankSourceDraft(record));
+    if (matchedLensIndex !== null) setSelectedLensIndex(matchedLensIndex);
+    setPromotedHybridLens(null);
+    setActiveMode("mode-a-5-lens");
+    onStatusChange?.("저장한 출처를 렌즈 작업으로 불러왔어요.");
+  };
+
   const handleReopenBankRecordToModeB = (record: StoredIdeaBankRecord) => {
     const resolved = rehydrateIdeaBankRecordForModeB(record, pipeline.activeLenses);
     if (resolved.channelId) setSelectedChannelId(resolved.channelId);
@@ -569,6 +582,14 @@ export function StudioFreshIdeasV2WorkbenchCard({
         onClearHybridLens={() => setPromotedHybridLens(null)}
         onTogglePrivacyMask={handleTogglePrivacyMask}
         onAutoUnslopDraft={handleAutoUnslopDraft}
+      />
+
+      <FreshIdeasSourceRecallNotice
+        disabled={disabled}
+        onUndo={sourceBeforeBankRecall === null ? undefined : () => {
+          setCustomDraft(sourceBeforeBankRecall);
+          setSourceBeforeBankRecall(null);
+        }}
       />
 
       <FreshIdeasCrossSurfaceBridgeBar
@@ -764,6 +785,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
           }}
           onChangeRecordStatus={(id, status) => void handleChangeBankStatus(id, status)}
           onReopenRecordToModeB={handleReopenBankRecordToModeB}
+          onRecallBankSource={handleRecallBankSource}
           onDeleteRecord={(id) => void handleDeleteBankRecord(id)}
         />
       )}

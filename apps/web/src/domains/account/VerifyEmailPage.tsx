@@ -6,35 +6,11 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { api, apiPath } from "@/platform/api";
 
 import { AuthSplitLayout } from "./AuthSplitLayout";
+import { buildEmailVerificationReceiptCsv, sanitizeVerifyReturnPath } from "./email-verification-receipt";
 
 type Phase = "working" | "done" | "error";
 
-export function sanitizeVerifyReturnPath(raw: string | null): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) return null;
-  if (trimmed.startsWith("/auth/")) return null;
-  return trimmed;
-}
-
-export function escapeVerifyCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
 /** 인증 토큰 원문은 포함하지 않고 완료 시각·상태·이동 경로만 기록한다. */
-export function buildEmailVerificationReceiptCsv(
-  verifiedAt: string,
-  nextDestination: string,
-): string {
-  const rows: string[][] = [
-    ["field", "value"],
-    ["verifiedAt", verifiedAt],
-    ["status", "verified"],
-    ["nextDestination", nextDestination],
-  ];
-  return `\uFEFF${rows.map((cols) => cols.map(escapeVerifyCsvCell).join(",")).join("\r\n")}`;
-}
 
 function readError(payload: unknown, fallback: string): string {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {

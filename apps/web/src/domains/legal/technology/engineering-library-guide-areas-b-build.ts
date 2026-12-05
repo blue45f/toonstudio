@@ -43,8 +43,8 @@ export const LIBRARY_AREA_BUILD_QUALITY_MEDIA: LibraryGuideArea = {
     {
       title: t("고쳐 쓴 곳은 기록으로 남깁니다", "What we changed stays on record"),
       body: t(
-        "pnpm 패치 12개와 override 66개는 pnpm-workspace.yaml에 모았고, 대표 수정은 braces 보안 패치와 wgpu-toon 포크입니다. 설치 때 자동 적용되고, 빌드가 라이선스 고지를 만들며 허용 목록 밖 라이선스는 감사에서 실패합니다(2026-11-05 수정으로 내장 라이브러리의 THIRD-PARTY-NOTICES.md도 수집합니다).",
-        "The 12 pnpm patches and 66 overrides are gathered in pnpm-workspace.yaml, and representative changes are the braces security patch and the vendored wgpu-toon fork. They apply automatically at install, the build generates license notices, and a license outside the allowlist fails the audit (the 2026-11-05 fix also collects embedded-library THIRD-PARTY-NOTICES.md files).",
+        "pnpm 패치 13개와 override 66개는 pnpm-workspace.yaml에 모았고, 대표 수정은 braces 보안 패치와 wgpu-toon 포크입니다. 설치 때 자동 적용되고, 빌드가 라이선스 고지를 만들며 허용 목록 밖 라이선스는 감사에서 실패합니다(2026-11-05 수정으로 내장 라이브러리의 THIRD-PARTY-NOTICES.md도 수집합니다).",
+        "The 13 pnpm patches and 66 overrides are gathered in pnpm-workspace.yaml, and representative changes are the braces security patch and the vendored wgpu-toon fork. They apply automatically at install, the build generates license notices, and a license outside the allowlist fails the audit (the 2026-11-05 fix also collects embedded-library THIRD-PARTY-NOTICES.md files).",
       ),
     },
     {

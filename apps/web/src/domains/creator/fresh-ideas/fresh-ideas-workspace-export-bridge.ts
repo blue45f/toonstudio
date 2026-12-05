@@ -221,6 +221,38 @@ export function removeIdeaBankRecord(
   return Object.freeze(existing.filter((item) => item.id !== recordId));
 }
 
+/** 저장된 `sourceTitleAndUrl`에서 제목과 `https://...` URL을 무손실 분리한다. */
+function extractIdeaBankSourceParts(sourceTitleAndUrl: string): {
+  readonly titleKo: string;
+  readonly url: string;
+} {
+  const match = /^(.*?)\s*\((https?:\/\/[^\s]+)\)\s*$/iu.exec(sourceTitleAndUrl.trim());
+  if (match) {
+    return Object.freeze({
+      titleKo: match[1]!.trim() || "복원된 아이디어 원문",
+      url: match[2]!.trim(),
+    });
+  }
+  return Object.freeze({
+    titleKo: sourceTitleAndUrl.trim() || "복원된 아이디어 원문",
+    url: "",
+  });
+}
+
+export function buildIdeaBankSourceDraft(record: StoredIdeaBankRecord) {
+  const { titleKo, url } = extractIdeaBankSourceParts(record.sourceTitleAndUrl);
+  return {
+    promptOrGoalKo: "",
+    enabled: true,
+    kind: "self-past-post" as const,
+    titleKo,
+    url,
+    contentKo: record.headlineKo,
+    secondDocTitleKo: "",
+    secondDocContentKo: "",
+  };
+}
+
 /**
  * 저장된 아이디어 뱅크 행을 Mode B 채널 초안 워크플로로 즉시 재열기할 수 있도록
  * 일치하는 활성 렌즈 또는 복원된 `FreshIdeaLensCardV2` 및 대상 채널 ID를 반환한다.
@@ -242,8 +274,11 @@ export function rehydrateIdeaBankRecordForModeB(
     ? (channelSuffix as TargetChannelId)
     : undefined;
 
+  const source = extractIdeaBankSourceParts(record.sourceTitleAndUrl);
   const exactIdx = activeLenses.findIndex(
-    (l) => l.headlineKo === record.headlineKo && (l.id === rawLensSlug || `${l.indexTag}-${l.id}` === record.lensId),
+    (l) => l.headlineKo === record.headlineKo
+      && (l.id === rawLensSlug || `${l.indexTag}-${l.id}` === record.lensId)
+      && (!source.url || l.preservedUrls.includes(source.url)),
   );
   if (exactIdx >= 0) {
     return Object.freeze({
@@ -257,17 +292,11 @@ export function rehydrateIdeaBankRecordForModeB(
     ? (rawLensSlug as AnyLensId)
     : "contrarian-take";
   const sameIdTemplate = activeLenses.find((l) => l.id === parsedLensId);
-  const preservedUrls = Object.freeze(
-    Array.from(
-      new Set(
-        (record.sourceTitleAndUrl.match(/https?:\/\/[^\s)>"']+/giu) ?? []).map((u) =>
-          u.replace(/[.,;)]+$/u, ""),
-        ),
-      ),
-    ),
-  );
-  const sourceTitleOnly =
-    record.sourceTitleAndUrl.replace(/\s*\(https?:\/\/[^)]+\)\s*$/iu, "").trim() || "복원된 시드";
+  const preservedUrls = Object.freeze(Array.from(new Set([
+    ...(source.url ? [source.url] : []),
+    ...(source.titleKo.match(/https?:\/\/[^\s)>"']+/giu) ?? []).map((url) => url.replace(/[.,;)]+$/u, "")),
+  ])));
+  const sourceTitleOnly = source.titleKo;
 
   const synthesized: FreshIdeaLensCardV2 = Object.freeze({
     id: parsedLensId,

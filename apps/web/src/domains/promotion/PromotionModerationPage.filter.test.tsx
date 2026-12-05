@@ -4,10 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  PromotionModerationPage,
-  buildPromotionReportsCsv,
-} from "./PromotionModerationPage";
+import { PromotionModerationPage } from "./PromotionModerationPage";
+import { buildPromotionReportsCsv } from "./promotion-reports-csv";
 
 const mocks = vi.hoisted(() => ({
   state: { userId: "moderator" as string | null },

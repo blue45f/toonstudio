@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildStorefrontCatalogCsv, MarketCreatorStorefrontPage } from "./MarketCreatorStorefrontPage";
+import { MarketCreatorStorefrontPage } from "./MarketCreatorStorefrontPage";
+import { buildStorefrontCatalogCsv } from "./market-storefront-catalog-csv";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 
 const OFFICIAL_ID = "00000000-0000-4000-8000-000000000001";

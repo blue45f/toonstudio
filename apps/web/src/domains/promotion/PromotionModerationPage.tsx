@@ -21,35 +21,10 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { useApp } from "@/shared/lib/store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { buildPromotionReportsCsv } from "./promotion-reports-csv";
 
 const SCOPE = "domains.promotion.PromotionModerationPage";
 export type PromotionReportStatusFilter = "all" | "visible" | "hidden";
-
-function escapeCsvCell(value: string): string {
-  const safe = /^[=+\-@]/.test(value) ? `'${value}` : value;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildPromotionReportsCsv(
-  rows: readonly PromotionReport[],
-  isKo: boolean,
-): string {
-  const header = isKo
-    ? ["게시물 ID", "제목", "공개 상태", "신고 일시", "신고 사유"]
-    : ["Post ID", "Title", "Visibility", "Reported At", "Reason"];
-  const body = rows.map((item) =>
-    [
-      item.postId,
-      item.title,
-      item.hidden ? (isKo ? "비공개" : "Hidden") : (isKo ? "공개" : "Visible"),
-      item.createdAt,
-      item.reason,
-    ]
-      .map((cell) => escapeCsvCell(String(cell ?? "")))
-      .join(","),
-  );
-  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
-}
 
 function parseReportStatusFilter(raw: string | null): PromotionReportStatusFilter {
   return raw === "visible" || raw === "hidden" ? raw : "all";

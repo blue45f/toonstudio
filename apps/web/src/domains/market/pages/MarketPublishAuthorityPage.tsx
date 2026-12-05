@@ -1,4 +1,15 @@
-import { AlertTriangle, ArrowLeft, CheckCircle2, FileJson, FileSpreadsheet, LoaderCircle, Palette, PenTool, ShieldCheck, Upload } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  FileJson,
+  FileSpreadsheet,
+  LoaderCircle,
+  Palette,
+  PenTool,
+  ShieldCheck,
+  Upload,
+} from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -14,7 +25,10 @@ import {
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 import { marketStudioResourceHref } from "../models/market-studio-handoff";
 
-import type { CreatorMarketplaceResourceIdentity, CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
+import type {
+  CreatorMarketplaceResourceIdentity,
+  CreatorMarketplaceResourceRecord,
+} from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { Container } from "@/shared/components/section";
@@ -27,54 +41,13 @@ import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 import { getCreatorMarketplaceResourceIdentity, publishCreatorMarketplaceResource } from "@/platform/creator-marketplace-client";
+import {
+  type MarketPublishLicenseTierId,
+  type MarketPublishValidatorTrackId,
+  buildPublishPreflightCsv,
+} from "./market-publish-preflight-csv";
 
 const MAX_SOURCE_FILE_BYTES = 512 * 1024;
-
-export type MarketPublishValidatorTrackId =
-  | "csp-layer-lt-compat"
-  | "unity-fab-package-hash"
-  | "booth-vrm-springbone"
-  | "c2pa-no-ai-royalty";
-
-export type MarketPublishLicenseTierId =
-  | "indie-single"
-  | "studio-team-5seat"
-  | "enterprise-ip-unlimited";
-
-export interface PublishPreflightCsvInput {
-  exportedAt: string;
-  validatorTrackId: MarketPublishValidatorTrackId;
-  validatorTrackLabel: string;
-  licenseTierId: MarketPublishLicenseTierId;
-  licenseTierLabel: string;
-  manifestState: string;
-  manifestMessage: string;
-  sourceFileName: string;
-  updateTargetId: string;
-  publishedReleaseId: string;
-}
-
-export function escapePublishPreflightCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildPublishPreflightCsv(input: PublishPreflightCsvInput): string {
-  const rows: string[][] = [
-    ["field", "value"],
-    ["exportedAt", input.exportedAt],
-    ["validatorTrackId", input.validatorTrackId],
-    ["validatorTrackLabel", input.validatorTrackLabel],
-    ["licenseTierId", input.licenseTierId],
-    ["licenseTierLabel", input.licenseTierLabel],
-    ["manifestState", input.manifestState],
-    ["manifestMessage", input.manifestMessage],
-    ["sourceFileName", input.sourceFileName],
-    ["updateTargetId", input.updateTargetId],
-    ["publishedReleaseId", input.publishedReleaseId],
-  ];
-  return `\uFEFF${rows.map((cols) => cols.map(escapePublishPreflightCsvCell).join(",")).join("\r\n")}`;
-}
 
 function parseValidatorTrack(raw: string | null): MarketPublishValidatorTrackId {
   return raw === "unity-fab-package-hash" || raw === "booth-vrm-springbone" || raw === "c2pa-no-ai-royalty"

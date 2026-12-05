@@ -42,9 +42,9 @@ function renderViewer() {
   return render(<MemoryRouter><CreatorEcosystemViewerPage /></MemoryRouter>);
 }
 
-function openPackage(value: unknown) {
+function openPackage(value: unknown, label = "검토·제작 과정 JSON 열기") {
   const file = new File([typeof value === "string" ? value : JSON.stringify(value)], "package.json", { type: "application/json" });
-  fireEvent.change(screen.getByLabelText(/검토·제작 과정 JSON 열기/u), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText(label), { target: { files: [file] } });
 }
 
 beforeEach(() => {
@@ -205,7 +205,7 @@ describe("CreatorEcosystemViewerPage: 영어 화면", () => {
     fireEvent.click(toggle);
     expect(screen.getByLabelText("Story title")).toBeTruthy();
 
-    openPackage(REVIEW_PACKAGE);
+    openPackage(REVIEW_PACKAGE, "Open review or process JSON");
     await screen.findByRole("heading", { level: 2, name: "새 연재작 1화" });
     expect(screen.getByText(/This is a text review package/u)).toBeTruthy();
     expect(screen.queryByText(/텍스트 검토 패키지예요/u)).toBeNull();

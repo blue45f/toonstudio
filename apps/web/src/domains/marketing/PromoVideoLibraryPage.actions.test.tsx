@@ -7,10 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { PROMO_VIDEO_ITEMS } from "./promo-video-library";
-import {
-  PromoVideoLibraryPage,
-  buildPromoLibraryManifestCsv,
-} from "./PromoVideoLibraryPage";
+import { PromoVideoLibraryPage } from "./PromoVideoLibraryPage";
+import { buildPromoLibraryManifestCsv } from "./promo-library-manifest-csv";
 
 afterEach(() => {
   cleanup();
