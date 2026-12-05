@@ -156,3 +156,11 @@ export {
   type DivisionTriagedTaskAction,
 } from "../fresh-ideas/studio-division-consensus-perspectives-energy";
 export type { FreshIdeasReviewFeedbackSignal } from "../fresh-ideas/fresh-ideas-lenses-engine";
+export {
+  buildLayerMergeGateBriefAndPerspectives,
+  buildOutsourcingSettlementPerspectivesAndVoice,
+  type LayerMergeBriefAndPerspectivesReport,
+  type LayerMergeTriagedAction,
+  type OutsourcingSettlementPerspectivesReport,
+  type SettlementTriagedAction,
+} from "../fresh-ideas/studio-layer-settlement-brief-perspectives";

@@ -10,6 +10,7 @@ import {
   type LayerOwnerRule,
 } from "./production-layer-owners-merge-gate-model";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionLayerMergeBriefPerspectivesCard } from "./ProductionLayerMergeBriefPerspectivesCard";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -94,6 +95,14 @@ export function ProductionLayerOwnersMergeGateSuite() {
           </p>
         </div>
       </div>
+
+      <ProductionLayerMergeBriefPerspectivesCard
+        rules={rules}
+        summary={summary}
+        onApproveBlockedRule={(ruleId) =>
+          setRules((prev) => approveAndPassLayerOwnerRule(prev, ruleId))
+        }
+      />
 
       {/* 반응형 LAYEROWNERS & Airtable Rollup 테이블 (modern-web-guidance: responsive-table) */}
       <div

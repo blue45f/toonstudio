@@ -3,6 +3,7 @@ import { AlertTriangle, Calculator, CheckCircle2, ReceiptText, ShieldCheck } fro
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { ProductionPill, ProductionSectionCard } from "./production-ui";
+import { ProductionSettlementGuardPerspectivesCard } from "./ProductionSettlementGuardPerspectivesCard";
 import {
   calculateDivisionSettlementItem,
   DEFAULT_DIVISION_OUTSOURCING_ORDERS,
@@ -141,6 +142,18 @@ export function ProductionOutsourcingSettlementGuardSuite() {
           </button>
         </div>
       </div>
+
+      <ProductionSettlementGuardPerspectivesCard
+        orders={orders}
+        summary={summary}
+        onSettleOrderEscrow={(orderId) =>
+          setOrders((prev) =>
+            prev.map((order) =>
+              order.id === orderId ? { ...order, escrowState: "released-settled" } : order,
+            ),
+          )
+        }
+      />
 
       {/* Division Outsourcing Settlement Table */}
       <div
