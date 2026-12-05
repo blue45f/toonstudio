@@ -1,5 +1,13 @@
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
-import { useId, useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
+
+import {
+  readStudioTransformLengthUnit,
+  setStudioTransformLengthUnit,
+  studioTransformLengthFromDisplay,
+  studioTransformLengthToDisplay,
+  subscribeStudioTransformLengthUnit,
+} from "./studio-transform-length-unit";
 
 import {
   formatStudioTransformFieldValue,
@@ -26,6 +34,8 @@ export interface StudioTransformFieldProps {
   readonly min?: number;
   readonly max?: number;
   readonly suffix?: string;
+  /** 있으면 우클릭으로 픽셀과 페이지 너비 퍼센트를 고른다. */
+  readonly lengthReference?: number;
   readonly percentMode?: StudioTransformPercentMode;
   readonly onCommit: (next: number) => void;
 }
@@ -45,19 +55,39 @@ export function StudioTransformField({
   min,
   max,
   suffix,
+  lengthReference,
   percentMode = "relative",
   onCommit,
 }: StudioTransformFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
+  const [unitMenu, setUnitMenu] = useState(false);
   const errorId = useId();
+  const lengthUnit = useSyncExternalStore(
+    subscribeStudioTransformLengthUnit,
+    readStudioTransformLengthUnit,
+    readStudioTransformLengthUnit,
+  );
   const settled = Number.isFinite(value) ? value : 0;
+  const lengthActive = typeof lengthReference === "number" && lengthReference > 0;
+  const unit = lengthActive && lengthUnit === "percent" ? "percent" : "px";
+  const reference = lengthReference ?? 1;
+  const displayed = studioTransformLengthToDisplay(settled, unit, reference);
+  const displayMin = min === undefined ? undefined : studioTransformLengthToDisplay(min, unit, reference);
+  const displayMax = max === undefined ? undefined : studioTransformLengthToDisplay(max, unit, reference);
   const inertHint = disabled ? (disabledReason ?? undefined) : undefined;
   const inputHint = inertHint ?? STUDIO_TRANSFORM_FIELD_SYNTAX_HINT;
 
   function commitDraft(reason: "submit" | "blur") {
     if (draft === null) return;
-    const next = resolveStudioTransformFieldDraft(draft, settled, { min, max, percentMode });
+    const nextDisplay = resolveStudioTransformFieldDraft(draft, displayed, {
+      min: displayMin,
+      max: displayMax,
+      percentMode,
+    });
+    const next = nextDisplay === null
+      ? null
+      : studioTransformLengthFromDisplay(nextDisplay, unit, reference);
     if (next === null) {
       if (reason === "blur") {
         setDraft(null);
@@ -90,14 +120,19 @@ export function StudioTransformField({
           spellCheck={false}
           disabled={disabled}
           title={inputHint}
-          value={draft ?? (mixed ? "" : formatStudioTransformFieldValue(settled))}
+          value={draft ?? (mixed ? "" : formatStudioTransformFieldValue(displayed))}
           placeholder={mixed ? "혼합" : undefined}
           aria-label={label}
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? errorId : undefined}
-          aria-valuemin={min}
-          aria-valuemax={max}
-          aria-valuenow={settled}
+          aria-valuemin={displayMin}
+          aria-valuemax={displayMax}
+          aria-valuenow={displayed}
+          onContextMenu={(event) => {
+            if (!lengthActive) return;
+            event.preventDefault();
+            setUnitMenu(true);
+          }}
           data-inspector-control-id={controlId}
           data-inspector-priority={priority}
           className="w-0 min-w-0 flex-1 bg-transparent text-[0.8rem] font-semibold tabular-nums text-fg outline-none placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
@@ -110,20 +145,20 @@ export function StudioTransformField({
             if (event.key === "ArrowUp" || event.key === "ArrowDown") {
               event.preventDefault();
               event.stopPropagation();
-              const next = stepStudioTransformFieldValue({
-                current: settled,
+              const nextDisplay = stepStudioTransformFieldValue({
+                current: displayed,
                 draft,
                 direction: event.key === "ArrowUp" ? 1 : -1,
-                step,
-                coarseStep,
+                step: unit === "percent" ? 1 : step,
+                coarseStep: unit === "percent" ? 10 : coarseStep,
                 fineStep,
                 shiftKey: event.shiftKey,
                 altKey: event.altKey,
-                min,
-                max,
+                min: displayMin,
+                max: displayMax,
                 percentMode,
               });
-              setDraft(formatStudioTransformFieldValue(next));
+              setDraft(formatStudioTransformFieldValue(nextDisplay));
               setInvalid(false);
             } else if (event.key === "Enter") {
               event.preventDefault();
@@ -137,10 +172,29 @@ export function StudioTransformField({
             }
           }}
         />
-        {suffix ? (
+        {lengthActive ? (
+          <button
+            type="button"
+            aria-label="길이 단위"
+            className="min-h-11 shrink-0 px-1 text-[0.6875rem] font-semibold text-fg-3"
+            onClick={() => setUnitMenu((open) => !open)}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              setUnitMenu(true);
+            }}
+          >
+            {unit === "percent" ? "%" : (suffix ?? "px")}
+          </button>
+        ) : suffix ? (
           <span className="shrink-0 text-[0.6875rem] font-semibold text-fg-3">{suffix}</span>
         ) : null}
       </span>
+      {unitMenu ? (
+        <span className="flex gap-1" role="menu" aria-label="길이 단위 고르기">
+          <button type="button" role="menuitem" className="min-h-11 rounded border border-line px-2 text-xs" onClick={() => { setStudioTransformLengthUnit("px"); setDraft(null); setUnitMenu(false); }}>픽셀</button>
+          <button type="button" role="menuitem" className="min-h-11 rounded border border-line px-2 text-xs" onClick={() => { setStudioTransformLengthUnit("percent"); setDraft(null); setUnitMenu(false); }}>페이지 너비 %</button>
+        </span>
+      ) : null}
       {invalid ? (
         <span id={errorId} role="alert" className="text-[0.625rem] font-medium leading-tight text-danger">
           {r3c07StatusText("studio.panelStatus.r3c07.transformField.invalidInput", "숫자 또는 안전한 수식을 입력해 주세요.")}

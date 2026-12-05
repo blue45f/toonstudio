@@ -1,3 +1,4 @@
+import { CANVAS_W } from "./studio-assets";
 import {
   STUDIO_TRANSFORM_FIELD_SYNTAX_HINT,
   StudioTransformField,
@@ -70,6 +71,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
+          lengthReference={CANVAS_W}
           onCommit={(x) => onChange({ x })}
         />
         <StudioTransformField
@@ -83,6 +85,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
+          lengthReference={CANVAS_W}
           onCommit={(y) => onChange({ y })}
         />
         <StudioTransformField
@@ -97,6 +100,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
+          lengthReference={CANVAS_W}
           onCommit={(width) => onChange(sizePatch("width", width))}
         />
         <StudioTransformField
@@ -111,6 +115,7 @@ export function StudioTransformGeometryFields({
           coarseStep={10}
           fineStep={0.1}
           suffix="px"
+          lengthReference={CANVAS_W}
           onCommit={(height) => onChange(sizePatch("height", height))}
         />
         <StudioTransformField

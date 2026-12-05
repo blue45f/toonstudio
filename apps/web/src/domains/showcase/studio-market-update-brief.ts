@@ -571,6 +571,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "shape-number-units",
+        live: true,
+        title: {
+          ko: "선택 숫자의 단위를 고르기",
+          en: "Choose the unit of a selection number",
+        },
+        detail: {
+          ko: "위치와 크기 칸을 우클릭하거나 단위를 누르면 픽셀과 페이지 너비 퍼센트를 고른다. 고른 단위는 그 칸들에 함께 적용된다.",
+          en: "Right-click a position or size field, or press its unit, to choose pixels or a percent of the page width. The choice applies to those fields together.",
+        },
+      },
+      {
         id: "text-paint-order",
         live: true,
         title: {
