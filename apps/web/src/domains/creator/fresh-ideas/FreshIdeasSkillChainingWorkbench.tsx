@@ -3,6 +3,8 @@ import { ArrowUpRight, Check, Copy, Flame, PenTool, Scale, Users } from "lucide-
 
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
 import type { ModeCEcosystemBundle } from "./fresh-ideas-quality-ecosystem";
+import type { ChainingTabId } from "./fresh-ideas-meeting-prep-engine";
+import { FreshIdeasMeetingPrepTabPanel } from "./FreshIdeasMeetingPrepTabPanel";
 import {
   calibratePersonalVoiceDraft,
   evaluateAdvisoryPanelReview,
@@ -15,19 +17,25 @@ import {
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
 
-type ChainingTabId = "perspectives" | "energy" | "voice";
+
 
 export function FreshIdeasSkillChainingWorkbench({
   disabled = false,
   lenses,
   modeC,
+  sourceTitle = "",
+  preservedUrls = [],
   privacyMaskEnabled = false,
+  requestedTab = null,
   onSelectLensToModeB,
 }: {
   readonly disabled?: boolean;
+  readonly sourceTitle?: string;
+  readonly preservedUrls?: readonly string[];
   readonly lenses: readonly FreshIdeaLensCardV2[];
   readonly modeC: ModeCEcosystemBundle;
   readonly privacyMaskEnabled?: boolean;
+  readonly requestedTab?: { readonly tab: ChainingTabId; readonly seq: number } | null;
   readonly onSelectLensToModeB?: (lensIndex: number) => void;
 }) {
   const defaultLensIndex = useMemo(() => {
@@ -35,7 +43,14 @@ export function FreshIdeasSkillChainingWorkbench({
     return idx >= 0 ? idx : 0;
   }, [lenses, modeC.recommendedLensId]);
 
-  const [activeTab, setActiveTab] = useState<ChainingTabId>("perspectives");
+  const [localTabState, setLocalTabState] = useState<{ readonly tab: ChainingTabId; readonly basedOnSeq: number }>({
+    tab: "perspectives",
+    basedOnSeq: 0,
+  });
+  const activeTab: ChainingTabId =
+    requestedTab && requestedTab.seq > localTabState.basedOnSeq ? requestedTab.tab : localTabState.tab;
+  const setActiveTab = (tab: ChainingTabId) =>
+    setLocalTabState({ tab, basedOnSeq: requestedTab?.seq ?? localTabState.basedOnSeq });
   const [advisorLensIndex, setAdvisorLensIndex] = useState<number | null>(null);
   const [specialistSwap, setSpecialistSwap] = useState<AdvisorySpecialistSwapId>("none");
   const [bandwidth, setBandwidth] = useState<EnergyBandwidthState>("steady");
@@ -110,7 +125,7 @@ export function FreshIdeasSkillChainingWorkbench({
         <div className="flex items-center gap-1.5">
           <Users size={14} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
           <span className="font-medium text-fg">
-            3대 스킬 체이닝 실행실 (5인 자문단 · 에너지 배정 · 보이스 카드)
+            4대 스킬 체이닝 실행실 (5인 자문단 · 에너지 배정 · 보이스 카드 · 30초 회의 브리프)
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="스킬 체이닝 탭">
@@ -119,6 +134,7 @@ export function FreshIdeasSkillChainingWorkbench({
               ["perspectives", "5인 자문단 투표"],
               ["energy", "에너지 맞춤 배정"],
               ["voice", "내 말투 보이스 카드"],
+              ["meeting", "30초 회의·검수 브리프"],
             ] as const
           ).map(([tabId, label]) => (
             <button
@@ -415,6 +431,22 @@ export function FreshIdeasSkillChainingWorkbench({
             {voiceCalibrated.rewrittenDraftKo}
           </p>
         </div>
+      )}
+
+      {activeTab === "meeting" && (
+        <FreshIdeasMeetingPrepTabPanel
+          disabled={disabled}
+          sourceTitle={sourceTitle || primaryLens.headlineKo}
+          lenses={lenses}
+          selectedLensIndex={effectiveLensIdx}
+          preservedUrls={preservedUrls}
+          privacyMaskEnabled={privacyMaskEnabled}
+          copied={Boolean(copiedTag?.startsWith("meeting"))}
+          onChangeLensIndex={setAdvisorLensIndex}
+          onCopyBrief={(text) => void copyText("meeting", text)}
+          onJumpToTab={(targetTab) => setActiveTab(targetTab)}
+          onSelectLensToModeB={onSelectLensToModeB}
+        />
       )}
     </div>
   );

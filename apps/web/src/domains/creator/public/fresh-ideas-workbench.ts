@@ -62,3 +62,10 @@ export {
   type VoicePresetId,
 } from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
 export { FreshIdeasSkillChainingWorkbench } from "../fresh-ideas/FreshIdeasSkillChainingWorkbench";
+export {
+  buildMeetingPrepBrief,
+  type MeetingGlanceCard,
+  type MeetingPrepBriefResult,
+  type MeetingSyncTypeId,
+  type MeetingTimeHorizonId,
+} from "../fresh-ideas/fresh-ideas-meeting-prep-engine";

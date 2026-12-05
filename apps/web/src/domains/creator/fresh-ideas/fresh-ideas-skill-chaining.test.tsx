@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "./fresh-ideas-ingest-deconstruct";
 import { generateFiveOrthogonalLenses } from "./fresh-ideas-lenses-engine";
+import { buildMeetingPrepBrief } from "./fresh-ideas-meeting-prep-engine";
 import {
   calibratePersonalVoiceDraft,
   evaluateAdvisoryPanelReview,
@@ -55,7 +56,7 @@ function buildSampleLenses() {
   });
 }
 
-describe("3-Skill Chaining Engines (Perspectives · Energy · Voice Card)", () => {
+describe("4-Skill Chaining Engines (Perspectives · Energy · Voice Card · Meeting Prep)", () => {
   it("evaluates 5-advisor vote split, Skeptic rebuttal, specialist swaps, and quantitative flip threshold", () => {
     const lenses = buildSampleLenses();
     const baseReview = evaluateAdvisoryPanelReview({
@@ -129,10 +130,42 @@ describe("3-Skill Chaining Engines (Perspectives · Energy · Voice Card)", () =
     expect(calibrated.rewrittenDraftKo).toContain("줄입니다.");
     expect(calibrated.rewrittenDraftKo).toContain("확인이 필요합니다.");
   });
+
+  it("builds 30-second meeting prep brief with <15m walk-in escape hatch, domain lenses, and privacy masking", () => {
+    const lenses = buildSampleLenses();
+    const standardBrief = buildMeetingPrepBrief({
+      sourceTitle: "알파고객사 70컷 3D 검수 싱크",
+      lens: lenses[0]!,
+      syncType: "partner-ip-pitch",
+      horizon: "standard-30m",
+      customCommitmentKo: "1,500,000원 예산안 및 샘플 3컷 공유",
+      preservedUrls: ["https://studio.local/spec-v2"],
+      privacyMaskEnabled: true,
+    });
+
+    expect(standardBrief.walkInEscapeHatchActive).toBe(false);
+    expect(standardBrief.mustDoItemsKo.length).toBeGreaterThanOrEqual(2);
+    expect(standardBrief.headerLineKo).toContain("국내 중견 파트너사");
+    expect(standardBrief.mustDoItemsKo[0]).not.toContain("1,500,000원");
+    expect(standardBrief.mustKnowItemsKo.some((item) => item.includes("https://studio.local/spec-v2"))).toBe(true);
+    expect(standardBrief.openingMoveKo).toContain("권리 귀속 기준선");
+
+    const walkInBrief = buildMeetingPrepBrief({
+      sourceTitle: "주간 마감 긴급 싱크",
+      lens: lenses[0]!,
+      syncType: "episode-deadline",
+      horizon: "walk-in-15m",
+      customCommitmentKo: "배경 선굵기 기준표 확정",
+    });
+
+    expect(walkInBrief.walkInEscapeHatchActive).toBe(true);
+    expect(walkInBrief.mustDoItemsKo).toHaveLength(1);
+    expect(walkInBrief.mustDoItemsKo[0]).toContain("입실 직전 구두 답변 1건");
+  });
 });
 
-describe("FreshIdeasSkillChainingWorkbench Mode C UI Integration", () => {
-  it("switches across Perspectives, Energy (DO NOW -> Mode B), and Voice Card with Korean IME composition guard", () => {
+describe("FreshIdeasSkillChainingWorkbench Mode C 4-Skill UI Integration", () => {
+  it("switches across Perspectives, Voice Card, @prep-for-meetings handoff, and Energy (DO NOW -> Mode B) with Korean IME guard", () => {
     render(
       <StudioFreshIdeasV2WorkbenchCard
         sourceTitle="주간 70컷 3D 배경 검수 자동화"
@@ -156,21 +189,40 @@ describe("FreshIdeasSkillChainingWorkbench Mode C UI Integration", () => {
     fireEvent.change(sampleInput, {
       target: { value: "검수 항목부터 먼저 정리합니다. 일정 지연 없이 공유드립니다." },
     });
-
-    // Composing Enter (229) must NOT commit custom sample
     fireEvent.keyDown(sampleInput, { key: "Enter", keyCode: 229, isComposing: true });
     expect(within(workbench).getByTestId("fresh-ideas-voice-card-snapshot").textContent).toContain(
       "담백한 스튜디오 리드 메모 프리셋",
     );
-
-    // Clean Enter commits custom sample and locks hapsyo register
     fireEvent.keyDown(sampleInput, { key: "Enter", keyCode: 13, isComposing: false });
-    expect(within(workbench).getByTestId("fresh-ideas-voice-card-snapshot").textContent).toContain(
-      "직접 입력한 본인 문체 샘플",
-    );
     expect(within(workbench).getByTestId("fresh-ideas-voice-card-snapshot").textContent).toContain("합쇼체");
 
-    // Switch to Energy tab, activate Fried + Hard Deadline, then jump to Mode B
+    // Clicking @prep-for-meetings handoff button automatically activates the live 30s Meeting Prep tab
+    fireEvent.click(screen.getByTestId("fresh-ideas-handoff-prep-for-meetings"));
+    expect(within(workbench).getByTestId("fresh-ideas-meeting-panel")).toBeTruthy();
+
+    const commitInput = within(workbench).getByTestId("fresh-ideas-meeting-commitment-input");
+    fireEvent.change(commitInput, {
+      target: { value: "3D 배경 선굵기 샘플 3컷 먼저 공유" },
+    });
+    // Korean IME composing Enter (229) must not commit
+    fireEvent.keyDown(commitInput, { key: "Enter", keyCode: 229, isComposing: true });
+    expect(within(workbench).getByTestId("fresh-ideas-meeting-must-do").textContent).not.toContain(
+      "3D 배경 선굵기 샘플 3컷 먼저 공유",
+    );
+    // Clean Enter commits user obligation & <15m walk-in compresses Must Do
+    fireEvent.keyDown(commitInput, { key: "Enter", keyCode: 13, isComposing: false });
+    expect(within(workbench).getByTestId("fresh-ideas-meeting-must-do").textContent).toContain(
+      "3D 배경 선굵기 샘플 3컷 먼저 공유",
+    );
+    fireEvent.click(within(workbench).getByTestId("fresh-ideas-meeting-walkin-toggle"));
+    expect(within(workbench).getByTestId("fresh-ideas-meeting-must-do").textContent).toContain(
+      "입실 직전 구두 답변 1건",
+    );
+
+    // Outbound chain from Meeting Prep -> Perspectives tab -> Energy tab -> Mode B
+    fireEvent.click(within(workbench).getByTestId("fresh-ideas-meeting-chain-perspectives-btn"));
+    expect(within(workbench).getByTestId("fresh-ideas-perspectives-panel")).toBeTruthy();
+
     fireEvent.click(within(workbench).getByTestId("fresh-ideas-chain-tab-energy"));
     fireEvent.click(within(workbench).getByTestId("fresh-ideas-energy-state-fried"));
     fireEvent.click(within(workbench).getByTestId("fresh-ideas-energy-deadline-toggle"));

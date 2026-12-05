@@ -21,6 +21,7 @@ import {
 import { MULTIMODAL_QUICK_PRESETS } from "./fresh-ideas-structural-anchors";
 import { filterStoredIdeaBankRecords, type IdeaBankStatusFilter, type StoredIdeaBankRecord } from "./fresh-ideas-workspace-export-bridge";
 import { FreshIdeasSkillChainingWorkbench } from "./FreshIdeasSkillChainingWorkbench";
+import { mapSkillIdToChainingTab, type ChainingTabId } from "./fresh-ideas-meeting-prep-engine";
 import { StudioFreshIdeasSeriesCard } from "./StudioFreshIdeasSeriesCard";
 
 const MOTION_BTN =
@@ -383,6 +384,7 @@ export function FreshIdeasModeCEcosystemPanel({
   const [osmuTab, setOsmuTab] = useState<"newsletter" | "linkedin" | "shorts">("linkedin");
   const [bankStatusFilter, setBankStatusFilter] = useState<IdeaBankStatusFilter>("All");
   const [bankSearchQuery, setBankSearchQuery] = useState("");
+  const [requestedChainTab, setRequestedChainTab] = useState<{ readonly tab: ChainingTabId; readonly seq: number } | null>(null);
 
   const lensA = lenses[fusionIdxA] ?? lenses[0]!;
   const lensB = lenses[fusionIdxB] ?? lenses[Math.min(2, lenses.length - 1)]!;
@@ -570,6 +572,7 @@ export function FreshIdeasModeCEcosystemPanel({
         lenses={lenses}
         modeC={modeC}
         privacyMaskEnabled={privacyMaskEnabled}
+        requestedTab={requestedChainTab}
         onSelectLensToModeB={onSelectSeriesEpisodeToModeB}
       />
 
@@ -582,7 +585,10 @@ export function FreshIdeasModeCEcosystemPanel({
           onChangeSeriesPartCount={onChangeSeriesPartCount}
           onSelectSeriesEpisodeToModeB={onSelectSeriesEpisodeToModeB}
           onPromoteSeriesEpisodeToStoryboard={onPromoteSeriesEpisodeToStoryboard}
-          onCopySkillHandoff={onCopySkillHandoff}
+          onCopySkillHandoff={(pkt) => {
+            setRequestedChainTab((prev) => ({ tab: mapSkillIdToChainingTab(pkt.skillId), seq: (prev?.seq ?? 0) + 1 }));
+            onCopySkillHandoff?.(pkt);
+          }}
         />
 
         <div className="rounded-lg border border-line bg-card p-3">
