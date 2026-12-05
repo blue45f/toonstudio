@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { StudioStoryboardSfxShape } from "./StudioStoryboardSfxLayerControl";
 /**
  * StudioStoryboardKonvaLayersView.tsx
  *
@@ -65,6 +67,7 @@ export interface StudioStoryboardKonvaLayersViewProps {
   readonly frameElements: readonly DialogueElementLike[];
   readonly dialogueElements: readonly DialogueElementLike[];
   readonly bindings: readonly ScriptPanelSeedBinding[];
+  readonly renderCutExtra?: (cutNumber: number, elements: readonly DialogueElementLike[]) => ReactNode;
   readonly previewLocale: BubbleReflowLocale;
   readonly onChangePreviewLocale: (locale: BubbleReflowLocale) => void;
   readonly localizedPreviewResult: PageLocaleReflowSnapResult | null;
@@ -83,6 +86,7 @@ export function StudioStoryboardKonvaLayersView({
   frameElements,
   dialogueElements,
   bindings,
+  renderCutExtra,
   previewLocale,
   onChangePreviewLocale,
   localizedPreviewResult,
@@ -233,6 +237,8 @@ export function StudioStoryboardKonvaLayersView({
                   ))}
                 </div>
 
+                {renderCutExtra?.(cutNumber, childDialogues)}
+
                 {/* Konva 2D 동일 수식 실벡터 미니 스테이지 */}
                 <svg
                   viewBox={`0 0 ${fw} ${fh}`}
@@ -242,7 +248,7 @@ export function StudioStoryboardKonvaLayersView({
                   className="h-auto max-h-48 w-full rounded-md border border-line bg-card"
                 >
                   {childDialogues.map((dlg) => {
-                    if (dlg.type !== "bubble") return null;
+                    if (dlg.type !== "bubble") return <StudioStoryboardSfxShape key={dlg.id} element={dlg} frameX={fx} frameY={fy} />;
                     const bx = (dlg.x ?? fx + 28) - fx;
                     const by = (dlg.y ?? fy + 32) - fy;
                     const bw = dlg.width ?? 320;

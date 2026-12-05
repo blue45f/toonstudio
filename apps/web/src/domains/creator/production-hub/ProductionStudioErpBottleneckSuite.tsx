@@ -16,6 +16,7 @@ import {
   type SerializedSeriesErpEntry,
   type StudioAssistantNode,
 } from "./production-studio-erp-bottleneck-model";
+import { ProductionErpBottleneckPerspectivesCard } from "./ProductionErpBottleneckPerspectivesCard";
 
 const INITIAL_SERIES_FLEET: readonly SerializedSeriesErpEntry[] = [
   {
@@ -402,6 +403,13 @@ export function ProductionStudioErpBottleneckSuite() {
           </button>
         </div>
       </div>
+
+      <ProductionErpBottleneckPerspectivesCard
+        fleetSummary={fleetSummary}
+        bottleneckDiagnoses={bottleneckDiagnoses}
+        settlement={settlement}
+        onRebalanceAssistant={handleRebalanceBottleneck}
+      />
 
       {/* 스튜디오 플릿 KPI 카드 */}
       <div

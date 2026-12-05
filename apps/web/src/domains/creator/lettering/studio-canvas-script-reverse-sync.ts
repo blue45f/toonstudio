@@ -63,6 +63,8 @@ export function seedPendingScriptWithLocaleReflow(
 } {
   const baseSeeded = seedPanelsFromScript(consumed.scriptText, {
     speakerAnchorPresetByCut: consumed.speakerAnchorPresetByCut,
+    sfxPresetByCut: consumed.sfxPresetByCut,
+    sfxShapeByCut: consumed.sfxShapeByCut,
     cutsPerPage: consumed.cutCountOption,
   });
 

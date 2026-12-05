@@ -1,3 +1,4 @@
+import { copyText } from "@/shared/lib/copy-text";
 // 쇼케이스(/showcase) — 검색·보기 조건 → 전체 작품 → 추천·창작 참여 안내.
 // 만들기 갤러리 본체(CreateGalleryPage)는 건드리지 않고, 갤러리 본문은 공유 컴포넌트
 // (GalleryToolbar·GalleryTabPanel)를 그대로 재사용한다.
@@ -126,6 +127,7 @@ export function ShowcasePage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copyLinkFailed, setCopyLinkFailed] = useState(false);
   const copyTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
@@ -141,12 +143,13 @@ export function ShowcasePage() {
   };
   const clearAllFilters = () => patchView({ tag: null, content: null, provenance: null, portfolio: null });
 
-  const handleCopyViewLink = () => {
+  const handleCopyViewLink = async () => {
     const shareUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
-    void navigator.clipboard?.writeText?.(shareUrl);
-    setCopiedLink(true);
+    const copied = await copyText(shareUrl);
+    setCopiedLink(copied);
+    setCopyLinkFailed(!copied);
     window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    if (copied) copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
   };
 
   const handleExportSpecCsv = () => {
@@ -198,6 +201,11 @@ export function ShowcasePage() {
               {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
               {copiedLink ? bt("주소 복사됨", "Link copied") : bt("보기 주소 복사", "Copy view link")}
             </button>
+            {copyLinkFailed ? (
+              <span role="status" className="text-xs text-fg-2">
+                {bt("복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요.", "Could not copy. Copy the address from your browser instead.")}
+              </span>
+            ) : null}
             <button
               type="button"
               data-testid="showcase-export-spec-csv"

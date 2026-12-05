@@ -36,34 +36,20 @@ import {
 } from "./fresh-ideas-storyboard-seed-packet";
 import { evaluateStoryboardScrollPreflight } from "./fresh-ideas-storyboard-scroll-preflight";
 import { stagePendingMotionTimelineSeed } from "./fresh-ideas-timeline-audio-bridge";
+import { StoryboardVoiceAndCliffhangerBadges } from "./StoryboardVoiceAndCliffhangerBadges";
 import { StudioStoryboardEyeFlowOverlay } from "./StudioStoryboardEyeFlowOverlay";
 import { StudioStoryboardKonvaLayersView } from "./StudioStoryboardKonvaLayersView";
+
+import { isSfxTextElement, recommendCutSfxCurvePreset } from "../lettering/studio-sfx-shot-curve-seed";
+import type { TextPathShape } from "../lettering/studio-text-path";
+import { StudioStoryboardCutSfxBar } from "./StudioStoryboardSfxLayerControl";
+import { countNonSpaceChars, downloadTextFileSafe } from "./storyboard-preview-helpers";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
 
 type StoryboardPreviewMode = "cards" | "scroll-375" | "canvas-layers";
 
-function countNonSpaceChars(text: string): number {
-  return text.replace(/\s+/gu, "").length;
-}
-
-function downloadTextFileSafe(filename: string, content: string, mimeType: string): void {
-  try {
-    if (typeof document === "undefined" || typeof URL.createObjectURL !== "function") return;
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
-  } catch {
-    // JSDOM 등 createObjectURL 미지원 환경 안전 폴백
-  }
-}
 
 export interface StudioStoryboardCanvasBalloonPreviewProps {
   readonly disabled?: boolean;
@@ -88,6 +74,8 @@ export function StudioStoryboardCanvasBalloonPreview({
   const [previewLocale, setPreviewLocale] = useState<BubbleReflowLocale>("ko");
   const [autoDoubleLobe, setAutoDoubleLobe] = useState<boolean>(true);
   const [staggerEyeFlow, setStaggerEyeFlow] = useState<boolean>(false);
+  const [sfxPresetByCut, setSfxPresetByCut] = useState<Record<number, string>>({});
+  const [sfxShapeByCut, setSfxShapeByCut] = useState<Record<number, TextPathShape>>({});
 
   const applyMask = (text: string) =>
     privacyMaskEnabled ? deidentifyInternalDraftText(text) : text;
@@ -110,7 +98,7 @@ export function StudioStoryboardCanvasBalloonPreview({
       pageIdPrefix: `conti-${packet.packetId}`,
       canvasWidth: 720,
       cutsPerPage: packet.cutCountOption,
-      speakerAnchorPresetByCut: speakerPresetByCut,
+      speakerAnchorPresetByCut: speakerPresetByCut, sfxPresetByCut, sfxShapeByCut,
       autoMergeDoubleLobe: autoDoubleLobe,
     });
   }, [
@@ -119,7 +107,7 @@ export function StudioStoryboardCanvasBalloonPreview({
     packet.packetId,
     packet.scriptText,
     privacyMaskEnabled,
-    speakerPresetByCut,
+    speakerPresetByCut, sfxPresetByCut, sfxShapeByCut,
   ]);
 
   const staggeredPages = useMemo(
@@ -146,11 +134,13 @@ export function StudioStoryboardCanvasBalloonPreview({
     const effectiveScript = applyMask(packet.scriptText);
     const staged = stagePendingStudioScriptSeed({
       packetId: packet.packetId,
-      sourceLabelKo: `${packet.sourceTitleKo} (${packet.lensIndexTag} · ${packet.v3LensAngleKo})`,
+      sourceLabelKo: applyMask(`${packet.sourceTitleKo} (${packet.lensIndexTag} · ${packet.v3LensAngleKo})`),
       scriptText: effectiveScript,
       cutCount: liveCanvasSeed.totalCutCount,
       dialogueCount: liveCanvasSeed.totalDialogueCount,
       speakerAnchorPresetByCut: speakerPresetByCut,
+      sfxPresetByCut,
+      sfxShapeByCut,
       locale: previewLocale,
       jaTategaki: previewLocale === "ja",
       cutCountOption: packet.cutCountOption,
@@ -227,6 +217,9 @@ export function StudioStoryboardCanvasBalloonPreview({
           >
             {scrollPreflight.summaryBadgeKo}
           </span>
+          <StoryboardVoiceAndCliffhangerBadges
+            disabled={disabled} packet={packet} privacyMaskEnabled={privacyMaskEnabled} onDownloadFile={downloadTextFileSafe}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs tabular-nums">
@@ -433,6 +426,26 @@ export function StudioStoryboardCanvasBalloonPreview({
           frameElements={frameElements}
           dialogueElements={dialogueElements}
           bindings={liveCanvasSeed.bindings}
+          renderCutExtra={(cutNumber, childDialogues) => {
+            const cut = liveCanvasSeed.parsed.cuts.find((item) => item.cutNumber === cutNumber);
+            const recommendation = recommendCutSfxCurvePreset({
+              directionNote: cut?.directionNote, actionDirectionKo: cut?.actionLines.join(" "),
+              dialogueText: cut?.dialogues.map(({ text }) => text).join(" "),
+            });
+            return <StudioStoryboardCutSfxBar
+              cutNumber={cutNumber} recommendation={recommendation} disabled={disabled}
+              hasScriptEffect={childDialogues.some(isSfxTextElement)}
+              selectedPresetId={sfxPresetByCut[cutNumber]}
+              selectedShape={sfxShapeByCut[cutNumber] ?? recommendation.textPath.shape}
+              onSelectPreset={(preset) => setSfxPresetByCut((prev) => {
+                const next = { ...prev };
+                if (preset) next[cutNumber] = preset;
+                else delete next[cutNumber];
+                return next;
+              })}
+              onSelectShape={(shape) => setSfxShapeByCut((prev) => ({ ...prev, [cutNumber]: shape }))}
+            />;
+          }}
           previewLocale={previewLocale}
           onChangePreviewLocale={setPreviewLocale}
           localizedPreviewResult={localizedPreviewResult}

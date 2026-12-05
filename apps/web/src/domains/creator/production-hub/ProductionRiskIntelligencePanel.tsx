@@ -31,6 +31,7 @@ import {
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { ProductionRiskBriefPerspectivesCard } from "./ProductionRiskBriefPerspectivesCard";
 
 interface ProductionRiskIntelligencePanelProps {
   readonly intelligence: ProductionRiskIntelligence;
@@ -259,6 +260,12 @@ export function ProductionRiskIntelligencePanel({
           ))}
         </div>
       </header>
+
+      <ProductionRiskBriefPerspectivesCard
+        intelligence={intelligence}
+        canEdit={canEdit}
+        onRegisterSignal={registerRisk}
+      />
 
       <div className="grid gap-3 p-4 lg:grid-cols-2 sm:p-5" aria-live="polite">
         {visibleSignals.map((signal) => {

@@ -200,3 +200,11 @@ export {
   type CutDepScheduleAdjustment,
   type CutDependencyPerspectivesReport,
 } from "../fresh-ideas/studio-crew-cutdep-energy-perspectives";
+export {
+  buildRiskIntelligenceBriefAndPerspectives,
+  buildStudioErpBottleneckBriefAndPerspectives,
+  type ErpBottleneckTriagedAction,
+  type RiskIntelligenceBriefPerspectivesReport,
+  type RiskTriagedSignalAction,
+  type StudioErpBottleneckPerspectivesReport,
+} from "../fresh-ideas/studio-risk-erp-brief-perspectives";

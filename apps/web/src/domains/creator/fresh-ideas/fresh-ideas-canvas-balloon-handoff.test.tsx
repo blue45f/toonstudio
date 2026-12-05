@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { DialoguePageLike } from "../lettering/studio-dialogue-batch";
@@ -102,6 +102,15 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(screen.getByTestId("fresh-ideas-canvas-tail-meta-2-1").textContent).toContain("세로쓰기");
     fireEvent.click(screen.getByTestId("fresh-ideas-canvas-locale-ko"));
 
+    const sfxBar = within(screen.getByTestId("fresh-ideas-cut-2-sfx-bar"));
+    const effectButton = sfxBar.getAllByRole("button").find((button) =>
+      button.getAttribute("data-testid")?.startsWith("fresh-ideas-cut-2-sfx-chip-"),
+    )!;
+    const presetId = effectButton.getAttribute("data-testid")?.replace("fresh-ideas-cut-2-sfx-chip-", "");
+    fireEvent.click(effectButton);
+    fireEvent.click(sfxBar.getByTestId("fresh-ideas-cut-2-sfx-shape-wave"));
+    expect(screen.getByTestId("fresh-ideas-konva-svg-stage-2").querySelector("textPath")).toBeTruthy();
+
     fireEvent.click(screen.getByTestId("fresh-ideas-cut-3-anchor-right"));
     fireEvent.click(screen.getByTestId("fresh-ideas-stage-canvas-seed-btn"));
     await waitFor(() =>
@@ -111,6 +120,8 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     );
     expect(peekPendingStudioScriptSeed()?.speakerAnchorPresetByCut?.[2]).toBe("chorus-dual");
     expect(peekPendingStudioScriptSeed()?.speakerAnchorPresetByCut?.[3]).toBe("right");
+    expect(peekPendingStudioScriptSeed()?.sfxPresetByCut?.[2]).toBe(presetId);
+    expect(peekPendingStudioScriptSeed()?.sfxShapeByCut?.[2]).toBe("wave");
 
     cleanup();
 
@@ -136,6 +147,8 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
 
     fireEvent.click(screen.getByTestId("story-editor-apply-pending-seed-btn"));
     expect(onSeedFromScript).toHaveBeenCalledTimes(1);
+    expect(livePages.flatMap((page) => page.elements).find((element) => element.sfxPresetId === presetId)?.textPath?.shape).toBe("wave");
+
 
     const cut2DlgId = seededResult!.bindings[1]!.dialogueBindings[0]!.elementId;
     const seededCut2El = livePages[0]!.elements.find((el) => el.id === cut2DlgId)!;
@@ -261,6 +274,11 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     expect(staged).not.toBeNull();
     expect(staged!.scriptText).not.toContain("pd_lead@toonstudio.internal");
     expect(staged!.scriptText).not.toContain("010-4321-8765");
+    expect(staged!.sourceLabelKo).toContain("내부 검수 브리프");
+    expect(staged!.sourceLabelKo).not.toContain("pd_lead@toonstudio.internal");
+    expect(window.sessionStorage.getItem(STUDIO_PENDING_SCRIPT_SEED_KEY)).not.toContain(
+      "pd_lead@toonstudio.internal",
+    );
   });
 
   it("recovers gracefully via memory fallback when sessionStorage throws or contains malformed JSON, and supports dismissing pending banner", () => {

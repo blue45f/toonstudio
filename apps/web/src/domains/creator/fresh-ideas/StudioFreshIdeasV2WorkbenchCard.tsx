@@ -524,6 +524,11 @@ export function StudioFreshIdeasV2WorkbenchCard({
         />
         <FreshIdeasSourceAndDeconstructDrawer
           disabled={disabled} draft={customDraft} bundle={pipeline.bundle}
+          privacyMaskEnabled={privacyMaskEnabled}
+          onApplyReviewCutCount={(count) => {
+            setPromotedHybridLens(null); setSelectedLensIndex(0); setSwapCoreWithExtended(false);
+            setActiveMode("mode-a-5-lens"); setStoryboardCutCount(count);
+          }}
           deconstruction={pipeline.deconstruction} blindSpotAxes={pipeline.blindSpotAxes}
           selectedBlindSpotAxis={effectiveBlindSpotAxis} onChangeDraft={setCustomDraft}
           onResetToLiveSource={() => {

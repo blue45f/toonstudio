@@ -1,3 +1,4 @@
+import { copyText } from "@/shared/lib/copy-text";
 import {
   Check,
   FileSpreadsheet,
@@ -61,6 +62,7 @@ export function IntegrationCenterPage() {
   const [status, setStatus] = useState<StatusFilter>(() => parseStatusFilter(searchParams.get("status")));
   const [execOnly, setExecOnly] = useState(() => searchParams.get("execOnly") === "1");
   const [linkCopied, setLinkCopied] = useState(false);
+  const [linkCopyFailed, setLinkCopyFailed] = useState(false);
 
   useEffect(() => {
     const urlQ = searchParams.get("q");
@@ -133,13 +135,10 @@ export function IntegrationCenterPage() {
   };
 
   const copyFilteredLink = async () => {
-    try {
-      await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
-      setLinkCopied(true);
-      window.setTimeout(() => setLinkCopied(false), 1800);
-    } catch {
-      setLinkCopied(false);
-    }
+    const copied = await copyText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+    setLinkCopied(copied);
+    setLinkCopyFailed(!copied);
+    if (copied) window.setTimeout(() => setLinkCopied(false), 1800);
   };
 
   const exportCsv = () => {
@@ -311,6 +310,11 @@ export function IntegrationCenterPage() {
               {linkCopied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
               {linkCopied ? (ko ? "주소 복사됨" : "Link copied") : (ko ? "조건 주소 복사" : "Copy filtered URL")}
             </button>
+            {linkCopyFailed ? (
+              <span role="status" className="text-xs text-fg-2">
+                {ko ? "복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요." : "Could not copy. Copy the address from your browser instead."}
+              </span>
+            ) : null}
             <button
               type="button"
               data-testid="integration-export-csv"

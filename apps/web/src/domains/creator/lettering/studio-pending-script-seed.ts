@@ -8,6 +8,9 @@
 import type { BubbleReflowLocale } from "./multilingual-bubble-reflow-solver";
 import type { SpeakerAnchorPreset } from "./studio-bubble-viewport-tail-snap";
 
+import { isValidSfxPresetId } from "./studio-sfx-shot-curve-seed";
+import { TEXT_PATH_SHAPES, type TextPathShape } from "./studio-text-path";
+
 export const STUDIO_PENDING_SCRIPT_SEED_KEY = "toonstudio:pending-script-seed";
 export const STUDIO_PENDING_SCRIPT_SEED_EVENT = "toonstudio:pending-script-seed-updated";
 
@@ -18,6 +21,8 @@ export interface PendingStudioScriptSeedPayload {
   readonly cutCount: number;
   readonly dialogueCount: number;
   readonly stagedAtIso: string;
+  readonly sfxPresetByCut?: Readonly<Record<number, string>>;
+  readonly sfxShapeByCut?: Readonly<Record<number, TextPathShape>>;
   readonly speakerAnchorPresetByCut?: Readonly<Record<number, SpeakerAnchorPreset>>;
   readonly locale?: BubbleReflowLocale;
   readonly jaTategaki?: boolean;
@@ -58,6 +63,22 @@ function sanitizePresetMap(
     }
   }
   return hasAny ? Object.freeze(out) : undefined;
+}
+
+const ALLOWED_SFX_SHAPES = new Set<string>(TEXT_PATH_SHAPES.map(({ id }) => id));
+
+function sanitizeCutMap<T extends string>(raw: unknown, isAllowed: (value: unknown) => value is T) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const result: Record<number, T> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    const cut = Number(key);
+    if (Number.isSafeInteger(cut) && cut > 0 && String(cut) === key && isAllowed(value)) result[cut] = value;
+  }
+  return Object.keys(result).length > 0 ? Object.freeze(result) : undefined;
+}
+
+function sanitizeSfxShape(value: unknown): value is TextPathShape {
+  return typeof value === "string" && ALLOWED_SFX_SHAPES.has(value);
 }
 
 function isValidPayload(value: unknown): value is PendingStudioScriptSeedPayload {
@@ -101,6 +122,8 @@ export function stagePendingStudioScriptSeed(
     packetId: input.packetId.trim() || "conti-seed",
     sourceLabelKo: input.sourceLabelKo.trim() || "리믹스 콘티 시드",
     scriptText: input.scriptText,
+    sfxPresetByCut: sanitizeCutMap(input.sfxPresetByCut, isValidSfxPresetId),
+    sfxShapeByCut: sanitizeCutMap(input.sfxShapeByCut, sanitizeSfxShape),
     cutCount: Math.max(1, Math.floor(input.cutCount)),
     dialogueCount: Math.max(0, Math.floor(input.dialogueCount)),
     stagedAtIso: input.stagedAtIso ?? new Date().toISOString(),
@@ -138,6 +161,8 @@ export function peekPendingStudioScriptSeed(
           speakerAnchorPresetByCut?: unknown;
           locale?: unknown;
           jaTategaki?: unknown;
+          sfxPresetByCut?: unknown;
+          sfxShapeByCut?: unknown;
           cutCountOption?: unknown;
         };
         const sanitizedPresets = sanitizePresetMap(rawRec.speakerAnchorPresetByCut);
@@ -153,6 +178,8 @@ export function peekPendingStudioScriptSeed(
           dialogueCount: parsed.dialogueCount,
           stagedAtIso: parsed.stagedAtIso,
           ...(sanitizedPresets ? { speakerAnchorPresetByCut: sanitizedPresets } : {}),
+          sfxPresetByCut: sanitizeCutMap(rawRec.sfxPresetByCut, isValidSfxPresetId),
+          sfxShapeByCut: sanitizeCutMap(rawRec.sfxShapeByCut, sanitizeSfxShape),
           ...(sanitizedLocale ? { locale: sanitizedLocale } : {}),
           ...(sanitizedJaTategaki !== undefined ? { jaTategaki: sanitizedJaTategaki } : {}),
           ...(sanitizedCutCountOption ? { cutCountOption: sanitizedCutCountOption } : {}),

@@ -1,3 +1,4 @@
+import { FreshIdeasReviewCommentDrawerCard } from "./FreshIdeasReviewCommentDrawerCard";
 /**
  * Multi-Source Ingestion, Structural Anchors, Challenge Spark Preset,
  * Cold-Start Chooser, Trigger Router Jump & Pre-Lens Deconstruction Drawer.
@@ -70,6 +71,8 @@ export function FreshIdeasSourceAndDeconstructDrawer({
   deconstruction,
   blindSpotAxes,
   selectedBlindSpotAxis,
+  privacyMaskEnabled,
+  onApplyReviewCutCount,
   onChangeDraft,
   onResetToLiveSource,
   onSelectBlindSpotAxis,
@@ -81,6 +84,8 @@ export function FreshIdeasSourceAndDeconstructDrawer({
   readonly deconstruction: ThesisDeconstructionResult;
   readonly blindSpotAxes: readonly BlindSpotAxisFinding[];
   readonly selectedBlindSpotAxis?: BlindSpotAxisId;
+  readonly privacyMaskEnabled?: boolean;
+  readonly onApplyReviewCutCount?: (count: 3 | 4) => void;
   readonly onChangeDraft: (next: CustomSourceDraftState) => void;
   readonly onResetToLiveSource?: () => void;
   readonly onSelectBlindSpotAxis: (axis: BlindSpotAxisId) => void;
@@ -324,6 +329,19 @@ export function FreshIdeasSourceAndDeconstructDrawer({
               />
             </label>
           </div>
+
+          <FreshIdeasReviewCommentDrawerCard
+            disabled={disabled}
+            defaultEpisodeTitleKo={draft.titleKo || bundle.primaryTopic}
+            privacyMaskEnabled={privacyMaskEnabled}
+            onApplyConvertedSeed={({ conversion, recommendedCutCount }) => {
+              onChangeDraft({
+                ...draft, enabled: true, url: "", kind: conversion.sourcePayload.kind,
+                titleKo: conversion.sourcePayload.title, contentKo: conversion.sourcePayload.content,
+              });
+              onApplyReviewCutCount?.(recommendedCutCount);
+            }}
+          />
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label className="flex flex-col gap-1">

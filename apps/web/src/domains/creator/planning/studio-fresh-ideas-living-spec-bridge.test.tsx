@@ -230,6 +230,29 @@ describe("studio-fresh-ideas-living-spec-bridge 순수 변환·멱등 큐·6관�
 });
 
 describe("StudioProjectStoryPlanning 폐루프 통합 검증 (Fresh Ideas ↔ Living Spec ↔ 6관점 검수 ↔ Plotr Atelier)", () => {
+  it("아틀리에 기기 저장이 대기하거나 실패했을 때 저장 성공을 표시하지 않는다", async () => {
+    const projectId = "proj-delayed-atelier-storage";
+    seedProject(projectId);
+    render(<MemoryRouter initialEntries={[`/studio/p/${projectId}/story?view=episodes`]}>
+      <StudioProjectStoryPlanning projectId={projectId} view="episodes" />
+    </MemoryRouter>);
+    fireEvent.click(screen.getByTestId("story-planning-fresh-ideas-disclosure").querySelector("summary")!);
+    const workbench = await screen.findByTestId("studio-fresh-ideas-v2-workbench");
+    fireEvent.click(within(workbench).getByTestId("fresh-ideas-v3-generate-storyboard-btn"));
+    const button = await screen.findByTestId<HTMLButtonElement>("story-planning-send-packet-atelier-btn");
+
+    let rejectWrite: (error: Error) => void = () => {};
+    database.kvSet.mockImplementationOnce(() => new Promise<void>((_, reject) => { rejectWrite = reject; }));
+    fireEvent.click(button);
+    await waitFor(() => expect(button.disabled).toBe(true));
+    expect(screen.queryByText(/컷을 연결했어요/u)).toBeNull();
+    await act(async () => rejectWrite(new Error("Device write unavailable")));
+
+    expect(await screen.findByText("아틀리에를 열었지만 기기 저장은 확인하지 못했어요.")).toBeTruthy();
+    expect(loadPlotrDocumentSync(projectId).cuts).toHaveLength(3);
+    expect(button.disabled).toBe(false);
+  });
+
   it("패킷 생성 → 리빙 스펙 승인 → 6관점 증분 검수 사각지대 역피드백 & 보완 렌즈 전환 → 아틀리에 컷 분할까지 동작한다", async () => {
     const projectId = "proj-e2e-closed-loop";
     seedProject(projectId);

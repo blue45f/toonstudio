@@ -63,6 +63,7 @@ import {
   seedPanelsFromScript,
   type SeededScriptCanvasResult,
 } from "./studio-script-to-panels-seed";
+import { autoStyleSfxElementsInPages } from "./studio-sfx-shot-curve-seed";
 import { StudioStoryEditorBalloonActionBar } from "./StudioStoryEditorBalloonActionBar";
 
 import { StudioStoryScriptSeedSection } from "./StudioStoryScriptSeedSection";
@@ -127,6 +128,7 @@ export function StudioStoryEditorFindReplace({
     readonly sourceLabelKo?: string;
   }>({});
   const [syncToPlanningSpec, setSyncToPlanningSpec] = useState(true);
+  const [lastSeedSfx, setLastSeedSfx] = useState<Pick<PendingStudioScriptSeedPayload, "sfxPresetByCut" | "sfxShapeByCut">>({});
   const [pendingSeed, setPendingSeed] = useState<PendingStudioScriptSeedPayload | null>(() =>
     peekPendingStudioScriptSeed(),
   );
@@ -291,6 +293,25 @@ export function StudioStoryEditorFindReplace({
     );
   }, [currentPageId, disabled, onApplyPages, pages, scope]);
 
+  const handleAutoStyleSfx = useCallback(() => {
+    if (disabled) return;
+    const result = autoStyleSfxElementsInPages(pages, {
+      scope,
+      currentPageId,
+      injectMissingPerCut: true,
+    });
+    const total = result.styledCount + result.injectedCount;
+    if (result.pages === pages || total === 0) {
+      setStatusMessage("곡선 연출할 효과음이나 대상 컷 프레임이 없어요.");
+      return;
+    }
+    setLastUndoPages(pages);
+    onApplyPages(result.pages, { replacedCount: total });
+    setStatusMessage(
+      `효과음 곡선 타이포 ${result.styledCount}건 보정 · 카메라 샷 추천 효과음 ${result.injectedCount}건을 말풍선 비충돌 위치에 자동 배치했어요.`,
+    );
+  }, [currentPageId, disabled, onApplyPages, pages, scope]);
+
   const handleLocaleReflowSnap = useCallback(
     (targetLocale: BubbleReflowLocale) => {
       if (disabled) return;
@@ -324,7 +345,7 @@ export function StudioStoryEditorFindReplace({
   const handleSeedScript = useCallback(() => {
     if (disabled || !scriptDraft.trim()) return;
     const seeded = seedPanelsFromScript(scriptDraft, {
-      speakerAnchorPresetByCut: lastSeedPresets,
+      speakerAnchorPresetByCut: lastSeedPresets, ...lastSeedSfx,
     });
     setLastUndoPages(pages);
     setLastSeedResult(seeded);
@@ -336,7 +357,7 @@ export function StudioStoryEditorFindReplace({
     setStatusMessage(
       `대본에서 ${seeded.totalCutCount}컷 · 대사 ${seeded.totalDialogueCount}개를 시드했어요.`,
     );
-  }, [disabled, lastSeedPresets, onApplyPages, onSeedFromScript, pages, scriptDraft]);
+  }, [disabled, lastSeedSfx, lastSeedPresets, onApplyPages, onSeedFromScript, pages, scriptDraft]);
 
   const handleApplyPendingSeed = useCallback(() => {
     if (disabled) return;
@@ -346,6 +367,7 @@ export function StudioStoryEditorFindReplace({
     setScriptDraft(consumed.scriptText);
     setLastSeedPresets(consumed.speakerAnchorPresetByCut);
     setLastSeedMeta({ packetId: consumed.packetId, sourceLabelKo: consumed.sourceLabelKo });
+    setLastSeedSfx({ sfxPresetByCut: consumed.sfxPresetByCut, sfxShapeByCut: consumed.sfxShapeByCut });
     setScriptDrawerOpen(true);
     const { seeded, statusMessageKo } = seedPendingScriptWithLocaleReflow(consumed);
     setLastUndoPages(pages);
@@ -390,13 +412,13 @@ export function StudioStoryEditorFindReplace({
       lastSeedResult,
       scriptDraft,
       pages,
-      { speakerAnchorPresetByCut: lastSeedPresets },
+      { speakerAnchorPresetByCut: lastSeedPresets, ...lastSeedSfx },
     );
     setLastUndoPages(pages);
     onApplyPages(reconciled.pages, { replacedCount: reconciled.addedElementIds.length });
     setLastSeedResult({
       parsed: seedPanelsFromScript(scriptDraft, {
-        speakerAnchorPresetByCut: lastSeedPresets,
+        speakerAnchorPresetByCut: lastSeedPresets, ...lastSeedSfx,
       }).parsed,
       pages: reconciled.pages,
       bindings: reconciled.bindings,
@@ -409,7 +431,7 @@ export function StudioStoryEditorFindReplace({
     setStatusMessage(
       `캔버스 수동 수정 ${reconciled.preservedCanvasEditIds.length}건을 보존하며 신규 말풍선 ${reconciled.addedElementIds.length}건을 병합했어요.`,
     );
-  }, [disabled, lastSeedPresets, lastSeedResult, onApplyPages, pages, scriptDraft]);
+  }, [disabled, lastSeedSfx, lastSeedPresets, lastSeedResult, onApplyPages, pages, scriptDraft]);
 
   return (
     <section
@@ -484,6 +506,7 @@ export function StudioStoryEditorFindReplace({
         onMergeDoubleLobe={handleMergeDoubleLobe}
         onSplitDoubleLobe={handleSplitDoubleLobe}
         onStaggerEyeFlow={handleStaggerEyeFlow}
+        onAutoStyleSfx={handleAutoStyleSfx}
         onLocaleReflowSnap={handleLocaleReflowSnap}
       />
 
