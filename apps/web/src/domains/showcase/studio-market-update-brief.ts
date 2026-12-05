@@ -427,6 +427,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "selection-quarter-turn",
+        live: true,
+        title: {
+          ko: "고른 레이어를 함께 90도 돌리기",
+          en: "Turn the selected layers a quarter turn together",
+        },
+        detail: {
+          ko: "선택 도구의 90도 회전은 고른 레이어를 선택 중심 기준으로 함께 시계 방향으로 돌린다. 하나가 잠기거나 숨으면 아무것도 돌리지 않는다.",
+          en: "Quarter turn in the selection tools rotates the chosen layers together around the selection center. If one is locked or hidden, none of them turn.",
+        },
+      },
+      {
         id: "transform-frame-angle",
         live: true,
         title: {

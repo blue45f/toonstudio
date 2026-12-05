@@ -39,6 +39,7 @@ export interface StudioFigmaDesignPanelProps {
   readonly onChange: (patch: StudioFigmaSelectionLayoutPatch) => void;
   readonly onFlipHorizontal?: () => void;
   readonly onFlipVertical?: () => void;
+  readonly onRotateQuarter?: () => void;
   readonly onZoomToSelection?: () => void;
   readonly className?: string;
   readonly defaultGeometryOpen?: boolean;
@@ -51,6 +52,7 @@ export function StudioFigmaDesignPanel({
   onChange,
   onFlipHorizontal,
   onFlipVertical,
+  onRotateQuarter,
   onZoomToSelection,
   className,
   defaultGeometryOpen = false,
@@ -221,6 +223,7 @@ export function StudioFigmaDesignPanel({
               onZoomToSelection={onZoomToSelection}
               onFlipHorizontal={onFlipHorizontal}
               onFlipVertical={onFlipVertical}
+              onRotateQuarter={onRotateQuarter}
             />
           </div>
         ) : null}

@@ -26,6 +26,7 @@ export interface StudioTransformGeometryFieldsProps {
   readonly onZoomToSelection?: () => void;
   readonly onFlipHorizontal?: () => void;
   readonly onFlipVertical?: () => void;
+  readonly onRotateQuarter?: () => void;
 }
 
 export function StudioTransformGeometryFields({
@@ -43,6 +44,7 @@ export function StudioTransformGeometryFields({
   onZoomToSelection,
   onFlipHorizontal,
   onFlipVertical,
+  onRotateQuarter,
 }: StudioTransformGeometryFieldsProps) {
   const sizePatch = (dimension: "width" | "height", value: number) => ({
     [dimension]: value,
@@ -129,6 +131,7 @@ export function StudioTransformGeometryFields({
           onZoomToSelection={onZoomToSelection}
           onFlipHorizontal={onFlipHorizontal}
           onFlipVertical={onFlipVertical}
+          onRotateQuarter={onRotateQuarter}
         />
       </div>
 

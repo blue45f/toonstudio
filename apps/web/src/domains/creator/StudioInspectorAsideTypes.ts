@@ -105,6 +105,7 @@ export interface StudioInspectorAsideHandlers {
   alignSelected: (mode: "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom" | "distributeH" | "distributeV") => void;
   zoomToSelection: () => void;
   flipSelected: (axis: "horizontal" | "vertical") => void;
+  rotateSelectedQuarter: () => void;
   applyFigmaSelectionLayoutPatch: (patch: StudioFigmaSelectionLayoutPatch) => void;
   announceDrawingShortcut: (message: string) => void;
   applyBgPreset: (p: BgPreset) => void;

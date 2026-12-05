@@ -13910,6 +13910,7 @@ const puppetWarpArmed =
     nudgeSelected,
     alignSelected,
     flipSelected,
+    rotateSelectedQuarter,
     applyFigmaSelectionLayoutPatch,
     reorder,
   } = useStudioSelectionTransform({
@@ -14474,6 +14475,7 @@ const puppetWarpArmed =
         finishPolyLassoSession,
         fitCanvasToWidth,
         flipSelected,
+        rotateSelectedQuarter,
         groupResizeRef,
         groupSelectedElements,
         groups,
@@ -20707,7 +20709,7 @@ function clearSelectionForEdit() {
         activateCanvasTool: activatePrimaryCanvasTool, activatePixelSelectionToolFromInspector,
         applyBuiltInBrushPreset, addAdvancedRuler, duplicateAdvancedRuler, addBubbleShapePointFromInspector, addFilterMask,
         addLayerGroup, addLayerMask, createLayerMaskFromSelection, addVanishingPointHandler,
-        alignPerspectiveToEyeLevel, alignSelected, zoomToSelection, flipSelected,
+        alignPerspectiveToEyeLevel, alignSelected, zoomToSelection, flipSelected, rotateSelectedQuarter,
         applyFigmaSelectionLayoutPatch, announceDrawingShortcut, applyBgPreset,
         onBrushEngineProgramsChange: setBrushEnginePrograms, applyContentAwareFill,
         extractPixelSelectionToLayer, applyCropToSelectedImage, applyDynamicsPreset,
@@ -21475,7 +21477,7 @@ function clearSelectionForEdit() {
     ...buildStudioCanvasViewportRestHandlers({
       appSettingsRef, persistAppSettings, reanchorStudioCommentPin,
       forwarded: {
-        acknowledgeAiNotice, alignSelected, zoomToSelection, flipSelected,
+        acknowledgeAiNotice, alignSelected, zoomToSelection, flipSelected, rotateSelectedQuarter,
         applyAdvancedFillPreview, applyBuiltInBrushPreset, applyDialogueReplacePlan,
         importDialogueInterchange, applyTranslationDraft, cancelAdvancedFillPreview,
         cancelAiNotice, cancelEditText, captureAnimFrame, captureTimelineKeyframe,

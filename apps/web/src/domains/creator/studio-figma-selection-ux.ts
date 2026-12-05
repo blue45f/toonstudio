@@ -312,6 +312,61 @@ export function planStudioZoomToSelection(
 
 export type StudioSelectionFlipAxis = "horizontal" | "vertical";
 
+function quarterTurnClockwise(x: number, y: number, centerX: number, centerY: number) {
+  return { x: centerX + (y - centerY), y: centerY - (x - centerX) };
+}
+
+/**
+ * Turns every selected element 90° clockwise around the selection center.
+ * Strokes turn their points. Placed elements turn about their own center and then orbit the selection.
+ */
+export function planStudioSelectionQuarterTurn(
+  elements: readonly El[],
+  selectedIds: readonly string[],
+): El[] | null {
+  const selected = new Set(selectedIds);
+  const targets = elements.filter((element) => selected.has(element.id));
+  if (targets.length === 0) return null;
+  const bounds = unionStudioSelectionBounds(targets);
+  if (!bounds) return null;
+  const centerX = bounds.x + bounds.w / 2;
+  const centerY = bounds.y + bounds.h / 2;
+  return elements.map((element) => {
+    if (!selected.has(element.id)) return element;
+    if (element.type === "draw") {
+      const points: number[] = [];
+      for (let index = 0; index < element.points.length; index += 2) {
+        const turned = quarterTurnClockwise(
+          element.points[index] ?? 0,
+          element.points[index + 1] ?? 0,
+          centerX,
+          centerY,
+        );
+        points.push(turned.x, turned.y);
+      }
+      return { ...element, points } as El;
+    }
+    if (!("x" in element) || !("y" in element) || !("width" in element) || !("height" in element)) {
+      return element;
+    }
+    const box = elBounds(element);
+    const ownCenterX = box.x + box.w / 2;
+    const ownCenterY = box.y + box.h / 2;
+    const moved = quarterTurnClockwise(ownCenterX, ownCenterY, centerX, centerY);
+    const spun = rotateBoxOriginAboutCentre(
+      { x: element.x, y: element.y, width: box.w, height: box.h },
+      90,
+    );
+    const rotation = normalizeSignedDegrees(("rotation" in element ? element.rotation : 0) + 90);
+    return {
+      ...element,
+      x: spun.x + (moved.x - ownCenterX),
+      y: spun.y + (moved.y - ownCenterY),
+      rotation,
+    } as El;
+  });
+}
+
 /**
  * Mirror element transforms around the selection AABB center (Figma Flip).
  * Draw strokes flip point coordinates; positioned elements flip origin + optional flip flags.

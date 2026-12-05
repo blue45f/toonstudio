@@ -11,6 +11,7 @@ import {
 } from "../studio-layers";
 import {
   planStudioSelectionFlip,
+  planStudioSelectionQuarterTurn,
   selectStudioFigmaDesignTargets,
 } from "../studio-figma-selection-ux";
 import { planStudioMultiSelectionLayoutPatch } from "../studio-selection-transform-multi";
@@ -131,6 +132,24 @@ export function useStudioSelectionTransform(options: StudioSelectionTransformOpt
     announceDrawingShortcut(axis === "horizontal" ? "좌우 반전" : "상하 반전");
   }
 
+  function rotateSelectedQuarter() {
+    const targets = selectStudioFigmaDesignTargets(elements, marqueeIds, selected);
+    if (targets.length === 0) return;
+    if (targets.some((element) => isEffectivelyHidden(element, groups))) {
+      setError("숨긴 레이어가 포함된 선택은 함께 돌리지 않아요. 숨김을 해제하거나 선택에서 빼 주세요.");
+      return;
+    }
+    if (targets.some((element) => isEffectivelyLocked(element, groups))) {
+      setError("잠긴 레이어는 돌릴 수 없어요. 잠금을 해제한 뒤 다시 시도하세요.");
+      return;
+    }
+    const next = planStudioSelectionQuarterTurn(elements, targets.map((element) => element.id));
+    if (!next) return;
+    if (next.every((element, index) => element === elements[index])) return;
+    if (!commit(next)) return;
+    announceDrawingShortcut(targets.length > 1 ? `${targets.length}개 요소를 90° 돌렸어요` : "90° 회전");
+  }
+
   function applyFigmaSelectionLayoutPatch(patch: StudioFigmaSelectionLayoutPatch) {
     const targets = selectStudioFigmaDesignTargets(elements, marqueeIds, selected);
     if (targets.length > 1) {
@@ -193,6 +212,7 @@ export function useStudioSelectionTransform(options: StudioSelectionTransformOpt
     nudgeSelected,
     alignSelected,
     flipSelected,
+    rotateSelectedQuarter,
     applyFigmaSelectionLayoutPatch,
     reorder,
   };
