@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowUpRight, CalendarClock, Check, Clock, Copy, PenTool, Scale } from "lucide-react";
+import { ArrowUpRight, CalendarClock, Check, Clock, Copy, PenTool, Scale, X } from "lucide-react";
 
 import type { FreshIdeaLensCardV2 } from "./fresh-ideas-lenses-engine";
 import type { AdvisoryPanelReviewResult } from "./fresh-ideas-skill-chaining-engine";
@@ -140,6 +140,29 @@ export function FreshIdeasMeetingPrepTabPanel({
           </button>
         </div>
       </div>
+
+      {relayedAdvisory && (
+        <div
+          data-testid="fresh-ideas-meeting-relayed-advisory-badge"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/50 bg-card px-2.5 py-1.5 text-xs text-fg-2"
+        >
+          <span className="font-mono text-[11px] tabular-nums text-fg">
+            5인 자문단 인계 반영 · {relayedAdvisory.voteSummaryKo} · 반전 임계치 {relayedAdvisory.decisionFlipThresholdKo}
+          </span>
+          {onClearAdvisoryRelay && (
+            <button
+              type="button"
+              disabled={disabled}
+              data-testid="fresh-ideas-meeting-clear-advisory-relay-btn"
+              onClick={onClearAdvisoryRelay}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2 py-1 text-[11px] text-fg-3 hover:bg-raised ${MOTION_BTN}`}
+            >
+              <X size={11} strokeWidth={1.5} aria-hidden />
+              <span>인계 해제</span>
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-1.5">
         <input

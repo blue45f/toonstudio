@@ -19,6 +19,16 @@ export {
   type ExpandedChannelDraftV2,
 } from "../fresh-ideas/fresh-ideas-channels-localization";
 export {
+  buildShortsSrtSubtitles,
+  extractStandaloneChannelCards,
+  formatQualityAuditReportMarkdown,
+  scanConfidentialEntitiesSummary,
+  serializeChannelDraftWithHeadline,
+  type ConfidentialEntityScanSummary,
+  type HeadlineVariantKey,
+  type StandaloneChannelSliceCard,
+} from "../fresh-ideas/fresh-ideas-channel-export-pack";
+export {
   buildHybridFusedLensCard,
   synthesizeHybridLensCard,
   deidentifyInternalDraftText,
@@ -30,21 +40,38 @@ export {
 } from "../fresh-ideas/fresh-ideas-quality-ecosystem";
 export {
   extractMultimodalStructuralAnchors,
+  MULTIMODAL_QUICK_PRESETS,
+  type MultimodalQuickPreset,
   type MultimodalStructuralAnchors,
+  type ReleaseChangeBreakdown,
 } from "../fresh-ideas/fresh-ideas-structural-anchors";
 export {
+  applyStoryboardCutDialogueOverride,
   buildThreeCutStoryboardSeedPacket,
   type FreshIdeasThreeCutStoryboardPacket,
   type StoryboardCutCountOption,
 } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+export {
+  evaluateStoryboardScrollPreflight,
+  recommendBg3dArchetypeFromPacket,
+  wrapKoreanBalloonLinesOptical,
+  type CutScrollPreflightItem,
+  type StoryboardScrollPreflightReport,
+} from "../fresh-ideas/fresh-ideas-storyboard-scroll-preflight";
+export {
+  StudioStoryboardCanvasBalloonPreview,
+  type StudioStoryboardCanvasBalloonPreviewProps,
+} from "../fresh-ideas/StudioStoryboardCanvasBalloonPreview";
 export {
   buildFreshIdeasSourceFromChallengeSpark,
   SPARK_LENS_TWISTS,
   type SparkCutCountOption,
   type SparkLensTwistId,
 } from "../fresh-ideas/challenge-spark-remix";
-export { MULTIMODAL_QUICK_PRESETS, type MultimodalQuickPreset, type ReleaseChangeBreakdown } from "../fresh-ideas/fresh-ideas-structural-anchors";
-export { StudioFreshIdeasSeriesCard, type StudioFreshIdeasSeriesCardProps } from "../fresh-ideas/StudioFreshIdeasSeriesCard";
+export {
+  StudioFreshIdeasSeriesCard,
+  type StudioFreshIdeasSeriesCardProps,
+} from "../fresh-ideas/StudioFreshIdeasSeriesCard";
 export {
   calibratePersonalVoiceDraft,
   evaluateAdvisoryPanelReview,

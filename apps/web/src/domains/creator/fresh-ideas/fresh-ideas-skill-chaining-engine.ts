@@ -263,7 +263,7 @@ export function evaluateAdvisoryPanelReview(params: {
 }
 
 function classifyLensCognitiveTier(lens: FreshIdeaLensCardV2, idx: number): CognitiveDemandTier {
-  if (lens.id === "contrarian-take" || lens.id === "first-principles" || idx === 0) return "deep-work";
+  if (lens.id === "contrarian-take" || lens.id === "uncomfortable-tradeoff" || idx === 0) return "deep-work";
   if (lens.id === "practical-playbook" || idx === 3) return "low-drain";
   return "steady-work";
 }

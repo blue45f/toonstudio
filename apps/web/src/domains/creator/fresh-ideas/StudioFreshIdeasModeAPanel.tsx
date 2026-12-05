@@ -80,6 +80,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
               key={cnt}
               type="button"
               disabled={disabled}
+              aria-pressed={storyboardCutCount === cnt}
               data-testid={`fresh-ideas-storyboard-cut-count-${cnt}`}
               onClick={() => onSelectCutCount(cnt)}
               className={`min-h-11 rounded-lg border px-2.5 py-1.5 font-mono text-xs tabular-nums ${

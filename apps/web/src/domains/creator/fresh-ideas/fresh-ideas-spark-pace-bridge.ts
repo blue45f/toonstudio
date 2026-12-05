@@ -280,7 +280,7 @@ export function buildFreshIdeasToPaceStoryboardSync(
 ): FreshIdeasToPaceStoryboardSyncPacket {
   return Object.freeze({
     packetId: packet.packetId,
-    sourceTitle: packet.sourceTitle,
+    sourceTitle: packet.sourceTitleKo,
     cutCount: packet.cutCountOption,
     lensIndexTag: lens.indexTag,
     lensLabelKo: lens.labelKo,
