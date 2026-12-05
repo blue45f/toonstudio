@@ -8,6 +8,10 @@ import {
   type FreshIdeasSourceKind,
   type SourceDensityTier,
 } from "./fresh-ideas-contracts";
+import {
+  extractMultimodalStructuralAnchors,
+  type MultimodalStructuralAnchors,
+} from "./fresh-ideas-structural-anchors";
 
 export type RegulatedDomainCategory = "none" | "medical" | "legal" | "financial";
 
@@ -38,6 +42,7 @@ export interface MultiSourceIngestionBundle {
   readonly topSoundbites: readonly string[];
   readonly extractedMetrics: readonly string[];
   readonly extractedSpeakers: readonly string[];
+  readonly structuralAnchors: MultimodalStructuralAnchors;
   readonly normalizedBodyText: string;
   readonly sourceKindTags: readonly FreshIdeasSourceKind[];
 }
@@ -97,8 +102,20 @@ function extractTopSoundbites(text: string): readonly string[] {
 function detectRegulatedDomain(text: string): RegulatedDomainCategory {
   const lower = text.toLocaleLowerCase("ko-KR");
   if (/처방|진단|투약|임상|환자|수술|의료법|증상\s*치료/.test(lower)) return "medical";
-  if (/소송|판례|세무\s*조사|탈세|위법|법률\s*자문|공정거래|저작권\s*계약|라이선스\s*계약|계약\s*조항/.test(lower)) return "legal";
-  if (/레버리지|종목\s*추천|원금\s*보장|수익률\s*보장|공매도|파생상품|정산\s*수익률|수익\s*배분/.test(lower)) return "financial";
+  if (
+    /소송|판례|세무\s*조사|탈세|위법|법률\s*자문|공정거래|저작권\s*계약|라이선스\s*계약|계약\s*조항/.test(
+      lower,
+    )
+  ) {
+    return "legal";
+  }
+  if (
+    /레버리지|종목\s*추천|원금\s*보장|수익률\s*보장|공매도|파생상품|정산\s*수익률|수익\s*배분/.test(
+      lower,
+    )
+  ) {
+    return "financial";
+  }
   return "none";
 }
 
@@ -126,6 +143,7 @@ export function ingestFreshIdeasSources(
 
   const combinedText = safeSources.map((s) => `${s.title}\n${s.content}`).join("\n\n");
   const densityTier = classifySourceDensity(combinedText, safeSources.length);
+  const structuralAnchors = extractMultimodalStructuralAnchors(safeSources);
   const preservedUrls = Object.freeze(
     Array.from(
       new Set(
@@ -138,15 +156,17 @@ export function ingestFreshIdeasSources(
   const extractedMetrics = extractMetricsFromText(combinedText);
   const extractedSpeakers = Object.freeze(
     Array.from(
-      new Set(
-        safeSources
+      new Set([
+        ...safeSources
           .map((s) => s.authorOrSpeaker?.trim())
           .filter((sp): sp is string => Boolean(sp)),
-      ),
+        ...structuralAnchors.speakerTurns.map((turn) => turn.speaker),
+      ]),
     ),
   );
   const isDataHeavy =
     extractedMetrics.length >= 4 ||
+    structuralAnchors.tabular !== null ||
     safeSources.some((s) => s.kind === "sheet-csv" || s.kind === "visual-diagram");
   const isMultiDoc = safeSources.length >= 2;
   const isForeignContext = detectForeignContext(combinedText);
@@ -177,7 +197,9 @@ export function ingestFreshIdeasSources(
   const directClashKo = isMultiDoc
     ? `${safeSources[0]!.title}의 단기 속도 우선 관점과 ${safeSources[1]!.title}의 장기 품질·유지보수 관점이 정면 충돌해요.`
     : hasComments
-      ? "원문 주장과 달리 현장 댓글에서는 소규모 팀 적용 시 발생하는 전환 비용을 가장 큰 걸림돌로 지목해요."
+      ? structuralAnchors.readerObjections[0]
+        ? `현장 반응 충돌: ${structuralAnchors.readerObjections[0]}`
+        : "원문 주장과 달리 현장 댓글에서는 소규모 팀 적용 시 발생하는 전환 비용을 가장 큰 걸림돌로 지목해요."
       : hasChangelog
         ? "내부 기술 변경 로그와 실제 사용자가 체감하는 작업 마찰 감소 구간 사이에 해석 간극이 있어요."
         : hasMeeting
@@ -207,6 +229,7 @@ export function ingestFreshIdeasSources(
     topSoundbites,
     extractedMetrics,
     extractedSpeakers,
+    structuralAnchors,
     normalizedBodyText: combinedText,
     sourceKindTags,
   });
@@ -222,6 +245,16 @@ export function deconstructFreshIdeasThesis(
       concreteBehaviorTerms.push(replacement);
       concreteText = concreteText.replace(pattern, replacement);
     }
+  }
+  if (bundle.structuralAnchors.tabular) {
+    concreteBehaviorTerms.push(
+      `표 핵심 열(${bundle.structuralAnchors.tabular.headers.slice(0, 2).join("·")})`,
+    );
+  }
+  if (bundle.structuralAnchors.chapters.length > 0) {
+    concreteBehaviorTerms.push(
+      `전환 챕터(${bundle.structuralAnchors.chapters[0]!.timestamp} ${bundle.structuralAnchors.chapters[0]!.titleKo})`,
+    );
   }
   if (concreteBehaviorTerms.length === 0) {
     concreteBehaviorTerms.push("실무 핸드오프 시간", "주간 수정 횟수", "검수 통과율");
@@ -256,6 +289,7 @@ export function deconstructFreshIdeasThesis(
     "도구를 '만능 비서'로 비유할 때 놓치는 핵심은, 기준선 없는 자동화는 실수를 10배 빠르게 복제하는 증폭기로 작동한다는 점이에요.";
 
   const elevatedCaveatKo =
+    bundle.structuralAnchors.readerObjections[0] ??
     bundle.topSoundbites[2] ??
     "원문 말미의 단서 조항처럼 예외 케이스와 비정형 수정 요청이 실제 마감 시간의 절반 이상을 좌우해요.";
 

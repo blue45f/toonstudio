@@ -137,7 +137,7 @@ export function buildStructuredGoogleDocMarkdown(
     "",
     ...googleDocExportPayload.appendixRemainingSeedsKo.map((seed) => `- ${fmt(seed)}`),
     "",
-    "## 부록 2 · 5부작 연재 커리큘럼",
+    `## 부록 2 · ${serializedSeries.length}부작 연재 커리큘럼`,
     "",
     ...serializedSeries.map(
       (ep) => `${ep.partNumber}. ${fmt(ep.episodeTitleKo)} — ${fmt(ep.cliffhangerBridgeKo)}`,

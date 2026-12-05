@@ -599,3 +599,60 @@ export function buildThreeCutStoryboardSeedPacket(
     summaryKo: `${cutCountOption}컷 콘티 초안 패킷 생성 완료 (${lensIndexTag} · ${v3LensAngleKo} · ${generationModeLabelKo})`,
   });
 }
+
+/**
+ * 생성된 스토리보드 패킷의 특정 컷 대사를 비파괴 인라인 편집하고,
+ * 공백 제외 글자 수·모바일 45자 적정성·대본(scriptText)·캔버스 시드(canvasSeed)·마크다운을 즉시 재계산한다.
+ */
+export function applyStoryboardCutDialogueOverride(
+  packet: FreshIdeasThreeCutStoryboardPacket,
+  cutNumber: number,
+  nextDialogueKo: string,
+): FreshIdeasThreeCutStoryboardPacket {
+  const sanitized = nextDialogueKo.replace(/\r?\n/gu, " ");
+  const nextCuts = Object.freeze(
+    packet.cuts.map((cut) => {
+      if (cut.cutNumber !== cutNumber) return cut;
+      const charCount = countEpisodeDialogueChars(sanitized);
+      return Object.freeze({
+        ...cut,
+        dialogueDraftKo: sanitized,
+        dialogueCharacterCount: charCount,
+        mobileBubbleLegible: charCount <= MAX_MOBILE_BALLOON_CHARS,
+      });
+    }),
+  );
+  const allCutsMobileLegible = nextCuts.every((cut) => cut.mobileBubbleLegible);
+  const scriptText = nextCuts.map(formatCutForScript).join("\n\n");
+  const parsedScript = parseWebtoonScript(scriptText);
+  const canvasSeed = seedPanelsFromScript(scriptText, {
+    pageIdPrefix: `fresh-ideas-v3-ep${packet.telemetry.episodeNumber}-${packet.lensIndexTag.replace(/\+/gu, "-")}-${packet.cutCountOption}c`,
+  });
+  const markdownLines = [
+    `# ${packet.sourceTitleKo} — ${packet.cutCountOption}컷 콘티 초안 패킷 (${packet.lensIndexTag} · ${packet.v3LensAngleKo})`,
+    `- 패킷 ID: ${packet.packetId}`,
+    `- 생성 모드: ${packet.generationModeLabelKo}`,
+    `- 원고 실측 근거: ${packet.telemetryBasisKo}`,
+    "",
+    ...nextCuts.flatMap((cut) => [
+      `## 컷 ${cut.cutNumber} · ${cut.beatRoleKo} (${cut.cameraShotCode})`,
+      `- 구도: ${cut.compositionKo}`,
+      `- 대사 초안 (${cut.dialogueCharacterCount}자): ${cut.dialogueDraftKo}`,
+      `- 조명 힌트: ${cut.lightingHintKo}`,
+      `- 3D 배경·선화 가이드: ${cut.bg3dGuidanceKo}`,
+      "",
+    ]),
+    ...(packet.preservedUrls.length > 0
+      ? ["## 출처 링크", ...packet.preservedUrls.map((url, idx) => `- [출처 ${idx + 1}](${url})`)]
+      : []),
+  ];
+  return Object.freeze({
+    ...packet,
+    cuts: nextCuts,
+    allCutsMobileLegible,
+    scriptText,
+    parsedScript,
+    canvasSeed,
+    clipboardMarkdownKo: markdownLines.join("\n").trim(),
+  });
+}
