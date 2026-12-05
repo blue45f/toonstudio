@@ -1,0 +1,111 @@
+/**
+ * Fresh Ideas · 콘티 디렉터 -> 스토리 에디터(`[컷 N]` 캔버스 말풍선 시드) 세션 핸드오프 브리지.
+ *
+ * `sessionStorage`와 메모리 폴백을 함께 사용해 브라우저 저장소가 제한된 환경에서도
+ * 3·4컷 콘티 대본을 스토리 에디터(`StudioStoryEditorFindReplace`) 말풍선 레이어로 손실 없이 전달한다.
+ */
+
+export const STUDIO_PENDING_SCRIPT_SEED_KEY = "toonstudio:pending-script-seed";
+export const STUDIO_PENDING_SCRIPT_SEED_EVENT = "toonstudio:pending-script-seed-updated";
+
+export interface PendingStudioScriptSeedPayload {
+  readonly packetId: string;
+  readonly sourceLabelKo: string;
+  readonly scriptText: string;
+  readonly cutCount: number;
+  readonly dialogueCount: number;
+  readonly stagedAtIso: string;
+}
+
+let memoryFallbackSeed: PendingStudioScriptSeedPayload | null = null;
+
+function isValidPayload(value: unknown): value is PendingStudioScriptSeedPayload {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const rec = value as Record<string, unknown>;
+  return (
+    typeof rec.packetId === "string" &&
+    typeof rec.sourceLabelKo === "string" &&
+    typeof rec.scriptText === "string" &&
+    rec.scriptText.trim().length > 0 &&
+    typeof rec.cutCount === "number" &&
+    typeof rec.dialogueCount === "number" &&
+    typeof rec.stagedAtIso === "string"
+  );
+}
+
+function getSafeSessionStorage(explicit?: Storage | null): Storage | null {
+  if (explicit !== undefined) return explicit;
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function stagePendingStudioScriptSeed(
+  input: Omit<PendingStudioScriptSeedPayload, "stagedAtIso"> & { readonly stagedAtIso?: string },
+  storage?: Storage | null,
+): PendingStudioScriptSeedPayload {
+  const payload: PendingStudioScriptSeedPayload = Object.freeze({
+    packetId: input.packetId.trim() || "conti-seed",
+    sourceLabelKo: input.sourceLabelKo.trim() || "리믹스 콘티 시드",
+    scriptText: input.scriptText,
+    cutCount: Math.max(1, Math.floor(input.cutCount)),
+    dialogueCount: Math.max(0, Math.floor(input.dialogueCount)),
+    stagedAtIso: input.stagedAtIso ?? new Date().toISOString(),
+  });
+
+  memoryFallbackSeed = payload;
+  const targetStorage = getSafeSessionStorage(storage);
+  try {
+    targetStorage?.setItem(STUDIO_PENDING_SCRIPT_SEED_KEY, JSON.stringify(payload));
+  } catch {
+    // 저장 용량 제한 시 메모리 폴백으로 유지
+  }
+
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new CustomEvent(STUDIO_PENDING_SCRIPT_SEED_EVENT, { detail: payload }));
+  }
+
+  return payload;
+}
+
+export function peekPendingStudioScriptSeed(
+  storage?: Storage | null,
+): PendingStudioScriptSeedPayload | null {
+  const targetStorage = getSafeSessionStorage(storage);
+  try {
+    const raw = targetStorage?.getItem(STUDIO_PENDING_SCRIPT_SEED_KEY);
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (isValidPayload(parsed)) return parsed;
+    }
+  } catch {
+    // 손상된 세션 항목은 무시하고 메모리 폴백 확인
+  }
+  return memoryFallbackSeed;
+}
+
+export function clearPendingStudioScriptSeed(storage?: Storage | null): void {
+  memoryFallbackSeed = null;
+  const targetStorage = getSafeSessionStorage(storage);
+  try {
+    targetStorage?.removeItem(STUDIO_PENDING_SCRIPT_SEED_KEY);
+  } catch {
+    // 무시
+  }
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new CustomEvent(STUDIO_PENDING_SCRIPT_SEED_EVENT, { detail: null }));
+  }
+}
+
+export function consumePendingStudioScriptSeed(
+  storage?: Storage | null,
+): PendingStudioScriptSeedPayload | null {
+  const current = peekPendingStudioScriptSeed(storage);
+  if (current) {
+    clearPendingStudioScriptSeed(storage);
+  }
+  return current;
+}
