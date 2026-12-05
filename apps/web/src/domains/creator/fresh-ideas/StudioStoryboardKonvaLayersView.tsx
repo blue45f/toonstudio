@@ -13,7 +13,7 @@ import {
   type BubbleReflowLocale,
 } from "../lettering/multilingual-bubble-reflow-solver";
 import { computeBubbleShapeGeometry } from "../lettering/studio-bubble-custom-shape";
-import type { PageEyeFlowAnalysis } from "../lettering/studio-bubble-double-lobe-flow";
+import type { EyeFlowEvaluationReport } from "../lettering/studio-bubble-double-lobe-flow";
 import type { PageLocaleReflowSnapResult } from "../lettering/studio-bubble-multitail-reflow-sync";
 import {
   BURST_STAR_VARIANT_PARAMS,
@@ -74,7 +74,7 @@ export interface StudioStoryboardKonvaLayersViewProps {
   readonly onToggleAutoDoubleLobe: () => void;
   readonly staggerEyeFlow: boolean;
   readonly onToggleStaggerEyeFlow: () => void;
-  readonly canvasEyeFlow: PageEyeFlowAnalysis;
+  readonly canvasEyeFlow: EyeFlowEvaluationReport;
 }
 
 export function StudioStoryboardKonvaLayersView({
