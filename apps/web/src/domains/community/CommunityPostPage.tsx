@@ -2,8 +2,8 @@ import { communityStatusText } from "./community-status-i18n";
 import {
   translateCurrentStaticSourceText,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowLeft, MessageCircle, Trash2 } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { ArrowLeft, Check, Link2, MessageCircle, Trash2 } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import type { FanCafePost } from "@/shared/lib/types";
@@ -29,7 +29,6 @@ import {
 import { api } from "@/platform/api";
 import { useApiResource } from "@/platform/use-api-resource";
 
-
 // 토론 스레드 상세 — 목록 카드에서 진입하는 분할 라우트(/community/post/:id).
 // 글 전문 + 첨부 + 답글 트리를 한 화면에 모으고, 보드(작품/작가/펜카페/카페)로 돌아가는 길을 연다.
 const SharePageButton = lazy(async () => {
@@ -43,8 +42,10 @@ export function CommunityPostPage() {
   const userId = useApp((s) => s.userId);
   const sessionToken = useApp((s) => s.sessionToken);
   const [deleting, setDeleting] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [replyCount, setReplyCount] = useState<number | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const { data: post, loading, error, notFound, reload } = useApiResource<FanCafePost>(
     id ? `/api/community/posts/${encodeURIComponent(id)}` : null,
@@ -55,14 +56,14 @@ export function CommunityPostPage() {
   const sharePath = id ? `/community/post/${encodeURIComponent(id)}` : "/community";
   const shareDescription = compactPublicShareDescription(
     shareable && post ? `${post.targetLabel} · ${post.text}` : null,
-    "웹툰 작품과 작가를 주제로 나누는 커뮤니티 토론이에요.",
+    translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "웹툰 작품과 작가를 주제로 나누는 커뮤니티 토론이에요."),
   );
-  const publicMetaTitle = shareable && post ? post.title : "커뮤니티 토론";
+  const publicMetaTitle = shareable && post ? post.title : translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "커뮤니티 토론");
   const publicMetaDescription = shareable
     ? shareDescription
-    : "웹툰 작품과 작가를 주제로 이야기를 나누는 커뮤니티예요.";
+    : translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "웹툰 작품과 작가를 주제로 이야기를 나누는 커뮤니티예요.");
 
-  useDocumentTitle(post ? post.title : notFound ? communityStatusText("community.status.post.notFoundTitle", "토론 글을 찾을 수 없어요") : "커뮤니티 토론");
+  useDocumentTitle(post ? post.title : notFound ? communityStatusText("community.status.post.notFoundTitle", "토론 글을 찾을 수 없어요") : translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "커뮤니티 토론"));
   useMetaDescription(post ? publicMetaDescription : null);
   usePageSocialMeta({
     canonicalPath: sharePath,
@@ -135,29 +136,46 @@ export function CommunityPostPage() {
   const isOwner = Boolean(userId) && post.author.id === userId;
   const displayReplyCount = replyCount ?? post.replyCount;
 
-  async function deletePost() {
+  async function confirmDeletePost() {
     if (!userId || deleting || !post) return;
-    if (!globalThis.confirm("이 글을 삭제할까요? 답글도 함께 삭제돼요.")) return;
     setDeleting(true);
     setDeleteError(null);
     try {
       await api.delete(`/community/posts/${encodeURIComponent(post.id)}`, {
         headers: sessionToken ? { "x-user-id": sessionToken } : undefined,
       });
+      setDeleteConfirmOpen(false);
       navigate(boardHref, { replace: true });
     } catch {
       setDeleteError(communityStatusText("community.status.post.deleteFailed", "글을 삭제하지 못했어요."));
       setDeleting(false);
+      setDeleteConfirmOpen(false);
     }
+  }
+
+  async function handleCopyPostLink() {
+    if (!shareable) return;
+    try {
+      await navigator.clipboard?.writeText(`${window.location.origin}${sharePath}`);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      setLinkCopied(false);
+    }
+  }
+
+  function jumpToReplies() {
+    const target = document.getElementById("community-post-replies");
+    target?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }
 
   return (
     <Container size="default" className="py-8 lg:py-10">
       <nav aria-label={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "이동 경로")} className="mb-5 flex flex-wrap items-center gap-2 text-xs text-fg-3">
-        <Link href="/community" className="transition-colors hover:text-fg">
+        <Link href="/community" className="inline-flex min-h-11 items-center transition-colors hover:text-fg">
           {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "커뮤니티")}</Link>
         <span aria-hidden>/</span>
-        <Link href={boardHref} className="inline-flex items-center gap-1 transition-colors hover:text-fg">
+        <Link href={boardHref} className="inline-flex min-h-11 items-center gap-1 transition-colors hover:text-fg">
           {COMMUNITY_SCOPE_LABEL[post.scope]} · {post.targetLabel}
         </Link>
       </nav>
@@ -188,21 +206,34 @@ export function CommunityPostPage() {
           {(shareable || isOwner) && (
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
               {shareable && (
-                <Suspense fallback={null}>
-                  <SharePageButton
-                    path={sharePath}
-                    text={post.title}
-                    description={shareDescription}
-                    label="글 공유"
-                    actionLabel="토론 보기"
-                    className="rounded-lg px-2.5"
-                  />
-                </Suspense>
+                <>
+                  <Suspense fallback={null}>
+                    <SharePageButton
+                      path={sharePath}
+                      text={post.title}
+                      description={shareDescription}
+                      label={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "글 공유")}
+                      actionLabel={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "토론 보기")}
+                      className="rounded-lg px-2.5"
+                    />
+                  </Suspense>
+                  <button
+                    type="button"
+                    data-testid="community-post-copy-link"
+                    onClick={() => void handleCopyPostLink()}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
+                  >
+                    {linkCopied ? <Check size={13} aria-hidden /> : <Link2 size={13} aria-hidden />}
+                    {linkCopied
+                      ? translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "주소 복사됨")
+                      : translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "글 주소 복사")}
+                  </button>
+                </>
               )}
               {isOwner && (
                 <button
                   type="button"
-                  onClick={() => void deletePost()}
+                  onClick={() => setDeleteConfirmOpen(true)}
                   disabled={deleting}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-fg-3 transition-colors hover:border-bad/45 hover:text-bad disabled:opacity-45"
                 >
@@ -220,14 +251,19 @@ export function CommunityPostPage() {
         {post.tags.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-1.5">
             {post.tags.map((tag) => (
-              <span key={tag} className="rounded-md border border-line bg-raised/70 px-1.5 py-0.5 text-xs text-fg-3">
+              <Link
+                key={tag}
+                href={`/search?q=${encodeURIComponent(tag)}`}
+                data-testid={`community-post-tag-${tag}`}
+                className="inline-flex min-h-11 items-center rounded-md border border-line bg-raised/70 px-2.5 py-1 text-xs text-fg-2 transition-colors hover:border-accent/45 hover:text-accent"
+              >
                 #{tag}
-              </span>
+              </Link>
             ))}
           </div>
         )}
         {deleteError && <p role="alert" className="mt-3 text-xs text-bad">{deleteError}</p>}
-        <div className="mt-5 border-t border-line pt-4">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
           <PostLikeButton
             key={post.id}
             postId={post.id}
@@ -236,12 +272,21 @@ export function CommunityPostPage() {
             initialLiked={post.viewerLiked ?? false}
             initialCount={post.likeCount ?? 0}
           />
+          <button
+            type="button"
+            data-testid="community-post-jump-replies"
+            onClick={jumpToReplies}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised/50 px-3 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
+          >
+            <MessageCircle size={14} aria-hidden />
+            {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "댓글 바로가기")} ({displayReplyCount})
+          </button>
         </div>
       </article>
 
       {userId && <PostReportForm postId={post.id} sessionToken={sessionToken} />}
 
-      <section className="mt-6" aria-label={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "댓글")}>
+      <section id="community-post-replies" className="mt-6" aria-label={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "댓글")}>
         <h2 className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-fg">
           <MessageCircle size={15} className="text-accent" />
           {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "댓글 ")}{displayReplyCount}
@@ -264,6 +309,123 @@ export function CommunityPostPage() {
           {COMMUNITY_SCOPE_LABEL[post.scope]} · {post.targetLabel}
         </Link>
       </div>
+
+      <DeletePostConfirmDialog
+        open={deleteConfirmOpen}
+        busy={deleting}
+        onCancel={() => setDeleteConfirmOpen(false)}
+        onConfirm={() => void confirmDeletePost()}
+      />
     </Container>
+  );
+}
+
+function DeletePostConfirmDialog({
+  open,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  open: boolean;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
+
+  useEffect(() => {
+    if (!open) return;
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    cancelRef.current?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onCancelRef.current();
+        return;
+      }
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => !el.hasAttribute("disabled"));
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previouslyFocused?.focus();
+    };
+  }, [open]);
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label={translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "취소")}
+        onClick={onCancel}
+        className="absolute inset-0 cursor-default bg-canvas/80 backdrop-blur-sm"
+      />
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        data-testid="community-post-delete-dialog"
+        aria-labelledby="community-post-delete-title"
+        aria-describedby="community-post-delete-desc"
+        className="relative w-full max-w-md rounded-2xl border border-bad/30 bg-panel p-6 shadow-2xl"
+      >
+        <span className="grid size-11 place-items-center rounded-2xl bg-bad/10 text-bad">
+          <Trash2 size={20} aria-hidden />
+        </span>
+        <h2 id="community-post-delete-title" className="mt-4 text-lg font-bold text-fg">
+          {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "이 글을 삭제할까요?")}
+        </h2>
+        <p id="community-post-delete-desc" className="mt-2 text-sm leading-6 text-fg-2">
+          {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "삭제하면 답글도 함께 사라지며 되돌릴 수 없어요.")}
+        </p>
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
+            ref={cancelRef}
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-50"
+          >
+            {translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "취소")}
+          </button>
+          <button
+            type="button"
+            data-testid="community-post-confirm-delete"
+            onClick={onConfirm}
+            disabled={busy}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-bad px-4 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            <Trash2 size={15} aria-hidden />
+            {busy
+              ? translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "삭제 중...")
+              : translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "삭제하기")}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
