@@ -7,6 +7,7 @@ import {
   shouldShowStudioBrushCursor,
   studioCanvasCursorClassName,
   studioCanvasViewportCursorClassName,
+  studioEraserLatchActive,
   type StudioCanvasCursorInput,
 } from "./studio-canvas-cursor";
 
@@ -113,6 +114,18 @@ describe("studioCanvasCursorClassName", () => {
     expect(studioCanvasCursorClassName({ ...base, tool: "draw", drawMode: "pen" })).toBe("cursor-crosshair");
     expect(studioCanvasCursorClassName({ ...base, tool: "draw", drawMode: "eraser" })).toBe("cursor-crosshair");
     expect(studioCanvasCursorClassName({ ...base, precisionBrushArmed: true })).toBe("cursor-none");
+  });
+
+  it("shows an eraser cursor on other tools while eraser mode stays on", () => {
+    const select = studioCanvasCursorClassName({ ...base, tool: "select", drawMode: "eraser" });
+    expect(studioEraserLatchActive({ drawMode: "eraser", tool: "select", cursorClassName: select })).toBe(true);
+    const hand = studioCanvasCursorClassName({ ...base, tool: "hand", drawMode: "eraser" });
+    expect(studioEraserLatchActive({ drawMode: "eraser", tool: "hand", cursorClassName: hand })).toBe(true);
+    const drawing = studioCanvasCursorClassName({ ...base, tool: "draw", drawMode: "eraser" });
+    expect(studioEraserLatchActive({ drawMode: "eraser", tool: "draw", cursorClassName: drawing })).toBe(false);
+    const panning = studioCanvasCursorClassName({ ...base, tool: "select", drawMode: "eraser", isPanning: true });
+    expect(studioEraserLatchActive({ drawMode: "eraser", tool: "select", cursorClassName: panning })).toBe(false);
+    expect(studioEraserLatchActive({ drawMode: "pen", tool: "select", cursorClassName: "cursor-default" })).toBe(false);
   });
 
   it("keeps blocked and active-pan states higher priority than tool hints", () => {

@@ -80,6 +80,21 @@ export function isStudioBrushCursorMode(mode: DrawMode): mode is StudioBrushCurs
   return mode === "pen" || mode === "eraser";
 }
 
+/**
+ * 지우개 모드가 켜진 채 붓이 아닌 도구를 쓸 때, 그 도구 커서를 지우개로 바꾼다.
+ * 붓 고리·막힌 커서·드래그 중인 손바닥은 그대로 둔다.
+ */
+export function studioEraserLatchActive(input: {
+  readonly drawMode: DrawMode;
+  readonly tool: Tool;
+  readonly cursorClassName: StudioCanvasCursorClassName;
+}): boolean {
+  if (input.drawMode !== "eraser" || input.tool === "draw") return false;
+  return input.cursorClassName !== "cursor-not-allowed"
+    && input.cursorClassName !== "cursor-grabbing"
+    && input.cursorClassName !== "cursor-none";
+}
+
 /** Touch has no hover cursor; mouse and pen retain an exact footprint before and during contact. */
 export function shouldShowStudioBrushCursor(pointerType: string | null | undefined): boolean {
   return pointerType?.trim().toLowerCase() !== "touch";

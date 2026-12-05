@@ -427,6 +427,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "eraser-latch-cursor",
+        live: true,
+        title: {
+          ko: "지우개 모드의 도구 커서",
+          en: "Tool cursors show eraser mode",
+        },
+        detail: {
+          ko: "지우개 모드가 켜진 채 다른 도구를 고르면 그 커서가 지우개 모양이 된다. 붓 고리와 화면을 끄는 손바닥은 그대로다.",
+          en: "Choosing another tool while eraser mode is on turns that cursor into an eraser. The brush ring and the grabbing hand stay as they are.",
+        },
+      },
+      {
         id: "assistant-duplicate",
         live: true,
         title: {

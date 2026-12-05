@@ -1284,3 +1284,10 @@ body[data-studio-app="true"] .route-stage::before,
 [data-studio-canvas-cursor="crosshair"] .konvajs-content:has(> canvas[data-studio-brush-cursor-visible]) {
   cursor: none;
 }
+
+/* 지우개 모드가 붓 밖에 남아 있으면 도구 커서를 지우개 모양으로 바꾼다. */
+[data-studio-eraser-latch="true"],
+[data-studio-eraser-latch="true"] .konvajs-content,
+[data-studio-eraser-latch="true"] .konvajs-content canvas {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect x='9' y='4' width='12' height='18' rx='2' transform='rotate(-32 15 16)' fill='%23f8fafc' stroke='%23111827' stroke-width='2'/%3E%3C/svg%3E") 14 26, auto !important;
+}
