@@ -194,7 +194,7 @@ export function buildSparkToFreshIdeasHandoff(
     sourceContentKo: `주제: ${plan.challengeTheme}\n추천 비율: ${plan.ratioLabelKo}\n${cutLines}`,
     recommendedCoreLensId: mapped.lensId,
     recommendedLensIndex: mapped.index,
-    recommendedCutCount: 3,
+    recommendedCutCount: plan.cutCount ?? 3,
     createdAtIso: nowIso,
   });
 }

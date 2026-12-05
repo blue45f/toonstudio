@@ -1,9 +1,8 @@
 /**
- * ChallengeSparkRemixBar.tsx — 창작 챌린지 주제 → 3컷 스파크 리믹서.
+ * ChallengeSparkRemixBar.tsx — 창작 챌린지 주제 → 3컷 / 4컷(기·승·전·결) 스파크 리믹서.
  *
- * 진행 중인 챌린지 상세 영역에서 분위기 4종 + 카메라 구도 3종 + 주사위 셔플로
- * 1컷 도입 · 2컷 전환 · 3컷 여운/반전 콘티 스파크를 즉시 조합하고,
- * 클립보드 복사(실패 시 인라인 복사 영역 안내)와 스튜디오 진입까지 원클릭으로 이어 준다.
+ * 진행 중인 챌린지 상세 영역에서 분위기 4종 + 카메라 구도 3종 + Fresh Ideas 관점 비틀기 4종 +
+ * 3컷/4컷 전환 + 주사위 셔플로 콘티 스파크를 즉시 조합하고 스튜디오 진입까지 원클릭으로 이어 준다.
  */
 
 import { Camera, Check, Copy, Dices, Film, Layers, PenLine, Sparkles } from "lucide-react";
@@ -18,9 +17,12 @@ import {
   buildChallengeSparkPlan,
   nextSparkCamera,
   SPARK_CAMERAS,
+  SPARK_LENS_TWISTS,
   SPARK_MOODS,
   type ChallengeSparkInput,
   type SparkCameraId,
+  type SparkCutCountOption,
+  type SparkLensTwistId,
   type SparkMoodId,
 } from "./challenge-spark-remix";
 import {
@@ -41,10 +43,10 @@ function CutCameraGuideGlyph({
   cutIndex,
 }: {
   readonly cameraId: SparkCameraId;
-  readonly cutIndex: 1 | 2 | 3;
+  readonly cutIndex: 1 | 2 | 3 | 4;
 }) {
   if (cameraId === "closeup-twist") {
-    const inset = cutIndex === 1 ? 8 : cutIndex === 2 ? 12 : 16;
+    const inset = cutIndex === 1 ? 8 : cutIndex === 2 ? 11 : cutIndex === 3 ? 14 : 17;
     return (
       <svg viewBox="0 0 64 36" className="h-7 w-12 shrink-0" aria-hidden="true">
         <rect x="4" y="4" width="56" height="28" rx="3" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.2" />
@@ -58,7 +60,7 @@ function CutCameraGuideGlyph({
           stroke="currentColor"
           strokeWidth="1.6"
         />
-        <circle cx="32" cy="18" r={cutIndex === 3 ? 4.5 : 2.5} fill="currentColor" fillOpacity="0.7" />
+        <circle cx="32" cy="18" r={cutIndex >= 3 ? 4.5 : 2.5} fill="currentColor" fillOpacity="0.7" />
       </svg>
     );
   }
@@ -73,7 +75,7 @@ function CutCameraGuideGlyph({
   return (
     <svg viewBox="0 0 64 36" className="h-7 w-12 shrink-0" aria-hidden="true">
       <path d="M8 28 L56 8 M12 16 L46 6 M18 30 L56 18" fill="none" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.4" strokeLinecap="round" />
-      <circle cx={cutIndex === 1 ? 18 : cutIndex === 2 ? 36 : 50} cy={cutIndex === 1 ? 24 : cutIndex === 2 ? 16 : 11} r="3.4" fill="currentColor" />
+      <circle cx={cutIndex === 1 ? 18 : cutIndex === 2 ? 32 : 50} cy={cutIndex === 1 ? 24 : cutIndex === 2 ? 17 : 11} r="3.4" fill="currentColor" />
     </svg>
   );
 }
@@ -89,16 +91,18 @@ export function ChallengeSparkRemixBar({
   const isKorean = useI18n((state) => state.lang.startsWith("ko"));
   const [moodId, setMoodId] = useState<SparkMoodId>("flutter");
   const [cameraId, setCameraId] = useState<SparkCameraId>("closeup-twist");
+  const [cutCount, setCutCount] = useState<SparkCutCountOption>(3);
+  const [lensTwist, setLensTwist] = useState<SparkLensTwistId>("default");
   const [seed, setSeed] = useState(0);
   const [copyFeedback, setCopyFeedback] = useState<CopyFeedbackState | null>(null);
   const [sentFreshIdeasPlanKey, setSentFreshIdeasPlanKey] = useState<string | null>(null);
 
   const plan = useMemo(
-    () => buildChallengeSparkPlan({ challenge, moodId, cameraId, seed }),
-    [challenge, moodId, cameraId, seed],
+    () => buildChallengeSparkPlan({ challenge, moodId, cameraId, seed, cutCount, lensTwist }),
+    [challenge, moodId, cameraId, seed, cutCount, lensTwist],
   );
 
-  const planKey = `${plan.challengeId}:${plan.mood.id}:${plan.camera.id}:${plan.seed}`;
+  const planKey = `${plan.challengeId}:${plan.mood.id}:${plan.camera.id}:${plan.cutCount}:${plan.lensTwist}:${plan.seed}`;
   const activeCopyStatus = copyFeedback?.planKey === planKey ? copyFeedback.status : null;
   const sentToFreshIdeas = sentFreshIdeasPlanKey === planKey;
   const clipboardText = isKorean ? plan.clipboardTextKo : plan.clipboardTextEn;
@@ -146,7 +150,9 @@ export function ChallengeSparkRemixBar({
               className="flex items-center gap-1.5 text-sm font-bold text-fg sm:text-base"
             >
               <Sparkles size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
-              {bt("주제 → 3컷 스파크 리믹서", "Theme → 3-Cut Spark Remixer")}
+              {cutCount === 4
+                ? bt("주제 → 4컷(기·승·전·결) 스파크 리믹서", "Theme → 4-Cut Story Spark Remixer")
+                : bt("주제 → 3컷 스파크 리믹서", "Theme → 3-Cut Spark Remixer")}
             </h3>
             <span
               data-testid="challenge-spark-seed-badge"
@@ -157,28 +163,50 @@ export function ChallengeSparkRemixBar({
           </div>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">
             {bt(
-              "분위기와 카메라 구도를 골라 3컷 콘티 초안을 바로 뽑아 보세요. 외부 AI 호출 없이 즉시 바뀝니다.",
-              "Pick a mood and camera angle to spin a 3-cut storyboard spark instantly with zero external calls.",
+              "분위기, 카메라 구도, 관점 비틀기를 골라 3컷·4컷 콘티 초안을 바로 뽑아 보세요. 외부 AI 호출 없이 즉시 바뀝니다.",
+              "Pick a mood, camera angle, and narrative twist to spin a 3-cut or 4-cut storyboard spark with zero external calls.",
             )}
           </p>
         </div>
 
-        <button
-          type="button"
-          data-testid="challenge-spark-shuffle-btn"
-          onClick={handleShuffle}
-          className="challenge-spark-shuffle inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <Dices size={15} strokeWidth={1.6} aria-hidden="true" />
-          <span>{bt("새 구도 섞기", "Shuffle angle")}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            role="group"
+            aria-label={bt("컷 수 선택", "Choose panel count")}
+            className="flex items-center gap-1"
+          >
+            {([3, 4] as const).map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={cutCount === n}
+                data-testid={`challenge-spark-cut-count-${n}`}
+                onClick={() => setCutCount(n)}
+                style={{ "--chip-tone": plan.mood.toneVar } as CSSProperties}
+                className="challenge-spark-chip inline-flex min-h-11 items-center rounded-xl px-2.5 py-1.5 text-xs font-semibold tabular-nums text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {n === 3 ? bt("3컷", "3-Cut") : bt("4컷 기·승·전·결", "4-Cut Arc")}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            data-testid="challenge-spark-shuffle-btn"
+            onClick={handleShuffle}
+            className="challenge-spark-shuffle inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Dices size={15} strokeWidth={1.6} aria-hidden="true" />
+            <span>{bt("새 구도 섞기", "Shuffle angle")}</span>
+          </button>
+        </div>
       </div>
 
       {/* 분위기 4종 + 카메라 구도 3종 선택 */}
       <div className="mt-3.5 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
         <div
           role="group"
-          aria-label={bt("3컷 분위기 선택", "Choose 3-cut mood")}
+          aria-label={bt("분위기 선택", "Choose mood")}
           className="flex flex-wrap items-center gap-1.5"
         >
           {SPARK_MOODS.map((mood) => {
@@ -232,16 +260,44 @@ export function ChallengeSparkRemixBar({
         </div>
       </div>
 
-      {/* 3컷 비주얼 스트립 카드 */}
+      {/* Fresh Ideas 관점 비틀기 4종 */}
+      <div
+        role="group"
+        aria-label={bt("관점 비틀기 선택", "Choose narrative twist")}
+        className="mt-2.5 flex flex-wrap items-center gap-1.5"
+      >
+        <span className="pr-1 text-xs font-medium text-fg-3">
+          {bt("관점 비틀기", "Angle twist")}
+        </span>
+        {SPARK_LENS_TWISTS.map((twist) => (
+          <button
+            key={twist.id}
+            type="button"
+            aria-pressed={lensTwist === twist.id}
+            data-testid={`challenge-spark-twist-${twist.id}`}
+            onClick={() => setLensTwist(twist.id)}
+            style={{ "--chip-tone": plan.mood.toneVar } as CSSProperties}
+            className="challenge-spark-chip inline-flex min-h-11 items-center rounded-xl px-3 py-1.5 text-xs font-medium text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {bt(twist.labelKo, twist.labelEn)}
+          </button>
+        ))}
+      </div>
+
+      {/* 3컷 / 4컷 비주얼 스트립 카드 */}
       <ol
         key={planKey}
         data-testid="challenge-spark-cuts"
-        aria-label={bt("3컷 콘티 스파크", "3-cut storyboard spark")}
-        className="mt-4 grid gap-2.5 md:grid-cols-3"
+        aria-label={
+          cutCount === 4
+            ? bt("4컷 콘티 스파크", "4-cut storyboard spark")
+            : bt("3컷 콘티 스파크", "3-cut storyboard spark")
+        }
+        className={`mt-4 grid gap-2.5 ${cutCount === 4 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"}`}
       >
         {plan.cuts.map((cut) => (
           <li
-            key={cut.stage}
+            key={`${cut.stage}-${cut.index}`}
             data-testid={`challenge-spark-cut-${cut.index}`}
             style={{ "--cut-tone": cut.toneVar } as CSSProperties}
             className="challenge-spark-cut flex flex-col rounded-2xl p-3.5"
@@ -279,7 +335,7 @@ export function ChallengeSparkRemixBar({
         ))}
       </ol>
 
-      {/* 하단 액션 바: 추천 컷 비율 + 3컷 메모 복사 + 이 구상으로 스튜디오 열기 */}
+      {/* 하단 액션 바: 추천 컷 비율 + 메모 복사 + 이 구상으로 스튜디오 열기 */}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-line/70 pt-3.5">
         <p
           data-testid="challenge-spark-ratio"
@@ -334,8 +390,12 @@ export function ChallengeSparkRemixBar({
             )}
             <span>
               {activeCopyStatus === "copied"
-                ? bt("3컷 메모 복사됨", "3-cut notes copied")
-                : bt("3컷 메모 복사", "Copy 3-cut notes")}
+                ? cutCount === 4
+                  ? bt("4컷 메모 복사됨", "4-cut notes copied")
+                  : bt("3컷 메모 복사됨", "3-cut notes copied")
+                : cutCount === 4
+                  ? bt("4컷 메모 복사", "Copy 4-cut notes")
+                  : bt("3컷 메모 복사", "Copy 3-cut notes")}
             </span>
           </button>
 
@@ -363,15 +423,19 @@ export function ChallengeSparkRemixBar({
           className="mt-3 rounded-xl border border-accent/40 bg-card/85 px-3.5 py-2.5 text-xs text-fg-2"
         >
           <p className="font-medium text-fg">
-            {bt(
-              "이 3컷 스파크를 Fresh Ideas 시드함에 전달했어요. 스튜디오 워크벤치에서 5개 에디토리얼 렌즈와 4컷 콘티로 바로 확장해 보세요.",
-              "Sent this 3-cut spark to Fresh Ideas. Open the Studio workbench to expand it across 5 editorial lenses.",
-            )}
+            {cutCount === 4
+              ? bt(
+                  "이 4컷 스파크를 Fresh Ideas 시드함에 전달했어요. 스튜디오 워크벤치에서 5개 에디토리얼 렌즈로 바로 확장해 보세요.",
+                  "Sent this 4-cut spark to Fresh Ideas. Open the Studio workbench to expand it across 5 editorial lenses.",
+                )
+              : bt(
+                  "이 3컷 스파크를 Fresh Ideas 시드함에 전달했어요. 스튜디오 워크벤치에서 5개 에디토리얼 렌즈와 4컷 콘티로 바로 확장해 보세요.",
+                  "Sent this 3-cut spark to Fresh Ideas. Open the Studio workbench to expand it across 5 editorial lenses.",
+                )}
           </p>
         </div>
       ) : null}
 
-      {/* 클립보드 복사 결과 또는 실패 시 인라인 안내 */}
       {activeCopyStatus ? (
         <div
           role="status"
@@ -381,10 +445,15 @@ export function ChallengeSparkRemixBar({
         >
           {activeCopyStatus === "copied" ? (
             <p className="font-medium text-good">
-              {bt(
-                "3컷 콘티 메모를 클립보드에 복사했어요. 스튜디오 노트에 바로 붙여 넣으세요.",
-                "Copied the 3-cut notes to your clipboard. Paste them straight into Studio notes.",
-              )}
+              {cutCount === 4
+                ? bt(
+                    "4컷 콘티 메모를 클립보드에 복사했어요. 스튜디오 노트에 바로 붙여 넣으세요.",
+                    "Copied the 4-cut notes to your clipboard. Paste them straight into Studio notes.",
+                  )
+                : bt(
+                    "3컷 콘티 메모를 클립보드에 복사했어요. 스튜디오 노트에 바로 붙여 넣으세요.",
+                    "Copied the 3-cut notes to your clipboard. Paste them straight into Studio notes.",
+                  )}
             </p>
           ) : (
             <div className="space-y-2">

@@ -39,6 +39,9 @@ export {
 } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 export {
   buildFreshIdeasSourceFromChallengeSpark,
+  SPARK_LENS_TWISTS,
+  type SparkCutCountOption,
+  type SparkLensTwistId,
 } from "../fresh-ideas/challenge-spark-remix";
 export { MULTIMODAL_QUICK_PRESETS, type MultimodalQuickPreset, type ReleaseChangeBreakdown } from "../fresh-ideas/fresh-ideas-structural-anchors";
 export { StudioFreshIdeasSeriesCard, type StudioFreshIdeasSeriesCardProps } from "../fresh-ideas/StudioFreshIdeasSeriesCard";
