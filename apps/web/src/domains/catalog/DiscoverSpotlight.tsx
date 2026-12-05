@@ -70,10 +70,10 @@ function PosterFallback({
       />
       <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-fg/18" />
       <span className="relative flex items-center justify-between gap-2">
-        <span className="inline-flex items-center rounded-full border border-accent/40 bg-panel/85 px-2.5 py-0.5 text-xs font-semibold text-accent">
+        <span className="hidden items-center rounded-full border border-accent/40 bg-panel/85 px-2.5 py-0.5 text-xs font-semibold text-accent md:inline-flex">
           {primaryGenre}
         </span>
-        <svg viewBox="0 0 28 28" width="22" height="22" fill="none" className="shrink-0 text-accent/80" aria-hidden="true" focusable="false">
+        <svg viewBox="0 0 28 28" width="22" height="22" fill="none" className="ml-auto shrink-0 text-accent/80" aria-hidden="true" focusable="false">
           <rect x="4" y="3" width="20" height="22" rx="3" stroke="currentColor" strokeWidth="1.6" />
           <line x1="9" y1="3" x2="9" y2="25" stroke="currentColor" strokeWidth="1.4" />
           <circle cx="16.5" cy="12" r="3" stroke="currentColor" strokeWidth="1.5" />

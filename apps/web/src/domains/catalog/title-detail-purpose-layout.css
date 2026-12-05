@@ -101,6 +101,13 @@
   display: inline;
   padding-block: 0.25rem;
 }
+@media (max-width: 767px) {
+  .title-detail-byline a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
 .title-detail-rating {
   display: flex;
   flex-wrap: wrap;
