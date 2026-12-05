@@ -1,5 +1,5 @@
 "use no memo";
-import { Sparkles, Upload } from "lucide-react";
+import { Layers, RotateCcw, Sparkles, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -10,9 +10,12 @@ import {
 } from "./studio-stage-actor-catalog";
 import {
   evaluateStudioStageMcpPackBudget,
+  resolveGenreStarterBundleSpawnPlan,
   STUDIO_STAGE_CROSS_MCP_QUICK_CARDS,
+  STUDIO_STAGE_GENRE_STARTER_BUNDLES,
   STUDIO_STAGE_MESHY_PROP_PACK,
   STUDIO_STAGE_TRIPO_SET_PACK,
+  type StudioStageGenreStarterBundle,
   type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-asset-packs";
 import {
@@ -28,7 +31,7 @@ export interface StudioUnifiedStageBuildSectionProps {
   readonly onOpenFilePicker: () => void;
 }
 
-/** 통합 3D 스테이지 1단계: 배경 공간 세트·가구 소품·Tripo/Meshy 검증 에셋·실시간 예산 진단 섹션. */
+/** 통합 3D 스테이지 1단계: 배경 공간 세트·가구 소품·장르 복합 번들·Tripo/Meshy 검증 에셋·실시간 예산 진단 섹션. */
 export function StudioUnifiedStageBuildSection({
   h,
   busy,
@@ -43,10 +46,35 @@ export function StudioUnifiedStageBuildSection({
   const handleSpawnMcpAsset = (item: StudioStageVerifiedMcpAssetEntry) => {
     onSpawnProp(item);
     setSpawnedMcpIds((prev) => [...prev, item.id]);
+    const socketHintKo = item.socketBinding ? ` (${item.socketBinding.labelKo})` : "";
+    const socketHintEn = item.socketBinding ? ` (${item.socketBinding.labelEn})` : "";
     onNotice(
       bt(
-        `“${item.labelKo}” 에셋을 스테이지 바닥(Y=0)에 배치했어요.`,
-        `Placed "${item.labelEn}" onto the stage floor (Y=0).`,
+        `“${item.labelKo}”${socketHintKo} 에셋을 스테이지 바닥(Y=0)에 배치했어요.`,
+        `Placed "${item.labelEn}"${socketHintEn} onto the stage floor (Y=0).`,
+      ),
+    );
+  };
+
+  const handleSpawnGenreBundle = (bundle: StudioStageGenreStarterBundle) => {
+    const plan = resolveGenreStarterBundleSpawnPlan(bundle.id, spawnedMcpIds);
+    if (plan.length === 0) {
+      onNotice(
+        bt(
+          `“${bundle.labelKo}” 번들 에셋이 이미 모두 스테이지에 배치되어 있어요.`,
+          `All assets in "${bundle.labelEn}" are already placed on the stage.`,
+        ),
+      );
+      return;
+    }
+    for (const entry of plan) {
+      onSpawnProp(entry);
+    }
+    setSpawnedMcpIds((prev) => [...prev, ...plan.map((entry) => entry.id)]);
+    onNotice(
+      bt(
+        `“${bundle.labelKo}” 번들 ${plan.length}종을 바닥(Y=0)에 일괄 배치했어요.`,
+        `Placed ${plan.length} verified assets from "${bundle.labelEn}" onto Y=0.`,
       ),
     );
   };
@@ -119,13 +147,53 @@ export function StudioUnifiedStageBuildSection({
           </h3>
           <span className="text-[11px] font-medium text-accent">{bt("GLBForge 100점", "100/100 Verified")}</span>
         </div>
-        <p
-          data-testid="unified-stage-mcp-budget-badge"
-          aria-live="polite"
-          className="mb-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[11px] font-medium tabular-nums text-fg-2 [word-break:keep-all]"
-        >
-          {bt(mcpBudget.statusKo, mcpBudget.statusEn)}
-        </p>
+        <div className="mb-2 flex items-center gap-1.5">
+          <p
+            data-testid="unified-stage-mcp-budget-badge"
+            aria-live="polite"
+            className="flex-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[11px] font-medium tabular-nums text-fg-2 [word-break:keep-all]"
+          >
+            {bt(mcpBudget.statusKo, mcpBudget.statusEn)}
+          </p>
+          {spawnedMcpIds.length > 0 ? (
+            <button
+              type="button"
+              disabled={busy}
+              data-testid="unified-stage-mcp-budget-reset"
+              onClick={() => setSpawnedMcpIds([])}
+              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-fg-2 hover:border-accent/55 hover:text-fg"
+            >
+              <RotateCcw size={11} aria-hidden />
+              {bt("집계 초기화", "Reset")}
+            </button>
+          ) : null}
+        </div>
+
+        <div className="mb-2.5 rounded-lg border border-line/80 bg-panel/60 p-2" data-testid="unified-stage-genre-bundle-grid">
+          <div className="mb-1.5 flex items-center justify-between gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-fg [word-break:keep-all]">
+              <Layers size={12} className="text-accent" aria-hidden />
+              {bt("장르 원클릭 배경+소품 스타터", "1-Click Genre Set + Prop Bundles")}
+            </span>
+            <span className="text-[10px] text-fg-3">{bt("중복 스킵", "Auto-dedup")}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {STUDIO_STAGE_GENRE_STARTER_BUNDLES.map((bundle) => (
+              <button
+                key={bundle.id}
+                type="button"
+                disabled={busy}
+                data-testid={`unified-genre-bundle-${bundle.id}`}
+                onClick={() => handleSpawnGenreBundle(bundle)}
+                className="flex min-h-11 flex-col items-start justify-center rounded-md border border-line bg-card px-2 py-1.5 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
+              >
+                <span className="text-[11px] font-semibold text-fg">{bt(bundle.labelKo, bundle.labelEn)}</span>
+                <span className="text-[10px] text-accent">{bt(bundle.badgeKo, bundle.badgeEn)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="mb-2 grid grid-cols-2 gap-1.5" data-testid="unified-stage-tripo-pack-grid">
           {STUDIO_STAGE_TRIPO_SET_PACK.map((item) => (
             <button
@@ -153,6 +221,11 @@ export function StudioUnifiedStageBuildSection({
             >
               <span className="text-xs font-semibold text-fg">{bt(item.labelKo, item.labelEn)}</span>
               <span className="text-[11px] text-fg-3">{bt(item.badgeKo, item.badgeEn)}</span>
+              {item.socketBinding ? (
+                <span className="mt-0.5 text-[10px] font-medium text-accent">
+                  {bt(item.socketBinding.labelKo, item.socketBinding.labelEn)}
+                </span>
+              ) : null}
             </button>
           ))}
         </div>

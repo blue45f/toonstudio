@@ -1,7 +1,8 @@
 "use no memo";
-import { Eye, EyeOff, Film, MessageSquarePlus, PenTool, Sparkles, SunMedium } from "lucide-react";
+import { Eye, EyeOff, Film, MessageSquarePlus, PenTool, Sparkles, SunMedium, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { CHARACTER_CAMERA_FOCAL_PRESETS } from "../character-shaper/character-camera-optics-metrics";
 import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -26,6 +27,10 @@ import {
   type ComicPanelBeatPreset,
 } from "./studio-stage-comic-cut-director";
 import {
+  computeFocalCoupledOutlineWidthPx,
+  verticalFovDegToFocalLengthMm,
+} from "./studio-stage-focal-ink-coupling";
+import {
   STUDIO_STAGE_ACTING_POSE_PRESETS,
   STUDIO_STAGE_EXPRESSION_PRESETS,
   buildStageExpressionMorphWeights,
@@ -46,7 +51,7 @@ interface StageCameraSectionProps {
   readonly onApplyAtmosphere?: (preset: StudioBg3dWebtoonAtmospherePreset) => void;
 }
 
-/** 통합 3D 스테이지 3단계: 카메라·렌즈·만화 컷 구도 감독·분위기 조명 섹션. */
+/** 통합 3D 스테이지 3단계: 카메라·35mm 단렌즈·만화 컷 구도 감독·분위기 조명 섹션. */
 export function StudioUnifiedStageShotSection({
   h,
   busy,
@@ -62,6 +67,10 @@ export function StudioUnifiedStageShotSection({
 
   const foreshorteningPlan = useMemo(
     () => computeForeshorteningCameraPlan(currentFov),
+    [currentFov],
+  );
+  const equivalentFocalMm = useMemo(
+    () => verticalFovDegToFocalLengthMm(currentFov),
     [currentFov],
   );
 
@@ -192,10 +201,41 @@ export function StudioUnifiedStageShotSection({
           <h3 id="unified-stage-lens-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
             {bt("웹툰 카메라 렌즈 · 원근 과장", "Camera Lens & Foreshortening")}
           </h3>
-          <span className="text-[11px] font-semibold tabular-nums text-fg-2">
-            {currentFov.toFixed(0)}° · ×{foreshorteningPlan.depthExaggerationRatio.toFixed(2)}
+          <span
+            data-testid="unified-lens-equivalent-readout"
+            className="text-[11px] font-semibold tabular-nums text-fg-2"
+          >
+            ~{equivalentFocalMm}mm · {currentFov.toFixed(0)}° · ×{foreshorteningPlan.depthExaggerationRatio.toFixed(2)}
           </span>
         </div>
+
+        <div className="mb-2 grid grid-cols-5 gap-1" role="group" aria-label={bt("35mm 광학 단렌즈 프리셋", "35mm Prime Lenses")}>
+          {CHARACTER_CAMERA_FOCAL_PRESETS.map((focal) => {
+            const active = Math.abs(currentFov - focal.fovDeg) < 1.2;
+            return (
+              <button
+                key={focal.focalMm}
+                type="button"
+                disabled={busy}
+                aria-pressed={active}
+                data-testid={`unified-focal-preset-${focal.focalMm}`}
+                title={`${focal.labelKo} (${focal.hintKo})`}
+                onClick={() => {
+                  h.updateCameraLens?.((prev) => ({ ...prev, fovDegrees: focal.fovDeg }));
+                }}
+                className={cn(
+                  "min-h-8 rounded-md border px-1 text-[11px] font-semibold tabular-nums transition-colors",
+                  active
+                    ? "border-accent bg-accent-soft text-accent"
+                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                )}
+              >
+                {focal.focalMm}mm
+              </button>
+            );
+          })}
+        </div>
+
         <div className="grid grid-cols-2 gap-1.5">
           {STUDIO_BG3D_COMPOSITION_LENSES.map((lens) => {
             const active = Math.abs(currentFov - lens.fov) < 1.5;
@@ -374,7 +414,7 @@ interface StageInkSectionProps {
   readonly onBakeToManuscriptCut?: () => void;
 }
 
-/** 통합 3D 스테이지 4단계: 실시간 선화·만화 감정 기호/말풍선 앵커·원고 굽기 섹션. */
+/** 통합 3D 스테이지 4단계: 실시간 선화·광학 초점 연동 펜 두께·만화 감정 기호·원고 굽기 섹션. */
 export function StudioUnifiedStageInkSection({
   h,
   busy,
@@ -384,6 +424,21 @@ export function StudioUnifiedStageInkSection({
 }: StageInkSectionProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [emotionSymbolId, setEmotionSymbolId] = useState<ComicEmotionSymbolId>("none");
+
+  const focalCoupling = useMemo(() => {
+    const cam = h.sceneBaseDocument?.camera as
+      | {
+          readonly position?: readonly [number, number, number];
+          readonly target?: readonly [number, number, number];
+          readonly fovDegrees?: number;
+        }
+      | undefined;
+    return computeFocalCoupledOutlineWidthPx({
+      verticalFovDeg: cam?.fovDegrees ?? 42,
+      cameraPosition: cam?.position,
+      cameraTarget: cam?.target,
+    });
+  }, [h.sceneBaseDocument?.camera]);
 
   const projectedOverlays = useMemo(() => {
     const customActors = (h.customModels ?? []).map((m) => ({
@@ -493,6 +548,21 @@ export function StudioUnifiedStageInkSection({
             }
             className="mt-1 w-full accent-accent"
           />
+          <button
+            type="button"
+            disabled={busy}
+            data-testid="unified-ink-auto-focal-couple-btn"
+            onClick={() =>
+              h.updateLtLineSettings?.({
+                enabled: true,
+                widthPx: focalCoupling.recommendedWidthPx,
+              })
+            }
+            className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-[11px] font-semibold tabular-nums text-fg-2 transition-colors hover:border-accent/55 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
+          >
+            <Wand2 size={12} className="text-accent" aria-hidden />
+            {bt(focalCoupling.summaryKo, focalCoupling.summaryEn)}
+          </button>
         </div>
 
         {onBakeToManuscriptCut ? (
