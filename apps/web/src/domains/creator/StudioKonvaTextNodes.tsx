@@ -115,7 +115,7 @@ export function StudioKonvaTextNode({
           : {})}
         stroke={el.stroke}
         strokeWidth={el.strokeWidth ?? 0}
-        fillAfterStrokeEnabled
+        fillAfterStrokeEnabled={el.paintOrder !== "fill"}
         lineJoin="round"
         rotation={el.rotation}
         opacity={el.opacity ?? 1}
@@ -214,7 +214,7 @@ export function StudioKonvaTextNode({
           {...gradientProps}
           stroke={el.stroke}
           strokeWidth={el.strokeWidth ?? 0}
-          fillAfterStrokeEnabled
+          fillAfterStrokeEnabled={el.paintOrder !== "fill"}
           lineJoin="round"
           fontFamily={fontFamily}
           fontStyle={fontStyle}
@@ -288,7 +288,7 @@ export function StudioKonvaTextNode({
             {...gradientProps}
             stroke={el.stroke}
             strokeWidth={el.strokeWidth ?? 0}
-            fillAfterStrokeEnabled
+            fillAfterStrokeEnabled={el.paintOrder !== "fill"}
             lineJoin="round"
             fontFamily={fontFamily}
             fontStyle={fontStyle}
@@ -319,7 +319,7 @@ export function StudioKonvaTextNode({
       {...gradientProps}
       stroke={el.stroke}
       strokeWidth={el.strokeWidth ?? 0}
-      fillAfterStrokeEnabled
+      fillAfterStrokeEnabled={el.paintOrder !== "fill"}
       lineJoin="round"
       rotation={el.rotation}
       opacity={el.opacity ?? 1}
@@ -447,7 +447,7 @@ function StudioKonvaVerticalTextNode({
                 : {})}
               stroke={el.stroke}
               strokeWidth={el.strokeWidth ?? 0}
-              fillAfterStrokeEnabled
+              fillAfterStrokeEnabled={el.paintOrder !== "fill"}
               lineJoin="round"
               shadowColor={el.shadowColor}
               shadowBlur={el.shadowBlur}

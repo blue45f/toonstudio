@@ -280,6 +280,8 @@ export interface TextEl {
   font?: string; // 글꼴(웹툰 대사용)
   stroke?: string; // 효과음(SFX) 외곽선
   strokeWidth?: number;
+  /** 외곽선을 칠보다 먼저 그린다. `fill`이면 외곽선이 글자 위에 올라앉는다. */
+  paintOrder?: "fill" | "stroke";
   letterSpacing?: number; // 자간(px)
   lineHeight?: number; // 행간(배수)
   vertical?: boolean;

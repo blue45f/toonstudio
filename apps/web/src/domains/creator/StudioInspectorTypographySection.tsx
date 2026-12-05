@@ -371,6 +371,18 @@ export function StudioInspectorTypographySection({
                   }
                 />
 
+                <label className="flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2">
+                  외곽선을 글자 뒤에
+                  <input
+                    type="checkbox"
+                    checked={text.paintOrder !== "fill"}
+                    aria-label="외곽선을 글자 뒤에"
+                    onChange={(event) => patchEl(text.id, {
+                      paintOrder: event.target.checked ? undefined : "fill",
+                    } as Partial<El>)}
+                    className="size-11 accent-accent cursor-pointer"
+                  />
+                </label>
                 <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
                   외곽선 두께
                   <span className="flex items-center gap-2">

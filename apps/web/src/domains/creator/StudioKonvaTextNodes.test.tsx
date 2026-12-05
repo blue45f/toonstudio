@@ -466,6 +466,25 @@ describe("StudioKonvaStickerNode", () => {
   });
 });
 
+describe("StudioKonvaTextNode paint order", () => {
+  it("keeps the outline behind the letters unless the order is fill", () => {
+    const view = render(
+      <StudioKonvaTextNode
+        {...commonProps()}
+        el={textElement({ stroke: "#000000", strokeWidth: 4 })}
+      />,
+    );
+    expect(konvaCapture.texts.at(-1)).toMatchObject({ fillAfterStrokeEnabled: true });
+    view.rerender(
+      <StudioKonvaTextNode
+        {...commonProps()}
+        el={textElement({ stroke: "#000000", strokeWidth: 4, paintOrder: "fill" })}
+      />,
+    );
+    expect(konvaCapture.texts.at(-1)).toMatchObject({ fillAfterStrokeEnabled: false });
+  });
+});
+
 describe("StudioKonvaTextNode glyph offsets", () => {
   it("draws each glyph on its own when one leaves its place", () => {
     render(

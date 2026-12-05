@@ -571,6 +571,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "text-paint-order",
+        live: true,
+        title: {
+          ko: "글자 외곽선을 글자 앞이나 뒤에",
+          en: "Put the letter outline behind or in front",
+        },
+        detail: {
+          ko: "외곽선을 글자 뒤에 두면 테두리의 안쪽을 글자 색이 덮는다. 끄면 테두리가 글자 위에 올라앉는다.",
+          en: "Keeping the outline behind the letters lets the letter color cover the inside of the border. Turning it off lays the border over the letters.",
+        },
+      },
+      {
         id: "glyph-offset",
         live: true,
         title: {
