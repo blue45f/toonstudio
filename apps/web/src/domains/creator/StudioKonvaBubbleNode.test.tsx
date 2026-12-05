@@ -522,6 +522,39 @@ describe("StudioKonvaBubbleNode text and interaction", () => {
     expect(onInteractionEnd).toHaveBeenCalledTimes(1);
   });
 
+  it("detaches stale tailAnchorId and tailAnchorPoint when manually dragging the yellow tail handle", () => {
+    const props = commonProps({ selected: true });
+    render(
+      <StudioKonvaBubbleNode
+        {...props}
+        el={bubbleElement({
+          tail: "left",
+          tailAnchorId: "char-1",
+          tailAnchorPoint: { x: 180, y: 260 },
+        })}
+      />,
+    );
+
+    const circle = latest(konvaCapture.circles, "anchored tail handle") as {
+      onDragMove: (event: Record<string, unknown>) => void;
+    };
+    circle.onDragMove({
+      cancelBubble: false,
+      target: {
+        x: () => 120,
+        y: () => 140,
+      },
+    });
+
+    expect(props.onChange).toHaveBeenCalledWith({
+      tailAnchorId: undefined,
+      tailAnchorPoint: undefined,
+      tailDirection: "bottom",
+      tailHeight: 40,
+      tailXRatio: 0.6,
+    });
+  });
+
   it("preserves Group behavior while claiming and releasing the collaboration soft lock", () => {
     const onInteractionBegin = vi.fn(() => true);
     const onInteractionEnd = vi.fn();

@@ -332,6 +332,11 @@ export function StudioExpandedToolUiStage({
           setDialoguePages(nextPages);
           onActivity(`대사 ${summary.replacedCount}건을 에피소드 기획·대사 실스토어에 반영했어요.`);
         },
+        onSeedFromScript: (seeded) => {
+          setWorkspace(commitDialoguePagesToLivePlanning(resolvedProjectId, seeded.pages, seeded.totalDialogueCount));
+          setDialoguePages(seeded.pages);
+          onActivity(`대본에서 ${seeded.totalCutCount}컷 프레임·Konva 꼬리 스냅 말풍선 ${seeded.totalDialogueCount}건을 실스토어에 시드했어요.`);
+        },
       });
     case "story-three-view-workspace":
       return renderModuleComponent<StudioStoryThreeViewWorkspaceProps>(loadedModule, primaryExportName, {

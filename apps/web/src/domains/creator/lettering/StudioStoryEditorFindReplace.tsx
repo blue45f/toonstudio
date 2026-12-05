@@ -1,8 +1,8 @@
 /**
- * 스토리 에디터 전 페이지 대사 일괄 검색·치환 + `[컷 N]` 대본 시드 패널 (React.lazy 독립 모듈).
+ * 스토리 에디터 전 페이지 대사 일괄 검색·치환 + `[컷 N]` 대본 시드 + Konva 말풍선 꼬리 자동 스냅 패널 (React.lazy 독립 모듈).
  *
  * - 전체 페이지 또는 현재 페이지 범위에서 대사를 실시간 검색하고 이전/다음 이동
- * - 단건 치환("이 항목 바꾸기") 및 일괄 치환("모두 바꾸기") + 1클릭 되돌리기
+ * - 단건 치환("이 항목 바꾸기"), 일괄 치환("모두 바꾸기"), 말풍선 꼬리 화자 자동 스냅 + 1클릭 되돌리기
  * - 잠긴 대사 자동 보호 및 건수 안내
  * - Fresh Ideas·콘티 디렉터 예약 대본(`studio-pending-script-seed`) 1클릭 수신 및
  *   캔버스 대사 역동기화(`syncCanvasDialoguesBackToScript`)·수동 편집 보존 재시드(`reconcileScriptWithCanvasEdits`) 지원
@@ -11,6 +11,7 @@ import {
   ArrowLeftRight,
   ChevronDown,
   ChevronUp,
+  Crosshair,
   FileText,
   Layers,
   Lock,
@@ -30,6 +31,10 @@ import {
   type ReactElement,
 } from "react";
 
+import {
+  autoSnapPageBubbleTails,
+  type SpeakerAnchorPreset,
+} from "./studio-bubble-viewport-tail-snap";
 import {
   planDialogueReplace,
   type DialoguePageLike,
@@ -61,14 +66,14 @@ export interface StudioStoryEditorFindReplaceProps {
   readonly currentPageId: string;
   readonly disabled?: boolean;
   readonly className?: string;
-  /** 단건/일괄 치환 결과를 호스트 문서 상태에 단일 히스토리 커밋으로 반영한다. */
+  /** 단건/일괄 치환·꼬리 스냅·시드 결과를 호스트 문서 상태에 단일 히스토리 커밋으로 반영한다. */
   readonly onApplyPages: (
     nextPages: readonly DialoguePageLike[],
     summary: { readonly replacedCount: number; readonly plan?: DialogueReplacePlan },
   ) => void;
   /** 매치 항목 클릭 또는 이전/다음 이동 시 해당 페이지·말풍선으로 점프한다. */
   readonly onNavigateMatch?: (pageId: string, elementId: string) => void;
-  /** 대본 `[컷 N]` 시드 결과를 호스트에 넘긴다(선택). */
+  /** 대본 `[컷 N]` 시드 결과를 호스트에 넘긴다(선택 — 미지정 시 onApplyPages 로 커밋). */
   readonly onSeedFromScript?: (result: SeededScriptCanvasResult) => void;
 }
 
@@ -117,6 +122,9 @@ export function StudioStoryEditorFindReplace({
   const [lastSeedResult, setLastSeedResult] = useState<SeededScriptCanvasResult | null>(
     null,
   );
+  const [lastSeedPresets, setLastSeedPresets] = useState<
+    Readonly<Record<number, SpeakerAnchorPreset>> | undefined
+  >(undefined);
   const [pendingSeed, setPendingSeed] = useState<PendingStudioScriptSeedPayload | null>(() =>
     peekPendingStudioScriptSeed(),
   );
@@ -218,6 +226,27 @@ export function StudioStoryEditorFindReplace({
     scope,
   ]);
 
+  const handleAutoSnapTails = useCallback(() => {
+    if (disabled) return;
+    const snapResult = autoSnapPageBubbleTails(pages, {
+      scope,
+      currentPageId,
+    });
+    if (snapResult.pages === pages || snapResult.snappedCount === 0) {
+      setStatusMessage("모든 말풍선 꼬리가 이미 화자 안전 구역에 정렬돼 있어요.");
+      return;
+    }
+    setLastUndoPages(pages);
+    onApplyPages(snapResult.pages, { replacedCount: snapResult.snappedCount });
+    const clampNote =
+      snapResult.frameClampedCount > 0 ? ` · 프레임 경계 보정 ${snapResult.frameClampedCount}건` : "";
+    const lockNote =
+      snapResult.lockedSkipped > 0 ? ` · 잠김 제외 ${snapResult.lockedSkipped}건` : "";
+    setStatusMessage(
+      `말풍선 꼬리 ${snapResult.snappedCount}건을 화자 방향으로 자동 스냅했어요${clampNote}${lockNote}.`,
+    );
+  }, [currentPageId, disabled, onApplyPages, pages, scope]);
+
   const handleUndoLastReplace = useCallback(() => {
     if (disabled || !lastUndoPages) return;
     onApplyPages(lastUndoPages, { replacedCount: 0 });
@@ -226,24 +255,10 @@ export function StudioStoryEditorFindReplace({
   }, [disabled, lastUndoPages, onApplyPages]);
 
   const handleSeedScript = useCallback(() => {
-    if (disabled || !onSeedFromScript || !scriptDraft.trim()) return;
-    const seeded = seedPanelsFromScript(scriptDraft);
-    setLastUndoPages(pages);
-    setLastSeedResult(seeded);
-    onSeedFromScript(seeded);
-    setStatusMessage(
-      `대본에서 ${seeded.totalCutCount}컷 · 대사 ${seeded.totalDialogueCount}개를 시드했어요.`,
-    );
-  }, [disabled, onSeedFromScript, pages, scriptDraft]);
-
-  const handleApplyPendingSeed = useCallback(() => {
-    if (disabled) return;
-    const consumed = consumePendingStudioScriptSeed();
-    setPendingSeed(null);
-    if (!consumed) return;
-    setScriptDraft(consumed.scriptText);
-    setScriptDrawerOpen(true);
-    const seeded = seedPanelsFromScript(consumed.scriptText);
+    if (disabled || !scriptDraft.trim()) return;
+    const seeded = seedPanelsFromScript(scriptDraft, {
+      speakerAnchorPresetByCut: lastSeedPresets,
+    });
     setLastUndoPages(pages);
     setLastSeedResult(seeded);
     if (onSeedFromScript) {
@@ -252,7 +267,30 @@ export function StudioStoryEditorFindReplace({
       onApplyPages(seeded.pages, { replacedCount: seeded.totalDialogueCount });
     }
     setStatusMessage(
-      `${consumed.sourceLabelKo}에서 ${seeded.totalCutCount}컷 프레임과 말풍선 레이어 ${seeded.totalDialogueCount}개를 주입했어요.`,
+      `대본에서 ${seeded.totalCutCount}컷 · 대사 ${seeded.totalDialogueCount}개를 시드했어요.`,
+    );
+  }, [disabled, lastSeedPresets, onApplyPages, onSeedFromScript, pages, scriptDraft]);
+
+  const handleApplyPendingSeed = useCallback(() => {
+    if (disabled) return;
+    const consumed = consumePendingStudioScriptSeed();
+    setPendingSeed(null);
+    if (!consumed) return;
+    setScriptDraft(consumed.scriptText);
+    setLastSeedPresets(consumed.speakerAnchorPresetByCut);
+    setScriptDrawerOpen(true);
+    const seeded = seedPanelsFromScript(consumed.scriptText, {
+      speakerAnchorPresetByCut: consumed.speakerAnchorPresetByCut,
+    });
+    setLastUndoPages(pages);
+    setLastSeedResult(seeded);
+    if (onSeedFromScript) {
+      onSeedFromScript(seeded);
+    } else {
+      onApplyPages(seeded.pages, { replacedCount: seeded.totalDialogueCount });
+    }
+    setStatusMessage(
+      `${consumed.sourceLabelKo}에서 ${seeded.totalCutCount}컷 프레임과 Konva 꼬리 스냅 말풍선 레이어 ${seeded.totalDialogueCount}개를 주입했어요.`,
     );
   }, [disabled, onApplyPages, onSeedFromScript, pages]);
 
@@ -275,11 +313,14 @@ export function StudioStoryEditorFindReplace({
       lastSeedResult,
       scriptDraft,
       pages,
+      { speakerAnchorPresetByCut: lastSeedPresets },
     );
     setLastUndoPages(pages);
     onApplyPages(reconciled.pages, { replacedCount: reconciled.addedElementIds.length });
     setLastSeedResult({
-      parsed: seedPanelsFromScript(scriptDraft).parsed,
+      parsed: seedPanelsFromScript(scriptDraft, {
+        speakerAnchorPresetByCut: lastSeedPresets,
+      }).parsed,
       pages: reconciled.pages,
       bindings: reconciled.bindings,
       totalCutCount: reconciled.bindings.length,
@@ -291,7 +332,7 @@ export function StudioStoryEditorFindReplace({
     setStatusMessage(
       `캔버스 수동 수정 ${reconciled.preservedCanvasEditIds.length}건을 보존하며 신규 말풍선 ${reconciled.addedElementIds.length}건을 병합했어요.`,
     );
-  }, [disabled, lastSeedResult, onApplyPages, pages, scriptDraft]);
+  }, [disabled, lastSeedPresets, lastSeedResult, onApplyPages, pages, scriptDraft]);
 
   return (
     <section
@@ -356,45 +397,62 @@ export function StudioStoryEditorFindReplace({
           <h2 className="text-sm font-bold text-fg">전 페이지 대사 검색 · 치환</h2>
         </div>
 
-        <div role="group" aria-label="검색 범위" className="inline-flex gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            aria-pressed={scope === "all"}
             disabled={disabled}
-            onClick={() => {
-              setScope("all");
-              setActiveIndex(0);
-            }}
+            data-testid="story-editor-autosnap-tails-btn"
+            onClick={handleAutoSnapTails}
             className={cn(
-              "min-h-11 rounded-lg border px-3 text-xs font-semibold",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/60 bg-card px-3 text-xs font-semibold text-fg hover:bg-raised",
               INTERACTIVE_TRANSITION,
               FOCUS_RING,
-              scope === "all"
-                ? "border-accent bg-accent text-on-accent"
-                : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
             )}
           >
-            전체 페이지
+            <Crosshair size={14} aria-hidden className="text-accent" />
+            <span>말풍선 꼬리 화자 자동 스냅</span>
           </button>
-          <button
-            type="button"
-            aria-pressed={scope === "current"}
-            disabled={disabled}
-            onClick={() => {
-              setScope("current");
-              setActiveIndex(0);
-            }}
-            className={cn(
-              "min-h-11 rounded-lg border px-3 text-xs font-semibold",
-              INTERACTIVE_TRANSITION,
-              FOCUS_RING,
-              scope === "current"
-                ? "border-accent bg-accent text-on-accent"
-                : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-            )}
-          >
-            현재 페이지
-          </button>
+
+          <div role="group" aria-label="검색 범위" className="inline-flex gap-1">
+            <button
+              type="button"
+              aria-pressed={scope === "all"}
+              disabled={disabled}
+              onClick={() => {
+                setScope("all");
+                setActiveIndex(0);
+              }}
+              className={cn(
+                "min-h-11 rounded-lg border px-3 text-xs font-semibold",
+                INTERACTIVE_TRANSITION,
+                FOCUS_RING,
+                scope === "all"
+                  ? "border-accent bg-accent text-on-accent"
+                  : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+              )}
+            >
+              전체 페이지
+            </button>
+            <button
+              type="button"
+              aria-pressed={scope === "current"}
+              disabled={disabled}
+              onClick={() => {
+                setScope("current");
+                setActiveIndex(0);
+              }}
+              className={cn(
+                "min-h-11 rounded-lg border px-3 text-xs font-semibold",
+                INTERACTIVE_TRANSITION,
+                FOCUS_RING,
+                scope === "current"
+                  ? "border-accent bg-accent text-on-accent"
+                  : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+              )}
+            >
+              현재 페이지
+            </button>
+          </div>
         </div>
       </div>
 
@@ -595,84 +653,82 @@ export function StudioStoryEditorFindReplace({
         </ul>
       ) : null}
 
-      {/* 접이식 [컷 N] 대본 시드 입력 및 양방향 동기화 */}
-      {onSeedFromScript ? (
-        <details
-          open={scriptDrawerOpen || undefined}
-          onToggle={(event) => setScriptDrawerOpen(event.currentTarget.open)}
-          className="rounded-xl border border-line bg-card px-3 py-2"
-        >
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-bold text-fg-2">
-            <FileText size={14} aria-hidden className="text-accent" />
-            <span>대본([컷 N])에서 컷·말풍선 자동 시드 및 양방향 동기화</span>
-          </summary>
-          <div className="mt-2 flex flex-col gap-2 pb-1">
-            <label className="sr-only" htmlFor="story-script-seed-textarea">
-              대본 입력
-            </label>
-            <textarea
-              id="story-script-seed-textarea"
-              data-testid="story-script-seed-textarea"
-              rows={4}
-              value={scriptDraft}
-              disabled={disabled}
-              onChange={(event) => setScriptDraft(event.target.value)}
-              placeholder={"[컷 1 - 로우 앵글]\n민수: 오늘 늦겠네!\n나레이션: 비가 쏟아지기 시작했다."}
+      {/* 접이식 [컷 N] 대본 시드 입력 및 양방향 동기화 (onSeedFromScript 유무와 무관하게 상시 지원) */}
+      <details
+        open={scriptDrawerOpen || undefined}
+        onToggle={(event) => setScriptDrawerOpen(event.currentTarget.open)}
+        className="rounded-xl border border-line bg-card px-3 py-2"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-bold text-fg-2">
+          <FileText size={14} aria-hidden className="text-accent" />
+          <span>대본([컷 N])에서 컷·말풍선 자동 시드 및 양방향 동기화</span>
+        </summary>
+        <div className="mt-2 flex flex-col gap-2 pb-1">
+          <label className="sr-only" htmlFor="story-script-seed-textarea">
+            대본 입력
+          </label>
+          <textarea
+            id="story-script-seed-textarea"
+            data-testid="story-script-seed-textarea"
+            rows={4}
+            value={scriptDraft}
+            disabled={disabled}
+            onChange={(event) => setScriptDraft(event.target.value)}
+            placeholder={"[컷 1 - 로우 앵글]\n민수: 오늘 늦겠네!\n나레이션: 비가 쏟아지기 시작했다."}
+            className={cn(
+              "w-full rounded-lg border border-line bg-panel p-2.5 text-xs leading-relaxed text-fg placeholder:text-fg-3",
+              FOCUS_RING,
+            )}
+          />
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={disabled || scriptDraft.trim().length === 0}
+              onClick={handleSeedScript}
               className={cn(
-                "w-full rounded-lg border border-line bg-panel p-2.5 text-xs leading-relaxed text-fg placeholder:text-fg-3",
+                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-bold text-on-accent disabled:opacity-40",
+                INTERACTIVE_TRANSITION,
                 FOCUS_RING,
               )}
-            />
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                disabled={disabled || scriptDraft.trim().length === 0}
-                onClick={handleSeedScript}
-                className={cn(
-                  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-bold text-on-accent disabled:opacity-40",
-                  INTERACTIVE_TRANSITION,
-                  FOCUS_RING,
-                )}
-              >
-                <Sparkles size={14} aria-hidden />
-                <span>대본으로 컷·말풍선 시드</span>
-              </button>
-              {lastSeedResult ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    data-testid="story-editor-sync-canvas-to-script-btn"
-                    onClick={handleSyncCanvasBackToScript}
-                    className={cn(
-                      "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
-                      INTERACTIVE_TRANSITION,
-                      FOCUS_RING,
-                    )}
-                  >
-                    <ArrowLeftRight size={13} aria-hidden />
-                    <span>캔버스 수정 대사를 대본으로 역동기화</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={disabled || scriptDraft.trim().length === 0}
-                    data-testid="story-editor-reconcile-seed-btn"
-                    onClick={handleReconcileSeedWithCanvasEdits}
-                    className={cn(
-                      "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-panel px-3 text-xs font-semibold text-fg hover:bg-raised",
-                      INTERACTIVE_TRANSITION,
-                      FOCUS_RING,
-                    )}
-                  >
-                    <Layers size={13} aria-hidden className="text-accent" />
-                    <span>수동 수정 보존하며 대본 재시드</span>
-                  </button>
-                </>
-              ) : null}
-            </div>
+            >
+              <Sparkles size={14} aria-hidden />
+              <span>대본으로 컷·말풍선 시드</span>
+            </button>
+            {lastSeedResult ? (
+              <>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  data-testid="story-editor-sync-canvas-to-script-btn"
+                  onClick={handleSyncCanvasBackToScript}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
+                    INTERACTIVE_TRANSITION,
+                    FOCUS_RING,
+                  )}
+                >
+                  <ArrowLeftRight size={13} aria-hidden />
+                  <span>캔버스 수정 대사를 대본으로 역동기화</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={disabled || scriptDraft.trim().length === 0}
+                  data-testid="story-editor-reconcile-seed-btn"
+                  onClick={handleReconcileSeedWithCanvasEdits}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-panel px-3 text-xs font-semibold text-fg hover:bg-raised",
+                    INTERACTIVE_TRANSITION,
+                    FOCUS_RING,
+                  )}
+                >
+                  <Layers size={13} aria-hidden className="text-accent" />
+                  <span>수동 수정 보존하며 대본 재시드</span>
+                </button>
+              </>
+            ) : null}
           </div>
-        </details>
-      ) : null}
+        </div>
+      </details>
     </section>
   );
 }

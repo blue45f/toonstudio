@@ -325,6 +325,8 @@ export function StudioKonvaBubbleNode({
           tailDirection: newDir,
           tailXRatio: Math.round(ratio * 100) / 100,
           tailHeight: Math.round(len),
+          ...(el.tailAnchorId !== undefined ? { tailAnchorId: undefined } : {}),
+          ...(el.tailAnchorPoint !== undefined ? { tailAnchorPoint: undefined } : {}),
         });
       }}
       onDragEnd={(e) => {
