@@ -385,3 +385,83 @@ export function formatSpaceCutHandoffSummary(
 
   return `${badge} ${targetLabel} · ${stageTransition}${assigneeSegment}${noteSegment}`;
 }
+
+export function filterSpaceCutHandoffsByQuery(
+  items: readonly SpaceCutHandoffItem[],
+  rawQuery: string,
+): readonly SpaceCutHandoffItem[] {
+  const tokens = collapseWhitespace(rawQuery)
+    .toLowerCase()
+    .split(" ")
+    .filter((token) => token.length > 0);
+  if (tokens.length === 0) return items;
+
+  return items.filter((item) => {
+    const haystack = [
+      item.episodeLabel,
+      item.cutLabel,
+      item.cutLabel.replace(/^#/, ""),
+      item.assigneeName,
+      item.authorName,
+      item.note,
+      spaceCutHandoffStageLabel(item.fromStage, "ko"),
+      spaceCutHandoffStageLabel(item.toStage, "ko"),
+      spaceCutHandoffStageLabel(item.fromStage, "en"),
+      spaceCutHandoffStageLabel(item.toStage, "en"),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return tokens.every((token) => haystack.includes(token));
+  });
+}
+
+export function formatSpaceCutEpisodeBriefMarkdown(
+  items: readonly SpaceCutHandoffItem[],
+  openReviewPinCount: number,
+  lang: "ko" | "en" = "ko",
+): string {
+  const sorted = sortSpaceCutHandoffItems(items);
+  const active = sorted.filter((item) => item.status !== "done");
+  const doneCount = sorted.length - active.length;
+  const counts = summarizeSpaceCutStageCounts(sorted);
+  const bottleneck = findBottleneckCutStage(counts);
+
+  if (lang === "en") {
+    const lines = [
+      "### Webtoon Cut Handoff Brief",
+      `- Active cuts: ${active.length} · Done: ${doneCount} · Open review pins: ${openReviewPinCount}`,
+    ];
+    if (bottleneck) {
+      lines.push(`- Bottleneck alert: ${spaceCutHandoffStageLabel(bottleneck, "en")} (${counts[bottleneck]} waiting)`);
+    }
+    const stageSummary = SPACE_CUT_HANDOFF_STAGES.filter((s) => s !== "done")
+      .map((s) => `${spaceCutHandoffStageLabel(s, "en")} ${counts[s]}`)
+      .join(" · ");
+    lines.push(`- By stage: ${stageSummary}`);
+    for (const item of active.slice(0, 12)) {
+      const flag = item.urgent ? "[URGENT] " : "";
+      const who = item.assigneeName.trim() ? ` (@${item.assigneeName.trim()})` : "";
+      lines.push(`- [ ] ${flag}${item.episodeLabel} ${item.cutLabel}: ${spaceCutHandoffStageLabel(item.fromStage, "en")} → ${spaceCutHandoffStageLabel(item.toStage, "en")}${who}`);
+    }
+    return lines.join("\n");
+  }
+
+  const lines = [
+    "### 웹툰 컷 공정 인계 브리핑",
+    `- 진행·대기: ${active.length}건 · 완료: ${doneCount}건 · 미해결 검수 핀: ${openReviewPinCount}건`,
+  ];
+  if (bottleneck) {
+    lines.push(`- 병목 주의: ${spaceCutHandoffStageLabel(bottleneck, "ko")} 대기 ${counts[bottleneck]}건`);
+  }
+  const stageSummary = SPACE_CUT_HANDOFF_STAGES.filter((s) => s !== "done")
+    .map((s) => `${spaceCutHandoffStageLabel(s, "ko")} ${counts[s]}`)
+    .join(" · ");
+  lines.push(`- 공정별 대기: ${stageSummary}`);
+  for (const item of active.slice(0, 12)) {
+    const flag = item.urgent ? "[긴급] " : "";
+    const who = item.assigneeName.trim() ? ` (담당: ${item.assigneeName.trim()})` : "";
+    const memo = item.note.trim() ? ` — ${item.note.trim()}` : "";
+    lines.push(`- [ ] ${flag}${item.episodeLabel} ${item.cutLabel} · ${spaceCutHandoffStageLabel(item.fromStage, "ko")} → ${spaceCutHandoffStageLabel(item.toStage, "ko")}${who}${memo}`);
+  }
+  return lines.join("\n");
+}

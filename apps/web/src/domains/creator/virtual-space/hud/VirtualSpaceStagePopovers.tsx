@@ -159,6 +159,25 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
           onSend={sendSpaceChat}
           onTyping={(scope, typing) => { sendSpaceChatTyping(scope, typing); onChatInputChange(typing); }}
           onReturnFocus={() => engineBridge.focusWorld()}
+          onJumpToStageRoom={(roomId) => {
+            const spawn = worldManifest.spawns.find((s) => s.id === roomId)?.point;
+            const room = roomById.get(roomId);
+            if (spawn) quickTravelTo(spawn);
+            else if (room) quickTravelTo({ x: room.x + room.width / 2, y: room.y + room.height / 2 });
+            engineBridge.focusWorld();
+          }}
+          onCaptureCutHandoff={permissions.canUseBoard ? (intent) => {
+            if (!intent.cutLabel) return;
+            yjsSpace.createCutHandoff({
+              episodeLabel: intent.episodeLabel,
+              cutLabel: intent.cutLabel,
+              fromStage: intent.fromStage,
+              toStage: intent.toStage,
+              note: intent.note,
+              urgent: intent.urgent,
+            });
+            setPanel("today");
+          } : undefined}
         />
       ) : null}
 
