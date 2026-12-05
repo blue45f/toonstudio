@@ -1,5 +1,14 @@
-import { CheckCircle2, Download, Play, Save, Workflow } from "lucide-react";
+import {
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  Play,
+  Save,
+  Search,
+  Workflow,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { getApiErrorMessage } from "@/platform/api";
 import {
@@ -28,20 +37,55 @@ import type {
   IntegrationRecipeValidation,
 } from "./integration-platform-types";
 
+export type AutomationListFilter = "all" | "enabled" | "disabled";
+
+function parseAutomationFilter(raw: string | null): AutomationListFilter {
+  return raw === "enabled" || raw === "disabled" ? raw : "all";
+}
+
+function escapeCsvCell(value: string | boolean): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildAutomationRecipesCsv(
+  rows: readonly IntegrationRecipeDraft[],
+  ko: boolean,
+): string {
+  const header = ko
+    ? ["레시피 ID", "이름", "트리거", "활성 여부", "액션·공급자"]
+    : ["Recipe ID", "Name", "Trigger", "Enabled", "Actions & Providers"];
+  const body = rows.map((recipe) =>
+    [
+      recipe.id,
+      recipe.name,
+      recipe.trigger,
+      recipe.enabled,
+      recipe.actions.map((a) => `${a.type}:${a.providerId}`).join(" / "),
+    ]
+      .map(escapeCsvCell)
+      .join(","),
+  );
+  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
+}
+
 export function AutomationHubPage() {
   const lang = useI18n((state) => state.lang);
   const ko = lang.startsWith("ko");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const listFilter = parseAutomationFilter(searchParams.get("filter"));
+  const searchQuery = searchParams.get("q") ?? "";
+
   const [catalog, setCatalog] = useState<IntegrationCatalogResponse | null>(null);
   const [definition, setDefinition] = useState<IntegrationRecipesResponse | null>(null);
   const [recipes, setRecipes] = useState<readonly IntegrationRecipeDraft[]>([]);
   const [validations, setValidations] = useState<Record<string, IntegrationRecipeValidation>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [validatingAll, setValidatingAll] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadNonce, setLoadNonce] = useState(0);
-  // 소유자 스코프: 생성 시점의 계정으로 시작하고, 세션 전환(로그인·로그아웃·
-  // 계정 교체)마다 레시피 저장 키를 갈아끼운다 — 학습 실습 훅의 세션 바인딩과
-  // 같은 계약. 게스트는 "guest" 파티션을 쓴다.
   const [ownerKey, setOwnerKey] = useState(() => getAuthUserId() ?? "guest");
 
   useEffect(() => {
@@ -60,21 +104,27 @@ export function AutomationHubPage() {
     void Promise.all([
       integrationPlatformClient.catalog(),
       integrationPlatformClient.recipes(),
-    ]).then(([catalogResponse, recipeResponse]) => {
-      if (cancelled) return;
-      setCatalog(catalogResponse);
-      setDefinition(recipeResponse);
-    }).catch(async (error: unknown) => {
-      if (!cancelled) setLoadError(await getApiErrorMessage(error, integrationsStatusText("integrations.status.automation.loadFailed", "자동화 구성을 불러오지 못했어요.")));
-    });
+    ])
+      .then(([catalogResponse, recipeResponse]) => {
+        if (cancelled) return;
+        setCatalog(catalogResponse);
+        setDefinition(recipeResponse);
+      })
+      .catch(async (error: unknown) => {
+        if (!cancelled) {
+          setLoadError(
+            await getApiErrorMessage(
+              error,
+              integrationsStatusText("integrations.status.automation.loadFailed", "자동화 구성을 불러오지 못했어요."),
+            ),
+          );
+        }
+      });
     return () => {
       cancelled = true;
     };
   }, [loadNonce]);
 
-  // 템플릿이 준비되거나 소유자가 바뀌면 그 파티션의 레시피를 다시 읽는다.
-  // 저장하지 않은 편집은 소유자 전환을 따라가지 않고 버려진다 — 다른 계정의
-  // 화면에 남의 구성이 남으면 안 된다(학습 실습 bind와 같은 처리).
   useEffect(() => {
     if (!definition) return;
     setRecipes(loadIntegrationRecipes(definition.templates, undefined, ownerKey));
@@ -90,8 +140,30 @@ export function AutomationHubPage() {
 
   const providerOptions = useMemo(() => catalog?.providers ?? [], [catalog]);
 
+  const filteredRecipes = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    return recipes.filter((recipe) => {
+      if (listFilter === "enabled" && !recipe.enabled) return false;
+      if (listFilter === "disabled" && recipe.enabled) return false;
+      if (!needle) return true;
+      const actionStr = recipe.actions.map((a) => `${a.type} ${a.providerId}`).join(" ");
+      return `${recipe.name} ${recipe.trigger} ${actionStr}`.toLowerCase().includes(needle);
+    });
+  }, [listFilter, recipes, searchQuery]);
+
+  const updateFilterParams = (patch: { filter?: AutomationListFilter; q?: string }) => {
+    const next = new URLSearchParams(searchParams);
+    const nextFilter = patch.filter ?? listFilter;
+    const nextQ = patch.q ?? searchQuery;
+    if (nextFilter === "all") next.delete("filter");
+    else next.set("filter", nextFilter);
+    if (!nextQ.trim()) next.delete("q");
+    else next.set("q", nextQ);
+    setSearchParams(next, { replace: true });
+  };
+
   const updateRecipe = (id: string, update: (recipe: IntegrationRecipeDraft) => IntegrationRecipeDraft) => {
-    setRecipes((current) => current.map((recipe) => recipe.id === id ? update(recipe) : recipe));
+    setRecipes((current) => current.map((recipe) => (recipe.id === id ? update(recipe) : recipe)));
     setValidations((current) => {
       const next = { ...current };
       delete next[id];
@@ -106,10 +178,60 @@ export function AutomationHubPage() {
       const result = await integrationPlatformClient.validateRecipe(recipe);
       setValidations((current) => ({ ...current, [recipe.id]: result }));
     } catch (error) {
-      setMessage(await getApiErrorMessage(error, integrationsStatusText("integrations.status.automation.validateFailed", "자동화 검증에 실패했어요.")));
+      setMessage(
+        await getApiErrorMessage(
+          error,
+          integrationsStatusText("integrations.status.automation.validateFailed", "자동화 검증에 실패했어요."),
+        ),
+      );
     } finally {
       setBusyId(null);
     }
+  };
+
+  const validateAllVisible = async () => {
+    if (filteredRecipes.length === 0 || validatingAll) return;
+    setValidatingAll(true);
+    setMessage(null);
+    try {
+      const pairs = await Promise.all(
+        filteredRecipes.map(async (recipe) => [recipe.id, await integrationPlatformClient.validateRecipe(recipe)] as const),
+      );
+      setValidations((current) => {
+        const next = { ...current };
+        for (const [id, res] of pairs) next[id] = res;
+        return next;
+      });
+      const executableCount = pairs.filter(([, res]) => res.executable).length;
+      setMessage(
+        ko
+          ? `${pairs.length}개 레시피 검증 완료 · 즉시 실행 가능 ${executableCount}개`
+          : `Validated ${pairs.length} recipes · ${executableCount} executable`,
+      );
+    } catch (error) {
+      setMessage(
+        await getApiErrorMessage(
+          error,
+          integrationsStatusText("integrations.status.automation.validateFailed", "자동화 검증에 실패했어요."),
+        ),
+      );
+    } finally {
+      setValidatingAll(false);
+    }
+  };
+
+  const exportCsv = () => {
+    if (filteredRecipes.length === 0) return;
+    const csv = buildAutomationRecipesCsv(filteredRecipes, ko);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-automation-recipes-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
   };
 
   const save = () => {
@@ -121,9 +243,11 @@ export function AutomationHubPage() {
     <IntegrationPage
       eyebrow={ko ? "워크플로 · 이벤트" : "Workflow · events"}
       title={ko ? "자동화 허브" : "Automation hub"}
-      description={ko
-        ? "제작 이벤트를 일정, 회의, 파일, 업무, 알림, 게시, 서명 작업과 이어요. 켜기 전에 서버가 공급자 기능과 운영 설정을 검증해요."
-        : "Connect production events to calendar, meeting, file, task, notification, publishing and signing actions. Provider capability is validated before activation."}
+      description={
+        ko
+          ? "제작 이벤트를 일정, 회의, 파일, 업무, 알림, 게시, 서명 작업과 이어요. 켜기 전에 서버가 공급자 기능과 운영 설정을 검증해요."
+          : "Connect production events to calendar, meeting, file, task, notification, publishing and signing actions. Provider capability is validated before activation."
+      }
       art={{ kind: "ai", caption: ko ? "자동화 파이프라인 흐름 아틀리에 일러스트" : "Automation pipeline workflow illustration" }}
     >
       {!definition || !catalog ? (
@@ -146,11 +270,83 @@ export function AutomationHubPage() {
             <button type="button" onClick={save} className={buttonClass({ className: "min-h-11 gap-2 px-4" })}>
               <Save size={16} aria-hidden /> {ko ? "구성 저장" : "Save recipes"}
             </button>
-            <button type="button" onClick={() => downloadIntegrationJson("toonstudio-automation-recipes.json", recipes)} className={buttonClass({ variant: "outline", className: "min-h-11 gap-2 px-4" })}>
+            {recipes.length > 0 ? (
+              <button
+                type="button"
+                data-testid="automation-validate-all"
+                disabled={validatingAll || filteredRecipes.length === 0}
+                onClick={() => void validateAllVisible()}
+                className={buttonClass({ variant: "outline", className: "min-h-11 gap-2 px-4" })}
+              >
+                <Play size={16} aria-hidden />
+                {validatingAll ? (ko ? "전체 검증 중" : "Validating all") : (ko ? "전체 검증" : "Validate all")}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => downloadIntegrationJson("toonstudio-automation-recipes.json", recipes)}
+              className={buttonClass({ variant: "outline", className: "min-h-11 gap-2 px-4" })}
+            >
               <Download size={16} aria-hidden /> {ko ? "JSON 내보내기" : "Export JSON"}
             </button>
+            {recipes.length > 0 ? (
+              <button
+                type="button"
+                data-testid="automation-export-csv"
+                disabled={filteredRecipes.length === 0}
+                onClick={exportCsv}
+                className={buttonClass({ variant: "outline", className: "min-h-11 gap-2 px-4" })}
+              >
+                <FileSpreadsheet size={16} aria-hidden /> {ko ? "CSV 내보내기" : "Export CSV"}
+              </button>
+            ) : null}
           </div>
-          {message ? <p className="mb-5 rounded-xl border border-line bg-panel p-3 text-sm text-fg-2" role="status">{message}</p> : null}
+
+          {recipes.length > 0 ? (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-card p-3.5">
+              <div role="group" aria-label={ko ? "레시피 상태 필터" : "Recipe status filter"} className="flex flex-wrap gap-1.5">
+                {([
+                  ["all", ko ? "전체" : "All"],
+                  ["enabled", ko ? "사용 중" : "Enabled"],
+                  ["disabled", ko ? "꺼짐" : "Disabled"],
+                ] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    data-testid={`automation-filter-${key}`}
+                    aria-pressed={listFilter === key}
+                    onClick={() => updateFilterParams({ filter: key })}
+                    className={`inline-flex min-h-11 items-center rounded-full border px-3 text-xs font-semibold transition-colors ${
+                      listFilter === key
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg-2 hover:border-accent/45"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <label className="relative min-w-0 flex-1 sm:max-w-xs">
+                <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden />
+                <input
+                  type="search"
+                  data-testid="automation-recipe-search"
+                  value={searchQuery}
+                  onChange={(event) => updateFilterParams({ q: event.target.value })}
+                  placeholder={ko ? "이름·트리거·액션 검색" : "Search name, trigger, or action"}
+                  aria-label={ko ? "이름·트리거·액션 검색" : "Search name, trigger, or action"}
+                  className="min-h-11 w-full rounded-xl border border-line bg-canvas pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
+                />
+              </label>
+            </div>
+          ) : null}
+
+          {message ? (
+            <p className="mb-5 rounded-xl border border-line bg-panel p-3 text-sm text-fg-2" role="status">
+              {message}
+            </p>
+          ) : null}
+
           <section className="space-y-4" aria-labelledby="automation-recipes-heading">
             <h2 id="automation-recipes-heading" className="text-xl font-bold tracking-tight text-fg">
               {ko ? "자동화 레시피" : "Automation recipes"}
@@ -159,19 +355,34 @@ export function AutomationHubPage() {
               <ActionableEmptyState
                 icon={Workflow}
                 title={ko ? "아직 준비된 자동화 레시피가 없어요" : "No automation recipes yet"}
-                description={ko
-                  ? "서버에서 제공하는 레시피 템플릿이 아직 없어요. 공급자 연동 상태를 연동 센터에서 먼저 확인해 보세요."
-                  : "No recipe templates are available from the server yet. Check provider connections in the integration center first."}
+                description={
+                  ko
+                    ? "서버에서 제공하는 레시피 템플릿이 아직 없어요. 공급자 연동 상태를 연동 센터에서 먼저 확인해 보세요."
+                    : "No recipe templates are available from the server yet. Check provider connections in the integration center first."
+                }
                 primary={{ href: "/settings/integrations", label: ko ? "연동 센터 열기" : "Open integration center" }}
               />
+            ) : filteredRecipes.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-line bg-card p-8 text-center">
+                <p className="text-sm text-fg-2">{ko ? "선택한 조건에 맞는 자동화 레시피가 없어요." : "No recipes match these filters."}</p>
+                <button
+                  type="button"
+                  onClick={() => updateFilterParams({ filter: "all", q: "" })}
+                  className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11" })}
+                >
+                  {ko ? "필터 초기화" : "Reset filters"}
+                </button>
+              </div>
             ) : null}
-            {recipes.map((recipe) => {
+            {filteredRecipes.map((recipe) => {
               const validation = validations[recipe.id];
               return (
                 <article key={recipe.id} className="rounded-2xl border border-line bg-card p-5">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex items-start gap-3">
-                      <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Workflow size={18} aria-hidden /></span>
+                      <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
+                        <Workflow size={18} aria-hidden />
+                      </span>
                       <div>
                         <input
                           aria-label={ko ? "자동화 이름" : "Recipe name"}
@@ -185,7 +396,7 @@ export function AutomationHubPage() {
                         <p className="mt-1 text-xs text-fg-3">{recipe.trigger}</p>
                       </div>
                     </div>
-                    <label className="inline-flex items-center gap-2 text-sm font-semibold text-fg-2">
+                    <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-fg-2">
                       <input
                         type="checkbox"
                         checked={recipe.enabled}
@@ -208,12 +419,12 @@ export function AutomationHubPage() {
                             const providerId = event.currentTarget.value;
                             updateRecipe(recipe.id, (current) => ({
                               ...current,
-                              actions: current.actions.map((item, actionIndex) => (
-                                actionIndex === index ? { ...item, providerId } : item
-                              )),
+                              actions: current.actions.map((item, actionIndex) =>
+                                actionIndex === index ? { ...item, providerId } : item,
+                              ),
                             }));
                           }}
-                          className="mt-2 min-h-10 w-full rounded-lg border border-line bg-canvas px-2 text-sm text-fg"
+                          className="mt-2 min-h-11 w-full rounded-lg border border-line bg-canvas px-2 text-sm text-fg"
                         >
                           {providerOptions.map((provider) => (
                             <option key={provider.id} value={provider.id}>
@@ -227,14 +438,19 @@ export function AutomationHubPage() {
                   <div className="mt-5 flex flex-wrap items-center gap-3">
                     <button
                       type="button"
-                      disabled={busyId === recipe.id}
+                      disabled={busyId === recipe.id || validatingAll}
                       onClick={() => void validate(recipe)}
-                      className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold text-fg"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold text-fg"
                     >
-                      <Play size={15} aria-hidden /> {busyId === recipe.id ? (ko ? "검증 중" : "Validating") : (ko ? "실행 가능성 검증" : "Validate")}
+                      <Play size={15} aria-hidden />
+                      {busyId === recipe.id ? (ko ? "검증 중" : "Validating") : (ko ? "실행 가능성 검증" : "Validate")}
                     </button>
                     {validation ? (
-                      <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${validation.executable ? "text-good" : validation.valid ? "text-warn" : "text-danger"}`}>
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-sm font-semibold ${
+                          validation.executable ? "text-good" : validation.valid ? "text-warn" : "text-danger"
+                        }`}
+                      >
                         <CheckCircle2 size={15} aria-hidden />
                         {validation.executable
                           ? (ko ? "실행 가능" : "Executable")
@@ -246,7 +462,9 @@ export function AutomationHubPage() {
                   </div>
                   {validation && (validation.errors.length > 0 || validation.warnings.length > 0) ? (
                     <ul className="mt-4 space-y-1 text-xs text-fg-3">
-                      {[...validation.errors, ...validation.warnings].map((item) => <li key={item}>• {item}</li>)}
+                      {[...validation.errors, ...validation.warnings].map((item) => (
+                        <li key={item}>• {item}</li>
+                      ))}
                     </ul>
                   ) : null}
                 </article>
