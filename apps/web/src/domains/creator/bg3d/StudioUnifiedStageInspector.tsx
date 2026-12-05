@@ -408,11 +408,11 @@ export function StudioUnifiedStageInspector({
                   : "border-transparent bg-card/70 text-fg-2 hover:border-line hover:bg-raised hover:text-fg font-medium",
               )}
             >
-              <span className="inline-flex items-center gap-1 text-[11px] leading-tight">
+              <span className="inline-flex items-center gap-1 text-xs leading-tight">
                 <Icon size={12} aria-hidden />
                 <span className="tabular-nums">{item.step}</span>
               </span>
-              <span className="truncate text-[11px] leading-tight">{bt(item.ko, item.en)}</span>
+              <span className="truncate text-xs leading-tight">{bt(item.ko, item.en)}</span>
             </button>
           );
         })}
@@ -426,7 +426,7 @@ export function StudioUnifiedStageInspector({
               ? selectedLabel
               : bt("선택된 항목 없음 · 화면에서 클릭하세요", "Nothing selected · Click an object in 3D")}
           </p>
-          <span className="shrink-0 text-[11px] tabular-nums text-fg-3">
+          <span className="shrink-0 text-xs tabular-nums text-fg-3">
             {bt(
               `배경 ${primitives.length} · 인물/모델 ${customModels.length + sharedCharacters.length}`,
               `Stage ${primitives.length} · Cast ${customModels.length + sharedCharacters.length}`,

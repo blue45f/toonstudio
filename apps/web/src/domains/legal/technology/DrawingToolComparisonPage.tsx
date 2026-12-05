@@ -5,7 +5,7 @@ import {
   GitCompareArrows,
   Layers3,
   Scale,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 
 import {
@@ -183,7 +183,7 @@ export function DrawingToolComparisonPage() {
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {summaryFacts.map((fact) => (
             <div key={fact.label} className="rounded-3xl border border-line/75 bg-card/80 px-4 py-4 sm:px-5">
-              <dd className="font-display text-2xl font-black tracking-tight tabular-nums text-fg sm:text-3xl">
+              <dd className="font-display text-2xl font-bold tracking-tight tabular-nums text-fg sm:text-3xl">
                 {fact.value}
               </dd>
               <dt className="mt-1 break-keep text-xs leading-5 text-fg-3">{fact.label}</dt>
@@ -203,7 +203,7 @@ export function DrawingToolComparisonPage() {
         <p className="eyebrow text-accent">{copy.profilesEyebrow}</p>
         <h2
           id="drawing-profiles-heading"
-          className="mt-2 break-keep text-xl font-black tracking-tight text-fg sm:text-2xl"
+          className="mt-2 break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl"
         >
           {copy.profilesTitle}
         </h2>
@@ -227,12 +227,12 @@ export function DrawingToolComparisonPage() {
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-base font-black text-fg">{profile.name}</h3>
+                    <h3 className="text-base font-bold text-fg">{profile.name}</h3>
                     <p className="mt-0.5 break-keep text-xs text-fg-3">
                       {pick(profile.engineSummary, locale)}
                     </p>
                   </div>
-                  <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[11px] font-bold tabular-nums text-fg-2">
+                  <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold tabular-nums text-fg-2">
                     {locale === "ko"
                       ? `지원 ${stats.supported} · 부분 ${stats.partial}${stats.plugin > 0 ? ` · 외부 ${stats.plugin}` : ""}`
                       : `Full ${stats.supported} · Partial ${stats.partial}${stats.plugin > 0 ? ` · Plugin ${stats.plugin}` : ""}`}
@@ -275,7 +275,7 @@ export function DrawingToolComparisonPage() {
         </div>
         <h2
           id="drawing-honesty-heading"
-          className="mt-2 break-keep text-xl font-black tracking-tight text-fg sm:text-2xl"
+          className="mt-2 break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl"
         >
           {copy.honestyTitle}
         </h2>
@@ -285,7 +285,7 @@ export function DrawingToolComparisonPage() {
 
         {/* 경쟁 툴이 실제로 앞서는 지점 */}
         <div className="mt-6">
-          <h3 className="flex items-center gap-2 text-sm font-black text-fg sm:text-base">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-fg sm:text-base">
             <Award size={16} className="text-cool" aria-hidden="true" />
             <span>{copy.competitorStrengthsTitle}</span>
           </h3>
@@ -299,11 +299,11 @@ export function DrawingToolComparisonPage() {
                   className="rounded-2xl border border-line/70 bg-card/85 p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="rounded-full border border-cool/35 bg-cool/10 px-2.5 py-0.5 text-[11px] font-bold text-cool">
+                    <span className="rounded-full border border-cool/35 bg-cool/10 px-2.5 py-0.5 text-xs font-bold text-cool">
                       {profile.name}
                     </span>
                   </div>
-                  <h4 className="mt-2 break-keep text-sm font-black text-fg">
+                  <h4 className="mt-2 break-keep text-sm font-bold text-fg">
                     {pick(note.advantageTitle, locale)}
                   </h4>
                   <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">
@@ -317,7 +317,7 @@ export function DrawingToolComparisonPage() {
 
         {/* ToonStudio 현재 한계 vs 브라우저 WebGPU 차별점 */}
         <div className="mt-8 border-t border-line/70 pt-6">
-          <h3 className="flex items-center gap-2 text-sm font-black text-fg sm:text-base">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-fg sm:text-base">
             <Layers3 size={16} className="text-accent" aria-hidden="true" />
             <span>{copy.toonLimitsTitle}</span>
           </h3>
@@ -329,8 +329,8 @@ export function DrawingToolComparisonPage() {
                 className="grid gap-3 py-4 lg:grid-cols-[13.5rem_minmax(0,1fr)_minmax(0,1fr)]"
               >
                 <div>
-                  <h4 className="break-keep text-sm font-black text-fg">{pick(item.area, locale)}</h4>
-                  <ul className="mt-2 space-y-1 font-mono text-[11px] text-fg-3">
+                  <h4 className="break-keep text-sm font-bold text-fg">{pick(item.area, locale)}</h4>
+                  <ul className="mt-2 space-y-1 font-mono text-xs text-fg-3">
                     {item.repoPaths.map((repoPath) => (
                       <li key={repoPath} className="break-all">
                         {repoPath}
@@ -349,7 +349,7 @@ export function DrawingToolComparisonPage() {
                 </div>
                 <div className="rounded-2xl border border-accent/30 bg-accent-soft/25 px-4 py-3">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-accent">
-                    <Sparkles size={14} aria-hidden="true" />
+                    <Compass size={14} aria-hidden="true" />
                     <span>{copy.edgeBadge}</span>
                   </div>
                   <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">
@@ -367,7 +367,7 @@ export function DrawingToolComparisonPage() {
         className="mt-10 rounded-3xl border border-line/75 bg-card/75 p-5 sm:p-6"
         aria-labelledby="drawing-next-heading"
       >
-        <h2 id="drawing-next-heading" className="break-keep text-lg font-black text-fg">
+        <h2 id="drawing-next-heading" className="break-keep text-lg font-bold text-fg">
           {copy.nextTitle}
         </h2>
         <p className="mt-1.5 max-w-3xl break-keep text-sm leading-6 text-fg-2">

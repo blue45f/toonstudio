@@ -156,7 +156,7 @@ export function Studio3dAssetQualityPanel({
         {" "}{copy("고른 메모리 모드는 그대로 두고, 화면이 복구되기 전에는 고품질을 새로 켜지 않아요.", "The selected memory mode is preserved. High-quality admission cannot be newly enabled before viewport recovery.")}
       </p>}
       {notice && <p role="status" className="text-xs leading-relaxed text-fg-2">{notice}</p>}
-      <p className="text-[0.65rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         새로 불러오는 배경 3D 모델부터 적용돼요. 이미 놓은 원본을 자동으로 지우거나 바꾸지 않고, 자동 모드로 돌아가도 지금 쓰는 메모리가 바로 줄지는 않아요.
         CC0 라이브러리에서 원본 또는 텍스처 메모리 절약본을 선택해 가져오세요.
       </p>

@@ -12,7 +12,7 @@ import {
   Save,
   Shapes,
   Smile,
-  Sparkles,
+  Compass,
   Undo2,
   X,
 } from "lucide-react";
@@ -390,7 +390,7 @@ export function StudioQuickStartPanel({
             <p
               id="studio-quick-start-description"
               hidden={!expanded}
-              className="mt-0.5 max-w-[48ch] text-[0.7rem] leading-snug text-fg-3"
+              className="mt-0.5 max-w-[48ch] text-xs leading-snug text-fg-3"
             >
               {localizeText(
                 t,
@@ -437,7 +437,7 @@ export function StudioQuickStartPanel({
             <h2 className="text-xs font-bold text-fg">
               {copy.workflowTitle}
             </h2>
-            <span className="rounded-md bg-accent-soft px-2 py-1 text-[0.65rem] font-semibold text-accent ring-1 ring-accent/15">
+            <span className="rounded-md bg-accent-soft px-2 py-1 text-xs font-semibold text-accent ring-1 ring-accent/15">
               {copy.workflowReady}
             </span>
           </div>
@@ -456,7 +456,7 @@ export function StudioQuickStartPanel({
               </span>
               <span className="min-w-0">
                 <span className="block text-xs font-bold text-fg">1. {copy.select}</span>
-                <span className="mt-1 block text-[0.66rem] leading-snug text-fg-3">
+                <span className="mt-1 block text-xs leading-snug text-fg-3">
                   {copy.selectHint(selectShortcut)}
                 </span>
               </span>
@@ -473,7 +473,7 @@ export function StudioQuickStartPanel({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs font-bold text-fg">2. {copy.draw}</span>
-                  <span className="mt-1 block text-[0.66rem] leading-snug text-fg-2">
+                  <span className="mt-1 block text-xs leading-snug text-fg-2">
                     {copy.drawHint(drawShortcut)}
                   </span>
                 </span>
@@ -492,7 +492,7 @@ export function StudioQuickStartPanel({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs font-bold text-fg">3. {copy.dialogue}</span>
-                  <span className="mt-1 block text-[0.66rem] leading-snug text-fg-3">
+                  <span className="mt-1 block text-xs leading-snug text-fg-3">
                     {copy.dialogueHint(dialogueShortcut)}
                   </span>
                 </span>
@@ -512,7 +512,7 @@ export function StudioQuickStartPanel({
                   4. {copy.saveUndo}
                   <Undo2 size={12} className="text-fg-3" aria-hidden />
                 </span>
-                <span className="mt-1 block text-[0.66rem] leading-snug text-fg-3">
+                <span className="mt-1 block text-xs leading-snug text-fg-3">
                   {copy.saveUndoHint(undoShortcut)}
                 </span>
               </span>
@@ -528,7 +528,7 @@ export function StudioQuickStartPanel({
                 "col-span-2 min-h-11 touch-manipulation justify-center gap-1.5 px-3 text-xs sm:col-span-1",
               )}
             >
-              <Sparkles size={15} aria-hidden />
+              <Compass size={15} aria-hidden />
               {localizeText(t, "웹툰 흐름으로 시작", "studio.quickStart.quickComic")}
             </button>
             <button
@@ -565,7 +565,7 @@ export function StudioQuickStartPanel({
                 <span className="block font-bold text-fg">
                   {copy.moreTitle}
                 </span>
-                <span className="mt-0.5 block truncate text-[0.65rem] text-fg-3">
+                <span className="mt-0.5 block truncate text-xs text-fg-3">
                   {copy.moreHint}
                 </span>
               </span>
@@ -593,8 +593,8 @@ export function StudioQuickStartPanel({
                         <Icon size={13} aria-hidden />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-[0.7rem] font-bold leading-tight text-fg [word-break:keep-all]">{item.label}</span>
-                        <span className="mt-0.5 block truncate text-[0.62rem] text-fg-3">{item.hint}</span>
+                        <span className="block text-xs font-bold leading-tight text-fg [word-break:keep-all]">{item.label}</span>
+                        <span className="mt-0.5 block truncate text-xs text-fg-3">{item.hint}</span>
                       </span>
                       <ChevronRight size={13} className="shrink-0 text-fg-3 group-hover:text-accent" aria-hidden />
                     </span>
@@ -606,7 +606,7 @@ export function StudioQuickStartPanel({
 
           <p
             data-studio-quickstart-reopen-hint="true"
-            className="mt-2.5 border-t border-line px-1 pt-2 text-[0.65rem] leading-snug text-fg-3"
+            className="mt-2.5 border-t border-line px-1 pt-2 text-xs leading-snug text-fg-3"
           >
             {copy.reopenHint}
           </p>

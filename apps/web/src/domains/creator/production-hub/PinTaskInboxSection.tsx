@@ -114,7 +114,7 @@ export function PinTaskInboxSection({
               <>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={cn(
-                    "rounded-full border px-2 py-0.5 text-[0.7rem]",
+                    "rounded-full border px-2 py-0.5 text-xs",
                     urgent
                       ? "border-accent bg-accent-soft font-bold text-fg"
                       : "border-line bg-card text-fg-2",

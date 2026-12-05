@@ -115,7 +115,7 @@ function ToggleSetting({
       <span className="min-w-0">
         <span className="block text-xs font-semibold text-fg-2">{label}</span>
         {description ? (
-          <span className="mt-0.5 block text-[0.68rem] leading-relaxed text-fg-3">
+          <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
             {description}
           </span>
         ) : null}
@@ -212,13 +212,13 @@ export function StudioFloodFillPanel({
               <h3 id={titleId} className="text-sm font-bold text-fg">
                 고급 채우기
               </h3>
-              <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 메인 캔버스에서 선화 안쪽을 바로 채워요.
               </p>
             </div>
           </div>
           <span
-            className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-good/30 bg-good/10 px-2 text-[0.64rem] font-semibold text-good"
+            className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-good/30 bg-good/10 px-2 text-xs font-semibold text-good"
             title="이미지와 설정은 서버로 보내지 않아요."
           >
             <ShieldCheck size={12} aria-hidden="true" />
@@ -265,7 +265,7 @@ export function StudioFloodFillPanel({
                 ? "채우기 도구 종료"
                 : "캔버스에서 채우기"}
           </button>
-          <p id={toolHelpId} className="mt-1.5 text-center text-[0.67rem] leading-relaxed text-fg-3">
+          <p id={toolHelpId} className="mt-1.5 text-center text-xs leading-relaxed text-fg-3">
             {busy
               ? active
                 ? "진행 중에도 이 버튼으로 계산과 채우기 도구를 끝낼 수 있어요."
@@ -282,7 +282,7 @@ export function StudioFloodFillPanel({
           <p
             id={unsupportedId}
             role="alert"
-            className="flex min-h-11 min-w-0 items-start gap-2 rounded-lg border border-warn/35 bg-warn/10 px-3 py-2 text-[0.68rem] leading-relaxed text-warn"
+            className="flex min-h-11 min-w-0 items-start gap-2 rounded-lg border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn"
           >
             <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 break-words">{targetUnsupportedReason}</span>
@@ -295,7 +295,7 @@ export function StudioFloodFillPanel({
             <label htmlFor={`${scopeId}-color`} className="block text-xs font-semibold text-fg-2">
               채우기 색상
             </label>
-            <span className="mt-1 block truncate font-mono text-[0.68rem] tabular-nums text-fg-3">
+            <span className="mt-1 block truncate font-mono text-xs tabular-nums text-fg-3">
               {fillColor.toUpperCase()}
             </span>
           </div>
@@ -363,7 +363,7 @@ export function StudioFloodFillPanel({
           <p
             id={scopeHelpId}
             className={cx(
-              "mt-1.5 text-[0.67rem] leading-relaxed",
+              "mt-1.5 text-xs leading-relaxed",
               selectedScopeUnavailable ? "text-warn" : "text-fg-3"
             )}
           >
@@ -406,14 +406,14 @@ export function StudioFloodFillPanel({
                   controlFocusClass
                 )}
               />
-              <p id={toleranceHelpId} className="mt-1.5 text-[0.67rem] leading-relaxed text-fg-3">
+              <p id={toleranceHelpId} className="mt-1.5 text-xs leading-relaxed text-fg-3">
                 캔버스에서 채울 지점을 누른 채 옆으로 드래그하면 허용 오차를 %로 조절하며 미리볼
                 수 있어요. 손을 떼면 그 값으로 채우고, 취소하면 원래 값으로 돌아가요.
               </p>
               {colorDropGesture ? (
                 <p
                   role="status"
-                  className="mt-1.5 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1.5 text-[0.67rem] font-semibold leading-relaxed text-accent"
+                  className="mt-1.5 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-1.5 text-xs font-semibold leading-relaxed text-accent"
                 >
                   임계값 드래그 중 {Math.round(colorDropGesture.percent)}% · 손을 떼면 이 값으로
                   채우고, 취소하면 {Math.round(colorDropGesture.startPercent)}%로 돌아가요.
@@ -484,7 +484,7 @@ export function StudioFloodFillPanel({
                   controlFocusClass
                 )}
               />
-              <p id={closeGapHelpId} className="mt-1.5 text-[0.67rem] leading-relaxed text-fg-3">
+              <p id={closeGapHelpId} className="mt-1.5 text-xs leading-relaxed text-fg-3">
                 펜 선이 조금 끊겨 있어도 색이 밖으로 새지 않게 틈을 메워 채워요. 0으로 두면 틈을
                 메우지 않아요.
               </p>
@@ -537,7 +537,7 @@ export function StudioFloodFillPanel({
               <span className="truncate text-xs font-semibold text-fg">번짐 범위 미리보기</span>
               <span
                 className={cx(
-                  "shrink-0 rounded-full px-1.5 py-0.5 text-[0.62rem] font-semibold",
+                  "shrink-0 rounded-full px-1.5 py-0.5 text-xs font-semibold",
                   bleedPreview.riskLevel === "wide"
                     ? "bg-warn/15 text-warn"
                     : bleedPreview.riskLevel === "moderate"
@@ -552,7 +552,7 @@ export function StudioFloodFillPanel({
                     : "안정 범위"}
               </span>
             </div>
-            <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {bleedPreview.summaryText}
             </p>
           </div>
@@ -701,13 +701,13 @@ export function StudioFloodFillPanel({
             <span className="min-w-0 truncate">
               {selectedIsReference ? "선택 레이어 참조 해제" : "선택 레이어를 참조로 설정"}
             </span>
-            <span className="shrink-0 font-mono text-[0.65rem] tabular-nums opacity-75">
+            <span className="shrink-0 font-mono text-xs tabular-nums opacity-75">
               {safeReferenceLayerCount}
             </span>
           </button>
         ) : null}
 
-        <p className="flex min-w-0 items-start gap-2 border-y border-line/60 py-2.5 text-[0.67rem] leading-relaxed text-fg-3">
+        <p className="flex min-w-0 items-start gap-2 border-y border-line/60 py-2.5 text-xs leading-relaxed text-fg-3">
           <Info size={14} className="mt-0.5 shrink-0 text-cool" aria-hidden="true" />
           <span className="min-w-0 break-words">
             ‘표시 래스터’는 보이는 래스터 원본만 합성하고 편집 대상은 빼요. 필터, 마스크, 기울임
@@ -722,7 +722,7 @@ export function StudioFloodFillPanel({
             aria-live="polite"
             aria-atomic="true"
             className={cx(
-              "min-w-0 rounded-lg border px-3 py-2 text-[0.68rem] leading-relaxed",
+              "min-w-0 rounded-lg border px-3 py-2 text-xs leading-relaxed",
               busy
                 ? "border-line bg-card text-fg-2"
                 : diagnostics?.status === "applied"
@@ -754,7 +754,7 @@ export function StudioFloodFillPanel({
               </span>
             </div>
             {diagnostics ? (
-              <dl className="mt-2 flex min-w-0 flex-wrap gap-x-3 gap-y-1 border-t border-current/15 pt-2 font-mono text-[0.64rem] tabular-nums">
+              <dl className="mt-2 flex min-w-0 flex-wrap gap-x-3 gap-y-1 border-t border-current/15 pt-2 font-mono text-xs tabular-nums">
                 <div className="flex gap-1">
                   <dt className="font-sans opacity-75">{hasAccumulatedPreview ? "이번 적용" : "적용"}</dt>
                   <dd>{formatPixelCount(diagnostics.paintedPixelCount)}px</dd>

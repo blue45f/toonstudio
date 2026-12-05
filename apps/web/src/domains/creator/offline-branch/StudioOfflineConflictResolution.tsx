@@ -80,11 +80,11 @@ export function StudioOfflineConflictResolution({ conflicts, resolve }: StudioOf
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <div>
               <button type="button" disabled={busyOperation !== null || !detail.canKeepCanonical} aria-describedby={`${reasonId} ${reasonId}-keep`} aria-busy={busyOperation === detail.operationId} onClick={() => void choose(detail, "keep-canonical")} className="min-h-11 w-full rounded-lg border border-line px-3 py-2 text-xs font-bold hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">{offlineConflictText("keep")}</button>
-              <p id={`${reasonId}-keep`} className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">{offlineConflictText("keepHelp")}</p>
+              <p id={`${reasonId}-keep`} className="mt-1 text-xs leading-relaxed text-fg-3">{offlineConflictText("keepHelp")}</p>
             </div>
             <div>
               <button type="button" disabled={busyOperation !== null || !detail.canReapplyLocal} aria-describedby={`${reasonId} ${reasonId}-reapply${disabledReason ? ` ${reasonId}-disabled` : ""}`} aria-busy={busyOperation === detail.operationId} onClick={() => void choose(detail, "reapply-local")} className="min-h-11 w-full rounded-lg border border-accent/40 px-3 py-2 text-xs font-bold hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50">{offlineConflictText("reapply")}</button>
-              <p id={`${reasonId}-reapply`} className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">{offlineConflictText("reapplyHelp")}</p>
+              <p id={`${reasonId}-reapply`} className="mt-1 text-xs leading-relaxed text-fg-3">{offlineConflictText("reapplyHelp")}</p>
             </div>
           </div>
           {disabledReason ? <p id={`${reasonId}-disabled`} className="mt-2 text-xs leading-relaxed text-fg-3">{disabledReason}</p> : null}

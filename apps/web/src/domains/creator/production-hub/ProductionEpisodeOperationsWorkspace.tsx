@@ -12,7 +12,7 @@ import {
   ListChecks,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
+  Compass,
   TimerReset,
 } from "lucide-react";
 import { Suspense, useMemo, useState, type FormEvent } from "react";
@@ -130,10 +130,10 @@ function MetricCard({
   return (
     <div className={cn("rounded-2xl border p-4", toneClass)}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-fg-3">{label}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{label}</p>
         <Icon className="size-4 text-fg-3" aria-hidden="true" />
       </div>
-      <p className="mt-2 text-2xl font-black tracking-tight text-fg">{value}</p>
+      <p className="mt-2 text-2xl font-bold tracking-tight text-fg">{value}</p>
       <p className="mt-1 text-xs leading-5 text-fg-2">{detail}</p>
     </div>
   );
@@ -142,7 +142,7 @@ function MetricCard({
 function HealthBadge({ health, bt }: { readonly health: EpisodeDeadlineHealth; readonly bt: ProductionLocalize }) {
   return (
     <span className={cn(
-      "inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold",
+      "inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-xs font-bold",
       HEALTH_STYLES[health],
     )}>
       {episodeDeadlineHealthLabel(health, bt)}
@@ -224,11 +224,11 @@ function EpisodeOperationsCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-lg bg-raised px-2 py-1 text-xs font-black text-accent">{episodeLabel}</span>
+            <span className="rounded-lg bg-raised px-2 py-1 text-xs font-bold text-accent">{episodeLabel}</span>
             <HealthBadge health={row.health} bt={bt} />
             <span className="text-xs text-fg-3">{episodeStateLabel(row.episode.state, bt)}</span>
           </div>
-          <h3 className="mt-2 truncate text-lg font-black text-fg">{row.title}</h3>
+          <h3 className="mt-2 truncate text-lg font-bold text-fg">{row.title}</h3>
           <p className="mt-1 text-xs text-fg-2">
             {formatDateTime(row.releaseAt)} · <span className={attention ? "font-bold text-warn" : "font-semibold text-fg"}>{relativeDeadline(row.daysUntilRelease)}</span>
           </p>
@@ -247,10 +247,10 @@ function EpisodeOperationsCard({
         <div className="rounded-xl border border-line bg-panel p-3">
           <div className="flex items-center justify-between gap-3 text-xs">
             <span className="font-bold text-fg">공정 진행률</span>
-            <span className="font-black text-fg">{row.progressPercent}%</span>
+            <span className="font-bold text-fg">{row.progressPercent}%</span>
           </div>
           <div className="mt-2"><ProgressBar value={row.progressPercent} /></div>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-[0.6875rem] sm:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <div><p className="text-fg-3">완료 작업</p><p className="mt-1 font-bold text-fg">{row.completedTasks}/{row.totalTasks}</p></div>
             <div><p className="text-fg-3">잔여 공수</p><p className="mt-1 font-bold text-fg">{row.remainingHours}h</p></div>
             <div><p className="text-fg-3">지연 작업</p><p className={cn("mt-1 font-bold", row.overdueTasks.length ? "text-bad" : "text-fg")}>{row.overdueTasks.length}건</p></div>
@@ -264,7 +264,7 @@ function EpisodeOperationsCard({
         </div>
 
         <div className="rounded-xl border border-line bg-panel p-3">
-          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-fg-3">PM 확인 사유</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">PM 확인 사유</p>
           <ul className="mt-2 space-y-1.5 text-xs leading-5 text-fg-2">
             {row.healthReasons.map((reason) => (
               <li key={reason} className="flex gap-2">
@@ -291,7 +291,7 @@ function EpisodeOperationsCard({
       {row.riskyTasks.length > 0 || row.overdueTasks.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {[...new Map([...row.overdueTasks, ...row.riskyTasks].map((task) => [task.id, task])).values()].slice(0, 6).map((task) => (
-            <span key={task.id} className="rounded-full border border-warn/30 bg-warn/10 px-2 py-1 text-[0.6875rem] font-semibold text-warn">
+            <span key={task.id} className="rounded-full border border-warn/30 bg-warn/10 px-2 py-1 text-xs font-semibold text-warn">
               {task.title} · {task.status}
             </span>
           ))}
@@ -322,7 +322,7 @@ function EpisodeOperationsCard({
               {saving ? "일정 재배치 중…" : row.missingProcessKeys.length > 0 ? "표준 공정 구성" : "미완료 공정 재배치"}
             </button>
           </div>
-          <p className="mt-2 text-[0.6875rem] leading-5 text-fg-3">
+          <p className="mt-2 text-xs leading-5 text-fg-3">
             게시일을 기준으로 대본, 콘티, 선화, 배경, 채색, 식자, 권리 검수, 공동 교정, 게시 준비를 역산해요. 완료된 작업의 마감은 바꾸지 않아요.
           </p>
         </div>
@@ -431,7 +431,7 @@ function NewEpisodeForm({
       <div className="flex items-start gap-3">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent"><CirclePlus className="size-5" aria-hidden="true" /></span>
         <div>
-          <h2 className="font-black text-fg">다음 회차와 전체 공정을 한 번에 만들기</h2>
+          <h2 className="font-bold text-fg">다음 회차와 전체 공정을 한 번에 만들기</h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">회차 기획 문서와 9단계 표준 작업, 담당 역할, 의존성, 게시 마감을 하나의 저장으로 생성해요.</p>
         </div>
       </div>
@@ -459,7 +459,7 @@ function NewEpisodeForm({
           />
         </label>
         <button type="submit" className={buttonClass({ size: "sm" })} disabled={!canEdit || submitting || !title.trim() || !releaseDraft}>
-          <Sparkles className="size-3.5" aria-hidden="true" />{submitting ? bt("회차 생성 중…", "Creating episode…") : `${episodeNumber}화 생성`}
+          <Compass className="size-3.5" aria-hidden="true" />{submitting ? bt("회차 생성 중…", "Creating episode…") : `${episodeNumber}화 생성`}
         </button>
       </div>
     </form>
@@ -507,7 +507,7 @@ export function ProductionEpisodeOperationsWorkspace({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent"><ListChecks className="size-4" aria-hidden="true" /> Serialization operations</div>
-            <h2 className="mt-2 text-2xl font-black tracking-tight text-fg">연재·회차 운영실</h2>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg">연재·회차 운영실</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">작가와 PD가 회차별 제작 상태, 게시 마감, 공수와 버퍼를 같은 기준으로 보고 위험을 조기에 조정해요.</p>
           </div>
           <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label="회차 표시 범위">
@@ -552,7 +552,7 @@ export function ProductionEpisodeOperationsWorkspace({
         warningTone === "danger" ? "border-bad/35 bg-bad/10" : warningTone === "warning" ? "border-warn/35 bg-warn/10" : "border-good/35 bg-good/10",
       )} role="status">
         {warningTone === "success" ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden="true" /> : <AlertTriangle className={cn("mt-0.5 size-5 shrink-0", warningTone === "danger" ? "text-bad" : "text-warn")} aria-hidden="true" />}
-        <div><p className="text-sm font-black text-fg">오늘의 운영 판단</p><p className="mt-1 text-xs leading-5 text-fg-2">{operationsWarning}</p></div>
+        <div><p className="text-sm font-bold text-fg">오늘의 운영 판단</p><p className="mt-1 text-xs leading-5 text-fg-2">{operationsWarning}</p></div>
       </div>
 
       <NewEpisodeForm aggregate={aggregate} execute={execute} canEdit={canEdit} suggestedDate={suggestedReleaseAt(overview)} />
@@ -565,14 +565,14 @@ export function ProductionEpisodeOperationsWorkspace({
       </section>
 
       <details className="rounded-2xl border border-line bg-card p-4">
-        <summary className="cursor-pointer text-sm font-black text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{aggregate.workflowProfile ? "저장된 팀 제작 공정 보기" : "표준 웹툰 제작 공정 보기"}</summary>
+        <summary className="cursor-pointer text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{aggregate.workflowProfile ? "저장된 팀 제작 공정 보기" : "표준 웹툰 제작 공정 보기"}</summary>
         {aggregate.workflowProfile ? <p className="mt-3 text-xs leading-5 text-fg-2">공정 간격은 의존 경로의 예상 공수를 하루 8시간으로 환산한 계획 초안이에요. 실제 근무일, 휴일, 개인별 가용량은 별도로 확인하세요.</p> : null}
         <div className="mt-4 grid gap-2 md:grid-cols-3">
           {(workflowEpisodePipeline(aggregate) ?? WEBTOON_EPISODE_PIPELINE).map((step, index) => (
             <div key={step.processKey} className="rounded-xl border border-line bg-panel p-3">
-              <div className="flex items-center justify-between gap-2"><span className="text-[0.6875rem] font-black text-accent">{String(index + 1).padStart(2, "0")}</span><span className="text-[0.6875rem] text-fg-3">게시 {step.daysBeforeRelease ? `${step.daysBeforeRelease}일 전` : "당일"}</span></div>
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-accent">{String(index + 1).padStart(2, "0")}</span><span className="text-xs text-fg-3">게시 {step.daysBeforeRelease ? `${step.daysBeforeRelease}일 전` : "당일"}</span></div>
               <p className="mt-1 text-sm font-bold text-fg">{step.label}</p>
-              <p className="mt-1 text-[0.6875rem] leading-5 text-fg-2">기준 공수 {step.likelyHours}h · 선행 {step.dependencyProcessKeys.length ? step.dependencyProcessKeys.join(", ") : "없음"}</p>
+              <p className="mt-1 text-xs leading-5 text-fg-2">기준 공수 {step.likelyHours}h · 선행 {step.dependencyProcessKeys.length ? step.dependencyProcessKeys.join(", ") : "없음"}</p>
             </div>
           ))}
         </div>

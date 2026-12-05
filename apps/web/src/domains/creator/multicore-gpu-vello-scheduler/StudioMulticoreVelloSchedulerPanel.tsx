@@ -360,7 +360,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
             <h2 id={headingId} className="text-sm font-bold tracking-tight text-fg [word-break:keep-all]">
               {pick("CPU · Vello GPU · NPU 스케줄러 계획 시뮬레이터", "CPU · Vello GPU · NPU Scheduler Plan Simulator")}
             </h2>
-            <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-[10px] font-semibold text-fg-2">Wave 53C</span>
+            <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs font-semibold text-fg-2">Wave 53C</span>
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
@@ -384,7 +384,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
               <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("CPU 논리 코어 수 (hardwareConcurrency)", "CPU Logical Cores (hardwareConcurrency)")}
             </span>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">WASM {cpuWorkerPool.activeWasmSimdWorkerCount}/{cpuWorkerPool.rawWasmSimdWorkerCount}</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">WASM {cpuWorkerPool.activeWasmSimdWorkerCount}/{cpuWorkerPool.rawWasmSimdWorkerCount}</span>
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={pick("CPU 코어 프리셋", "CPU core presets")}>
             {CORE_COUNT_PRESETS.map((cores) => (
@@ -394,7 +394,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-[11px] font-semibold text-fg-3">{pick("목표 주사율", "Target Hz")}</span>
+            <span className="text-xs font-semibold text-fg-3">{pick("목표 주사율", "Target Hz")}</span>
             {([120, 60] as const).map((hz) => (
               <button key={hz} type="button" data-testid={`target-hz-${hz}`} aria-pressed={targetFrameRateHz === hz} onClick={() => handleSelectFrameRate(hz)} className={`${targetFrameRateHz === hz ? BTN_ACTIVE : BTN_OUTLINE} tabular-nums`}>
                 {hz}Hz
@@ -409,7 +409,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
               <Flame className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
               {pick("Compute Pressure 열 상태", "Compute Pressure State")}
             </span>
-            <span data-testid="pressure-badge" className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${pressureMeta.tone}`}>
+            <span data-testid="pressure-badge" className={`rounded-md border px-2 py-0.5 text-xs font-bold ${pressureMeta.tone}`}>
               {isEn ? pressureMeta.en : pressureMeta.ko}
             </span>
           </div>
@@ -426,11 +426,11 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
           <div className="text-xs font-bold text-fg [word-break:keep-all]">{pick("지원 환경 가정", "Assumed environment")}</div>
           <button type="button" role="switch" aria-checked={coopCoepIsolated} data-testid="toggle-coop-coep-sab" onClick={handleToggleSab} className={`${SWITCH_BASE} ${coopCoepIsolated ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
             <span className="text-xs font-semibold">{pick("COOP/COEP SAB 지원 가정", "Assume COOP/COEP SAB")}</span>
-            <span className="font-mono text-[11px] font-bold">{coopCoepIsolated ? "SAB" : "MsgCh"}</span>
+            <span className="font-mono text-xs font-bold">{coopCoepIsolated ? "SAB" : "MsgCh"}</span>
           </button>
           <button type="button" role="switch" aria-checked={chromePreviewEnabled} data-testid="toggle-chrome-preview" onClick={handleToggleChromePreview} className={`${SWITCH_BASE} ${chromePreviewEnabled ? "border-accent bg-accent-soft text-accent" : "border-line bg-raised text-fg-2"}`}>
             <span className="text-xs font-semibold">{pick("Preview API 지원 가정", "Assume Preview APIs")}</span>
-            <span className="font-mono text-[11px] font-bold">{chromePreviewEnabled ? "ON" : "OFF"}</span>
+            <span className="font-mono text-xs font-bold">{chromePreviewEnabled ? "ON" : "OFF"}</span>
           </button>
         </div>
       </div>
@@ -438,14 +438,14 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
       {/* 4종 KPI 요약 카드 */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Cpu className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("CPU Work-Stealing 풀", "CPU Work-Stealing Pool")}</span>
           </div>
           <div data-testid="kpi-worker-summary" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
             {pick(`1 오디오 + 1 렌더 + ${cpuWorkerPool.activeWasmSimdWorkerCount} WASM`, `1 Audio + 1 Render + ${cpuWorkerPool.activeWasmSimdWorkerCount} WASM`)}
           </div>
-          <div data-testid="kpi-queue-transport" className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+          <div data-testid="kpi-queue-transport" className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
             {cpuWorkerPool.queueTransport === "sab-atomics-wait-async-ring"
               ? `SAB Atomics.waitAsync (${cpuWorkerPool.estimatedDispatchOverheadUs}µs)`
               : pick(`MessageChannel 폴백 (${cpuWorkerPool.estimatedDispatchOverheadUs}µs)`, `MessageChannel Fallback (${cpuWorkerPool.estimatedDispatchOverheadUs}µs)`)}
@@ -453,36 +453,36 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("Vello 6단계 GPU 컴퓨트", "Vello 6-Stage GPU Compute")}</span>
           </div>
           <div data-testid="kpi-vello-gpu-ms" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{formatMs(velloComputeGraph.totalEstimatedGpuMs)}</div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
             {pick(`비동기 사전컴파일 ${formatMs(velloComputeGraph.parallelAsyncPrecompileMs)} (${velloComputeGraph.precompileSpeedupRatio}×)`, `Async precompile ${formatMs(velloComputeGraph.parallelAsyncPrecompileMs)} (${velloComputeGraph.precompileSpeedupRatio}×)`)}
           </div>
         </div>
 
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Gauge className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("모델 프레임 시간 · 병렬 추정", "Modeled Frame Time & Overlap")}</span>
           </div>
           <div data-testid="kpi-frame-wall-ms" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">
             {formatMs(frameTimeline.totalFrameWallMs)} / {frameTimeline.frameBudgetMs}ms
           </div>
-          <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
             {pick(`직렬 대비 -${frameTimeline.parallelOverlapGainPct.toFixed(1)}% · ${frameTimeline.estimatedAchievableFps} FPS`, `-${frameTimeline.parallelOverlapGainPct.toFixed(1)}% vs serial · ${frameTimeline.estimatedAchievableFps} FPS`)}
           </div>
         </div>
 
         <div className={`rounded-xl border p-3 ${frameTimeline.meetsFrameBudget ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold">
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
             {frameTimeline.meetsFrameBudget ? <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
             <span>{pick("메인 스레드 차단 · 호환 현황", "Main Thread & Probe Status")}</span>
           </div>
           <div data-testid="kpi-main-blocking" className="mt-1 font-mono text-sm font-bold tabular-nums">{pick("차단율 미측정 · 목표 0%", "Blocking unmeasured · Target 0%")}</div>
-          <div data-testid="kpi-probe-counts" className="mt-0.5 text-[11px] tabular-nums [word-break:keep-all]">
+          <div data-testid="kpi-probe-counts" className="mt-0.5 text-xs tabular-nums [word-break:keep-all]">
             {pick(`안정 ${platformMatrix.activeStableCount} · Preview ${platformMatrix.activePreviewCount} · 폴백 ${platformMatrix.fallbackCount}`, `Stable ${platformMatrix.activeStableCount} · Preview ${platformMatrix.activePreviewCount} · Fallback ${platformMatrix.fallbackCount}`)}
           </div>
         </div>
@@ -510,11 +510,11 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
             <Activity className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("Vello 6단계 GPU 멀티스레드 컴퓨트 파이프라인", "Vello 6-Stage GPU Compute Pipeline")}</span>
           </div>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span className="font-mono text-xs text-fg-3 tabular-nums">
             {isEn ? velloComputeGraph.timingSourceLabelEn : velloComputeGraph.timingSourceLabelKo}
           </span>
         </div>
-        <p data-testid="vello-shader-source-example" className="text-[11px] text-fg-2">
+        <p data-testid="vello-shader-source-example" className="text-xs text-fg-2">
           {pick("분광 셰이더 후보 예제", "Spectral shader candidate example")}
           {" · "}
           {gpuSourceExample.shaders.spectralBrushVariant} ({gpuSourceExample.spectralStorageBytesPerPixel} B/px)
@@ -523,7 +523,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
         <div className="overflow-x-auto">
           <table data-testid="vello-stages-table" className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[11px] text-fg-3">
+              <tr className="border-b border-line text-xs text-fg-3">
                 <th scope="col" className="px-2 py-2 font-semibold">{pick("스테이지", "Stage")}</th>
                 <th scope="col" className="px-2 py-2 font-semibold">{pick("Workgroup · 바인딩", "Workgroup & Bindings")}</th>
                 <th scope="col" className="px-2 py-2 font-semibold">{pick("워프 점유율 제약", "Warp Occupancy")}</th>
@@ -536,25 +536,25 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
                 <tr key={stage.id} data-testid={`vello-stage-row-${stage.id}`} className="align-top">
                   <td className="px-2 py-2 font-semibold text-fg [word-break:keep-all]">
                     <div>{isEn ? stage.nameEn : stage.nameKo}</div>
-                    <div className="mt-0.5 text-[11px] font-normal text-fg-3">{isEn ? stage.roleEn : stage.roleKo}</div>
+                    <div className="mt-0.5 text-xs font-normal text-fg-3">{isEn ? stage.roleEn : stage.roleKo}</div>
                   </td>
-                  <td className="px-2 py-2 font-mono text-[11px] text-fg-2 tabular-nums">
+                  <td className="px-2 py-2 font-mono text-xs text-fg-2 tabular-nums">
                     <div>[{stage.workgroupSize.join("×")}]</div>
                     <div className="text-fg-3">{stage.storageBindingCount}S + {stage.uniformBindingCount}U ({stage.totalBindings})</div>
                   </td>
-                  <td className="px-2 py-2 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+                  <td className="px-2 py-2 text-xs text-fg-2 tabular-nums [word-break:keep-all]">
                     <div className="font-mono font-semibold text-fg">
                       {stage.warpOccupancy.estimatedOccupancyPct}% · SG{stage.warpOccupancy.targetSubgroupSize} · {(stage.warpOccupancy.estimatedSharedMemBytes / 1024).toFixed(0)}KB
                     </div>
                     <div className="text-fg-3">{isEn ? stage.warpOccupancy.bottleneckNoteEn : stage.warpOccupancy.bottleneckNoteKo}</div>
                   </td>
-                  <td className="px-2 py-2 text-[11px] [word-break:keep-all]">
-                    <span className={`inline-block rounded-md border px-2 py-0.5 font-mono text-[10px] font-semibold ${stage.fallbackActive ? "border-warn bg-warning-soft text-warn" : "border-good bg-good-soft text-good"}`}>
+                  <td className="px-2 py-2 text-xs [word-break:keep-all]">
+                    <span className={`inline-block rounded-md border px-2 py-0.5 font-mono text-xs font-semibold ${stage.fallbackActive ? "border-warn bg-warning-soft text-warn" : "border-good bg-good-soft text-good"}`}>
                       {stage.activeFeatureTag}
                     </span>
                     <div className="mt-1 text-fg-3">{pick("계획: ", "Plan: ")}{isEn ? stage.fallbackNoteEn : stage.fallbackNoteKo}</div>
                   </td>
-                  <td className="px-2 py-2 font-mono text-[11px] tabular-nums">
+                  <td className="px-2 py-2 font-mono text-xs tabular-nums">
                     <div className="font-bold text-fg">{formatMs(stage.estimatedGpuMs)}</div>
                     <div className="text-fg-3">W{stage.asyncPrecompile.parallelWave} · {stage.asyncPrecompile.estimatedCompileMs.toFixed(1)}ms</div>
                   </td>
@@ -572,13 +572,13 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
             <CheckCircle2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("최신 브라우저 · Chrome Preview 차세대 웹 플랫폼 10종 매트릭스", "10 Next-Gen Web Platform & Chrome Preview Matrix")}</span>
           </div>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">{platformMatrix.totalProbes} APIs</span>
+          <span className="font-mono text-xs text-fg-3 tabular-nums">{platformMatrix.totalProbes} APIs</span>
         </div>
 
         <div className="overflow-x-auto">
           <table data-testid="nextgen-platform-matrix-table" className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[11px] text-fg-3">
+              <tr className="border-b border-line text-xs text-fg-3">
                 <th scope="col" className="px-2 py-2 font-semibold">{pick("웹 플랫폼 API", "Web Platform API")}</th>
                 <th scope="col" className="px-2 py-2 font-semibold">{pick("지원 단계", "Support Track")}</th>
                 <th scope="col" className="px-2 py-2 font-semibold">{pick("브라우저 현황 · 역할", "Browser Status & Role")}</th>
@@ -590,18 +590,18 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
                 <tr key={entry.spec.id} data-testid={`probe-row-${entry.spec.id}`} className="align-top">
                   <td className="px-2 py-2 font-semibold text-fg [word-break:keep-all]">
                     <div>{isEn ? entry.spec.titleEn : entry.spec.titleKo}</div>
-                    <div className="mt-0.5 font-mono text-[10px] font-normal text-fg-3">{entry.spec.apiName}</div>
+                    <div className="mt-0.5 font-mono text-xs font-normal text-fg-3">{entry.spec.apiName}</div>
                   </td>
                   <td className="px-2 py-2">
-                    <span className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-bold ${probeStateBadgeClass(entry.runtimeState)}`}>
+                    <span className={`inline-block rounded-md border px-2 py-0.5 text-xs font-bold ${probeStateBadgeClass(entry.runtimeState)}`}>
                       {entry.runtimeState === "active-stable" ? pick("기본 지원 가정", "Assumed baseline") : entry.runtimeState === "active-preview" ? pick("Preview 지원 가정", "Assumed Preview/OT") : pick("폴백 가정", "Assumed fallback")}
                     </span>
                   </td>
-                  <td className="px-2 py-2 text-[11px] text-fg-2 [word-break:keep-all]">
+                  <td className="px-2 py-2 text-xs text-fg-2 [word-break:keep-all]">
                     <div>{isEn ? entry.statusReasonEn : entry.statusReasonKo}</div>
                     <div className="mt-0.5 text-fg-3">{isEn ? entry.spec.accelerationRoleEn : entry.spec.accelerationRoleKo}</div>
                   </td>
-                  <td className="px-2 py-2 text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? entry.spec.fallbackPathEn : entry.spec.fallbackPathKo}</td>
+                  <td className="px-2 py-2 text-xs text-fg-2 [word-break:keep-all]">{isEn ? entry.spec.fallbackPathEn : entry.spec.fallbackPathKo}</td>
                 </tr>
               ))}
             </tbody>
@@ -611,7 +611,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
 
       {/* 현재 구현 vs 목표 런타임 구분 및 JSON 매니페스트 내보내기 */}
       <div className="space-y-2.5 rounded-xl border border-line bg-card p-3.5">
-        <div className="grid grid-cols-1 gap-2 text-[11px] text-fg-2 md:grid-cols-2 [word-break:keep-all]">
+        <div className="grid grid-cols-1 gap-2 text-xs text-fg-2 md:grid-cols-2 [word-break:keep-all]">
           <p className="rounded-lg border border-line bg-canvas px-3 py-2">{isEn ? plan.honestScopeDisclosure.currentImplementationEn : plan.honestScopeDisclosure.currentImplementationKo}</p>
           <p className="rounded-lg border border-line bg-canvas px-3 py-2">{isEn ? plan.honestScopeDisclosure.targetRuntimeEn : plan.honestScopeDisclosure.targetRuntimeKo}</p>
         </div>
@@ -631,7 +631,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
         </div>
 
         {showJsonPreview && (
-          <pre data-testid="manifest-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="manifest-json-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {manifestJson}
           </pre>
         )}

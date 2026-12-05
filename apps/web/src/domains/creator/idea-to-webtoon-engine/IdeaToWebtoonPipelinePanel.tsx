@@ -23,7 +23,7 @@ import {
   FileJson,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Wand2,
   Wrench,
 } from "lucide-react";
@@ -249,7 +249,7 @@ export function IdeaToWebtoonPipelinePanel({
         <header className="i2w-header">
           <div>
             <span className="i2w-kicker">
-              <Sparkles size={14} aria-hidden="true" />
+              <Compass size={14} aria-hidden="true" />
               <span>{t("6단계 멀티모달 에이전트 디렉터 워크벤치", "6-Stage Multimodal Agent Director Workbench")}</span>
             </span>
             <h2 className="i2w-title">{activePlan.episodeTitle[locale]}</h2>
@@ -317,7 +317,7 @@ export function IdeaToWebtoonPipelinePanel({
                 className="i2w-btn i2w-btn--primary"
                 data-testid="i2w-generate-btn"
               >
-                <Sparkles size={15} aria-hidden="true" />
+                <Compass size={15} aria-hidden="true" />
                 <span>{t("6단계 파이프라인 생성", "Run 6-Stage Pipeline")}</span>
               </button>
             </div>

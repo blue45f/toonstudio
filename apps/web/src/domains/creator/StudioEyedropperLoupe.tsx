@@ -150,8 +150,8 @@ export function StudioEyedropperLoupe({
             style={{ backgroundColor: safeSwatch(sample?.hex) }}
           />
           <span className="min-w-0">
-            <span className="block text-[0.56rem] text-fg-3">채집</span>
-            <span className="block truncate font-mono text-[0.62rem] font-semibold uppercase text-fg">
+            <span className="block text-xs text-fg-3">채집</span>
+            <span className="block truncate font-mono text-xs font-semibold uppercase text-fg">
               {sampledHex}
             </span>
           </span>
@@ -163,14 +163,14 @@ export function StudioEyedropperLoupe({
             style={{ backgroundColor: safeSwatch(currentTargetColor) }}
           />
           <span className="min-w-0">
-            <span className="block text-[0.56rem] text-fg-3">{targetLabel}</span>
-            <span className="block truncate font-mono text-[0.62rem] uppercase text-fg-2">
+            <span className="block text-xs text-fg-3">{targetLabel}</span>
+            <span className="block truncate font-mono text-xs uppercase text-fg-2">
               {normalizeHexColor(currentTargetColor) ?? currentTargetColor}
             </span>
           </span>
         </span>
       </div>
-      <p className="mt-1.5 truncate text-center text-[0.56rem] text-fg-3">
+      <p className="mt-1.5 truncate text-center text-xs text-fg-3">
         {referenceLabel}{layerName ? ` · ${layerName}` : ""}
       </p>
     </aside>,

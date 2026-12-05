@@ -8,7 +8,7 @@ import {
   Pencil,
   Plus,
   Search,
-  Sparkles,
+  Compass,
   Upload,
   X,
 } from "lucide-react";
@@ -688,12 +688,12 @@ export function StudioPaletteLibraryPanel({
     >
       <div className="mb-2">
         <p className="text-xs font-semibold text-fg">내 팔레트</p>
-        <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
+        <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
           GPL, Adobe, JASC, CSS, JSON 팔레트를 한곳에서 주고받아요.
         </p>
       </div>
 
-      <p className="mb-2 text-[0.6rem] font-semibold text-fg-3" aria-live="polite">
+      <p className="mb-2 text-xs font-semibold text-fg-3" aria-live="polite">
         {storageState === "loading"
           ? frozenStatusText("studio.frozenStatus.palette.storageChecking", "SQLite/OPFS 팔레트 확인 중")
           : storageState === "sqlite"
@@ -708,7 +708,7 @@ export function StudioPaletteLibraryPanel({
       {message && (
         <div
           className={cx(
-            "mb-2 rounded-lg border px-2.5 py-2 text-[0.66rem] leading-relaxed",
+            "mb-2 rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
             message.tone === "error" && "border-bad/40 bg-bad/10 text-bad",
             message.tone === "warning" && "border-warn/40 bg-warn/10 text-fg",
             message.tone === "success" && "border-good/35 bg-good/10 text-fg"
@@ -741,7 +741,7 @@ export function StudioPaletteLibraryPanel({
       <div className="mb-2 grid grid-cols-2 gap-1.5">
         <label
           className={cx(
-            "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+            "flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
             busy && "pointer-events-none cursor-wait opacity-55"
           )}
           onPointerEnter={preloadStudioPaletteInterchangeModule}
@@ -762,14 +762,14 @@ export function StudioPaletteLibraryPanel({
           onClick={handleCreateFromRecent}
           disabled={busy || !seedColors || seedColors.length === 0}
           title={seedColors && seedColors.length > 0 ? "최근 사용한 색으로 새 팔레트 만들기" : frozenStatusText("studio.frozenStatus.palette.noRecentColors", "최근 사용한 색이 없어요")}
-          className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus size={14} aria-hidden /> 최근 색으로 만들기
         </button>
       </div>
 
       <label className="mb-2 block" onPointerEnter={preloadStudioPaletteInterchangeModule}>
-        <span className="mb-1 block text-[0.66rem] font-semibold text-fg-2">내보내기 형식</span>
+        <span className="mb-1 block text-xs font-semibold text-fg-2">내보내기 형식</span>
         <select
           value={exportFormat}
           disabled={busy}
@@ -781,7 +781,7 @@ export function StudioPaletteLibraryPanel({
         >
           {FORMAT_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
         </select>
-        <span id="palette-export-format-description" className="mt-1 block text-[0.62rem] leading-relaxed text-fg-3">
+        <span id="palette-export-format-description" className="mt-1 block text-xs leading-relaxed text-fg-3">
           {selectedFormat.description}
         </span>
       </label>
@@ -792,7 +792,7 @@ export function StudioPaletteLibraryPanel({
         aria-expanded={creatorOpen}
         disabled={busy}
         className={cx(
-          "mb-2 min-h-11 w-full rounded-lg px-2 text-[0.68rem] font-semibold transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-55",
+          "mb-2 min-h-11 w-full rounded-lg px-2 text-xs font-semibold transition-colors duration-150 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-55",
           creatorOpen ? "bg-raised text-fg-2" : "text-fg-3 hover:text-fg-2"
         )}
       >
@@ -823,7 +823,7 @@ export function StudioPaletteLibraryPanel({
             type="button"
             onClick={handleCreateFromPaste}
             disabled={busy || !newColorsText.trim()}
-            className="min-h-11 rounded-lg bg-accent px-3 text-[0.68rem] font-semibold text-on-accent transition-colors duration-150 hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-colors duration-150 hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
           >
             팔레트 만들기
           </button>
@@ -838,7 +838,7 @@ export function StudioPaletteLibraryPanel({
           aria-selected={activeTab === "all"}
           aria-label="내 팔레트 목록"
           onClick={() => setActiveTab("all")}
-          className={`flex-1 rounded py-1 text-[0.65rem] font-medium transition-colors ${
+          className={`flex-1 rounded py-1 text-xs font-medium transition-colors ${
             activeTab === "all" ? "bg-card text-accent shadow-sm" : "text-fg-3 hover:text-fg-2"
           }`}
         >
@@ -850,7 +850,7 @@ export function StudioPaletteLibraryPanel({
           aria-selected={activeTab === "presets"}
           aria-label="웹툰 추천 프리셋 보기"
           onClick={() => setActiveTab("presets")}
-          className={`flex-1 rounded py-1 text-[0.65rem] font-medium transition-colors ${
+          className={`flex-1 rounded py-1 text-xs font-medium transition-colors ${
             activeTab === "presets" ? "bg-card text-accent shadow-sm" : "text-fg-3 hover:text-fg-2"
           }`}
         >
@@ -868,9 +868,9 @@ export function StudioPaletteLibraryPanel({
                   type="button"
                   aria-label={`${preset.name} 내 팔레트로 저장`}
                   onClick={() => handleSavePreset(preset.name, preset.colors)}
-                  className="flex items-center gap-1 rounded border border-line bg-raised px-1.5 py-0.5 text-[0.58rem] font-medium text-fg-2 hover:border-accent hover:text-accent"
+                  className="flex items-center gap-1 rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2 hover:border-accent hover:text-accent"
                 >
-                  <Sparkles className="size-2.5" aria-hidden /> 내 저장소에 복사
+                  <Compass className="size-2.5" aria-hidden /> 내 저장소에 복사
                 </button>
               </div>
               <div
@@ -909,7 +909,7 @@ export function StudioPaletteLibraryPanel({
           )}
 
           {palettes.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-xs leading-relaxed text-fg-3">
               {frozenStatusText("studio.frozenStatus.palette.emptyTitle", "아직 저장된 팔레트가 없어요.")}<br />{frozenStatusText("studio.frozenStatus.palette.emptyDesc", "GPL, Adobe, JASC, CSS, JSON 파일을 가져오거나 최근 색으로 시작하세요.")}
             </p>
           ) : (
@@ -918,7 +918,7 @@ export function StudioPaletteLibraryPanel({
                 const isExpanded = expandedPaletteIds.has(palette.id);
                 const colorsToShow = isExpanded ? palette.colors : palette.colors.slice(0, SWATCH_PREVIEW_COUNT);
                 return (
-                  <article key={palette.id} className="rounded-lg border border-line bg-card px-2 py-1.5 transition-all hover:border-line-strong">
+                  <article key={palette.id} className="rounded-lg border border-line bg-card px-2 py-1.5 transition-[background-color,border-color,color,transform,opacity] hover:border-line-strong">
                     {/* Gradient bar preview */}
                     {palette.colors.length > 1 && (
                       <div
@@ -944,7 +944,7 @@ export function StudioPaletteLibraryPanel({
                       ) : (
                         <span className="min-w-0 flex-1 truncate text-xs font-medium text-fg" title={palette.name}>
                           {palette.name}
-                          <span className="ml-1 text-[0.62rem] text-fg-3">{palette.colors.length}색</span>
+                          <span className="ml-1 text-xs text-fg-3">{palette.colors.length}색</span>
                         </span>
                       )}
 
@@ -1024,7 +1024,7 @@ export function StudioPaletteLibraryPanel({
                           type="button"
                           onClick={() => setExpandedPaletteIds((prev) => new Set([...prev, palette.id]))}
                           aria-label={`${palette.name} 모든 ${palette.colors.length}색 펼치기`}
-                          className="flex size-11 items-center justify-center rounded-lg border border-line px-1 text-[0.62rem] font-semibold text-fg-3 hover:bg-raised hover:text-fg"
+                          className="flex size-11 items-center justify-center rounded-lg border border-line px-1 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg"
                         >
                           +{palette.colors.length - SWATCH_PREVIEW_COUNT}
                         </button>

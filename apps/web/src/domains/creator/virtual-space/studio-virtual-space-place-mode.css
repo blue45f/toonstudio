@@ -122,7 +122,7 @@
 
 .studio-vspace-place-btn--primary {
   border-color: transparent;
-  background: #4f46e5;
+  background: oklch(0.62 0.19 245);
   color: #ffffff;
 }
 
@@ -133,7 +133,7 @@
 .studio-vspace-place-btn:focus-visible,
 .studio-vspace-place-toast-close:focus-visible,
 .studio-vspace-place-chip-btn:focus-visible {
-  outline: 2px solid #4f46e5;
+  outline: 2px solid oklch(0.62 0.19 245);
   outline-offset: 2px;
 }
 

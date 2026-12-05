@@ -507,7 +507,7 @@ export function StudioShortcutsHelp({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p id="studio-shortcuts-title" className="text-sm font-bold text-fg">{t("studio.shortcuts.title")}</p>
-              <p className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {copy.subtitle}
               </p>
             </div>
@@ -570,7 +570,7 @@ export function StudioShortcutsHelp({
                   <h3 id="studio-top8-cheatsheet-title" className="text-xs font-bold text-fg">
                     {copy.top8Title}
                   </h3>
-                  <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[0.62rem] font-semibold text-accent">
+                  <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">
                     TOP 8
                   </span>
                 </div>
@@ -581,12 +581,12 @@ export function StudioShortcutsHelp({
                       className="flex flex-col justify-between rounded-lg border border-line/70 bg-card px-2.5 py-1.5"
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-[0.7rem] font-bold text-fg">{item.label}</span>
-                        <kbd className="shrink-0 rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-[0.62rem] font-semibold text-accent">
+                        <span className="text-xs font-bold text-fg">{item.label}</span>
+                        <kbd className="shrink-0 rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
                           {item.key}
                         </kbd>
                       </div>
-                      <span className="mt-0.5 text-[0.62rem] text-fg-3">{item.detail}</span>
+                      <span className="mt-0.5 text-xs text-fg-3">{item.detail}</span>
                     </div>
                   ))}
                 </div>
@@ -594,8 +594,8 @@ export function StudioShortcutsHelp({
                   data-studio-competitor-alias-tip="true"
                   className="mt-2.5 rounded-lg border border-line/70 bg-panel/90 px-2.5 py-2"
                 >
-                  <p className="text-[0.68rem] font-bold text-fg">{copy.migrationTitle}</p>
-                  <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">
+                  <p className="text-xs font-bold text-fg">{copy.migrationTitle}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                     {copy.migrationBody}
                   </p>
                   <div
@@ -631,7 +631,7 @@ export function StudioShortcutsHelp({
               </section>
 
               <section aria-labelledby="studio-familiar-operations-title">
-                <h3 id="studio-familiar-operations-title" className="text-[0.68rem] font-semibold text-fg-2">
+                <h3 id="studio-familiar-operations-title" className="text-xs font-semibold text-fg-2">
                   {copy.familiarTitle}
                 </h3>
                 <div className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -645,8 +645,8 @@ export function StudioShortcutsHelp({
                           </span>
                           <h4 className="text-xs font-semibold text-fg">{operation.title}</h4>
                         </div>
-                        <p className="mt-2 text-[0.68rem] leading-relaxed text-fg-3">{operation.body}</p>
-                        <kbd className="mt-2 inline-flex rounded-md border border-line bg-canvas px-1.5 py-0.5 font-mono text-[0.62rem] text-fg-2">
+                        <p className="mt-2 text-xs leading-relaxed text-fg-3">{operation.body}</p>
+                        <kbd className="mt-2 inline-flex rounded-md border border-line bg-canvas px-1.5 py-0.5 font-mono text-xs text-fg-2">
                           {operation.keys}
                         </kbd>
                       </article>
@@ -662,16 +662,16 @@ export function StudioShortcutsHelp({
 
           <section aria-labelledby="studio-shortcut-list-title" className={searching ? "" : "mt-4"}>
             <div className="mb-2 flex items-center justify-between gap-3">
-              <h3 id="studio-shortcut-list-title" className="text-[0.68rem] font-semibold text-fg-2">
+              <h3 id="studio-shortcut-list-title" className="text-xs font-semibold text-fg-2">
                 {searching ? copy.result(visibleShortcutCount + matchingContextRuleCount) : copy.allShortcuts}
               </h3>
-              <span className="text-[0.62rem] text-fg-3">{copy.toggleHint}</span>
+              <span className="text-xs text-fg-3">{copy.toggleHint}</span>
             </div>
           {visibleGroups.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2">
           {visibleGroups.map((g) => (
             <div key={g.titleKey}>
-              <p className="mb-1.5 text-[0.66rem] font-semibold uppercase tracking-wide text-fg-3">
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-fg-3">
                 {t(g.titleKey)}
               </p>
               <ul className="space-y-1">
@@ -684,12 +684,12 @@ export function StudioShortcutsHelp({
                       <span className="min-w-0">
                         <span>{t(r.labelKey)}</span>
                         {rowConflict ? (
-                          <span className="ml-1.5 inline-block rounded bg-warn/20 px-1 py-0.5 text-[0.58rem] font-semibold text-fg">
+                          <span className="ml-1.5 inline-block rounded bg-warn/20 px-1 py-0.5 text-xs font-semibold text-fg">
                             {rowConflict.role === "winner" ? (isKo ? "우선 실행" : "Runs") : (isKo ? "가려짐" : "Shadowed")}
                           </span>
                         ) : null}
                       </span>
-                      <kbd className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[0.66rem] ${rowConflict ? "border-warn/50 bg-warn/10 text-fg" : "border-line bg-card text-fg-3"}`}>
+                      <kbd className={`shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-xs ${rowConflict ? "border-warn/50 bg-warn/10 text-fg" : "border-line bg-card text-fg-3"}`}>
                         {r.keysKey && !r.actionId && !r.actionIds ? t(r.keysKey) : displayKeysForRow(r, effectiveShortcuts)}
                       </kbd>
                     </li>
@@ -713,7 +713,7 @@ export function StudioShortcutsHelp({
             </div>
           ) : null}
           </section>
-          <p className="mt-4 border-t border-line/50 pt-3 text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="mt-4 border-t border-line/50 pt-3 text-xs leading-relaxed text-fg-3">
             {t("studio.shortcuts.notice")}
           </p>
         </div>

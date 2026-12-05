@@ -355,7 +355,7 @@ describe("Fresh Ideas Unified Advancement Suite (14-Lens 4-Cut Parity, True 40/6
   });
 
   it("binds 02 personal experience slot with Korean IME guard, enforces Cross-Labs & Mode C privacy parity, and wires review-feedback preset & 5-part series promotion", async () => {
-    const writeTextMock = vi.fn(async () => undefined);
+    const writeTextMock = vi.fn(async (_text: string) => undefined);
     Object.assign(navigator, { clipboard: { writeText: writeTextMock } });
 
     const bundle = ingestFreshIdeasSources([

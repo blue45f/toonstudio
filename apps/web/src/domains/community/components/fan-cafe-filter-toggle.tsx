@@ -25,7 +25,7 @@ export function FanCafeFilterToggle({
       <span
         aria-hidden="true"
         className={cn(
-          "grid size-4 shrink-0 place-items-center rounded border text-[10px] font-bold leading-none transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent",
+          "grid size-4 shrink-0 place-items-center rounded border text-xs font-bold leading-none transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent",
           checked ? "border-accent bg-accent text-on-accent" : "border-line-strong bg-card text-transparent",
         )}
       >

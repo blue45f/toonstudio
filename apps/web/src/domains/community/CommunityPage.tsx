@@ -446,7 +446,7 @@ export function CommunityPage() {
               <section
                 aria-label={t(COPY.quickGuideRegion)}
                 data-testid="community-quick-guide"
-                className="mt-5 rounded-xl border border-line bg-panel/45 p-4"
+                className="mt-5 rounded-xl bg-raised/65 p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-medium text-fg-2">
@@ -466,8 +466,8 @@ export function CommunityPage() {
                         href={item.href}
                         className={
                           item.accent
-                            ? "ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent motion-reduce:transition-none"
-                            : "ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none"
+                            ? "ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent-soft px-3 text-xs font-medium text-accent transition-colors duration-150 hover:bg-accent/20 motion-reduce:transition-none"
+                            : "ink-arrow inline-flex min-h-11 items-center gap-1 rounded-lg bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-panel hover:text-fg motion-reduce:transition-none"
                         }
                       >
                         {t(item.label)}
@@ -514,7 +514,7 @@ export function CommunityPage() {
                       className="ink-frame flex flex-col justify-between gap-3 rounded-xl border border-line bg-card/80 p-4 transition-colors duration-150 hover:bg-card motion-reduce:transition-none"
                     >
                       <div>
-                        <div className="ink-cover ink-sheen mb-3 aspect-[16/9] w-full overflow-hidden rounded-lg border border-line/60 bg-raised">
+                        <div className="ink-cover ink-sheen mb-3 aspect-[16/9] w-full overflow-hidden rounded-lg bg-raised">
                           <img
                             src={LEAGUE_TIER_IMAGES[tier.id] ?? "/assets/site-experience/site-art-v1/cards/nb-community-plaza-640.webp"}
                             alt=""
@@ -525,7 +525,7 @@ export function CommunityPage() {
                         </div>
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-medium text-accent">{t(copyKeys.badge)}</span>
-                          <span className="rounded-md bg-raised px-2 py-0.5 text-[11px] font-medium tabular-nums text-fg-2">
+                          <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-medium tabular-nums text-fg-2">
                             {formatI18nTemplate(t(COPY.tierStepTemplate), { v0: String(tier.stepNumber) })}
                           </span>
                         </div>
@@ -534,7 +534,7 @@ export function CommunityPage() {
                       </div>
                       <div className="space-y-2.5 border-t border-line/70 pt-3">
                         <div>
-                          <div className="mb-1 flex items-center justify-between text-[11px] text-fg-3">
+                          <div className="mb-1 flex items-center justify-between text-xs text-fg-3">
                             <span>{t(copyKeys.meter)}</span>
                             <span className="font-medium tabular-nums text-fg-2">{copyKeys.fillPct}%</span>
                           </div>
@@ -628,7 +628,7 @@ export function CommunityPage() {
                   </div>
                   <div
                     data-testid="community-rea-interactive-workbench"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas/55 px-3 py-2"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-raised/65 px-3 py-2"
                   >
                     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t(COPY.reaSimulatorGroup)}>
                       <span className="text-xs font-medium text-fg-2">{t(COPY.configurationPreview)}</span>

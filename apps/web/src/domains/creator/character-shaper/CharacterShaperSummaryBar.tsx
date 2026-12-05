@@ -277,7 +277,7 @@ export function CharacterShaperSummaryBar({
       <p id={resetTitleId} className="text-sm font-bold text-fg">
         처음 상태로 되돌릴까요?
       </p>
-      <p className="text-[0.72rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         이 세션에서 바꾼 슬롯 {changedCount}개를 열었을 때 상태로 되돌려요.
       </p>
       <div className="flex justify-end gap-2">
@@ -318,7 +318,7 @@ export function CharacterShaperSummaryBar({
         )}
         placeholder="예: 교복 · 보브 버전"
       />
-      <p className="text-[0.7rem] leading-relaxed text-fg-3">전체 상태(조형, 의상, 포즈, 표정)를 이 기기의 라이브러리에 저장해요.</p>
+      <p className="text-xs leading-relaxed text-fg-3">전체 상태(조형, 의상, 포즈, 표정)를 이 기기의 라이브러리에 저장해요.</p>
       <div className="flex justify-end gap-2">
         <button type="button" className={TEXT_BUTTON} onClick={() => closePopover(true)}>
           취소
@@ -388,7 +388,7 @@ export function CharacterShaperSummaryBar({
     <span
       title={changedTitle}
       className={cn(
-        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold tabular-nums",
+        "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums",
         changedCount > 0 ? "border-accent/40 bg-accent-soft text-accent" : "border-line bg-raised/80 text-fg-3",
       )}
     >
@@ -525,7 +525,7 @@ export function CharacterShaperSummaryBar({
         <p
           role="status"
           className={cn(
-            "absolute right-3 top-full z-30 mt-1 rounded-lg border px-2.5 py-1 text-[0.7rem] font-semibold shadow-md",
+            "absolute right-3 top-full z-30 mt-1 rounded-lg border px-2.5 py-1 text-xs font-semibold shadow-md",
             savedConfirmed ? "border-good/40 bg-panel text-good" : "border-line bg-panel text-fg-3",
           )}
         >
@@ -558,7 +558,7 @@ export function CharacterShaperSummaryBar({
                 {changedCount > 0 ? (
                   resetPanel
                 ) : (
-                  <p className="text-[0.72rem] text-fg-3">{r3c04StatusText("studio.r3c04Status.shaper.summaryBar.noChangedSlotsNotice", "아직 바꾼 슬롯이 없어요.")}</p>
+                  <p className="text-xs text-fg-3">{r3c04StatusText("studio.r3c04Status.shaper.summaryBar.noChangedSlotsNotice", "아직 바꾼 슬롯이 없어요.")}</p>
                 )}
               </div>
               <div className="border-t border-line pt-3">{savePanel}</div>

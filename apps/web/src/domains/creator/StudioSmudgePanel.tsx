@@ -87,9 +87,9 @@ export function StudioSmudgePanel({
         >
           <Blend size={12} aria-hidden />
           {help.actionName}
-          <span className="text-[0.66rem] font-medium text-fg-3">{help.technicalName}</span>
+          <span className="text-xs font-medium text-fg-3">{help.technicalName}</span>
         </h3>
-        <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3 text-pretty">
+        <p className="mt-0.5 text-xs leading-relaxed text-fg-3 text-pretty">
           {help.summary}
         </p>
       </div>
@@ -139,7 +139,7 @@ export function StudioSmudgePanel({
       >
         <summary className="flex min-h-11 cursor-pointer items-center justify-between font-semibold text-fg-2">
           <span>섞기 방식 · 다른 레이어 색 참조</span>
-          <span className="text-[0.65rem] text-fg-3">
+          <span className="text-xs text-fg-3">
             {resolvedBlend.subMode === "blur"
               ? "흐리기"
               : resolvedBlend.subMode === "sharpen"

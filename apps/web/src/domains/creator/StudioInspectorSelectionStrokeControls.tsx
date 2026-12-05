@@ -195,7 +195,7 @@ export function StudioInspectorSelectionStrokeControls({
           />
         </svg>
         {strokeDisabled ? (
-          <span className="absolute inset-0 grid place-items-center text-[0.62rem] font-semibold text-fg-3">
+          <span className="absolute inset-0 grid place-items-center text-xs font-semibold text-fg-3">
             선 없음
           </span>
         ) : null}

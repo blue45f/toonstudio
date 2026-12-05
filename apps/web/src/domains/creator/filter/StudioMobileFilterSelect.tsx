@@ -54,7 +54,7 @@ export function StudioMobileFilterSelect({
     "aria-describedby": guidanceId,
     title: guidance,
     className: cn(
-      "relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl text-[0.6875rem] font-semibold leading-none text-fg-2",
+      "relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-semibold leading-none text-fg-2",
       placement === "primary" ? "min-w-[44px]" : "min-w-14 shrink-0 px-2",
       STUDIO_EASE, "focus-within:outline-2 focus-within:outline-accent focus-visible:outline-2 focus-visible:outline-accent",
       disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-raised",

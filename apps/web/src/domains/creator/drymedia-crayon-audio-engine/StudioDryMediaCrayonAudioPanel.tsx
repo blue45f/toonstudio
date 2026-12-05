@@ -76,7 +76,7 @@ function LabSliderRow(props: {
         onChange={(event) => props.onChange(Number(event.target.value))}
         className="min-h-11 w-full cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-50"
       />
-      <p className="text-[11px] text-fg-3 [word-break:keep-all]">{props.hint}</p>
+      <p className="text-xs text-fg-3 [word-break:keep-all]">{props.hint}</p>
     </div>
   );
 }
@@ -358,7 +358,7 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
               <Brush className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
               {pick("크레용·연필·갈필 극한 질감 & 청각 Foley 랩", "Dry-Media Crayon, Pencil & Acoustic Foley Lab")}
             </h2>
-            <span data-testid="drymedia-session-status-badge" className="rounded-full border border-line bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span data-testid="drymedia-session-status-badge" className="rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
               {statusBadgeText}
             </span>
           </div>
@@ -397,7 +397,7 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
             <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
               <Brush className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("6종 건식·갈필 매체 프리셋", "6 Dry-Media & Sumi Presets")}
             </h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${isEn ? activeBrush.pigmentNameEn : activeBrush.pigmentNameKo} · ${activeBrush.baseWidthPx}px`}</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">{`${isEn ? activeBrush.pigmentNameEn : activeBrush.pigmentNameKo} · ${activeBrush.baseWidthPx}px`}</span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {DRYMEDIA_BRUSH_PRESETS.map((preset) => {
@@ -408,12 +408,12 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
                     <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full border border-line-strong" style={{ backgroundColor: formatOklch(preset.pigmentOklch) }} />
                     <span>{isEn ? preset.nameEn : preset.nameKo}</span>
                   </span>
-                  <span className="text-[10px] font-normal text-fg-3">{isEn ? preset.tagEn : preset.tagKo}</span>
+                  <span className="text-xs font-normal text-fg-3">{isEn ? preset.tagEn : preset.tagKo}</span>
                 </button>
               );
             })}
           </div>
-          <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? activeBrush.summaryEn : activeBrush.summaryKo}</p>
+          <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? activeBrush.summaryEn : activeBrush.summaryKo}</p>
         </div>
 
         <div className="space-y-2 rounded-xl border border-line bg-raised p-3.5 xl:col-span-5">
@@ -421,7 +421,7 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
             <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
               <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("4종 이중 스케일 종이 결 (256×256 LUT)", "4 Dual-Scale Papers (256×256 LUT)")}
             </h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${Math.round(paperLut.gpuTileRg8Bytes / 1024)}KiB RG8`}</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">{`${Math.round(paperLut.gpuTileRg8Bytes / 1024)}KiB RG8`}</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {DRYMEDIA_PAPER_SUBSTRATES.map((paper) => {
@@ -429,12 +429,12 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
               return (
                 <button key={paper.id} type="button" data-testid={`drymedia-paper-preset-${paper.id}`} aria-pressed={selected} onClick={() => handleSelectPaper(paper.id)} className={`${selected ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start gap-0.5 py-2 text-left`}>
                   <span className="text-xs font-semibold">{isEn ? paper.nameEn : paper.nameKo}</span>
-                  <span className="text-[10px] font-normal text-fg-3">{isEn ? paper.grainTagEn : paper.grainTagKo}</span>
+                  <span className="text-xs font-normal text-fg-3">{isEn ? paper.grainTagEn : paper.grainTagKo}</span>
                 </button>
               );
             })}
           </div>
-          <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? activePaper.descriptionEn : activePaper.descriptionKo}</p>
+          <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? activePaper.descriptionEn : activePaper.descriptionKo}</p>
         </div>
       </div>
 
@@ -444,7 +444,7 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
           <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">
             {pick("3단 라이브 비교: 평면 알파 vs 이중 종이 산/골·크럼블 vs 청각 Foley 스펙트럼", "3-Stage Live View: Flat Alpha vs Dual-Scale Tooth/Crumbs vs Acoustic Foley")}
           </h3>
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-fg-2 tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-fg-2 tabular-nums">
             <span data-testid="drymedia-width-mult-readout">{`${pick("접촉 폭", "Width")} ×${microstructure.tiltShading.contactWidthMultiplier.toFixed(2)}`}</span>
             <span>·</span>
             <span data-testid="drymedia-valley-fill-readout">{`${pick("골 메움", "Fill")} ${Math.round(microstructure.burnishAndCrumb.valleyFillRatio * 100)}%`}</span>
@@ -477,7 +477,7 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
                 <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
                   <Waves className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("Web Audio 청각 Foley", "Web Audio Foley")}
                 </h3>
-                <span data-testid="drymedia-lufs-badge" className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-good tabular-nums">
+                <span data-testid="drymedia-lufs-badge" className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good-soft px-2 py-0.5 font-mono text-xs font-semibold text-good tabular-nums">
                   <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />{foley.muted ? pick("음소거", "Muted") : `${foley.safetyLimiter.estimatedOutputLufs} LUFS`}
                 </span>
               </div>
@@ -496,7 +496,7 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
               <LabSliderRow id={`${uid}-volume`} testId="drymedia-slider-foley-volume" label={pick("Foley 강도", "Foley Gain")} readout={`${Math.round(activeConfig.foleyVolume * 100)}%`} hint={isEn ? foley.acousticSummaryEn : foley.acousticSummaryKo} min={0} max={1} step={0.05} value={activeConfig.foleyVolume} disabled={activeConfig.foleyMuted} onChange={(v) => setSession((prev) => previewDryMediaConfigPatch(prev, { foleyVolume: v }))} />
             </div>
             <div className="space-y-1 rounded-lg border border-line bg-card p-2.5">
-              <div className="flex items-center justify-between text-[11px] text-fg-2 tabular-nums">
+              <div className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
                 <span>{pick("LUFS 추정식 · dBFS 컴프레서", "Estimated LUFS · dBFS compressor")}</span>
                 <span className="font-mono font-bold text-fg">{`<= ${FOLEY_LIMITER_CEILING_LUFS} LUFS`}</span>
               </div>
@@ -512,25 +512,25 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
                 <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
                   <Gauge className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("120Hz GPU 비용 모형 · 미실측", "120Hz GPU cost model · unmeasured")}
                 </h3>
-                <span data-testid="drymedia-gpu-budget-badge" className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-good tabular-nums">
+                <span data-testid="drymedia-gpu-budget-badge" className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good-soft px-2 py-0.5 font-mono text-xs font-semibold text-good tabular-nums">
                   <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />{`${microstructure.gpuBudget120Hz.additionalGpuCostMs.toFixed(3)}ms`}
                 </span>
               </div>
               <div className="space-y-1.5 rounded-lg border border-line bg-card p-2.5">
-                <div className="flex items-baseline justify-between gap-2 text-[11px] tabular-nums">
+                <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
                   <span className="text-fg-2">{pick("추정 추가 비용", "Estimated extra cost")}</span>
                   <span data-testid="drymedia-gpu-cost-readout" className="font-mono font-bold text-fg">{`${microstructure.gpuBudget120Hz.additionalGpuCostMs.toFixed(3)} / ${EXTRA_GPU_BUDGET_MS}ms`}</span>
                 </div>
                 <div role="meter" aria-label={pick("추가 GPU 셰이더 비용", "Extra GPU shader cost")} aria-valuemin={0} aria-valuemax={EXTRA_GPU_BUDGET_MS} aria-valuenow={microstructure.gpuBudget120Hz.additionalGpuCostMs} className="h-2 w-full overflow-hidden rounded-full bg-raised">
                   <div className="h-full rounded-full bg-accent transition-[width] motion-reduce:transition-none" style={{ width: `${gpuFillPct}%` }} />
                 </div>
-                <div className="flex items-center justify-between font-mono text-[10px] text-fg-3 tabular-nums">
+                <div className="flex items-center justify-between font-mono text-xs text-fg-3 tabular-nums">
                   <span>1×256 LUT + smoothstep · model</span>
                   <span>{`총 ${microstructure.gpuBudget120Hz.totalEstimatedFrameMs.toFixed(2)}/${FRAME_BUDGET_120HZ_MS}ms`}</span>
                 </div>
               </div>
             </div>
-            <p data-testid="drymedia-cost-model-note" className="flex items-start gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-[11px] text-fg-3 [word-break:keep-all]">
+            <p data-testid="drymedia-cost-model-note" className="flex items-start gap-1.5 rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-3 [word-break:keep-all]">
               <Cpu className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               <span>{isEn ? microstructure.gpuBudget120Hz.costModelNoteEn : microstructure.gpuBudget120Hz.costModelNoteKo}</span>
             </p>
@@ -546,7 +546,7 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
           </button>
         </div>
         {showJson ? (
-          <pre data-testid="drymedia-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="drymedia-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {recipeJson}
           </pre>
         ) : null}

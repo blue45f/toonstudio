@@ -70,7 +70,7 @@ export function MarketRecentlyViewedStrip({
               key={item.id}
               className="w-56 shrink-0 snap-start rounded-xl border border-line bg-panel p-3 transition-colors hover:border-line-strong"
             >
-              <div className="flex items-center justify-between gap-1.5 text-[11px] font-semibold text-fg-3">
+              <div className="flex items-center justify-between gap-1.5 text-xs font-semibold text-fg-3">
                 <span className="inline-flex items-center gap-1 text-accent">
                   <KindIcon className="size-3.5" aria-hidden="true" />
                   {kind.label}
@@ -85,14 +85,14 @@ export function MarketRecentlyViewedStrip({
               >
                 {item.name}
               </Link>
-              <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-fg-2">
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-fg-2">
                 <Link
                   href={`/market/creator/${encodeURIComponent(item.publisher.id)}`}
                   className="truncate hover:text-accent hover:underline"
                 >
                   {item.publisher.name}
                 </Link>
-                <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[10px] font-semibold">
+                <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs font-semibold">
                   {item.containsAi ? license.label : `No-AI · ${license.label}`}
                 </span>
               </div>

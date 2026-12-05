@@ -74,7 +74,7 @@ export function StudioHealClonePanel({
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
           <Stamp size={12} aria-hidden />
           복구 브러시 / 도장
         </p>
@@ -158,7 +158,7 @@ export function StudioHealClonePanel({
         </button>
       )}
 
-      <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+      <p className="text-xs leading-relaxed text-fg-3" role="status">
         {statusText}
       </p>
     </div>

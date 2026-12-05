@@ -92,7 +92,7 @@ function ReleasePublishActions({
         >
           <Globe2 size={14} /> 지금 게시
         </button>
-        <label className="flex items-center gap-1.5 text-[0.7rem] text-fg-3">
+        <label className="flex items-center gap-1.5 text-xs text-fg-3">
           예약
           <input
             type="datetime-local"
@@ -111,7 +111,7 @@ function ReleasePublishActions({
           예약 게시
         </button>
         {scheduleError ? (
-          <span className="text-[0.7rem] text-warn" role="alert">
+          <span className="text-xs text-warn" role="alert">
             {scheduleError}
           </span>
         ) : null}
@@ -284,7 +284,7 @@ export function CreatorCommunityPublicationReleases({
       <div className="flex flex-wrap items-center gap-2">
         <div>
           <h3 className="text-xs font-semibold text-fg">불변 릴리스</h3>
-          <p className="mt-0.5 text-[0.7rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             현재 저장본을 외부 배포와 검수에 쓸 수 있게 고정해요.
           </p>
         </div>
@@ -311,13 +311,13 @@ export function CreatorCommunityPublicationReleases({
             >
               <span className="font-semibold text-fg">v{release.releaseNo}</span>
               <span className="text-fg-2">revision {release.workRevision}</span>
-              <span className="rounded-full bg-raised px-2 py-0.5 text-[0.7rem] text-fg-2">
+              <span className="rounded-full bg-raised px-2 py-0.5 text-xs text-fg-2">
                 {RELEASE_STATE_LABEL[release.state]}
               </span>
-              <span className="ml-auto text-[0.7rem] text-fg-3">
+              <span className="ml-auto text-xs text-fg-3">
                 {relativeDate(release.createdAt)}
               </span>
-              <code className="w-full truncate text-[0.65rem] text-fg-3">
+              <code className="w-full truncate text-xs text-fg-3">
                 sha256:{release.fingerprint.slice(0, 16)}…
               </code>
               <ReleasePublishActions
@@ -348,7 +348,7 @@ export function CreatorCommunityPublicationReleases({
             <Archive size={14} />
             {busyReleaseId === "unpublish" ? "처리 중…" : "공개 취소(비공개로 전환)"}
           </button>
-          <span className="text-[0.7rem] text-fg-3">
+          <span className="text-xs text-fg-3">
             공개를 취소하면 비공개 초안으로 돌아가고, 예약된 공개도 함께 취소돼요.
           </span>
         </div>

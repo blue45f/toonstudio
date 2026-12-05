@@ -1,4 +1,4 @@
-import { AlertTriangle, RotateCcw, Settings2, WandSparkles } from "lucide-react";
+import { AlertTriangle, RotateCcw, Settings2, Compass } from "lucide-react";
 import { useMemo, type ReactElement } from "react";
 
 import {
@@ -53,7 +53,7 @@ export function StudioShortcutConflictBanner({
                 ? `단축키 충돌 ${conflicts.length}건 · 실제 실행 동작과 대체 경로 안내`
                 : `${conflicts.length} shortcut conflict${conflicts.length === 1 ? "" : "s"} · active winner & alternative path`}
             </p>
-            <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-2">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-2">
               {isKo
                 ? "같은 키에 여러 기능이 배정되면 우선순위가 앞선 기능만 실행돼요. 가려진 기능은 아래 보이는 메뉴, 도구막대, ⌘K 명령 검색으로 바로 실행하거나 중복을 해제하세요."
                 : "When two actions share one chord, only the higher-priority action runs. Trigger shadowed actions from the visible toolbar/menu/⌘K search below or clear the duplicate."}
@@ -68,7 +68,7 @@ export function StudioShortcutConflictBanner({
               onClick={onAutoResolve}
               className="inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-xl border border-warn/40 bg-card px-3 py-2 text-xs font-semibold text-fg hover:bg-raised"
             >
-              <WandSparkles className="size-3.5 text-warn" aria-hidden />
+              <Compass className="size-3.5 text-warn" aria-hidden />
               {isKo ? "중복 자동 정리" : "Auto-resolve duplicates"}
             </button>
           ) : null}
@@ -93,11 +93,11 @@ export function StudioShortcutConflictBanner({
             data-studio-shortcut-conflict-chord={group.chordKey}
             className="rounded-lg border border-warn/25 bg-panel/90 px-2.5 py-2"
           >
-            <div className="flex flex-wrap items-center gap-1.5 text-[0.7rem]">
-              <kbd className="rounded border border-warn/45 bg-canvas px-1.5 py-0.5 font-mono text-[0.66rem] font-bold text-fg">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <kbd className="rounded border border-warn/45 bg-canvas px-1.5 py-0.5 font-mono text-xs font-bold text-fg">
                 {group.formattedChord}
               </kbd>
-              <span className="rounded bg-good/15 px-1.5 py-0.5 text-[0.62rem] font-semibold text-good">
+              <span className="rounded bg-good/15 px-1.5 py-0.5 text-xs font-semibold text-good">
                 {isKo ? "우선 실행" : "Runs"}
               </span>
               <span className="font-semibold text-fg">{group.winner.label}</span>
@@ -105,9 +105,9 @@ export function StudioShortcutConflictBanner({
             {group.shadowed.map((shadowed) => (
               <div
                 key={shadowed.actionId}
-                className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[0.66rem] leading-relaxed text-fg-2"
+                className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs leading-relaxed text-fg-2"
               >
-                <span className="rounded bg-warn/20 px-1.5 py-0.5 text-[0.6rem] font-semibold text-fg">
+                <span className="rounded bg-warn/20 px-1.5 py-0.5 text-xs font-semibold text-fg">
                   {isKo ? "충돌로 가려짐" : "Shadowed"}
                 </span>
                 <span className="font-semibold text-fg">{shadowed.label}</span>
@@ -172,11 +172,11 @@ export function StudioShortcutContextComparisonSection({
             ? "캔버스 조작 vs 텍스트·말풍선 편집 중 같은 키의 실제 동작"
             : "Same key behavior: Canvas mode vs Text / Balloon editing"}
         </h3>
-        <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.62rem] font-semibold text-fg-2">
+        <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2">
           {isKo ? "충돌 방지 · 대체 경로" : "Context & fallback"}
         </span>
       </div>
-      <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">
         {isKo
           ? "대사나 텍스트를 편집하는 동안에는 한 글자짜리 도구 키가 글자로 입력돼서 도구가 잘못 바뀌지 않아요. 도구 단축키로 돌아가려면 ⌘Enter(완료)나 Esc(취소), 또는 상단 편집 바 버튼을 누르세요."
           : "While editing dialogue or text, single-key tool shortcuts type characters instead of switching tools. Press ⌘Enter (Finish), Esc (Cancel), or the visible top edit bar buttons to return to canvas tools."}
@@ -186,10 +186,10 @@ export function StudioShortcutContextComparisonSection({
           <article
             key={rule.id}
             data-studio-shortcut-context-rule={rule.id}
-            className="rounded-lg border border-line/70 bg-panel/90 px-2.5 py-2 text-[0.66rem]"
+            className="rounded-lg border border-line/70 bg-panel/90 px-2.5 py-2 text-xs"
           >
             <div className="flex items-center justify-between gap-2">
-              <kbd className="rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-[0.62rem] font-semibold text-accent">
+              <kbd className="rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
                 {isKo ? rule.keysLabelKo : rule.keysLabelEn}
               </kbd>
             </div>
@@ -241,10 +241,10 @@ export function StudioShortcutSettingsTabContent({
 
   return (
     <>
-      <h3 className="text-[0.7rem] font-bold uppercase tracking-wider text-fg-3">
+      <h3 className="text-xs font-bold uppercase tracking-wider text-fg-3">
         {t("studio.settings.section.shortcuts")}
       </h3>
-      <p className="text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {t("studio.settings.shortcuts.recordingHint")}
       </p>
 
@@ -278,7 +278,7 @@ export function StudioShortcutSettingsTabContent({
                 <span className="block font-medium">{action.label}</span>
                 {rowConflict ? (
                   <span
-                    className="mt-0.5 block text-[0.62rem] leading-relaxed text-warn"
+                    className="mt-0.5 block text-xs leading-relaxed text-warn"
                     title={
                       peerLabels
                         ? t("studio.settings.shortcuts.conflictPeers").replace("{peers}", peerLabels)
@@ -311,7 +311,7 @@ export function StudioShortcutSettingsTabContent({
                         type="button"
                         className={cn(
                           buttonClass({ size: "sm", variant: "quiet" }),
-                          "min-h-11 text-[0.65rem] sm:min-h-8 pointer-coarse:min-h-11",
+                          "min-h-11 text-xs sm:min-h-8 pointer-coarse:min-h-11",
                         )}
                         onClick={() =>
                           onPatchShortcuts({
@@ -329,7 +329,7 @@ export function StudioShortcutSettingsTabContent({
                       type="button"
                       className={cn(
                         buttonClass({ size: "sm", variant: "quiet" }),
-                        "min-h-11 text-[0.65rem] text-warn sm:min-h-8 pointer-coarse:min-h-11",
+                        "min-h-11 text-xs text-warn sm:min-h-8 pointer-coarse:min-h-11",
                       )}
                       onClick={() =>
                         onPatchShortcuts({
@@ -346,7 +346,7 @@ export function StudioShortcutSettingsTabContent({
                   type="button"
                   className={cn(
                     buttonClass({ size: "sm", variant: recording ? "outline" : "quiet" }),
-                    "min-h-11 min-w-[5.5rem] font-mono text-[0.7rem] sm:min-h-8 pointer-coarse:min-h-11",
+                    "min-h-11 min-w-[5.5rem] font-mono text-xs sm:min-h-8 pointer-coarse:min-h-11",
                     recording && "ring-2 ring-accent/40",
                     hasConflict && !recording && "ring-1 ring-warn/50",
                   )}

@@ -50,7 +50,7 @@ export function MarketAssetRecipePreview({
             소재 적용 정보 · {recipe.name}
           </h2>
         </div>
-        <span className="inline-flex min-h-6 items-center rounded bg-raised px-2 text-[0.65rem] text-fg-2">
+        <span className="inline-flex min-h-6 items-center rounded bg-raised px-2 text-xs text-fg-2">
           {deliveryLabel}
         </span>
       </div>
@@ -89,7 +89,7 @@ export function MarketAssetRecipePreview({
 
       <p
         id="market-asset-recipe-note"
-        className="border-t border-line bg-panel/30 px-4 py-2 text-[0.68rem] leading-relaxed text-fg-3"
+        className="border-t border-line bg-panel/30 px-4 py-2 text-xs leading-relaxed text-fg-3"
       >
         이 정보는 설치 전에 적용 대상을 확인하기 위한 실제 manifest 값이에요. 최종 모습은 Studio 캔버스에서 확인하세요.
       </p>

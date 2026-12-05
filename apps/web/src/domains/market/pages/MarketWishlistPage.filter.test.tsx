@@ -44,17 +44,12 @@ afterEach(() => {
 describe("MarketWishlistPage URL search, moodboard deep-linking & CSV export", () => {
   it("filters saved items by search query with URL sync and builds UTF-8 BOM CSV", () => {
     const base = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
-    detail.mockImplementation((id: string) => ({
-      record:
-        id === "item-palace"
-          ? { ...base, id: "item-palace", name: "황궁 대연회장 3D" }
-          : { ...base, id: "item-brush", name: "먹선 펜촉 세트" },
-      loading: false,
-      notFound: false,
-      error: null,
-      staleSavedAt: null,
-      reload: vi.fn(),
-    }));
+    const reload = vi.fn();
+    const palaceRecord = { ...base, id: "item-palace", name: "황궁 대연회장 3D" };
+    const brushRecord = { ...base, id: "item-brush", name: "먹선 펜촉 세트" };
+    const palaceResult = { record: palaceRecord, loading: false, notFound: false, error: null, staleSavedAt: null, reload };
+    const brushResult = { record: brushRecord, loading: false, notFound: false, error: null, staleSavedAt: null, reload };
+    detail.mockImplementation((id: string | undefined) => (id === "item-palace" ? palaceResult : brushResult));
 
     localStorage.setItem(guestKey, JSON.stringify(["item-palace", "item-brush"]));
 
@@ -78,7 +73,7 @@ describe("MarketWishlistPage URL search, moodboard deep-linking & CSV export", (
     const csv = buildMarketWishlistCsv(
       ["item-palace"],
       { "item-palace": { ...base, id: "item-palace", name: "황궁 대연회장 3D" } },
-      [{ id: "c1", name: "1화 배경", description: "", resourceIds: ["item-palace"], createdAt: "", updatedAt: "" }],
+      [{ id: "c1", name: "1화 배경", description: "", resourceIds: ["item-palace"], updatedAt: "" }],
       { "item-palace": "역광 배치" },
       true,
     );

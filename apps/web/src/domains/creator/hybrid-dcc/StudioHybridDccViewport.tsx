@@ -161,7 +161,7 @@ export function StudioHybridDccViewport({
           <details className="mt-3 rounded-xl border border-line bg-panel" data-studio-hybrid-dcc-polygon-drawer="true">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <span>{bt("정밀 점, 선, 면 편집 보조 도구 열기", "Open precision vertex/edge/face tools")}</span>
-              <span className="text-[0.6875rem] font-normal text-fg-3">{bt("모델·설계 모드 외 보조 패널", "Auxiliary polygon tools")}</span>
+              <span className="text-xs font-normal text-fg-3">{bt("모델·설계 모드 외 보조 패널", "Auxiliary polygon tools")}</span>
             </summary>
             <div className="border-t border-line p-2.5">{polygonToolDeck}</div>
           </details>

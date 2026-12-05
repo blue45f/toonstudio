@@ -16,7 +16,7 @@ import {
 
 import type { StudioAiSettings } from "./ai/studio-ai-client";
 
-const LABEL = "block text-[0.65rem] font-medium text-fg-2";
+const LABEL = "block text-xs font-medium text-fg-2";
 const INPUT =
   "min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -55,7 +55,7 @@ export function StudioIntegrationsSettingsPanel(_legacyProps: StudioIntegrations
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[0.63rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         AI 연결은 통합 설정에서 메모리 전용 또는 암호화 보관함으로 관리해요. 텍스트·이미지·개인
         추론은 직접 연결하며, Hyper3D/Rodin 키만 작업 중 일시 전달되고 서버 저장·로그 대상에서 제외돼요.
       </p>
@@ -72,7 +72,7 @@ export function StudioIntegrationsSettingsPanel(_legacyProps: StudioIntegrations
       >
         <span className="flex items-center gap-2">
           <KeyRound size={14} className="shrink-0 text-accent" aria-hidden />
-          <span className="text-[0.7rem] font-semibold text-fg">
+          <span className="text-xs font-semibold text-fg">
             API 키 허브에서 모든 키 한눈에 관리
           </span>
         </span>
@@ -84,7 +84,7 @@ export function StudioIntegrationsSettingsPanel(_legacyProps: StudioIntegrations
           <Images size={14} />
           무료 스톡 이미지 (Unsplash)
         </div>
-        <p className="rounded-md border border-line bg-card/70 px-2 py-1.5 text-[0.63rem] leading-relaxed text-fg-3">
+        <p className="rounded-md border border-line bg-card/70 px-2 py-1.5 text-xs leading-relaxed text-fg-3">
           무료 Unsplash 계정으로 Access Key를 발급받아 입력하면 스톡 사진을 검색해 캔버스에 바로 삽입할 수
           있어요. 키는 <span className="font-semibold text-fg-2">현재 탭 세션에만</span> 저장되고, 이 앱
           서버로는 전송되지 않아요 — 검색은 브라우저가 Unsplash로 직접 요청해요.{" "}
@@ -122,11 +122,11 @@ export function StudioIntegrationsSettingsPanel(_legacyProps: StudioIntegrations
         </label>
 
         {saveFailed ? (
-          <span role="alert" className="text-[0.65rem] font-medium text-bad">
+          <span role="alert" className="text-xs font-medium text-bad">
             {r3c07StatusText("studio.panelStatus.r3c07.integrationsSettings.saveFailed", "키를 이 탭에 저장하지 못했어요. 시크릿 모드이거나 저장 공간이 부족하면 새로고침 때 키가 사라져요.")}
           </span>
         ) : stockImageConfigured ? (
-          <span className="inline-flex items-center gap-1 text-[0.65rem] font-medium text-good">
+          <span className="inline-flex items-center gap-1 text-xs font-medium text-good">
             <CheckCircle2 size={13} /> Access Key 등록됨
           </span>
         ) : null}

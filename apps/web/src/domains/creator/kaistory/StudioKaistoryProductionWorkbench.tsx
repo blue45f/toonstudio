@@ -11,7 +11,7 @@ import {
   Layers,
   Languages,
   MessageSquare,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -520,10 +520,10 @@ export function StudioKaistoryProductionWorkbench({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
-            <Sparkles size={14} aria-hidden="true" /> KAISTORY CREATION & PUBLISHING SUITE
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
+            <Compass size={14} aria-hidden="true" /> KAISTORY CREATION & PUBLISHING SUITE
           </p>
-          <h2 id="kaistory-workbench-heading" className="mt-1 text-xl font-black tracking-tight text-fg sm:text-2xl">
+          <h2 id="kaistory-workbench-heading" className="mt-1 text-xl font-bold tracking-tight text-fg sm:text-2xl">
             {bt(
               "KAISTORY 만화 제작·다국어 검수·학습카드 파이프라인",
               "KAISTORY Webtoon Authoring, 5-Language QA & Study Card Pipeline",
@@ -585,17 +585,17 @@ export function StudioKaistoryProductionWorkbench({
               aria-controls={`kaistory-panel-${tab.id}`}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex min-h-14 flex-col items-start rounded-2xl border p-3 text-left transition-all",
+                "flex min-h-14 flex-col items-start rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform,opacity]",
                 active
                   ? "border-accent bg-accent-soft/45 shadow-sm"
                   : "border-line bg-panel/60 text-fg-2 hover:border-accent/40 hover:text-fg",
               )}
             >
-              <span className="flex items-center gap-2 text-xs font-black text-fg">
+              <span className="flex items-center gap-2 text-xs font-bold text-fg">
                 <Icon size={15} className="text-accent" aria-hidden="true" />
                 {tab.labelKo}
               </span>
-              <span className="mt-1 text-[0.68rem] leading-4 text-fg-3">{tab.subtitleKo}</span>
+              <span className="mt-1 text-xs leading-4 text-fg-3">{tab.subtitleKo}</span>
             </button>
           );
         })}
@@ -674,7 +674,7 @@ export function StudioKaistoryProductionWorkbench({
                   1-2쪽 펼침 적용
                 </button>
               </div>
-              <p className="mt-1.5 text-[0.7rem] text-fg-3">
+              <p className="mt-1.5 text-xs text-fg-3">
                 현재 1쪽 상태: {pages[0]?.spreadMode ?? "none"} · 키워드 검증:{" "}
                 {validateContiKeywords(pages[0]?.keywords ?? []).keywords.join(", ")}
               </p>
@@ -711,7 +711,7 @@ export function StudioKaistoryProductionWorkbench({
                 {motionPrompt.warningKo}
               </p>
             ) : null}
-            <div className="space-y-1.5 text-[0.7rem]">
+            <div className="space-y-1.5 text-xs">
               <p className="font-bold text-fg-2">[첫 장면 16:9 리프레이밍 프롬프트]</p>
               <pre className="max-h-28 overflow-y-auto whitespace-pre-wrap rounded-xl border border-line bg-card p-2 text-fg-2">
                 {firstFramePrompt.prompt}

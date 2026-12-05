@@ -5,7 +5,7 @@
  * 재생 속도·영화 프레임·컷별 시간 미세 조절은 1탭 '세부 시간·속도 조절' 접힘 영역으로 수납한다.
  */
 
-import { ChevronDown, Film, Gauge, Minus, Plus, RotateCcw, Sparkles } from "lucide-react";
+import { ChevronDown, Film, Gauge, Minus, Plus, RotateCcw, Compass } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -68,7 +68,7 @@ export function CutsRhythmDirectorPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-fg">
-            <Sparkles size={16} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden="true" />
+            <Compass size={16} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden="true" />
             {t("1. 장면 분위기 고르기", "1. Pick a scene mood")}
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">

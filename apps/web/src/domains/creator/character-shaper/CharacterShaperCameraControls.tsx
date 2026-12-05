@@ -141,8 +141,10 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
             className={cn(
               "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none",
               STUDIO_FOCUS_RING,
-              preset.id === activeCameraId ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
-              "disabled:cursor-not-allowed disabled:opacity-40",
+              preset.id === activeCameraId
+                ? "bg-scrim text-on-scrim ring-1 ring-inset ring-accent disabled:text-on-scrim"
+                : "text-fg-2 hover:bg-raised hover:text-fg",
+              "disabled:cursor-not-allowed",
             )}
           >
             {cameraLabel(preset)}
@@ -275,7 +277,7 @@ export function CharacterShaperCameraStyleSelect({
   const bt = useBilingual("CharacterShaperCameraControls");
   const settings = useCharacterShaperSessionSettings();
   return (
-    <label className={cn("min-w-0 max-w-full text-[0.65rem] text-fg-3", compactPill && "shrink-0")}>
+    <label className={cn("min-w-0 max-w-full text-xs text-fg-3", compactPill && "shrink-0")}>
       <span className="sr-only">{bt("카메라 조작", "Camera controls")}</span>
       <select
         aria-label={workbench ? bt("3D 카메라 조작 스타일", "3D camera control style") : bt("카메라 조작 방식", "Camera control style")}
@@ -319,7 +321,7 @@ export function CharacterShaperGazeSelect({
 
   return (
     <div data-character-camera-gaze={compactPill ? "compact" : undefined}
-      className={cn("relative min-w-0 max-w-full text-[0.65rem] text-fg-3", compactPill ? "flex shrink-0 items-center gap-1" : "space-y-1")}>
+      className={cn("relative min-w-0 max-w-full text-xs text-fg-3", compactPill ? "flex shrink-0 items-center gap-1" : "space-y-1")}>
       <select
         aria-label={workbench ? bt("안구 시선 모드", "Eye gaze mode") : bt("시선 추적 모드", "Gaze tracking mode")}
         data-testid={workbench ? "workbench-eyeball-tracking-select" : "shaper-eyeball-tracking-select"}
@@ -377,7 +379,7 @@ export function CharacterShaperGazeSelect({
                   if (settings?.gazeMode !== "light") settings?.setGazeMode("world");
                 }}
                 className={cn(
-                  "min-h-9 rounded-lg border text-[0.68rem] font-semibold transition-colors",
+                  "min-h-9 rounded-lg border text-xs font-semibold transition-colors",
                   STUDIO_FOCUS_RING,
                   active
                     ? "border-accent bg-accent text-on-accent"

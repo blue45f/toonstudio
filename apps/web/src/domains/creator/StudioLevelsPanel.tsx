@@ -94,7 +94,7 @@ export function StudioLevelsPanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀(모든 채널) */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">레벨 보정 (Levels)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">레벨 보정 (Levels)</p>
         <button
           type="button"
           onClick={onReset}

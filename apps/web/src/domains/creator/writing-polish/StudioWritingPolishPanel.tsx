@@ -163,12 +163,12 @@ export function StudioWritingPolishPanel({
                     {suggestion.ruleIds.map((ruleId) => (
                       <span
                         key={ruleId}
-                        className="rounded-full border border-line px-2 py-0.5 text-[0.65rem] text-fg-3"
+                        className="rounded-full border border-line px-2 py-0.5 text-xs text-fg-3"
                       >
                         {WRITING_POLISH_RULE_LABELS[ruleId]}
                       </span>
                     ))}
-                    <span className="text-[0.65rem] text-fg-3">
+                    <span className="text-xs text-fg-3">
                       {suggestion.sentenceIndex + 1}번째 문장
                       {suggestion.charDelta < 0 ? ` · ${-suggestion.charDelta}자 줄어요` : ""}
                     </span>

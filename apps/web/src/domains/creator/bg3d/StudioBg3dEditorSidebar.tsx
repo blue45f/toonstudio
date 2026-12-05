@@ -49,7 +49,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
     Link2,
     EyeOff, Globe, Hexagon, Home, Layers, LayoutTemplate, Loader2, LocateFixed, Lock, Magnet,
     Maximize2, Move, MoveDown, PencilLine, Redo2, RotateCcw, RotateCw, Ruler, Save, ScanLine,
-    Scissors, Trash2, SunMoon, Undo2, Unlock, Upload, WandSparkles, X, ZoomIn, ZoomOut,
+    Scissors, Trash2, SunMoon, Undo2, Unlock, Upload, SlidersVertical, X, ZoomIn, ZoomOut,
     Suspense, useEffect, useEffectEvent, useCallback, useLayoutEffect, useRef, useState,
     Fragment, lazy, createPortal, flushSync, createStudioBg3dAiMethodReferenceCapture,
     COMPOSITE_CATEGORIES, COMPOSITE_CATEGORY_LABELS, COMPOSITE_PRESETS,
@@ -565,7 +565,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                 >
                   <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
                     <span>Blender · SketchUp 고급 3D 모델링</span>
-                    <span className="text-[11px] text-fg-3">압출, 스윕, 베벨, 대칭</span>
+                    <span className="text-xs text-fg-3">압출, 스윕, 베벨, 대칭</span>
                   </summary>
                   {sidebarModelingProOpen ? (
                     <div className="border-t border-line p-2.5">
@@ -628,7 +628,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                     >
                       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
                         <span>{t("studio.bg3d.verified.title", "검증 모델 장면")}</span>
-                        <span className="text-[11px] text-fg-3">검증된 GLB 장면</span>
+                        <span className="text-xs text-fg-3">검증된 GLB 장면</span>
                       </summary>
                       {sidebarVerifiedScenesOpen ? (
                         <div className="border-t border-line p-2.5">
@@ -649,7 +649,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                     >
                       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
                         <span>{t("studio.bg3d.userTemplateLibrary.title", "내 템플릿")}</span>
-                        <span className="text-[11px] text-fg-3">{templateLibrary.length}개</span>
+                        <span className="text-xs text-fg-3">{templateLibrary.length}개</span>
                       </summary>
                       {sidebarUserTemplateLibraryOpen ? (
                         <div className="border-t border-line p-2.5">
@@ -683,7 +683,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                       <Home size={15} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
                       방 만들기
                     </h3>
-                    <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[11px] font-medium text-fg-3">
+                    <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg-3">
                       파라메트릭
                     </span>
                   </div>
@@ -714,7 +714,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                     >
                       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
                         <span>고밀도 웹툰 배경 · 캐릭터 실시간 합성</span>
-                        <span className="text-[11px] text-fg-3">6종 세트 · VRM 동기화</span>
+                        <span className="text-xs text-fg-3">6종 세트 · VRM 동기화</span>
                       </summary>
                       {sidebarCompositeStageOpen ? (
                         <div className="border-t border-line p-2.5">

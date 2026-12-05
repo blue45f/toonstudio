@@ -1,4 +1,4 @@
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, Compass } from "lucide-react";
 import { Suspense, useState } from "react";
 
 import type { StudioAiGenerationQueuePanelProps } from "./StudioAiGenerationQueuePanel";
@@ -48,9 +48,9 @@ export function StudioAiGenerationQueueGateway({
         className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-bold text-fg transition-colors hover:bg-raised/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <span className="flex min-w-0 items-center gap-2">
-          <Sparkles size={14} className="shrink-0 text-accent" aria-hidden="true" />
+          <Compass size={14} className="shrink-0 text-accent" aria-hidden="true" />
           <span className="truncate">{t("studio.aiQueue.gateway.title", "AI 작업 바로가기")}</span>
-          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.62rem] font-semibold text-accent">
+          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
             {t("studio.aiQueue.gateway.badge", "실제 도구")}
           </span>
         </span>

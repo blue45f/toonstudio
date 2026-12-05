@@ -419,7 +419,7 @@ export function StudioAiToolPopoverBody({
                         ))}
                       </select>
                     </label>
-                    <p className="mt-1.5 text-[0.65rem] leading-relaxed text-fg-3">
+                    <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
                       {lt(
                         "무료 한도·요청 제한으로 추론 전에 거절된 경우에만 다음 무료 제공자로 전환해요. 네트워크 오류, 타임아웃, 5xx에는 중복 요청하지 않아요.",
                         "studio.aiToolPopover.serverFallbackMessage"
@@ -441,8 +441,8 @@ export function StudioAiToolPopoverBody({
                       <SlidersHorizontal size={14} aria-hidden />
                     </span>
                     <span className="min-w-0">
-                      <strong className="block truncate text-[0.66rem] font-black text-fg">{t("studio.aiToolPopover.layerEdit", "그림 레이어 AI 지우기·채우기·넓히기")}</strong>
-                      <span className="block truncate text-[0.55rem] text-fg-3">{t("studio.aiToolPopover.layerEditHint", "선택한 그림에서 열어요 · 지우기는 기기에서 무제한")}</span>
+                      <strong className="block truncate text-xs font-bold text-fg">{t("studio.aiToolPopover.layerEdit", "그림 레이어 AI 지우기·채우기·넓히기")}</strong>
+                      <span className="block truncate text-xs text-fg-3">{t("studio.aiToolPopover.layerEditHint", "선택한 그림에서 열어요 · 지우기는 기기에서 무제한")}</span>
                     </span>
                   </button>
                   <button
@@ -455,8 +455,8 @@ export function StudioAiToolPopoverBody({
                       <Sun size={14} aria-hidden />
                     </span>
                     <span className="min-w-0">
-                      <strong className="block truncate text-[0.66rem] font-black text-fg">{t("studio.aiToolPopover.shadingDepth", "그림 레이어 AI 입체 명암")}</strong>
-                      <span className="block truncate text-[0.55rem] text-fg-3">{t("studio.aiToolPopover.shadingDepthHint", "선택한 그림에서 열어요 · 기기 안·무제한")}</span>
+                      <strong className="block truncate text-xs font-bold text-fg">{t("studio.aiToolPopover.shadingDepth", "그림 레이어 AI 입체 명암")}</strong>
+                      <span className="block truncate text-xs text-fg-3">{t("studio.aiToolPopover.shadingDepthHint", "선택한 그림에서 열어요 · 기기 안·무제한")}</span>
                     </span>
                   </button>
                   <section
@@ -464,8 +464,8 @@ export function StudioAiToolPopoverBody({
                     aria-label="AI 번역·검수 바로가기"
                   >
                     <div className="flex items-center justify-between gap-2 px-1">
-                      <strong className="text-[0.64rem] font-black text-fg-2">번역·검수</strong>
-                      <span className="text-[0.56rem] text-fg-3">현재 문서 기준</span>
+                      <strong className="text-xs font-bold text-fg-2">번역·검수</strong>
+                      <span className="text-xs text-fg-3">현재 문서 기준</span>
                     </div>
                     <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                       <button
@@ -478,8 +478,8 @@ export function StudioAiToolPopoverBody({
                           <Languages size={14} aria-hidden />
                         </span>
                         <span className="min-w-0">
-                          <strong className="block truncate text-[0.66rem] font-black text-fg">대사 번역</strong>
-                          <span className="block truncate text-[0.55rem] text-fg-3">검토 후 적용</span>
+                          <strong className="block truncate text-xs font-bold text-fg">대사 번역</strong>
+                          <span className="block truncate text-xs text-fg-3">검토 후 적용</span>
                         </span>
                       </button>
                       <button
@@ -492,8 +492,8 @@ export function StudioAiToolPopoverBody({
                           <ScanText size={14} aria-hidden />
                         </span>
                         <span className="min-w-0">
-                          <strong className="block truncate text-[0.66rem] font-black text-fg">현지화 QA</strong>
-                          <span className="block truncate text-[0.55rem] text-fg-3">넘침·문체 검사</span>
+                          <strong className="block truncate text-xs font-bold text-fg">현지화 QA</strong>
+                          <span className="block truncate text-xs text-fg-3">넘침·문체 검사</span>
                         </span>
                       </button>
                       <button
@@ -506,8 +506,8 @@ export function StudioAiToolPopoverBody({
                           <ListChecks size={14} aria-hidden />
                         </span>
                         <span className="min-w-0">
-                          <strong className="block truncate text-[0.66rem] font-black text-fg">번역 대조 검수</strong>
-                          <span className="block truncate text-[0.55rem] text-fg-3">원문·번역 나란히 승인/수정 필요</span>
+                          <strong className="block truncate text-xs font-bold text-fg">번역 대조 검수</strong>
+                          <span className="block truncate text-xs text-fg-3">원문·번역 나란히 승인/수정 필요</span>
                         </span>
                       </button>
                       <button
@@ -520,8 +520,8 @@ export function StudioAiToolPopoverBody({
                           <ScanEye size={14} aria-hidden />
                         </span>
                         <span className="min-w-0">
-                          <strong className="block truncate text-[0.66rem] font-black text-fg">{t("studio.aiToolPopover.comicOcr", "그림 속 글자 번역")}</strong>
-                          <span className="block truncate text-[0.55rem] text-fg-3">{t("studio.aiToolPopover.comicOcrHint", "기기 안에서 읽고, 지우고, 식자해요")}</span>
+                          <strong className="block truncate text-xs font-bold text-fg">{t("studio.aiToolPopover.comicOcr", "그림 속 글자 번역")}</strong>
+                          <span className="block truncate text-xs text-fg-3">{t("studio.aiToolPopover.comicOcrHint", "기기 안에서 읽고, 지우고, 식자해요")}</span>
                         </span>
                       </button>
                     </div>

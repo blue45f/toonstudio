@@ -8,10 +8,8 @@ import { getMyProfile, type MeProfile } from "@/platform/me-client";
 import { normalizeCreatorRoleProfile } from "@/shared/lib/creator-role-contract";
 import { useApp } from "@/shared/lib/store";
 
-import {
-  RoleWorkspaceSettingsPage,
-  buildRoleProfileCsv,
-} from "./RoleWorkspaceSettingsPage";
+import { RoleWorkspaceSettingsPage } from "./RoleWorkspaceSettingsPage";
+import { buildRoleProfileCsv } from "./role-profile-csv";
 
 vi.mock("@/platform/me-client", () => ({
   getMyProfile: vi.fn(),

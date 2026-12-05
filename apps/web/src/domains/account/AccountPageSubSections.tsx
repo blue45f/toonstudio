@@ -97,7 +97,7 @@ function PostCard({ work }: { work: WorkSummary }) {
         <h3 className="line-clamp-2 text-sm font-semibold leading-tight text-fg group-hover:text-accent">
           {work.title}
         </h3>
-        <div className="mt-auto flex items-center gap-3 pt-1.5 text-[0.72rem] text-fg-3">
+        <div className="mt-auto flex items-center gap-3 pt-1.5 text-xs text-fg-3">
           <span className="inline-flex items-center gap-1">
             <Heart size={12} className={cn(work.liked && "fill-accent text-accent")} />
             <span className="numeral">{formatCount(work.likes)}</span>
@@ -315,7 +315,7 @@ export function ActivityTab() {
                       {review.text || `(${t("account.activity.recentNoText")})`}
                     </p>
                     {review.createdAt && (
-                      <p className="mt-1 text-[0.7rem] text-fg-3">{relativeDate(review.createdAt)}</p>
+                      <p className="mt-1 text-xs text-fg-3">{relativeDate(review.createdAt)}</p>
                     )}
                   </div>
                 </Link>
@@ -325,7 +325,7 @@ export function ActivityTab() {
         </section>
       )}
 
-      <p className="text-[0.72rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {t("account.activity.storageHint").split("{link}")[0]}
         <Link href="/library" className="text-accent underline-offset-2 hover:underline">
           {t("route.library")}
@@ -367,7 +367,7 @@ export function ProfilePreview({
           {bi("공개 프로필 미리보기", "Public profile preview")}
         </h2>
         {dirty ? (
-          <span className="inline-flex min-h-7 items-center rounded-full border border-warn/40 bg-warn/10 px-2.5 text-[0.7rem] font-bold text-warn">
+          <span className="inline-flex min-h-7 items-center rounded-full border border-warn/40 bg-warn/10 px-2.5 text-xs font-bold text-warn">
             {bi("저장 전", "Unsaved changes")}
           </span>
         ) : null}
@@ -404,14 +404,14 @@ export function ProfilePreview({
             </span>
           </div>
         ) : (
-          <p className="mt-3 text-[0.72rem] leading-5 text-fg-3">
+          <p className="mt-3 text-xs leading-5 text-fg-3">
             {bi(
               "직무 정보는 공개 프로필에 표시되지 않아요.",
               "Role information is hidden from the public profile.",
             )}
           </p>
         )}
-        <p className="mt-3 text-[0.72rem] leading-5 text-fg-3">
+        <p className="mt-3 text-xs leading-5 text-fg-3">
           {bi(
             "다른 사용자에게는 이렇게 보여요. 저장하기 전에는 반영되지 않아요.",
             "This is how other users see you. Changes apply after saving.",

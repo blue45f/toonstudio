@@ -211,7 +211,7 @@ export function ActiveProjectContextBridge() {
             <span className="flex shrink-0 items-center gap-1.5 text-xs text-fg-3">
               {korean ? "현재 작품" : "Current work"}
               {sampleKind && (
-                <span data-active-project-sample={sampleKind} className="rounded border border-line bg-raised px-1.5 py-0.5 text-[11px] font-medium text-fg-2">
+                <span data-active-project-sample={sampleKind} className="rounded border border-line bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2">
                   {sampleKind === "example" ? korean ? "예제" : "Example" : korean ? "샘플" : "Sample"}
                 </span>
               )}

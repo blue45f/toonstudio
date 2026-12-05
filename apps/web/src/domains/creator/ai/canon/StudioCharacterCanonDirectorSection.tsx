@@ -3,7 +3,7 @@
 // 캐릭터 시트(외모·의상·특징)가 멱등하게 주입된다. 실제 이미지 생성 API 호출은
 // 하지 않는다 — 프롬프트 구성과 사용 기록(갤러리용)까지가 이 섹션의 범위.
 import { useState } from "react";
-import { BookUser, WandSparkles } from "lucide-react";
+import { BookUser, Compass } from "lucide-react";
 
 import { formatI18nTemplate, getActiveI18nLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -60,7 +60,7 @@ export function StudioCharacterCanonDirectorSection({
           <BookUser size={14} className="text-accent" aria-hidden />
           {bt("캐릭터 캐논", "Character canon")}
         </h3>
-        <p className="w-full text-[0.62rem] text-fg-3 sm:w-auto">
+        <p className="w-full text-xs text-fg-3 sm:w-auto">
           {bt(
             "고른 캐릭터의 외모, 의상, 특징이 선택한 컷들의 프롬프트에 그대로 들어가요.",
             "The selected characters' appearance, outfit, and traits are injected into the selected panels' prompts.",
@@ -90,14 +90,14 @@ export function StudioCharacterCanonDirectorSection({
           disabled={disabled || selectedIds.length === 0 || selectedPanelCount === 0}
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:opacity-45"
         >
-          <WandSparkles size={14} aria-hidden />
+          <Compass size={14} aria-hidden />
           {formatI18nTemplate(
             bt("선택한 {v0}컷에 캐논 반영", "Apply canon to {v0} selected panel(s)"),
             { v0: String(selectedPanelCount) },
           )}
         </button>
         {notice ? (
-          <p role="status" className="text-[0.65rem] text-good">{notice}</p>
+          <p role="status" className="text-xs text-good">{notice}</p>
         ) : null}
       </div>
 

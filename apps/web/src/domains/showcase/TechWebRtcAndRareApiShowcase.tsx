@@ -359,7 +359,7 @@ export function TechWebRtcAndRareApiShowcase(props: TechWebRtcAndRareApiShowcase
                   </div>
                 </dl>
               </div>
-              <p className="mt-3 break-all border-t border-line/60 pt-2 font-mono text-[11px] text-fg-3">{pillar.repoPaths.join(" · ")}</p>
+              <p className="mt-3 break-all border-t border-line/60 pt-2 font-mono text-xs text-fg-3">{pillar.repoPaths.join(" · ")}</p>
             </article>
           ))}
         </div>
@@ -370,7 +370,7 @@ export function TechWebRtcAndRareApiShowcase(props: TechWebRtcAndRareApiShowcase
               <ShieldCheck size={15} className="text-good" aria-hidden="true" />
               <span>{copy.matrixHeading}</span>
             </h4>
-            <span className="font-mono text-[11px] text-fg-3">{copy.evidenceDocLabel}: {WEBRTC_EVIDENCE_DOC_PATH}</span>
+            <span className="font-mono text-xs text-fg-3">{copy.evidenceDocLabel}: {WEBRTC_EVIDENCE_DOC_PATH}</span>
           </div>
           <div className="overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[44rem] border-collapse text-left text-xs [word-break:keep-all] tabular-nums">
@@ -458,7 +458,7 @@ export function TechWebRtcAndRareApiShowcase(props: TechWebRtcAndRareApiShowcase
                     <div className={cn("h-full rounded-full", toneBarClass(api.tone))} style={{ width: `${widthPct}%` }} />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <span className="font-bold text-fg-3">{copy.flowLabel}:</span>
                     {api.flowSteps.map((step, idx) => (
                       <span key={step} className="inline-flex items-center gap-1">
@@ -474,7 +474,7 @@ export function TechWebRtcAndRareApiShowcase(props: TechWebRtcAndRareApiShowcase
                     <div><dt className="font-bold text-cool">{copy.rareReuse}</dt><dd className="text-fg-2">{pick(api.reusePlaybook, locale)}</dd></div>
                   </dl>
                 </div>
-                <p className="mt-3 break-all border-t border-line/60 pt-2 font-mono text-[11px] text-fg-3">{api.repoPath}</p>
+                <p className="mt-3 break-all border-t border-line/60 pt-2 font-mono text-xs text-fg-3">{api.repoPath}</p>
               </article>
             );
           })}

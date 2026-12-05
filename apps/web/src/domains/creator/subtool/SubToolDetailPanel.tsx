@@ -103,10 +103,10 @@ function ParamSection({
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
         <Icon size={15} className="shrink-0 text-accent" aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block text-[0.72rem] font-bold text-fg-2">{title}</span>
-          <span className="block text-[0.61rem] text-fg-3">{description}</span>
+          <span className="block text-xs font-bold text-fg-2">{title}</span>
+          <span className="block text-xs text-fg-3">{description}</span>
         </span>
-        <span className="max-w-36 truncate rounded-full border border-line bg-raised px-2 py-0.5 text-[0.6rem] tabular-nums text-fg-3">
+        <span className="max-w-36 truncate rounded-full border border-line bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-3">
           {badge}
         </span>
         <ChevronDown
@@ -145,11 +145,11 @@ function ParamSlider({
       <div className="flex items-center justify-between gap-2">
         <label
           htmlFor={sliderId}
-          className="text-[0.68rem] font-semibold text-fg-2"
+          className="text-xs font-semibold text-fg-2"
         >
           {label}
         </label>
-        <span className="text-[0.68rem] tabular-nums text-fg">{display}</span>
+        <span className="text-xs tabular-nums text-fg">{display}</span>
       </div>
       <input
         id={sliderId}
@@ -249,7 +249,7 @@ function OptionRadioGroup<T extends string>({
             {OptionIcon ? (
               <OptionIcon size={15} aria-hidden className="shrink-0" />
             ) : null}
-            <span className="text-[0.64rem] font-bold leading-tight">
+            <span className="text-xs font-bold leading-tight">
               {option.label}
             </span>
           </button>
@@ -330,12 +330,12 @@ export function SubToolDetailPanel({
             maxLength={60}
           />
           {subTool.isPreset ? (
-            <span className="shrink-0 rounded-full border border-line bg-raised px-2 py-0.5 text-[0.6rem] font-bold text-fg-3">
+            <span className="shrink-0 rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-bold text-fg-3">
               프리셋
             </span>
           ) : null}
         </div>
-        <p className="mt-1 truncate px-2 text-[0.62rem] text-fg-3">
+        <p className="mt-1 truncate px-2 text-xs text-fg-3">
           기준 브러시: <span className="font-mono">{subTool.baseBrushId}</span>
         </p>
         <SubToolStrokePreview params={params} className="mt-2" />
@@ -486,7 +486,7 @@ export function SubToolDetailPanel({
         testId="subtool-section-dual-brush"
       >
         <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-card/55 px-2.5 py-2">
-          <span className="text-[0.68rem] font-semibold text-fg-2">
+          <span className="text-xs font-semibold text-fg-2">
             듀얼 브러시 사용
           </span>
           <Switch
@@ -646,7 +646,7 @@ export function SubToolDetailPanel({
         testId="subtool-section-water-edge"
       >
         <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-card/55 px-2.5 py-2">
-          <span className="text-[0.68rem] font-semibold text-fg-2">수채 경계 사용</span>
+          <span className="text-xs font-semibold text-fg-2">수채 경계 사용</span>
           <Switch
             checked={params.waterEdge.enabled}
             onCheckedChange={(enabled) => patchParams({ waterEdge: { ...params.waterEdge, enabled } })}
@@ -672,7 +672,7 @@ export function SubToolDetailPanel({
         testId="subtool-section-color-mixing"
       >
         <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-card/55 px-2.5 py-2">
-          <span className="text-[0.68rem] font-semibold text-fg-2">바탕색 혼합 사용</span>
+          <span className="text-xs font-semibold text-fg-2">바탕색 혼합 사용</span>
           <Switch
             checked={params.colorMixing.enabled}
             onCheckedChange={(enabled) => patchParams({ colorMixing: { ...params.colorMixing, enabled } })}
@@ -710,7 +710,7 @@ export function SubToolDetailPanel({
           <ParamSlider label="끝빠짐 테이퍼" value={params.correction.taperOut} min={0} max={100} step={1} display={`${Math.round(params.correction.taperOut)}%`} testId="subtool-correction-taper-out" onChange={(taperOut) => patchParams({ correction: { ...params.correction, taperOut } })} />
         </div>
         <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-card/55 px-2.5 py-2">
-          <span className="text-[0.68rem] font-semibold text-fg-2">모서리 뾰족하게 (Sharp Corners)</span>
+          <span className="text-xs font-semibold text-fg-2">모서리 뾰족하게 (Sharp Corners)</span>
           <Switch
             checked={params.correction.sharpCorners}
             onCheckedChange={(sharpCorners) => patchParams({ correction: { ...params.correction, sharpCorners } })}

@@ -132,7 +132,7 @@ function GoogleFontPickerGrid({ value, onPick }: GoogleFontPickerGridProps) {
 
   return (
     <div className="mt-1.5 rounded-lg border border-line/70 bg-panel/60 p-1.5">
-      <p className="mb-1 text-[0.6rem] font-medium text-fg-3">Google Fonts (한글 지원 {STUDIO_GOOGLE_FONTS.length}종)</p>
+      <p className="mb-1 text-xs font-medium text-fg-3">Google Fonts (한글 지원 {STUDIO_GOOGLE_FONTS.length}종)</p>
       <div className="mb-1 flex flex-wrap gap-0.5">
         {GOOGLE_FONT_CATEGORIES.map((c) => (
           <button
@@ -140,7 +140,7 @@ function GoogleFontPickerGrid({ value, onPick }: GoogleFontPickerGridProps) {
             type="button"
             onClick={() => setCategory(c)}
             className={cx(
-              "rounded px-1.5 py-0.5 text-[0.58rem] font-medium transition-colors",
+              "rounded px-1.5 py-0.5 text-xs font-medium transition-colors",
               category === c ? "bg-accent text-on-accent" : "bg-panel text-fg-3 hover:bg-raised"
             )}
           >
@@ -154,11 +154,11 @@ function GoogleFontPickerGrid({ value, onPick }: GoogleFontPickerGridProps) {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="폰트 이름 검색…"
         aria-label="Google Fonts 검색"
-        className="mb-1 h-6 w-full rounded border border-line bg-panel px-1.5 text-[0.65rem] text-fg outline-none focus:border-accent"
+        className="mb-1 h-6 w-full rounded border border-line bg-panel px-1.5 text-xs text-fg outline-none focus:border-accent"
       />
       <div className="grid max-h-24 grid-cols-2 gap-1 overflow-y-auto pr-0.5">
         {filtered.length === 0 ? (
-          <p className="col-span-2 py-1 text-center text-[0.58rem] text-fg-3">{panelStatusText("studio.panelStatus.brandKit.fontsEmpty", "일치하는 폰트가 없어요.")}</p>
+          <p className="col-span-2 py-1 text-center text-xs text-fg-3">{panelStatusText("studio.panelStatus.brandKit.fontsEmpty", "일치하는 폰트가 없어요.")}</p>
         ) : (
           filtered.map((font) => {
             const cssValue = studioGoogleFontCssValue(font);
@@ -171,7 +171,7 @@ function GoogleFontPickerGrid({ value, onPick }: GoogleFontPickerGridProps) {
                 style={{ fontFamily: cssValue }}
                 title={font.family}
                 className={cx(
-                  "truncate rounded border px-1 py-1 text-[0.6rem] transition-colors",
+                  "truncate rounded border px-1 py-1 text-xs transition-colors",
                   active ? "border-accent bg-accent-soft/30 text-accent" : "border-line bg-panel text-fg-2 hover:bg-raised"
                 )}
               >
@@ -497,9 +497,9 @@ export function StudioBrandKitPanel({
       data-studio-brand-kit-authority={storageState}
       aria-busy={mutationBusy || storageState === "loading"}
     >
-      <p className="mb-1.5 text-[0.66rem] font-medium text-fg-3">내 브랜드 킷: 팔레트, 글꼴, 로고 묶음</p>
+      <p className="mb-1.5 text-xs font-medium text-fg-3">내 브랜드 킷: 팔레트, 글꼴, 로고 묶음</p>
 
-      <p className="mb-1.5 text-[0.6rem] font-semibold text-fg-3" aria-live="polite">
+      <p className="mb-1.5 text-xs font-semibold text-fg-3" aria-live="polite">
         {storageState === "loading"
           ? panelStatusText("studio.panelStatus.brandKit.storageChecking", "이 기기의 브랜드 킷 확인 중")
           : storageState === "sqlite"
@@ -512,12 +512,12 @@ export function StudioBrandKitPanel({
       </p>
 
       {error && (
-        <div className="mb-1.5 text-[0.66rem] text-bad" role="alert">
+        <div className="mb-1.5 text-xs text-bad" role="alert">
           <StudioDeviceStorageMessage message={error} />
         </div>
       )}
       {doneMsg && !error && (
-        <p className="mb-1.5 text-[0.66rem] text-good" role="status">
+        <p className="mb-1.5 text-xs text-good" role="status">
           {doneMsg}
         </p>
       )}
@@ -527,7 +527,7 @@ export function StudioBrandKitPanel({
         onClick={() => setCreatorOpen((v) => !v)}
         aria-expanded={creatorOpen}
         className={cx(
-          "mb-2 flex w-full items-center justify-center gap-1 rounded-lg py-1.5 text-[0.66rem] font-semibold transition-colors hover:bg-raised",
+          "mb-2 flex w-full items-center justify-center gap-1 rounded-lg py-1.5 text-xs font-semibold transition-colors hover:bg-raised",
           creatorOpen ? "bg-raised text-fg-2" : "text-fg-3 hover:text-fg-2"
         )}
       >
@@ -545,7 +545,7 @@ export function StudioBrandKitPanel({
           />
 
           <div>
-            <p className="mb-1 text-[0.66rem] font-medium text-fg-3">팔레트</p>
+            <p className="mb-1 text-xs font-medium text-fg-3">팔레트</p>
             <select
               value={draftPaletteId}
               onChange={(e) => setDraftPaletteId(e.target.value)}
@@ -560,14 +560,14 @@ export function StudioBrandKitPanel({
               ))}
             </select>
             {palettes.length === 0 && (
-              <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">
                 {panelStatusText("studio.panelStatus.brandKit.palettesEmpty", "저장된 팔레트가 없어요. 먼저 팔레트 탭에서 만들어보세요.")}
               </p>
             )}
           </div>
 
           <div>
-            <p className="mb-1 text-[0.66rem] font-medium text-fg-3">제목 글꼴</p>
+            <p className="mb-1 text-xs font-medium text-fg-3">제목 글꼴</p>
             <div className="grid grid-cols-3 gap-1">
               {BRAND_KIT_FONTS.map((f) => (
                 <button
@@ -576,7 +576,7 @@ export function StudioBrandKitPanel({
                   onClick={() => setDraftHeadingFont(f.value)}
                   style={{ fontFamily: f.value }}
                   className={cx(
-                    "truncate rounded border px-1 py-1 text-[0.6rem] transition-colors",
+                    "truncate rounded border px-1 py-1 text-xs transition-colors",
                     draftHeadingFont === f.value
                       ? "border-accent bg-accent-soft/30 text-accent"
                       : "border-line bg-panel text-fg-2 hover:bg-raised"
@@ -590,7 +590,7 @@ export function StudioBrandKitPanel({
           </div>
 
           <div>
-            <p className="mb-1 text-[0.66rem] font-medium text-fg-3">본문 글꼴</p>
+            <p className="mb-1 text-xs font-medium text-fg-3">본문 글꼴</p>
             <div className="grid grid-cols-3 gap-1">
               {BRAND_KIT_FONTS.map((f) => (
                 <button
@@ -599,7 +599,7 @@ export function StudioBrandKitPanel({
                   onClick={() => setDraftBodyFont(f.value)}
                   style={{ fontFamily: f.value }}
                   className={cx(
-                    "truncate rounded border px-1 py-1 text-[0.6rem] transition-colors",
+                    "truncate rounded border px-1 py-1 text-xs transition-colors",
                     draftBodyFont === f.value
                       ? "border-accent bg-accent-soft/30 text-accent"
                       : "border-line bg-panel text-fg-2 hover:bg-raised"
@@ -613,7 +613,7 @@ export function StudioBrandKitPanel({
           </div>
 
           <div>
-            <p className="mb-1 text-[0.66rem] font-medium text-fg-3">로고</p>
+            <p className="mb-1 text-xs font-medium text-fg-3">로고</p>
             {draftLogo ? (
               <div className="flex items-center gap-2">
                 <img
@@ -624,13 +624,13 @@ export function StudioBrandKitPanel({
                 <button
                   type="button"
                   onClick={() => setDraftLogo(null)}
-                  className="text-[0.66rem] font-medium text-fg-3 transition-colors hover:text-bad"
+                  className="text-xs font-medium text-fg-3 transition-colors hover:text-bad"
                 >
                   제거
                 </button>
               </div>
             ) : (
-              <label className="flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-line bg-panel py-1.5 text-[0.66rem] font-semibold text-fg-2 transition-colors hover:bg-raised">
+              <label className="flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-line bg-panel py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised">
                 <ImagePlus size={11} /> {draftLogoBusy ? panelStatusText("studio.panelStatus.brandKit.loading", "불러오는 중…") : "로고 이미지 선택"}
                 <input
                   type="file"
@@ -648,7 +648,7 @@ export function StudioBrandKitPanel({
             onClick={handleCreate}
             disabled={draftLogoBusy || mutationBusy || storageState === "loading"}
             title={draftLogoBusy ? panelStatusText("studio.panelStatus.brandKit.logoLoadingTitle", "로고를 불러오는 중이에요. 잠시만 기다려주세요.") : undefined}
-            className="rounded-lg bg-accent py-1.5 text-[0.66rem] font-semibold text-on-accent transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg bg-accent py-1.5 text-xs font-semibold text-on-accent transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {draftLogoBusy ? panelStatusText("studio.panelStatus.brandKit.logoLoading", "로고 불러오는 중…") : "브랜드 킷 만들기"}
           </button>
@@ -656,7 +656,7 @@ export function StudioBrandKitPanel({
       )}
 
       {kits.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-[0.66rem] leading-relaxed text-fg-3">
+        <p className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-xs leading-relaxed text-fg-3">
           {panelStatusText("studio.panelStatus.brandKit.kitsEmpty", "저장된 브랜드 킷이 없어요. 이름과 팔레트·글꼴·로고를 골라 새로 만들어보세요.")}
         </p>
       ) : (
@@ -704,7 +704,7 @@ export function StudioBrandKitPanel({
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-1">
                   {k.paletteId === null ? (
-                    <span className="text-[0.6rem] text-fg-3">팔레트 없음</span>
+                    <span className="text-xs text-fg-3">팔레트 없음</span>
                   ) : resolvedPalette ? (
                     <>
                       {resolvedPalette.colors.slice(0, SWATCH_PREVIEW_COUNT).map((hex, idx) => (
@@ -718,13 +718,13 @@ export function StudioBrandKitPanel({
                         />
                       ))}
                       {resolvedPalette.colors.length > SWATCH_PREVIEW_COUNT && (
-                        <span className="flex h-5 min-w-5 items-center justify-center rounded border border-line px-0.5 text-[0.55rem] font-medium text-fg-3">
+                        <span className="flex h-5 min-w-5 items-center justify-center rounded border border-line px-0.5 text-xs font-medium text-fg-3">
                           +{resolvedPalette.colors.length - SWATCH_PREVIEW_COUNT}
                         </span>
                       )}
                     </>
                   ) : (
-                    <span className="text-[0.6rem] text-fg-3">삭제된 팔레트</span>
+                    <span className="text-xs text-fg-3">삭제된 팔레트</span>
                   )}
                 </div>
 
@@ -738,7 +738,7 @@ export function StudioBrandKitPanel({
                     disabled={!canApplyFont}
                     title={canApplyFont ? "선택한 텍스트/말풍선에 적용" : "먼저 텍스트나 말풍선 요소를 선택하세요"}
                     style={{ fontFamily: k.headingFont }}
-                    className="flex-1 truncate rounded border border-line bg-panel px-1.5 py-1 text-[0.6rem] font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex-1 truncate rounded border border-line bg-panel px-1.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     제목 글꼴 적용
                   </button>
@@ -751,7 +751,7 @@ export function StudioBrandKitPanel({
                     disabled={!canApplyFont}
                     title={canApplyFont ? "선택한 텍스트/말풍선에 적용" : "먼저 텍스트나 말풍선 요소를 선택하세요"}
                     style={{ fontFamily: k.bodyFont }}
-                    className="flex-1 truncate rounded border border-line bg-panel px-1.5 py-1 text-[0.6rem] font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex-1 truncate rounded border border-line bg-panel px-1.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     본문 글꼴 적용
                   </button>
@@ -768,13 +768,13 @@ export function StudioBrandKitPanel({
                       <button
                         type="button"
                         onClick={() => handleApplyLogo(k)}
-                        className="flex-1 rounded border border-line bg-panel px-1.5 py-1 text-[0.6rem] font-medium text-fg-2 transition-colors hover:bg-raised"
+                        className="flex-1 rounded border border-line bg-panel px-1.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised"
                       >
                         로고를 마스터에 적용
                       </button>
                     </>
                   ) : (
-                    <span className="text-[0.6rem] text-fg-3">로고 없음</span>
+                    <span className="text-xs text-fg-3">로고 없음</span>
                   )}
                 </div>
               </div>
@@ -783,7 +783,7 @@ export function StudioBrandKitPanel({
         </div>
       )}
 
-      <div className="mt-2 space-y-0.5 border-t border-line/60 pt-1.5 text-[0.6rem] leading-snug text-fg-3">
+      <div className="mt-2 space-y-0.5 border-t border-line/60 pt-1.5 text-xs leading-snug text-fg-3">
         <p>{creatorStorageText("브랜드 킷은 저장이 확인된 이 기기에서 다시 쓸 수 있어요. 다른 기기·계정과 공유되지 않아요.", "Brand kits can be reused on this device after saving is confirmed. They are not shared with other devices or accounts.")}</p>
         <p>로고 적용은 문서 마스터에 저장되고, 실행취소(⌘Z)가 지원되지 않아요.</p>
         <p>팔레트가 삭제되면 이 킷의 팔레트 연결도 함께 끊겨요(로고·글꼴은 영향 없어요).</p>

@@ -69,7 +69,7 @@ export function StudioExportPreflightFindingsList({
                     href={jumpHref}
                     onClick={onBeforeJump}
                     data-testid={`studio-export-finding-jump-${finding.code}-${index}`}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-accent/45 bg-accent-soft/40 px-2.5 py-1 text-[0.7rem] font-bold text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-accent/45 bg-accent-soft/40 px-2.5 py-1 text-xs font-bold text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
                     <span>{locationTitle}</span>
                     <ArrowUpRight size={12} aria-hidden="true" />

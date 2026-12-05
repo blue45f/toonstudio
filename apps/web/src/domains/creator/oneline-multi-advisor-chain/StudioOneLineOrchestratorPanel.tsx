@@ -467,7 +467,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
           <div className="flex flex-wrap items-center gap-2">
             <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-bold tracking-tight text-fg">{pick("대사 한 줄 원스톱 연출 체인", "One-Line Multi-Advisor Orchestrator")}</h2>
-            <span data-testid="orchestrator-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good">
+            <span data-testid="orchestrator-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               {pick("작가 승인 후 적용", "Author Approval Required")}
             </span>
@@ -479,7 +479,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
         <div className="flex flex-wrap items-center gap-2">
           <span
             data-testid="orchestrator-session-status-badge"
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold tabular-nums ${
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${
               session.status === "applied" ? "border-good bg-good-soft text-good"
                 : session.status === "partial-applied" || session.status === "previewing" ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-card text-fg-2"
@@ -487,7 +487,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
           >
             {getSessionStatusText()}
           </span>
-          <span data-testid="orchestrator-coherence-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold tabular-nums ${gradeBadgeClass(activeView.coherence.grade)}`}>
+          <span data-testid="orchestrator-coherence-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${gradeBadgeClass(activeView.coherence.grade)}`}>
             {pick("정합성", "Coherence")} {activeView.coherence.overallScore}
           </span>
         </div>
@@ -514,7 +514,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
         <div className="space-y-1.5">
           <label htmlFor={`${uid}-dialogue`} className="flex items-center justify-between text-xs font-semibold text-fg-2">
             <span>{pick("2. 대사 한 줄 입력 (4대 엔진 실시간 연동)", "2. One-Line Dialogue Input")}</span>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">{dialogue.trim().length}{pick("자", " chars")}</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">{dialogue.trim().length}{pick("자", " chars")}</span>
           </label>
           <input
             id={`${uid}-dialogue`} data-testid="orchestrator-dialogue-input" type="text" value={dialogue}
@@ -530,7 +530,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-fg">{pick("3. 원스톱 통합 연출 세트 3안", "3. Curated Unified Director Sets")}</h3>
-              <span data-testid="orchestrator-recipe-summary" className="text-[11px] font-semibold text-fg-2 tabular-nums">
+              <span data-testid="orchestrator-recipe-summary" className="text-xs font-semibold text-fg-2 tabular-nums">
                 {activeView.isCustomMix
                   ? pick(`커스텀 믹스 · ${activeView.recipeLabelKo}`, `Custom Mix · ${activeView.recipeLabelEn}`)
                   : isEn ? activeView.recipeLabelEn : activeView.recipeLabelKo}
@@ -549,10 +549,10 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
                   >
                     <div className="flex w-full items-center justify-between gap-1.5">
                       <span className="text-xs font-bold">{isEn ? bundle.titleEn : bundle.titleKo}</span>
-                      <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums">{bundle.coherence.overallScore}</span>
+                      <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums">{bundle.coherence.overallScore}</span>
                     </div>
-                    <p className="text-[11px] leading-snug text-fg-2">{isEn ? bundle.summaryEn : bundle.summaryKo}</p>
-                    <span className="font-mono text-[10px] text-fg-3 tabular-nums">
+                    <p className="text-xs leading-snug text-fg-2">{isEn ? bundle.summaryEn : bundle.summaryKo}</p>
+                    <span className="font-mono text-xs text-fg-3 tabular-nums">
                       {`${pick("표", "E")}${bundle.slotIndices.expression + 1} · ${pick("조", "L")}${bundle.slotIndices.lighting + 1} · ${pick("카", "C")}${bundle.slotIndices.camera + 1} · ${pick("말", "B")}${bundle.slotIndices.balloon + 1}`}
                     </span>
                   </button>
@@ -578,9 +578,9 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
                       <div className="flex items-center gap-1.5">
                         <SlotIcon slot={slot} />
                         <span className="text-xs font-bold text-fg">{isEn ? meta.labelEn : meta.labelKo}</span>
-                        <span className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[10px] text-fg-3">{meta.sourceWave}</span>
+                        <span className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-xs text-fg-3">{meta.sourceWave}</span>
                       </div>
-                      <span data-testid={`orchestrator-slot-state-${slot}`} className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums ${isSlotApplied ? "border-good bg-good-soft text-good" : "border-line bg-panel text-fg-3"}`}>
+                      <span data-testid={`orchestrator-slot-state-${slot}`} className={`rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${isSlotApplied ? "border-good bg-good-soft text-good" : "border-line bg-panel text-fg-3"}`}>
                         {isSlotApplied ? pick(`${(appliedIdx ?? 0) + 1}안 적용`, `Applied #${(appliedIdx ?? 0) + 1}`) : pick(`${draftIdx + 1}안 대기`, `Draft #${draftIdx + 1}`)}
                       </span>
                     </div>
@@ -596,14 +596,14 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
                               selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:border-line-strong hover:bg-raised"
                             }`}
                           >
-                            <span className="text-[11px] font-bold tabular-nums">{pick(`${candIdx + 1}안`, `#${candIdx + 1}`)}</span>
-                            <span className="line-clamp-1 text-[10px] text-fg-2">{summary.detail}</span>
+                            <span className="text-xs font-bold tabular-nums">{pick(`${candIdx + 1}안`, `#${candIdx + 1}`)}</span>
+                            <span className="line-clamp-1 text-xs text-fg-2">{summary.detail}</span>
                           </button>
                         );
                       })}
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <span className="truncate text-[11px] text-fg-2">{getSlotOptionSummary(slot, draftIdx).title}</span>
+                      <span className="truncate text-xs text-fg-2">{getSlotOptionSummary(slot, draftIdx).title}</span>
                       <div className="flex shrink-0 items-center gap-1.5">
                         <button type="button" data-testid={`orchestrator-slot-apply-${slot}`} onClick={() => handleApplySlot(slot)} className={BTN_OUTLINE}>
                           <Check className="h-3.5 w-3.5" aria-hidden="true" />{pick("적용", "Apply")}
@@ -648,14 +648,14 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
                 ? <CheckCircle2 className="h-4 w-4 text-good" aria-hidden="true" />
                 : <AlertTriangle className="h-4 w-4 text-warn" aria-hidden="true" />}
               <span>{pick("4대 어시스턴트 교차 점검", "Cross-Advisor Coherence Check")}</span>
-              <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums ${continuityBadgeClass(activeView.coherence.cameraContinuity.status)}`}>
+              <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${continuityBadgeClass(activeView.coherence.cameraContinuity.status)}`}>
                 180° {activeView.coherence.cameraContinuity.status}
               </span>
-              <span className="rounded-full border border-good bg-good-soft px-2 py-0.5 text-[10px] font-semibold text-good tabular-nums">
+              <span className="rounded-full border border-good bg-good-soft px-2 py-0.5 text-xs font-semibold text-good tabular-nums">
                 {pick("얼굴 가림률", "Face Occ")} {activeView.coherence.balloonFaceOcclusionPct}%
               </span>
             </div>
-            <ul className="space-y-1 text-[11px] leading-relaxed text-fg-2">
+            <ul className="space-y-1 text-xs leading-relaxed text-fg-2">
               {(isEn ? activeView.coherence.notesEn : activeView.coherence.notesKo).map((note, idx) => (
                 <li key={idx}>• {note}</li>
               ))}
@@ -666,7 +666,7 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
         <div className="space-y-2.5 lg:col-span-5">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-fg">{pick("통합 컷 연출 실시간 프리뷰", "Live Unified Cut Preview")}</h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+            <span className="font-mono text-xs text-fg-3 tabular-nums">
               {`${activeView.lighting.proposal.rig.keyLight.kelvin}K · ${activeView.camera.proposal.focalLengthMm}mm`}
             </span>
           </div>
@@ -689,11 +689,11 @@ export function StudioOneLineOrchestratorPanel(props: StudioOneLineOrchestratorP
             <span className="text-xs font-bold text-fg">
               {exportTab === "json" ? pick("통합 컷 연출 JSON 패키지", "Unified Scene Bundle JSON") : pick("한글 연출 큐시트 Markdown", "Director Cue Sheet Markdown")}
             </span>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+            <span className="font-mono text-xs text-fg-3 tabular-nums">
               {(exportTab === "json" ? jsonText : markdownText).split(/\r?\n/u).length} lines
             </span>
           </div>
-          <pre data-testid={exportTab === "json" ? "orchestrator-json-preview" : "orchestrator-markdown-preview"} className="max-h-64 overflow-auto rounded-lg border border-line bg-card p-3 font-mono text-[11px] leading-relaxed text-fg">
+          <pre data-testid={exportTab === "json" ? "orchestrator-json-preview" : "orchestrator-markdown-preview"} className="max-h-64 overflow-auto rounded-lg border border-line bg-card p-3 font-mono text-xs leading-relaxed text-fg">
             {exportTab === "json" ? jsonText : markdownText}
           </pre>
         </div>

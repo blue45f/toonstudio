@@ -128,7 +128,7 @@ export function StudioOpenAiAssistResultCard({
           data-testid="openai-original-vs-suggestion"
           className="mt-3 rounded-xl border border-line bg-panel/60 px-3 py-2.5 text-xs [word-break:keep-all]"
         >
-          <span className="text-[0.65rem] font-extrabold tracking-wide text-fg-3">
+          <span className="text-xs font-extrabold tracking-wide text-fg-3">
             {bt("원문 비교 기준 (보낸 요청)", "Original input for comparison")}
           </span>
           <p className="mt-1 whitespace-pre-wrap leading-5 text-fg-2">
@@ -149,12 +149,12 @@ export function StudioOpenAiAssistResultCard({
                   className="flex flex-col justify-between rounded-xl border border-line bg-panel/65 p-3"
                 >
                   <div>
-                    <span className="inline-block rounded bg-accent/15 px-2 py-0.5 text-[0.65rem] font-extrabold text-accent">
+                    <span className="inline-block rounded bg-accent/15 px-2 py-0.5 text-xs font-extrabold text-accent">
                       {angle.lensLabelKo}
                     </span>
                     <h4 className="mt-1.5 text-sm font-bold text-fg">{angle.headline}</h4>
                     <p className="mt-1 text-xs leading-5 text-fg-2">{angle.pitch}</p>
-                    <p className="mt-2 rounded-lg bg-card px-2.5 py-1.5 text-[0.7rem] text-fg-3">
+                    <p className="mt-2 rounded-lg bg-card px-2.5 py-1.5 text-xs text-fg-3">
                       <strong className="text-fg-2">{bt("첫 컷 힌트:", "First panel:")}</strong>{" "}
                       {angle.firstCutHint}
                     </p>
@@ -202,10 +202,10 @@ export function StudioOpenAiAssistResultCard({
                 className="rounded-xl border border-line bg-panel/55 p-3 text-xs leading-5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="text-sm font-black text-fg">
+                  <strong className="text-sm font-bold text-fg">
                     {bt(`${cut.cutNumber}컷`, `Panel ${cut.cutNumber}`)} · {cut.shotType}
                   </strong>
-                  <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] font-semibold text-fg-3">
+                  <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
                     {cut.scrollGapHint}
                   </span>
                 </div>
@@ -293,7 +293,7 @@ export function StudioOpenAiAssistResultCard({
                   className="flex flex-col justify-between rounded-xl border border-line bg-panel/60 p-3 text-xs"
                 >
                   <div>
-                    <span className="inline-block rounded bg-accent/15 px-2 py-0.5 text-[0.65rem] font-bold text-accent">
+                    <span className="inline-block rounded bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">
                       {item.toneLabel}
                     </span>
                     <p className="mt-2 text-sm font-bold leading-5 text-fg">“{item.line}”</p>
@@ -302,7 +302,7 @@ export function StudioOpenAiAssistResultCard({
                         + “{item.subBubble}”
                       </p>
                     ) : null}
-                    <p className="mt-2 text-[0.7rem] leading-4 text-fg-3">{item.reason}</p>
+                    <p className="mt-2 text-xs leading-4 text-fg-3">{item.reason}</p>
                   </div>
                   <button
                     type="button"
@@ -330,7 +330,7 @@ export function StudioOpenAiAssistResultCard({
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/70 p-3">
             <div>
-              <span className="text-[0.68rem] font-bold text-accent">
+              <span className="text-xs font-bold text-accent">
                 {bt("추천 회차 한 줄 소개", "Suggested episode blurb")}
               </span>
               <p className="mt-1 text-sm font-bold text-fg">

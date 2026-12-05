@@ -182,8 +182,8 @@ function DiaryContent({ titlesById, ownerId, intent }: LibraryDiaryCatalog & {
             <BookOpenCheck size={17} aria-hidden="true" />
           </span>
           <div>
-            <h2 className="font-black text-fg">{editingId ? "감상 기록 수정" : "오늘의 감상 기록"}</h2>
-            <p className="text-[0.68rem] text-fg-3">회차와 감정을 남겨 다음에 이어 보세요.</p>
+            <h2 className="font-bold text-fg">{editingId ? "감상 기록 수정" : "오늘의 감상 기록"}</h2>
+            <p className="text-xs text-fg-3">회차와 감정을 남겨 다음에 이어 보세요.</p>
           </div>
         </div>
 
@@ -328,7 +328,7 @@ function DiaryContent({ titlesById, ownerId, intent }: LibraryDiaryCatalog & {
         <div className="flex items-end justify-between gap-3">
           <div>
             <p className="eyebrow text-accent">READING DIARY</p>
-            <h2 className="mt-1 text-xl font-black text-fg">감상 일기 {diaryEntries.length}</h2>
+            <h2 className="mt-1 text-xl font-bold text-fg">감상 일기 {diaryEntries.length}</h2>
           </div>
           <p className="hidden max-w-md text-right text-xs leading-5 text-fg-3 sm:block">기록은 내 서재 데이터와 따로 보관되고, 스포일러 메모는 공개 리스트에 들어가지 않아요.</p>
         </div>
@@ -338,7 +338,7 @@ function DiaryContent({ titlesById, ownerId, intent }: LibraryDiaryCatalog & {
         {sortedEntries.length === 0 ? (
           <div className="mt-4 rounded-3xl border border-dashed border-line bg-card/50 p-10 text-center">
             <CalendarDays className="mx-auto size-9 text-fg-3" aria-hidden="true" />
-            <h3 className="mt-3 font-black text-fg">첫 감상을 기록해 보세요</h3>
+            <h3 className="mt-3 font-bold text-fg">첫 감상을 기록해 보세요</h3>
             <p className="mt-1 text-sm text-fg-3">현재 회차를 남기면 다음 방문에 이어 보기 쉬워요.</p>
           </div>
         ) : (
@@ -357,14 +357,14 @@ function DiaryContent({ titlesById, ownerId, intent }: LibraryDiaryCatalog & {
                     )}>
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2 text-[0.68rem] text-fg-3">
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-fg-3">
                             <time dateTime={entry.readAt}>{diaryDate(entry.readAt)}</time>
                             <span className="rounded-full border border-line bg-panel px-2 py-0.5">{moodLabel}</span>
-                            {isNew ? <span className="rounded-full bg-accent px-2 py-0.5 font-black text-on-accent">새 기록</span> : null}
+                            {isNew ? <span className="rounded-full bg-accent px-2 py-0.5 font-bold text-on-accent">새 기록</span> : null}
                             {entry.reread ? <span className="rounded-full border border-cool/30 bg-cool/10 px-2 py-0.5 text-cool">재독</span> : null}
                             {entry.spoiler ? <span className="rounded-full border border-warn/30 bg-warn/10 px-2 py-0.5 text-warn">스포일러</span> : null}
                           </div>
-                          <h3 className="mt-2 truncate text-base font-black text-fg">{title?.title ?? "불러올 수 없는 작품"}</h3>
+                          <h3 className="mt-2 truncate text-base font-bold text-fg">{title?.title ?? "불러올 수 없는 작품"}</h3>
                           <p className="mt-1 text-xs text-fg-3">
                             {entry.episode ? `${entry.episode}화` : "회차 미기록"}
                             {entry.totalEpisodes ? ` / ${entry.totalEpisodes}화` : ""}

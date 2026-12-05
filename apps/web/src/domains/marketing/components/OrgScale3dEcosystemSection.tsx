@@ -374,7 +374,7 @@ export function OrgScale3dEcosystemSection(
             <Workflow size={15} aria-hidden="true" />
             <span>{copy.eyebrow}</span>
           </p>
-          <h2 id={`${uid}-heading`} className="ose-ink text-xl font-black tracking-tight [text-wrap:balance] sm:text-2xl">
+          <h2 id={`${uid}-heading`} className="ose-ink text-xl font-bold tracking-tight [text-wrap:balance] sm:text-2xl">
             {copy.title}
           </h2>
           <p className="ose-muted max-w-4xl text-sm leading-6">{copy.subtitle}</p>
@@ -423,7 +423,7 @@ export function OrgScale3dEcosystemSection(
                 {renderTierIcon(tier.id)}
                 <span>{pick(tier.label, locale)}</span>
               </span>
-              <span className="mt-0.5 text-[11px] opacity-85">
+              <span className="mt-0.5 text-xs opacity-85">
                 {pick(tier.headcountBadge, locale)}
               </span>
             </button>
@@ -450,7 +450,7 @@ export function OrgScale3dEcosystemSection(
       >
         <div className="ose-card rounded-2xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="ose-ink text-lg font-black tracking-tight">
+            <h3 className="ose-ink text-lg font-bold tracking-tight">
               {pick(activeTier.label, locale)}
             </h3>
             <span className="ose-linen rounded-full px-3 py-1 text-xs font-bold ose-ink">
@@ -462,13 +462,13 @@ export function OrgScale3dEcosystemSection(
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="ose-linen flex flex-col-reverse rounded-xl px-3.5 py-3">
               <dt className="ose-subtle mt-1 text-xs font-semibold">{copy.statCurrent}</dt>
-              <dd className="ose-eyebrow font-display text-2xl font-black tabular-nums">
+              <dd className="ose-eyebrow font-display text-2xl font-bold tabular-nums">
                 {tierCurrentCount}
               </dd>
             </div>
             <div className="ose-linen flex flex-col-reverse rounded-xl px-3.5 py-3">
               <dt className="ose-subtle mt-1 text-xs font-semibold">{copy.statRoadmap}</dt>
-              <dd className="ose-ink font-display text-2xl font-black tabular-nums">
+              <dd className="ose-ink font-display text-2xl font-bold tabular-nums">
                 {tierRoadmapCount}
               </dd>
             </div>
@@ -488,7 +488,7 @@ export function OrgScale3dEcosystemSection(
         </div>
 
         <div className="space-y-3">
-          <h3 className="ose-ink text-base font-black tracking-tight">
+          <h3 className="ose-ink text-base font-bold tracking-tight">
             {copy.capabilitiesHeading}
           </h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -501,7 +501,7 @@ export function OrgScale3dEcosystemSection(
               >
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="ose-linen rounded-full px-2.5 py-0.5 text-[11px] font-bold ose-ink">
+                    <span className="ose-linen rounded-full px-2.5 py-0.5 text-xs font-bold ose-ink">
                       {pick(cap.category, locale)}
                     </span>
                     <span className={maturityClass(cap.maturity)}>
@@ -509,7 +509,7 @@ export function OrgScale3dEcosystemSection(
                       {pick(MATURITY_LABELS[cap.maturity], locale)}
                     </span>
                   </div>
-                  <h4 className="ose-ink text-sm font-black leading-5 sm:text-base">
+                  <h4 className="ose-ink text-sm font-bold leading-5 sm:text-base">
                     {pick(cap.title, locale)}
                   </h4>
                   <p className="ose-muted text-xs leading-6">{pick(cap.detail, locale)}</p>
@@ -521,7 +521,7 @@ export function OrgScale3dEcosystemSection(
                     {pick(cap.honestNote, locale)}
                   </p>
                   {cap.evidencePath ? (
-                    <p className="ose-subtle flex items-center gap-1.5 font-mono text-[11px]">
+                    <p className="ose-subtle flex items-center gap-1.5 font-mono text-xs">
                       <FileCode2 size={13} className="shrink-0" aria-hidden="true" />
                       <span className="truncate" title={cap.evidencePath}>
                         {copy.evidenceLabel}: {cap.evidencePath}
@@ -539,14 +539,14 @@ export function OrgScale3dEcosystemSection(
       <div className="ose-card rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <h3 className="ose-ink text-base font-black tracking-tight sm:text-lg">
+            <h3 className="ose-ink text-base font-bold tracking-tight sm:text-lg">
               {copy.pipelineHeading}
             </h3>
             <p className="ose-muted max-w-3xl text-xs leading-5 sm:text-sm">
               {copy.pipelineNote}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
             <span className="ose-badge ose-badge-current">
               <span aria-hidden="true">●</span>
               {copy.pipelineLegendPrimary}
@@ -568,7 +568,7 @@ export function OrgScale3dEcosystemSection(
       {/* 5대 크로스-엔진 고품질 3D 레시피 카드 */}
       <div className="space-y-3">
         <div className="space-y-1">
-          <h3 className="ose-ink text-base font-black tracking-tight sm:text-lg">
+          <h3 className="ose-ink text-base font-bold tracking-tight sm:text-lg">
             {copy.recipesHeading}
           </h3>
           <p className="ose-muted max-w-3xl text-xs leading-5 sm:text-sm">
@@ -595,7 +595,7 @@ export function OrgScale3dEcosystemSection(
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="ose-linen rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ose-ink">
+                      <span className="ose-linen rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ose-ink">
                         {pick(recipe.badge, locale)}
                       </span>
                       {isMatched ? (
@@ -608,7 +608,7 @@ export function OrgScale3dEcosystemSection(
                     </span>
                   </div>
 
-                  <h4 className="ose-ink text-sm font-black leading-5 sm:text-base">
+                  <h4 className="ose-ink text-sm font-bold leading-5 sm:text-base">
                     {pick(recipe.title, locale)}
                   </h4>
                   <p className="ose-muted text-xs leading-6">{pick(recipe.summary, locale)}</p>
@@ -617,7 +617,7 @@ export function OrgScale3dEcosystemSection(
                     {recipe.outputFormats.map((format) => (
                       <li
                         key={`${recipe.id}-${format}`}
-                        className="ose-linen rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ose-ink"
+                        className="ose-linen rounded-md px-2 py-0.5 font-mono text-xs font-semibold ose-ink"
                       >
                         {format}
                       </li>
@@ -630,7 +630,7 @@ export function OrgScale3dEcosystemSection(
                     <strong className="ose-ink">{copy.recipeScopeLabel}: </strong>
                     {pick(recipe.honestScope, locale)}
                   </p>
-                  <p className="ose-subtle flex items-center gap-1.5 font-mono text-[11px]">
+                  <p className="ose-subtle flex items-center gap-1.5 font-mono text-xs">
                     <FileCode2 size={13} className="shrink-0" aria-hidden="true" />
                     <span className="truncate" title={recipe.evidencePath}>
                       {recipe.evidencePath}

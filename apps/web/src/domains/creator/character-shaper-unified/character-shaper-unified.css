@@ -5,7 +5,7 @@
   --csu-p1: oklch(0.62 0.17 254);
   --csu-p2: oklch(0.61 0.16 162);
   --csu-p3: oklch(0.64 0.17 42);
-  --csu-p4: oklch(0.6 0.17 312);
+  --csu-p4: oklch(0.6 0.17 352);
   --csu-good: var(--color-good, oklch(0.64 0.16 154));
   --csu-warn: var(--color-warn, oklch(0.74 0.15 78));
   --csu-bad: var(--color-bad, oklch(0.61 0.2 25));
@@ -252,7 +252,7 @@
 
 .csu-stat-label {
   display: block;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-fg-2);
 }
@@ -581,7 +581,7 @@
   align-items: center;
   padding: 0.1875rem 0.5rem;
   border-radius: 999px;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   border: 1px solid var(--color-line);
   background-color: var(--color-card);

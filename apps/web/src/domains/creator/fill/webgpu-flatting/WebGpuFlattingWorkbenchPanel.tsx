@@ -8,7 +8,7 @@
 
 import "./webgpu-flatting-workbench.css";
 
-import { Cpu, Gauge, Layers, ShieldAlert, ShieldCheck, Sparkles } from "lucide-react";
+import { Cpu, Gauge, Layers, ShieldAlert, ShieldCheck, Compass } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -250,7 +250,7 @@ export function WebGpuFlattingWorkbenchPanel({
             }
             data-testid="wgf-subgroups-badge"
           >
-            <Sparkles size={14} aria-hidden="true" />
+            <Compass size={14} aria-hidden="true" />
             {capabilities?.supportsSubgroups
               ? tx("Subgroups 지원", "Subgroups Ready")
               : tx("Subgroups 미지원", "Subgroups Unavailable")}

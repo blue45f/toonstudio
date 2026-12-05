@@ -72,10 +72,10 @@ describe("BetaOpenEventPage 캠페인 토큰 (S1-T9)", () => {
       "apps/web/src/domains/marketing/events/beta-open-event.css",
       "utf8",
     );
-    expect(css).toContain("--campaign-bg: oklch(0.145 0.025 270)");
+    expect(css).toContain("--campaign-bg: oklch(0.145 0.025 232)");
     expect(css).toContain("--campaign-fg: #fff");
     expect(css).toContain("--campaign-glow-warm: oklch(0.8 0.16 75 / 0.2)");
-    expect(css).toContain("--campaign-glow-magenta: oklch(0.72 0.19 318 / 0.18)");
+    expect(css).toContain("--campaign-glow-magenta: oklch(0.72 0.19 352 / 0.18)");
     expect(css).toContain("--campaign-glow-sky: oklch(0.68 0.15 235 / 0.14)");
     // 고대비에서는 글로우를 끄는 규칙이 OS 설정과 앱 토글 양쪽에 있어야 한다.
     expect(css).toContain("@media (prefers-contrast: more)");

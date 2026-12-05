@@ -412,12 +412,12 @@ function ModifierParameters({
           ) : (
             <span
               role="status"
-              className="flex min-h-11 items-center rounded-lg border border-dashed border-line bg-canvas/35 px-3 text-[0.6875rem] font-normal leading-relaxed text-fg-3"
+              className="flex min-h-11 items-center rounded-lg border border-dashed border-line bg-canvas/35 px-3 text-xs font-normal leading-relaxed text-fg-3"
             >
               먼저 장면에 다른 오브젝트를 하나 추가하세요.
             </span>
           )}
-          <span className="mt-1.5 block break-words text-[0.6875rem] leading-relaxed text-fg-3 [overflow-wrap:anywhere]">
+          <span className="mt-1.5 block break-words text-xs leading-relaxed text-fg-3 [overflow-wrap:anywhere]">
             원본은 그대로 두고 선택한 대상과의 계산 결과만 미리 보여 줘요.
           </span>
         </label>
@@ -672,7 +672,7 @@ function ModifierRow({
               <span className="font-semibold text-fg">{instanceName}</span>
               <span
                 aria-hidden="true"
-                className="font-[var(--font-display)] text-[0.625rem] tracking-[0.08em] text-fg-3"
+                className="font-[var(--font-display)] text-xs tracking-[0.08em] text-fg-3"
               >
                 {copy.technical}
               </span>
@@ -681,7 +681,7 @@ function ModifierRow({
           description={copy.description}
           className="min-h-11 min-w-0 flex-1 rounded-lg px-1 py-1 hover:bg-raised"
           labelClassName="text-xs"
-          descriptionClassName="text-[0.6875rem] leading-relaxed text-fg-3"
+          descriptionClassName="text-xs leading-relaxed text-fg-3"
           onChange={() => onToggle(modifier.id)}
         />
         <div className="grid shrink-0 grid-cols-3 gap-1.5 self-end sm:self-start" role="group" aria-label={`${instanceName} 순서와 삭제`}>
@@ -782,7 +782,7 @@ export function StudioHybridDccModifierInspector({
               위에서 아래 순서로 결과를 겹쳐 미리 봐요. 적용하기 전에는 원본 메시를 바꾸지 않아요.
             </p>
           </div>
-          <span className="inline-flex min-h-7 shrink-0 items-center rounded-full border border-good/35 bg-good/10 px-2 text-[0.625rem] font-bold text-good">
+          <span className="inline-flex min-h-7 shrink-0 items-center rounded-full border border-good/35 bg-good/10 px-2 text-xs font-bold text-good">
             확정 전 원본 보존
           </span>
         </div>
@@ -871,7 +871,7 @@ export function StudioHybridDccModifierInspector({
       <footer className="min-w-0 px-3 py-3">
         <p
           id={applyDescriptionId}
-          className="break-words text-[0.6875rem] leading-relaxed text-fg-3 [overflow-wrap:anywhere]"
+          className="break-words text-xs leading-relaxed text-fg-3 [overflow-wrap:anywhere]"
         >
           확정 전에는 설정을 언제든 바꿀 수 있어요. 확정하면 지금 보이는 결과가 새 원본 메시가 되고 목록은 정리되며, 이후에는 ‘되돌리기’로 이전 변형 목록을 복구할 수 있어요.
         </p>

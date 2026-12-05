@@ -147,9 +147,9 @@ function ToggleRow({
       )}
     >
       <span className="min-w-0">
-        <span className="block text-[0.72rem] font-medium pointer-coarse:text-sm">{label}</span>
+        <span className="block text-xs font-medium pointer-coarse:text-sm">{label}</span>
         {description ? (
-          <span className="mt-0.5 block text-[0.65rem] leading-snug text-fg-3 pointer-coarse:text-xs">
+          <span className="mt-0.5 block text-xs leading-snug text-fg-3 pointer-coarse:text-xs">
             {description}
           </span>
         ) : null}
@@ -229,7 +229,7 @@ export function StudioEyedropperPanel({
             <Pipette className="size-3.5 text-accent" aria-hidden />
             정밀 스포이드
           </h3>
-          <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3 text-pretty pointer-coarse:text-sm">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3 text-pretty pointer-coarse:text-sm">
             표시색이나 레이어를 골라 한 픽셀부터 넓은 영역의 평균색까지 가져와요.
           </p>
         </div>
@@ -258,13 +258,13 @@ export function StudioEyedropperPanel({
         <MousePointerClick className="size-4" aria-hidden />
         {active ? "캔버스를 눌러 색 채집" : "캔버스 스포이드 켜기"}
       </button>
-      <p className="text-center text-[0.65rem] leading-relaxed text-fg-3 pointer-coarse:text-xs">
+      <p className="text-center text-xs leading-relaxed text-fg-3 pointer-coarse:text-xs">
         펜을 쓰는 중에는 <kbd className="rounded border border-line bg-canvas px-1 py-0.5 font-sans">Alt</kbd>를
         누른 채 클릭하면 잠깐 스포이드로 바뀌어요.
       </p>
 
       <fieldset disabled={disabled}>
-        <legend className="mb-1.5 text-[0.7rem] font-medium text-fg-2 pointer-coarse:text-sm">참조 대상</legend>
+        <legend className="mb-1.5 text-xs font-medium text-fg-2 pointer-coarse:text-sm">참조 대상</legend>
         <div
           role="radiogroup"
           aria-label="스포이드 참조 대상"
@@ -303,7 +303,7 @@ export function StudioEyedropperPanel({
                 )}
               >
                 <Icon className="size-3.5 shrink-0" aria-hidden />
-                <span className="max-w-full truncate text-[0.66rem] font-semibold pointer-coarse:text-xs">
+                <span className="max-w-full truncate text-xs font-semibold pointer-coarse:text-xs">
                   {option.label}
                 </span>
               </button>
@@ -313,7 +313,7 @@ export function StudioEyedropperPanel({
         {settings.reference === "active-layer" ? (
           <p
             className={cn(
-              "mt-1.5 rounded-lg px-2 py-1.5 text-[0.65rem] leading-relaxed pointer-coarse:text-xs",
+              "mt-1.5 rounded-lg px-2 py-1.5 text-xs leading-relaxed pointer-coarse:text-xs",
               activeLayerName
                 ? "bg-raised/50 text-fg-3"
                 : "border border-warn/35 bg-warn/10 text-warn",
@@ -326,7 +326,7 @@ export function StudioEyedropperPanel({
       </fieldset>
 
       <fieldset disabled={disabled}>
-        <legend className="mb-1.5 text-[0.7rem] font-medium text-fg-2 pointer-coarse:text-sm">저장할 색</legend>
+        <legend className="mb-1.5 text-xs font-medium text-fg-2 pointer-coarse:text-sm">저장할 색</legend>
         <div role="radiogroup" aria-label="스포이드 색상 슬롯" className="grid grid-cols-2 gap-1.5">
           {(["primary", "secondary"] as const).map((target, index) => {
             const selected = settings.target === target;
@@ -367,8 +367,8 @@ export function StudioEyedropperPanel({
                   style={swatchStyle(targetColor)}
                 />
                 <span className="min-w-0">
-                  <span className="block text-[0.68rem] font-semibold pointer-coarse:text-sm">{label}</span>
-                  <span className="block truncate font-mono text-[0.6rem] text-fg-3 pointer-coarse:text-xs">
+                  <span className="block text-xs font-semibold pointer-coarse:text-sm">{label}</span>
+                  <span className="block truncate font-mono text-xs text-fg-3 pointer-coarse:text-xs">
                     {normalizeHexColor(targetColor) ?? targetColor}
                   </span>
                 </span>
@@ -381,12 +381,12 @@ export function StudioEyedropperPanel({
 
       <div className="space-y-2 border-t border-line/60 pt-2.5">
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor={`${headingId}-average`} className="text-[0.7rem] font-medium text-fg-2 pointer-coarse:text-sm">
+          <label htmlFor={`${headingId}-average`} className="text-xs font-medium text-fg-2 pointer-coarse:text-sm">
             평균 영역
           </label>
           <output
             htmlFor={`${headingId}-average`}
-            className="rounded-md bg-raised px-1.5 py-0.5 font-mono text-[0.65rem] tabular-nums text-fg-2 pointer-coarse:text-xs"
+            className="rounded-md bg-raised px-1.5 py-0.5 font-mono text-xs tabular-nums text-fg-2 pointer-coarse:text-xs"
           >
             {samplingAreaLabel(settings.averageRadius)}
           </output>
@@ -412,7 +412,7 @@ export function StudioEyedropperPanel({
               disabled={disabled}
               onClick={() => updateSettings({ averageRadius: preset.radius })}
               className={cn(
-                "min-h-8 rounded-lg border px-1 text-[0.65rem] font-medium pointer-coarse:min-h-11 pointer-coarse:text-xs",
+                "min-h-8 rounded-lg border px-1 text-xs font-medium pointer-coarse:min-h-11 pointer-coarse:text-xs",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 settings.averageRadius === preset.radius
@@ -445,7 +445,7 @@ export function StudioEyedropperPanel({
 
       <details className="group border-t border-line/60 pt-2">
         <summary className={cn(
-          "flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-[0.7rem] font-medium text-fg-2",
+          "flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-xs font-medium text-fg-2",
           "pointer-coarse:min-h-11 pointer-coarse:text-sm [&::-webkit-details-marker]:hidden",
           STUDIO_EASE,
           STUDIO_FOCUS_RING,
@@ -455,7 +455,7 @@ export function StudioEyedropperPanel({
             <SlidersHorizontal className="size-3.5" aria-hidden />
             제외 설정
           </span>
-          <span className="text-[0.62rem] font-normal text-fg-3 pointer-coarse:text-xs">
+          <span className="text-xs font-normal text-fg-3 pointer-coarse:text-xs">
             {layerExclusionsAvailable ? "레이어 참조에 적용" : "레이어 참조에서 사용"}
           </span>
         </summary>
@@ -474,7 +474,7 @@ export function StudioEyedropperPanel({
             />
           ))}
           {!layerExclusionsAvailable ? (
-            <p className="px-2 pb-1 text-[0.64rem] leading-relaxed text-fg-3 pointer-coarse:text-xs">
+            <p className="px-2 pb-1 text-xs leading-relaxed text-fg-3 pointer-coarse:text-xs">
               표시색은 완성 화면 그대로 가져와요. 제외 옵션은 현재 레이어와 최상위 레이어에 적용돼요.
             </p>
           ) : null}
@@ -493,21 +493,21 @@ export function StudioEyedropperPanel({
             style={swatchStyle(safeLastSample)}
           />
           <span className="min-w-0">
-            <span className="block text-[0.64rem] text-fg-3 pointer-coarse:text-xs">
+            <span className="block text-xs text-fg-3 pointer-coarse:text-xs">
               마지막 채집 · {referenceLabel(lastSample?.reference ?? settings.reference)}
             </span>
             <span className="block font-mono text-xs font-semibold uppercase text-fg pointer-coarse:text-sm">
               {safeLastSample}
             </span>
             {lastSample?.layerName ? (
-              <span className="block truncate text-[0.62rem] text-fg-3 pointer-coarse:text-xs">
+              <span className="block truncate text-xs text-fg-3 pointer-coarse:text-xs">
                 {lastSample.layerName}
               </span>
             ) : null}
           </span>
           <span className="ml-auto text-right">
-            <span className="block text-[0.6rem] text-fg-3 pointer-coarse:text-xs">{settings.target === "primary" ? "주 색" : "보조 색"}</span>
-            <span className="block font-mono text-[0.62rem] text-fg-2 pointer-coarse:text-xs">
+            <span className="block text-xs text-fg-3 pointer-coarse:text-xs">{settings.target === "primary" ? "주 색" : "보조 색"}</span>
+            <span className="block font-mono text-xs text-fg-2 pointer-coarse:text-xs">
               {normalizeHexColor(selectedTargetColor) ?? selectedTargetColor}
             </span>
           </span>
@@ -516,8 +516,8 @@ export function StudioEyedropperPanel({
 
       <div className="border-t border-line/60 pt-2.5">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <p className="text-[0.7rem] font-medium text-fg-2 pointer-coarse:text-sm">최근 채집 색</p>
-          <span className="text-[0.62rem] text-fg-3 pointer-coarse:text-xs">{dedupedRecentColors.length}/10</span>
+          <p className="text-xs font-medium text-fg-2 pointer-coarse:text-sm">최근 채집 색</p>
+          <span className="text-xs text-fg-3 pointer-coarse:text-xs">{dedupedRecentColors.length}/10</span>
         </div>
         {dedupedRecentColors.length > 0 ? (
           <div className="flex flex-wrap gap-1.5" aria-label="최근 스포이드 색상">
@@ -542,7 +542,7 @@ export function StudioEyedropperPanel({
             ))}
           </div>
         ) : (
-          <p className="rounded-lg border border-dashed border-line/80 px-2.5 py-2 text-[0.66rem] leading-relaxed text-fg-3 pointer-coarse:text-xs">
+          <p className="rounded-lg border border-dashed border-line/80 px-2.5 py-2 text-xs leading-relaxed text-fg-3 pointer-coarse:text-xs">
             캔버스에서 색을 고르면 최근에 가져온 색이 여기에 쌓여요.
           </p>
         )}

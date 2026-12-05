@@ -66,14 +66,14 @@ export function ContractReviewItemCard({ item, answer, headingLevel, onAnswer }:
         </Heading>
         <div className="flex flex-wrap items-center gap-1.5">
           {item.standardCore ? (
-            <span className="rounded-full border border-line-strong px-2 py-0.5 text-[0.6875rem] font-semibold text-fg-2">
+            <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-semibold text-fg-2">
               {bt("표준계약서 핵심 조항", "Core clause in the standard")}
             </span>
           ) : null}
           <span
             data-contract-status-badge={status}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold",
+              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold",
               statusStyle.className,
             )}
           >

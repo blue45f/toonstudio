@@ -56,16 +56,16 @@ export function StudioBrushTextureSpacingComparisonCard({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[0.7rem] font-semibold text-fg-2">
+        <span className="text-xs font-semibold text-fg-2">
           브러시 텍스처·간격 일관성
         </span>
-        <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-[0.56rem] font-bold tabular-nums text-good">
+        <span className="rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-xs font-bold tabular-nums text-good">
           확대 오차 {comparison.zoomDriftMaxDocPx.toFixed(1)}px · 간격 {effectivePct}%
         </span>
       </div>
 
       {comparison.spacing.clampedForTextureContinuity ? (
-        <p className="rounded-md border border-warn/35 bg-warn/10 px-2 py-1 text-[0.58rem] text-warn">
+        <p className="rounded-md border border-warn/35 bg-warn/10 px-2 py-1 text-xs text-warn">
           질감 구슬 끊김을 막기 위해 문서 간격을 28% 상한으로 자동 보정했어요.
         </p>
       ) : null}
@@ -88,7 +88,7 @@ export function StudioBrushTextureSpacingComparisonCard({
                 onClick={() => onSpacingRatioChange(preset.spacingRatio)}
                 title={preset.description}
                 className={cx(
-                  "min-h-7 rounded-lg border px-1.5 text-[0.6rem] font-semibold transition-colors",
+                  "min-h-7 rounded-lg border px-1.5 text-xs font-semibold transition-colors",
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2 hover:border-accent/45 hover:bg-raised",
@@ -117,7 +117,7 @@ export function StudioBrushTextureSpacingComparisonCard({
               data-studio-texture-strip-tab={strip.id}
               onClick={() => setSelectedStripId(strip.id)}
               className={cx(
-                "min-h-7 rounded-md border px-1.5 text-[0.58rem] font-semibold transition-colors",
+                "min-h-7 rounded-md border px-1.5 text-xs font-semibold transition-colors",
                 selected
                   ? "border-accent/55 bg-accent-soft/45 text-fg"
                   : "border-line/70 bg-raised/45 text-fg-3 hover:text-fg-2",
@@ -130,7 +130,7 @@ export function StudioBrushTextureSpacingComparisonCard({
       </div>
 
       <div className="rounded-lg border border-line/65 bg-card/95 px-2 py-1.5 text-fg">
-        <div className="mb-1 flex items-center justify-between gap-2 text-[0.56rem] text-fg-2">
+        <div className="mb-1 flex items-center justify-between gap-2 text-xs text-fg-2">
           <span>{activeStrip.subtitle}</span>
           <span className="tabular-nums">
             샘플 {activeStrip.dabs.length}개 · 문서 간격 {comparison.spacing.spacingDocumentPx.toFixed(1)}px

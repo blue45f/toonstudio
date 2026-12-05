@@ -138,11 +138,11 @@ export function StudioTransformField({
           }}
         />
         {suffix ? (
-          <span className="shrink-0 text-[0.6875rem] font-semibold text-fg-3">{suffix}</span>
+          <span className="shrink-0 text-xs font-semibold text-fg-3">{suffix}</span>
         ) : null}
       </span>
       {invalid ? (
-        <span id={errorId} role="alert" className="text-[0.625rem] font-medium leading-tight text-danger">
+        <span id={errorId} role="alert" className="text-xs font-medium leading-tight text-danger">
           {r3c07StatusText("studio.panelStatus.r3c07.transformField.invalidInput", "숫자 또는 안전한 수식을 입력해 주세요.")}
         </span>
       ) : null}

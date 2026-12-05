@@ -189,11 +189,11 @@ export function StudioBg3dWebtoonAssetDropCard({
         </span>
         <span className="flex shrink-0 items-center gap-1.5">
           {selectedFile && normalizationPlan ? (
-            <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badgeTone}`}>
+            <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${badgeTone}`}>
               {normalizationPlan.budgetBadgeKo}
             </span>
           ) : (
-            <span className="text-[11px] font-medium text-fg-3">바닥 맞춤 · 선화</span>
+            <span className="text-xs font-medium text-fg-3">바닥 맞춤 · 선화</span>
           )}
           <ChevronDown
             size={14}
@@ -275,7 +275,7 @@ export function StudioBg3dWebtoonAssetDropCard({
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-bold text-fg [word-break:keep-all]">사전 점검 결과</span>
-              <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badgeTone}`}>
+              <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${badgeTone}`}>
                 {normalizationPlan.budgetStatus === "ready" ? (
                   <CheckCircle2 size={12} aria-hidden />
                 ) : (
@@ -287,25 +287,25 @@ export function StudioBg3dWebtoonAssetDropCard({
 
             <dl className="grid grid-cols-3 gap-2 tabular-nums">
               <div className="rounded-lg border border-line bg-card p-2">
-                <dt className="text-[11px] text-fg-3">면 수</dt>
+                <dt className="text-xs text-fg-3">면 수</dt>
                 <dd className="font-bold text-fg">{inspection.triangleCount.toLocaleString("ko-KR")}면</dd>
               </div>
               <div className="rounded-lg border border-line bg-card p-2">
-                <dt className="text-[11px] text-fg-3">재질 수</dt>
+                <dt className="text-xs text-fg-3">재질 수</dt>
                 <dd className="font-bold text-fg">{inspection.materialCount}개</dd>
               </div>
               <div className="rounded-lg border border-line bg-card p-2">
-                <dt className="text-[11px] text-fg-3">맞춤 높이</dt>
+                <dt className="text-xs text-fg-3">맞춤 높이</dt>
                 <dd className="font-bold text-accent">{normalizationPlan.normalizedSizeMeters[1]}m</dd>
               </div>
             </dl>
 
-            <p className="text-[11px] leading-relaxed text-fg-2 [word-break:keep-all]">
+            <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
               {normalizationPlan.summaryKo}
             </p>
 
             {normalizationPlan.warningsKo.length > 0 ? (
-              <ul className="space-y-1 rounded-lg border border-warn/40 bg-warning-soft p-2 text-[11px] text-fg">
+              <ul className="space-y-1 rounded-lg border border-warn/40 bg-warning-soft p-2 text-xs text-fg">
                 {normalizationPlan.warningsKo.map((warning) => (
                   <li key={warning} className="[word-break:keep-all]">
                     • {warning}
@@ -335,11 +335,11 @@ export function StudioBg3dWebtoonAssetDropCard({
                 >
                   <span className="flex w-full items-center justify-between gap-2 font-bold">
                     <span>{preset.labelKo}</span>
-                    <span className="text-[11px] font-medium tabular-nums opacity-80">
+                    <span className="text-xs font-medium tabular-nums opacity-80">
                       {preset.inkLineWeightPx.toFixed(1)}px · {preset.toneBandCount}단 명암
                     </span>
                   </span>
-                  <span className="text-[11px] font-normal text-fg-2 [word-break:keep-all]">
+                  <span className="text-xs font-normal text-fg-2 [word-break:keep-all]">
                     {preset.summaryKo}
                   </span>
                 </button>
@@ -360,12 +360,12 @@ export function StudioBg3dWebtoonAssetDropCard({
         </button>
 
         {statusMessage ? (
-          <p role="status" aria-live="polite" data-testid="bg3d-webtoon-drop-status" className="text-[11px] text-good [word-break:keep-all]">
+          <p role="status" aria-live="polite" data-testid="bg3d-webtoon-drop-status" className="text-xs text-good [word-break:keep-all]">
             {statusMessage}
           </p>
         ) : null}
         {errorMessage ? (
-          <p role="alert" data-testid="bg3d-webtoon-drop-error" className="text-[11px] text-bad [word-break:keep-all]">
+          <p role="alert" data-testid="bg3d-webtoon-drop-error" className="text-xs text-bad [word-break:keep-all]">
             {errorMessage}
           </p>
         ) : null}

@@ -143,12 +143,12 @@ function StudioCharmChipView({
       {aiLabel ? (
         <span
           aria-hidden="true"
-          className="absolute -right-1 -top-1 rounded border border-line bg-panel px-0.5 text-[0.5rem] font-bold leading-tight text-fg-2"
+          className="absolute -right-1 -top-1 rounded border border-line bg-panel px-0.5 text-xs font-bold leading-tight text-fg-2"
         >
           AI
         </span>
       ) : null}
-      <span className="studio-charm-chip__label max-w-14 truncate text-[0.62rem] leading-tight text-fg-2">
+      <span className="studio-charm-chip__label max-w-14 truncate text-xs leading-tight text-fg-2">
         {descriptor.label}
       </span>
     </button>

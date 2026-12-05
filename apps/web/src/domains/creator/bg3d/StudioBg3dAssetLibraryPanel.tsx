@@ -333,7 +333,7 @@ export function StudioBg3dAssetLibraryPanel({
           <PackageOpen size={15} className="text-accent" aria-hidden />
           3D 모델
         </h3>
-        <span className="text-right text-[0.68rem] text-fg-3" aria-live="polite">
+        <span className="text-right text-xs text-fg-3" aria-live="polite">
           표시 {visibleEntries.length}/{filteredEntries.length}개 · {deviceProfileLabel} 기준
         </span>
       </div>
@@ -376,7 +376,7 @@ export function StudioBg3dAssetLibraryPanel({
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-bold text-fg marker:content-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9">
           <ShieldCheck size={14} className="shrink-0 text-accent" aria-hidden />
           <span className="min-w-0 flex-1 truncate">이용 권리 기록</span>
-          <span className="max-w-[60%] shrink truncate text-[0.65rem] font-semibold text-fg-3" title={rightsHeader}>
+          <span className="max-w-[60%] shrink truncate text-xs font-semibold text-fg-3" title={rightsHeader}>
             {rightsHeader}
           </span>
           <ChevronDown
@@ -387,10 +387,10 @@ export function StudioBg3dAssetLibraryPanel({
         </summary>
 
         <div className="border-t border-line px-3 pb-3 pt-2.5">
-          <p className="text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             모델 파일은 외부로 전송하지 않아요. 출처의 원본 라이선스를 확인하고, 작업에 함께 보관할 권리 정보를 선택하세요.
           </p>
-          <p className="mt-1.5 text-[0.68rem] leading-relaxed text-fg-3">{STUDIO_BG3D_SKP_WAREHOUSE_NOTICE}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{STUDIO_BG3D_SKP_WAREHOUSE_NOTICE}</p>
           <div className="mt-2 grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="가져올 3D 모델 이용 권리">
             {RIGHTS_PRESETS.map((preset) => (
               <button
@@ -409,14 +409,14 @@ export function StudioBg3dAssetLibraryPanel({
                   if (preset.id === "unknown") setCommercialUse(false);
                 }}
               >
-                <span className="block text-[0.68rem] font-bold">{preset.label}</span>
-                <span className="mt-0.5 block text-[0.62rem] font-medium text-fg-3">{preset.description}</span>
+                <span className="block text-xs font-bold">{preset.label}</span>
+                <span className="mt-0.5 block text-xs font-medium text-fg-3">{preset.description}</span>
               </button>
             ))}
           </div>
 
           {rightsStatus === "licensed" ? (
-            <label className="mt-2 block text-[0.68rem] font-bold text-fg-2">
+            <label className="mt-2 block text-xs font-bold text-fg-2">
               라이선스·구매처 이름 <span className="text-accent">필수</span>
               <input
                 type="text"
@@ -430,7 +430,7 @@ export function StudioBg3dAssetLibraryPanel({
             </label>
           ) : null}
 
-          <label className="mt-2 flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-[0.68rem] font-semibold text-fg-2 sm:min-h-9">
+          <label className="mt-2 flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 sm:min-h-9">
             <input
               type="checkbox"
               checked={rightsStatus !== "unknown" && commercialUse}
@@ -440,7 +440,7 @@ export function StudioBg3dAssetLibraryPanel({
             />
             상업 작품에 사용할 수 있음
           </label>
-          <label className="mt-1.5 flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-[0.68rem] font-semibold text-fg-2 sm:min-h-9">
+          <label className="mt-1.5 flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 sm:min-h-9">
             <input
               type="checkbox"
               checked={attributionRequired}
@@ -450,7 +450,7 @@ export function StudioBg3dAssetLibraryPanel({
             작품에 출처 표기가 필요함
           </label>
           {attributionRequired ? (
-            <label className="mt-2 block text-[0.68rem] font-bold text-fg-2">
+            <label className="mt-2 block text-xs font-bold text-fg-2">
               출처 표기 문구 <span className="text-accent">필수</span>
               <input
                 type="text"
@@ -470,7 +470,7 @@ export function StudioBg3dAssetLibraryPanel({
             onAiTrainingChange={setAiTraining}
           />
           {!rightsAreComplete ? (
-            <p className="mt-2 text-[0.66rem] font-semibold leading-relaxed text-accent" role="alert">
+            <p className="mt-2 text-xs font-semibold leading-relaxed text-accent" role="alert">
               필수 권리 정보를 입력하면 파일을 선택할 수 있어요.
             </p>
           ) : null}
@@ -554,7 +554,7 @@ export function StudioBg3dAssetLibraryPanel({
             aria-pressed={filter === option.id}
             aria-controls={MODEL_RESULTS_ID}
             className={cx(
-              "min-h-11 rounded-lg border px-2 text-[0.68rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
+              "min-h-11 rounded-lg border px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
               filter === option.id
                 ? "border-accent/55 bg-accent-soft text-accent"
                 : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -577,7 +577,7 @@ export function StudioBg3dAssetLibraryPanel({
             aria-pressed={classificationFilter === option.id}
             aria-controls={MODEL_RESULTS_ID}
             className={cx(
-              "min-h-11 rounded-lg border px-1.5 text-[0.68rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
+              "min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
               classificationFilter === option.id
                 ? "border-accent/55 bg-accent-soft text-accent"
                 : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -682,17 +682,17 @@ export function StudioBg3dAssetLibraryPanel({
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-bold text-fg">{entry.name}</span>
                   <span className="mt-1 flex flex-wrap gap-1">
-                    <span className="inline-flex rounded-full bg-raised px-1.5 py-0.5 text-[0.64rem] font-bold uppercase text-fg-3">
+                    <span className="inline-flex rounded-full bg-raised px-1.5 py-0.5 text-xs font-bold uppercase text-fg-3">
                       {entry.format}
                     </span>
                     {bundledEnvironment ? (
-                      <span className="inline-flex rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.64rem] font-bold text-accent">
+                      <span className="inline-flex rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
                         {bundledEnvironment.provenance.license === "CC0-1.0" ? "환경 · CC0" : "환경 · 제공자 약관"}
                       </span>
                     ) : null}
                     <span
                       className={cx(
-                        "inline-flex rounded-full px-1.5 py-0.5 text-[0.64rem] font-bold",
+                        "inline-flex rounded-full px-1.5 py-0.5 text-xs font-bold",
                         commercialConfirmed
                           ? "bg-[oklch(0.80_0.15_150/0.14)] text-good"
                           : "bg-raised text-fg-3",
@@ -702,7 +702,7 @@ export function StudioBg3dAssetLibraryPanel({
                     </span>
                   </span>
                   <StudioBg3dAssetRightsSummary view={view} id={`bg3d-model-rights-summary-${entry.id}`} />
-                  <span id={`bg3d-model-status-${entry.id}`} className="mt-1 line-clamp-2 block text-[0.64rem] leading-snug text-fg-3">
+                  <span id={`bg3d-model-status-${entry.id}`} className="mt-1 line-clamp-2 block text-xs leading-snug text-fg-3">
                     {bundledEnvironment?.description ?? entry.statusMessage}
                   </span>
                 </span>
@@ -733,7 +733,7 @@ export function StudioBg3dAssetLibraryPanel({
                       ? `${entry.name} 정규화 GLB 저장 취소`
                       : `${entry.name} 정규화 GLB 저장`}
                     aria-describedby={`bg3d-model-status-${entry.id}`}
-                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-[0.64rem] font-bold text-fg-2 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8"
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8"
                     disabled={
                       !canDownloadCanonicalGlb ||
                       isDeleting ||
@@ -755,7 +755,7 @@ export function StudioBg3dAssetLibraryPanel({
                     type="button"
                     aria-label={`${entry.name} 삭제`}
                     title={isRestoringScene ? t("studio.bg3dPanelStatus.assetLibrary.deleteBlockedRestoring", "장면 원본 복원이 끝난 뒤 삭제할 수 있어요.") : undefined}
-                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-[0.64rem] font-bold text-fg-3 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8"
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-xs font-bold text-fg-3 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8"
                     disabled={isDeleting || isExporting || isRestoringScene}
                     onClick={(event) => {
                       event.stopPropagation();

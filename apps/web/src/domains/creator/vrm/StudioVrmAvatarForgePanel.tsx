@@ -8,7 +8,7 @@ import {
   Scissors,
   Search,
   SlidersHorizontal,
-  Sparkles,
+  Compass,
   WandSparkles,
 } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
@@ -342,14 +342,14 @@ export function StudioVrmAvatarForgePanel({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-fg">
-                <Sparkles size={15} className="text-accent" aria-hidden />
+                <Compass size={15} className="text-accent" aria-hidden />
                 아바타 조형
               </h3>
-              <span className="rounded-full border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-[0.6rem] font-extrabold tracking-wide text-accent">
+              <span className="rounded-full border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-xs font-extrabold tracking-wide text-accent">
                 LIVE 3D
               </span>
             </div>
-            <p className="mt-1 max-w-[34rem] text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-1 max-w-[34rem] text-xs leading-relaxed text-fg-3">
               스타일 프리셋과 슬라이더로 새 VRM을 만들거나, 불러온 모델의 체형, 헤어, 얼굴을 비파괴로 조형해요.
             </p>
           </div>
@@ -380,24 +380,24 @@ export function StudioVrmAvatarForgePanel({
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-[0.6rem] font-extrabold text-accent">
+              <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-xs font-extrabold text-accent">
                 실시간 조합
               </span>
-              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.6rem] font-bold text-fg-3">
+              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-bold text-fg-3">
                 변경 {changedControlCount}개
               </span>
             </div>
-            <p className="mt-2 text-[0.72rem] font-extrabold text-fg">
+            <p className="mt-2 text-xs font-extrabold text-fg">
               {visualSummary.face} · {visualSummary.hair}
             </p>
-            <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {visualSummary.bangs} · {visualSummary.body}. 카드로 큰 방향을 정한 뒤 숫자 입력으로 마무리하세요.
             </p>
             <div className="mt-2 grid grid-cols-2 gap-1.5">
               <button
                 type="button"
                 aria-pressed={precisionMode}
-                className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2 text-[0.61rem] font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 onClick={() => setPrecisionMode((active) => !active)}
               >
                 <SlidersHorizontal size={12} aria-hidden />
@@ -406,7 +406,7 @@ export function StudioVrmAvatarForgePanel({
               <button
                 type="button"
                 disabled={disabled || changedControlCount === 0}
-                className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2 text-[0.61rem] font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-35"
+                className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-35"
                 onClick={() => emit(sanitizeAvatarForgeState(baselineRef.current.state))}
               >
                 <RotateCcw size={12} aria-hidden />
@@ -428,7 +428,7 @@ export function StudioVrmAvatarForgePanel({
                 aria-selected={selected}
                 title={item.hint}
                 onClick={() => setView(item.id)}
-                className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border px-1 text-[0.66rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${selected
+                className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border px-1 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${selected
                     ? "border-accent/45 bg-accent-soft text-accent shadow-sm"
                     : "border-transparent text-fg-3 hover:bg-raised hover:text-fg"}`}
               >
@@ -447,10 +447,10 @@ export function StudioVrmAvatarForgePanel({
             <div>
               <div className="flex items-end justify-between gap-3">
                 <div>
-                  <p className="text-[0.7rem] font-extrabold text-fg">완성형 스타일</p>
-                  <p className="mt-0.5 text-[0.6rem] text-fg-3">실제 얼굴, 헤어, 색 조합을 보고 시작점을 골라요.</p>
+                  <p className="text-xs font-extrabold text-fg">완성형 스타일</p>
+                  <p className="mt-0.5 text-xs text-fg-3">실제 얼굴, 헤어, 색 조합을 보고 시작점을 골라요.</p>
                 </div>
-                <span className="text-[0.6rem] tabular-nums text-fg-3">{filteredPresets.length}개</span>
+                <span className="text-xs tabular-nums text-fg-3">{filteredPresets.length}개</span>
               </div>
               <label className="relative mt-2 block">
                 <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden />
@@ -470,7 +470,7 @@ export function StudioVrmAvatarForgePanel({
                     type="button"
                     role="radio"
                     aria-checked={presetFilter === filter.id}
-                    className={`min-h-9 shrink-0 rounded-full border px-3 text-[0.61rem] font-bold transition-colors ${
+                    className={`min-h-9 shrink-0 rounded-full border px-3 text-xs font-bold transition-colors ${
                       presetFilter === filter.id
                         ? "border-accent/60 bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg"
@@ -513,23 +513,23 @@ export function StudioVrmAvatarForgePanel({
                         />
                       </span>
                       <span className="block p-2.5">
-                        <span className="block truncate text-[0.7rem] font-extrabold">{preset.label}</span>
-                        <span className="mt-0.5 line-clamp-2 block text-[0.59rem] leading-relaxed text-fg-3">{preset.hint}</span>
+                        <span className="block truncate text-xs font-extrabold">{preset.label}</span>
+                        <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-fg-3">{preset.hint}</span>
                       </span>
                     </button>
                   );
                 })}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-line bg-card/55 p-4 text-center text-[0.65rem] text-fg-3">
+              <div className="rounded-xl border border-dashed border-line bg-card/55 p-4 text-center text-xs text-fg-3">
                 {frozenStatus5Text("studio.frozenStatus5.forge.stylesEmpty", "검색 조건과 일치하는 스타일이 없어요.")}
               </div>
             )}
 
             <details className="group rounded-xl border border-line bg-card/55 p-3">
-              <summary className="flex min-h-9 cursor-pointer list-none items-center text-[0.68rem] font-bold text-fg-2 [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-9 cursor-pointer list-none items-center text-xs font-bold text-fg-2 [&::-webkit-details-marker]:hidden">
                 캐릭터 베리언트
-                <span className="ml-auto text-[0.6rem] text-fg-3">얼굴 유지 · 실루엣 교체</span>
+                <span className="ml-auto text-xs text-fg-3">얼굴 유지 · 실루엣 교체</span>
               </summary>
               <div className="mt-3 grid grid-cols-2 gap-2 border-t border-line/60 pt-3">
                 {listStudioVrmCharacterVariantSummaries().map((variant) => {
@@ -548,8 +548,8 @@ export function StudioVrmAvatarForgePanel({
                         <StudioVrmAvatarForgePreview state={previewState} variant="compact" label={`${variant.label} 미리보기`} />
                       </span>
                       <span className="block p-2.5">
-                        <span className="block truncate text-[0.67rem] font-extrabold">{variant.label}</span>
-                        <span className="mt-0.5 line-clamp-2 block text-[0.58rem] leading-relaxed text-fg-3">{variant.description}</span>
+                        <span className="block truncate text-xs font-extrabold">{variant.label}</span>
+                        <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-fg-3">{variant.description}</span>
                       </span>
                     </button>
                   );
@@ -566,7 +566,7 @@ export function StudioVrmAvatarForgePanel({
                 <button
                   key={target}
                   type="button"
-                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.62rem] font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   onClick={() => setView(target)}
                 >
                   {label}
@@ -581,8 +581,8 @@ export function StudioVrmAvatarForgePanel({
           <div role="tabpanel" aria-label="체형 실루엣 편집" className="space-y-3.5">
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-[0.68rem] font-bold text-fg-2">두신 비율 프리셋</p>
-                <span className="text-[0.6rem] text-fg-3">3~9두신 · 얼굴·헤어 유지</span>
+                <p className="text-xs font-bold text-fg-2">두신 비율 프리셋</p>
+                <span className="text-xs text-fg-3">3~9두신 · 얼굴·헤어 유지</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {ORDERED_PROPORTION_PRESETS.map((preset) => {
@@ -611,8 +611,8 @@ export function StudioVrmAvatarForgePanel({
                         <StudioVrmAvatarForgePreview state={previewState} variant="compact" label={`${preset.label} 체형 미리보기`} />
                       </span>
                       <span className="block p-2">
-                        <span className="block truncate text-[0.67rem] font-extrabold">{preset.label}</span>
-                        <span className="mt-0.5 line-clamp-2 block text-[0.58rem] leading-snug text-fg-3">{preset.hint}</span>
+                        <span className="block truncate text-xs font-extrabold">{preset.label}</span>
+                        <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-fg-3">{preset.hint}</span>
                       </span>
                     </button>
                   );
@@ -622,12 +622,12 @@ export function StudioVrmAvatarForgePanel({
 
             <div className="rounded-lg border border-line bg-card/70 p-3">
               <div className="mb-1 flex items-center justify-between gap-2">
-                <p className="text-[0.68rem] font-bold text-fg-2">리그 안전 체형 비율</p>
-                <span className="rounded-full border border-accent/25 bg-accent-soft px-1.5 py-0.5 text-[0.58rem] font-bold text-accent">
+                <p className="text-xs font-bold text-fg-2">리그 안전 체형 비율</p>
+                <span className="rounded-full border border-accent/25 bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
                   관절 이동 방식
                 </span>
               </div>
-              <p className="mb-3 text-[0.62rem] leading-relaxed text-fg-3">
+              <p className="mb-3 text-xs leading-relaxed text-fg-3">
                 본을 찌그러뜨리지 않고 관절 사이 거리를 rest 자세 기준으로 다시 계산해요. 포즈, IK, 의상, 소품은 같은 리그를 계속 따라가요.
               </p>
               <div className="space-y-3">
@@ -655,7 +655,7 @@ export function StudioVrmAvatarForgePanel({
             <p
               role="status"
               aria-live="polite"
-              className="rounded-lg border border-line/70 bg-panel/55 px-3 py-2 text-[0.62rem] leading-relaxed text-fg-3"
+              className="rounded-lg border border-line/70 bg-panel/55 px-3 py-2 text-xs leading-relaxed text-fg-3"
             >
               <span className="font-bold text-fg-2">
                 골격 {formatStudioVrmHeadUnits(proportionMetrics.headUnits)} · {runtimeProportionMetrics ? proportionMetricsLabel : "비율 기준 예상"} 신장 {proportionMetrics.totalHeight.toFixed(2)}m
@@ -670,7 +670,7 @@ export function StudioVrmAvatarForgePanel({
                 : " · 직접 조절 중이에요. 실제 모델의 원래 키를 기준으로 같은 비율이 적용돼요."}
             </p>
             {proportionUnavailableReason ? (
-              <p role="alert" className="rounded-lg border border-danger/35 bg-danger/10 px-3 py-2 text-[0.62rem] leading-relaxed text-danger">
+              <p role="alert" className="rounded-lg border border-danger/35 bg-danger/10 px-3 py-2 text-xs leading-relaxed text-danger">
                 {disabled
                   ? frozenStatus5Text("studio.frozenStatus5.forge.rigPaused", { reason: proportionUnavailableReason }, "리그를 안전한 상태로 확인할 때까지 아바타 조형을 잠시 중단했어요. {reason}")
                   : frozenStatus5Text("studio.frozenStatus5.forge.rigUnsupported", { reason: proportionUnavailableReason }, "이 모델은 리그 안전 체형 편집을 사용할 수 없어요. {reason} 헤어·얼굴 편집은 계속 사용할 수 있어요.")}
@@ -682,7 +682,7 @@ export function StudioVrmAvatarForgePanel({
         {view === "hair" ? (
           <div role="tabpanel" aria-label="프로시저럴 헤어 편집" className="space-y-3.5">
             <div>
-              <p className="mb-2 text-[0.68rem] font-bold text-fg-2">헤어 실루엣</p>
+              <p className="mb-2 text-xs font-bold text-fg-2">헤어 실루엣</p>
               <div className="grid grid-cols-3 gap-1.5">
                 {AVATAR_FORGE_HAIR_STYLE_OPTIONS.map((option) => {
                   const selected = state.hair.style === option.id;
@@ -701,7 +701,7 @@ export function StudioVrmAvatarForgePanel({
                           applyAvatarForgeHairStyleRecipe(state, option.id),
                         ));
                       }}
-                      className={`min-h-[7.5rem] overflow-hidden rounded-xl border text-[0.62rem] font-bold transition-colors disabled:opacity-40 ${
+                      className={`min-h-[7.5rem] overflow-hidden rounded-xl border text-xs font-bold transition-colors disabled:opacity-40 ${
                         selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"
                       }`}
                     >
@@ -716,7 +716,7 @@ export function StudioVrmAvatarForgePanel({
             </div>
 
             <div>
-              <p className="mb-2 text-[0.68rem] font-bold text-fg-2">앞머리 형태</p>
+              <p className="mb-2 text-xs font-bold text-fg-2">앞머리 형태</p>
               <div className="grid grid-cols-3 gap-1.5">
                 {AVATAR_FORGE_BANG_STYLE_OPTIONS.map((option) => {
                   const selected = state.hair.bangStyle === option.id;
@@ -734,7 +734,7 @@ export function StudioVrmAvatarForgePanel({
                       aria-pressed={selected}
                       title={option.hint}
                       onClick={() => updateHair("bangStyle", option.id)}
-                      className={`min-h-[6.8rem] overflow-hidden rounded-xl border text-[0.62rem] font-bold transition-colors disabled:opacity-40 ${
+                      className={`min-h-[6.8rem] overflow-hidden rounded-xl border text-xs font-bold transition-colors disabled:opacity-40 ${
                         selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"
                       }`}
                     >
@@ -750,11 +750,11 @@ export function StudioVrmAvatarForgePanel({
 
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className="text-[0.68rem] font-bold text-fg-2">헤어 컬러 조합</p>
+                <p className="text-xs font-bold text-fg-2">헤어 컬러 조합</p>
                 <button
                   type="button"
                   disabled={disabled || state.hair.style === "none"}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[0.59rem] font-bold text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-35"
+                  className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-35"
                   onClick={() => emit({
                     ...state,
                     presetId: undefined,
@@ -798,7 +798,7 @@ export function StudioVrmAvatarForgePanel({
                     >
                       <span
                         aria-hidden
-                        className="block h-7 rounded-lg border border-white/15"
+                        className="block h-7 rounded-lg border border-on-scrim/15"
                         style={{ background: `linear-gradient(135deg, ${palette.baseColor}, ${palette.tipColor})` }}
                       />
                       <span className="sr-only">{palette.label}</span>
@@ -818,7 +818,7 @@ export function StudioVrmAvatarForgePanel({
                   ? state.hair.shadowColor ?? deriveHairShadowColor(state.hair.baseColor)
                   : state.hair[key];
                 return (
-                  <label key={key} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 rounded-xl border border-line bg-card px-2 text-[0.58rem] font-bold text-fg-2">
+                  <label key={key} className="flex min-h-12 min-w-0 flex-col justify-center gap-1 rounded-xl border border-line bg-card px-2 text-xs font-bold text-fg-2">
                     <span className="flex items-center gap-1 truncate">
                       <Palette size={11} className="shrink-0 text-fg-3" aria-hidden />
                       {label}
@@ -860,10 +860,10 @@ export function StudioVrmAvatarForgePanel({
               <div className="space-y-3 rounded-xl border border-accent/25 bg-accent-soft/20 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-[0.68rem] font-bold text-fg-2">정밀 헤어 파라미터</p>
-                    <p className="mt-0.5 text-[0.58rem] text-fg-3">가닥 두께, 웨이브, 광택, 묶음 위치를 숫자로 마감해요.</p>
+                    <p className="text-xs font-bold text-fg-2">정밀 헤어 파라미터</p>
+                    <p className="mt-0.5 text-xs text-fg-3">가닥 두께, 웨이브, 광택, 묶음 위치를 숫자로 마감해요.</p>
                   </div>
-                  <span className="rounded-full border border-accent/30 bg-card px-2 py-0.5 text-[0.58rem] font-bold text-accent">
+                  <span className="rounded-full border border-accent/30 bg-card px-2 py-0.5 text-xs font-bold text-accent">
                     {HAIR_DETAIL_KEYS.length}개
                   </span>
                 </div>
@@ -888,12 +888,12 @@ export function StudioVrmAvatarForgePanel({
             ) : (
               <button
                 type="button"
-                className="flex min-h-12 w-full items-center justify-between rounded-xl border border-dashed border-line bg-card/55 px-3 text-left text-[0.66rem] font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex min-h-12 w-full items-center justify-between rounded-xl border border-dashed border-line bg-card/55 px-3 text-left text-xs font-bold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 onClick={() => setPrecisionMode(true)}
               >
                 <span>
                   정밀 헤어 조절
-                  <span className="mt-0.5 block text-[0.58rem] font-normal text-fg-3">가닥, 웨이브, 광택 등 {HAIR_DETAIL_KEYS.length}개</span>
+                  <span className="mt-0.5 block text-xs font-normal text-fg-3">가닥, 웨이브, 광택 등 {HAIR_DETAIL_KEYS.length}개</span>
                 </span>
                 <SlidersHorizontal size={15} className="text-accent" aria-hidden />
               </button>
@@ -909,8 +909,8 @@ export function StudioVrmAvatarForgePanel({
                 className="size-4 accent-accent pointer-coarse:size-5"
               />
               <label htmlFor={`${controlId}-replace-original`} className="min-w-0 flex-1 cursor-pointer">
-                <span className="block text-[0.68rem] font-bold text-fg-2">선택한 헤어로 원본 교체</span>
-                <span className="block text-[0.6rem] text-fg-3">
+                <span className="block text-xs font-bold text-fg-2">선택한 헤어로 원본 교체</span>
+                <span className="block text-xs text-fg-3">
                   {detectedOriginalHairCount > 0
                     ? `새 헤어 선택 시 원본 ${detectedOriginalHairCount}개 메시를 자동으로 숨겨요. 끄면 겹쳐 비교할 수 있어요.`
                     : "이 모델은 머리와 헤어가 한 메시라 원본을 안전하게 분리할 수 없어요."}
@@ -925,10 +925,10 @@ export function StudioVrmAvatarForgePanel({
             <div>
               <div className="mb-2 flex items-end justify-between gap-2">
                 <div>
-                  <p className="text-[0.68rem] font-bold text-fg-2">얼굴형 프리셋</p>
-                  <p className="mt-0.5 text-[0.58rem] text-fg-3">원본 눈, 코, 입 리그를 유지하면서 두상과 턱 실루엣만 안전하게 조절해요.</p>
+                  <p className="text-xs font-bold text-fg-2">얼굴형 프리셋</p>
+                  <p className="mt-0.5 text-xs text-fg-3">원본 눈, 코, 입 리그를 유지하면서 두상과 턱 실루엣만 안전하게 조절해요.</p>
                 </div>
-                <span className="text-[0.58rem] text-fg-3">{FACE_SHAPE_PRESETS.length}종</span>
+                <span className="text-xs text-fg-3">{FACE_SHAPE_PRESETS.length}종</span>
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {FACE_SHAPE_PRESETS.map((preset) => {
@@ -946,7 +946,7 @@ export function StudioVrmAvatarForgePanel({
                       aria-label={`${preset.label} 얼굴형 적용: ${preset.hint}`}
                       aria-pressed={selected}
                       title={preset.hint}
-                      className={`min-h-[7.4rem] overflow-hidden rounded-xl border text-[0.61rem] font-bold transition-colors disabled:opacity-40 ${
+                      className={`min-h-[7.4rem] overflow-hidden rounded-xl border text-xs font-bold transition-colors disabled:opacity-40 ${
                         selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"
                       }`}
                       onClick={() => emit({
@@ -966,8 +966,8 @@ export function StudioVrmAvatarForgePanel({
             </div>
 
             <div className="rounded-xl border border-line bg-card/70 p-3">
-              <p className="mb-1 text-[0.68rem] font-bold text-fg-2">리그 보존 얼굴 비율</p>
-              <p className="mb-3 text-[0.62rem] leading-relaxed text-fg-3">
+              <p className="mb-1 text-xs font-bold text-fg-2">리그 보존 얼굴 비율</p>
+              <p className="mb-3 text-xs leading-relaxed text-fg-3">
                 머리 본의 안전 범위 안에서 실루엣을 조절해요. 표정, 립싱크, 시선 리그는 그대로 유지돼요.
               </p>
               <div className="space-y-3">
@@ -997,12 +997,12 @@ export function StudioVrmAvatarForgePanel({
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-[0.68rem] font-bold text-fg-2">적응형 얼굴 디테일</p>
-                  <p className="mt-0.5 text-[0.58rem] leading-relaxed text-fg-3">
+                  <p className="text-xs font-bold text-fg-2">적응형 얼굴 디테일</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                     모델 고유 shape key를 먼저 사용하고, 없는 항목은 머리·눈 랜드마크와 얼굴 메시를 기반으로 부드럽게 조형해요. 표정·립싱크 채널은 제외해요.
                   </p>
                 </div>
-                <span className="shrink-0 rounded-full border border-accent/30 bg-card px-2 py-0.5 text-[0.57rem] font-bold text-accent">
+                <span className="shrink-0 rounded-full border border-accent/30 bg-card px-2 py-0.5 text-xs font-bold text-accent">
                   {semanticFaceMorphProfile?.controls.length ?? 0}종
                 </span>
               </div>
@@ -1024,12 +1024,12 @@ export function StudioVrmAvatarForgePanel({
                     />
                   ))}
                   <details className="rounded-lg border border-line/70 bg-card/60 p-2.5">
-                    <summary className="min-h-8 cursor-pointer text-[0.59rem] font-bold text-fg-2">
+                    <summary className="min-h-8 cursor-pointer text-xs font-bold text-fg-2">
                       조형 공급자 확인
                     </summary>
                     <div className="mt-2 space-y-1 border-t border-line/60 pt-2">
                       {semanticFaceMorphProfile.controls.map((control) => (
-                        <p key={control.id} className="break-all text-[0.55rem] leading-relaxed text-fg-3">
+                        <p key={control.id} className="break-all text-xs leading-relaxed text-fg-3">
                           <b className="text-fg-2">{control.label}</b> · {control.provider === "native-morph"
                             ? `모델 morph · ${control.targetNames.join(" · ")}`
                             : `적응형 mesh · 얼굴 메시 ${control.adaptiveMeshCount}개`}
@@ -1039,7 +1039,7 @@ export function StudioVrmAvatarForgePanel({
                   </details>
                 </div>
               ) : (
-                <p className="mt-3 rounded-lg border border-line bg-card/60 px-3 py-2 text-[0.6rem] leading-relaxed text-fg-3">
+                <p className="mt-3 rounded-lg border border-line bg-card/60 px-3 py-2 text-xs leading-relaxed text-fg-3">
                   {semanticFaceMorphProfile?.message
                     ?? frozenStatus5Text("studio.frozenStatus5.forge.faceProfileFallback", "모델을 불러오면 native morph와 적응형 얼굴 메시를 함께 검사해요.")}
                 </p>
@@ -1047,7 +1047,7 @@ export function StudioVrmAvatarForgePanel({
             </div>
 
             <div>
-              <p className="mb-2 text-[0.68rem] font-bold text-fg-2">얼굴 디테일</p>
+              <p className="mb-2 text-xs font-bold text-fg-2">얼굴 디테일</p>
               <div className="space-y-2">
                 {AVATAR_FORGE_FACE_ACCENT_OPTIONS.map((option) => {
                   const accent = state.faceAccents?.find((entry) => entry.id === option.id);
@@ -1065,8 +1065,8 @@ export function StudioVrmAvatarForgePanel({
                             className="size-4 accent-accent pointer-coarse:size-5"
                           />
                           <label htmlFor={`${controlId}-${option.id}`} className="min-w-0 cursor-pointer">
-                            <span className="block text-[0.67rem] font-bold text-fg-2">{option.label}</span>
-                            <span className="block truncate text-[0.58rem] text-fg-3">{option.hint}</span>
+                            <span className="block text-xs font-bold text-fg-2">{option.label}</span>
+                            <span className="block truncate text-xs text-fg-3">{option.hint}</span>
                           </label>
                         </div>
                         <input
@@ -1079,7 +1079,7 @@ export function StudioVrmAvatarForgePanel({
                         />
                       </div>
                       {accent.enabled ? (
-                        <label className="mt-2 flex items-center gap-2 text-[0.62rem] text-fg-3">
+                        <label className="mt-2 flex items-center gap-2 text-xs text-fg-3">
                           강도
                           <input
                             type="range"

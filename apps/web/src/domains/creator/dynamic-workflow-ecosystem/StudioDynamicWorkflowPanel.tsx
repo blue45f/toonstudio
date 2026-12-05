@@ -39,7 +39,7 @@ const BTN_PRIMARY = `inline-flex min-h-11 cursor-pointer items-center justify-ce
 const BTN_OUTLINE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised ${FOCUS_RING}`;
 const BTN_ACTIVE = "border-accent bg-accent-soft text-accent";
 const BTN_IDLE = "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg";
-const BTN_PILL = `min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING}`;
+const BTN_PILL = `min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING}`;
 
 const SCRIPT_SAMPLES: Readonly<Record<ResolvedScriptFormat, { readonly labelKo: string; readonly labelEn: string; readonly text: string }>> = {
   fountain: { labelKo: "Fountain 각본", labelEn: "Fountain", text: SAMPLE_FOUNTAIN_SCRIPT },
@@ -151,7 +151,7 @@ export function StudioDynamicWorkflowPanel({
     <section aria-label={pick("다이나믹 워크플로우 및 외부 생태계 패널", "Dynamic Workflow & Ecosystem Panel")} className={`flex flex-col gap-4 rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <GitBranch className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("DAG 오케스트레이터 · 각본/ERP · OTIO/WebHID/LiveLink", "DAG Orchestrator · Script/ERP · OTIO/WebHID/LiveLink")}</span>
           </div>
@@ -188,7 +188,7 @@ export function StudioDynamicWorkflowPanel({
             {DYNAMIC_WORKFLOW_TEMPLATE_LIST.map((tpl) => (
               <button key={tpl.id} type="button" aria-pressed={tpl.id === templateId} onClick={() => handleSelectTemplate(tpl.id)} className={`flex min-h-11 cursor-pointer flex-col items-start gap-1 rounded-xl border p-3 text-left text-xs transition-colors motion-reduce:transition-none ${FOCUS_RING} ${tpl.id === templateId ? BTN_ACTIVE : BTN_IDLE}`}>
                 <span className="font-bold text-fg">{pick(tpl.nameKo, tpl.nameEn)}</span>
-                <span className="text-[11px] text-fg-2">{pick(tpl.summaryKo, tpl.summaryEn)}</span>
+                <span className="text-xs text-fg-2">{pick(tpl.summaryKo, tpl.summaryEn)}</span>
               </button>
             ))}
           </div>
@@ -216,12 +216,12 @@ export function StudioDynamicWorkflowPanel({
                       <input id={toggleId} type="checkbox" checked={node.enabled} onChange={() => handleToggleNode(node.id)} className="h-4 w-4 accent-accent" />
                       <span className="tabular-nums">{index + 1}. {pick(node.labelKo, node.labelEn)}</span>
                     </label>
-                    <span data-testid={`dag-status-${node.id}`} className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums ${badge.cls}`}>
+                    <span data-testid={`dag-status-${node.id}`} className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${badge.cls}`}>
                       {badge.label}{result && result.status === "completed" ? ` · ${result.durationMs.toFixed(1)}ms` : ""}
                     </span>
                   </div>
-                  <p className="text-[11px] text-fg-2">{result ? pick(result.summaryKo, result.summaryEn) : pick(node.descriptionKo, node.descriptionEn)}</p>
-                  {node.dependsOn.length > 0 ? <span className="mt-auto text-[10px] text-fg-3">{pick(`선행: ${node.dependsOn.join(", ")}`, `Depends: ${node.dependsOn.join(", ")}`)}</span> : null}
+                  <p className="text-xs text-fg-2">{result ? pick(result.summaryKo, result.summaryEn) : pick(node.descriptionKo, node.descriptionEn)}</p>
+                  {node.dependsOn.length > 0 ? <span className="mt-auto text-xs text-fg-3">{pick(`선행: ${node.dependsOn.join(", ")}`, `Depends: ${node.dependsOn.join(", ")}`)}</span> : null}
                 </article>
               );
             })}
@@ -234,7 +234,7 @@ export function StudioDynamicWorkflowPanel({
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg"><FileText className="h-4 w-4 text-accent" aria-hidden="true" /><span>{pick("노블코믹스 원천 각본 파서", "Novel-Comics Script Parser")}</span></h3>
-              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-accent">
+              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-accent">
                 {pick(`${parsedStoryboard.summary.cutCount}컷 · 인물 ${parsedStoryboard.summary.characterCount}명 · 말풍선 ${parsedStoryboard.summary.balloonCount}개`, `${parsedStoryboard.summary.cutCount} cuts · ${parsedStoryboard.summary.characterCount} chars · ${parsedStoryboard.summary.balloonCount} balloons`)}
               </span>
             </div>
@@ -247,7 +247,7 @@ export function StudioDynamicWorkflowPanel({
             </div>
             <label htmlFor={`${uid}-script-input`} className="text-xs font-semibold text-fg-2">{pick("대본 원문 (Fountain / FDX / Scrivener MD / Notion)", "Source Script (Fountain / FDX / Scrivener MD / Notion)")}</label>
             <textarea id={`${uid}-script-input`} rows={6} value={scriptText} onChange={(e) => setScriptText(e.target.value)} className={`w-full rounded-lg border border-line bg-canvas p-2.5 font-mono text-xs text-fg ${FOCUS_RING}`} />
-            <div className="flex flex-wrap gap-1.5 text-[11px]">
+            <div className="flex flex-wrap gap-1.5 text-xs">
               {parsedStoryboard.characterBible.map((ch) => (
                 <span key={ch.characterId} className="rounded-full border border-line bg-canvas px-2.5 py-1 font-semibold tabular-nums text-fg-2">{ch.name} · {pick(`${ch.dialogueCount}대사`, `${ch.dialogueCount} lines`)}</span>
               ))}
@@ -255,8 +255,8 @@ export function StudioDynamicWorkflowPanel({
             <ul className="space-y-1.5 text-xs">
               {parsedStoryboard.cuts.slice(0, 3).map((cut) => (
                 <li key={cut.cutId} className="rounded-lg border border-line bg-canvas p-2">
-                  <div className="flex items-center justify-between gap-2 font-bold text-fg tabular-nums"><span>{cut.cutId.toUpperCase()} · {cut.cameraShot}</span><span className="text-[11px] font-medium text-fg-3">{cut.balloons.length} {pick("말풍선", "balloons")}</span></div>
-                  <p className="mt-0.5 text-[11px] text-fg-2">{cut.balloons.map((b) => `${b.speaker}: ${b.text}`).join(" / ") || cut.visualDirection}</p>
+                  <div className="flex items-center justify-between gap-2 font-bold text-fg tabular-nums"><span>{cut.cutId.toUpperCase()} · {cut.cameraShot}</span><span className="text-xs font-medium text-fg-3">{cut.balloons.length} {pick("말풍선", "balloons")}</span></div>
+                  <p className="mt-0.5 text-xs text-fg-2">{cut.balloons.map((b) => `${b.speaker}: ${b.text}`).join(" / ") || cut.visualDirection}</p>
                 </li>
               ))}
             </ul>
@@ -265,12 +265,12 @@ export function StudioDynamicWorkflowPanel({
           <div className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg"><Receipt className="h-4 w-4 text-accent" aria-hidden="true" /><span>{pick("CP · 어시스턴트 · Rights BOM 정산 ERP", "CP · Assistant · Rights BOM ERP")}</span></h3>
-              <span className="rounded-full bg-good-soft px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-good">{pick("원천징수 3.3% 자동 반영", "3.3% Withholding Ready")}</span>
+              <span className="rounded-full bg-good-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-good">{pick("원천징수 3.3% 자동 반영", "3.3% Withholding Ready")}</span>
             </div>
             <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
-              <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-[11px] text-fg-3">{pick("어시 실지급액", "Assistant Net")}</div><div data-testid="erp-assistant-net" className="mt-0.5 font-bold text-fg">{settlementReport.totals.totalAssistantNet.toLocaleString("en-US")}</div></div>
-              <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-[11px] text-fg-3">{pick("원천징수(3.3%)", "Tax (3.3%)")}</div><div data-testid="erp-withholding-tax" className="mt-0.5 font-bold text-warn">{settlementReport.totals.totalWithholdingTax.toLocaleString("en-US")}</div></div>
-              <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-[11px] text-fg-3">{pick("Rights BOM", "Rights BOM")}</div><div data-testid="erp-rights-bom" className="mt-0.5 font-bold text-accent">{settlementReport.totals.totalRightsBomCost.toLocaleString("en-US")}</div></div>
+              <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-xs text-fg-3">{pick("어시 실지급액", "Assistant Net")}</div><div data-testid="erp-assistant-net" className="mt-0.5 font-bold text-fg">{settlementReport.totals.totalAssistantNet.toLocaleString("en-US")}</div></div>
+              <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-xs text-fg-3">{pick("원천징수(3.3%)", "Tax (3.3%)")}</div><div data-testid="erp-withholding-tax" className="mt-0.5 font-bold text-warn">{settlementReport.totals.totalWithholdingTax.toLocaleString("en-US")}</div></div>
+              <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-xs text-fg-3">{pick("Rights BOM", "Rights BOM")}</div><div data-testid="erp-rights-bom" className="mt-0.5 font-bold text-accent">{settlementReport.totals.totalRightsBomCost.toLocaleString("en-US")}</div></div>
             </div>
             <div className="space-y-1.5 text-xs tabular-nums">
               {settlementReport.assistantLines.map((line) => (
@@ -284,7 +284,7 @@ export function StudioDynamicWorkflowPanel({
               <button type="button" onClick={() => setShowCsvPreview((v) => !v)} className={BTN_OUTLINE}><Code2 className="h-3.5 w-3.5" aria-hidden="true" /><span>{showCsvPreview ? pick("RFC4180 CSV 숨기기", "Hide RFC4180 CSV") : pick("RFC4180 CSV 미리보기", "Preview RFC4180 CSV")}</span></button>
               <button type="button" onClick={() => triggerDownload(`toonstudio-erp-${settlementReport.episodeCode}.csv`, settlementCsv, "text/csv;charset=utf-8")} className={BTN_PRIMARY}><Download className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("정산 CSV 내보내기", "Export Settlement CSV")}</span></button>
             </div>
-            {showCsvPreview ? <pre data-testid="erp-csv-preview" className="max-h-40 overflow-auto rounded-lg border border-line bg-panel p-2.5 font-mono text-[11px] text-fg-2"><code>{settlementCsv}</code></pre> : null}
+            {showCsvPreview ? <pre data-testid="erp-csv-preview" className="max-h-40 overflow-auto rounded-lg border border-line bg-panel p-2.5 font-mono text-xs text-fg-2"><code>{settlementCsv}</code></pre> : null}
           </div>
         </div>
       ) : null}
@@ -302,7 +302,7 @@ export function StudioDynamicWorkflowPanel({
               <div>{pick(`Z-깊이: ${otioPackage.summary.zDepthRange[0]}m ~ ${otioPackage.summary.zDepthRange[1]}m · 자막 ${otioPackage.summary.subtitleCueCount}건`, `Z-Depth: ${otioPackage.summary.zDepthRange[0]}m..${otioPackage.summary.zDepthRange[1]}m · ${otioPackage.summary.subtitleCueCount} cues`)}</div>
             </div>
             <button type="button" onClick={() => setShowOtioJson((v) => !v)} className={BTN_OUTLINE}><Code2 className="h-3.5 w-3.5" aria-hidden="true" /><span>{showOtioJson ? pick(".otio JSON 접기", "Hide .otio JSON") : pick(".otio JSON 미리보기", "Inspect .otio JSON")}</span></button>
-            {showOtioJson ? <pre data-testid="otio-json-preview" className="max-h-36 overflow-auto rounded-lg border border-line bg-panel p-2 font-mono text-[10px] text-fg-2"><code>{otioPackage.otioJson}</code></pre> : null}
+            {showOtioJson ? <pre data-testid="otio-json-preview" className="max-h-36 overflow-auto rounded-lg border border-line bg-panel p-2 font-mono text-xs text-fg-2"><code>{otioPackage.otioJson}</code></pre> : null}
           </article>
 
           <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs">

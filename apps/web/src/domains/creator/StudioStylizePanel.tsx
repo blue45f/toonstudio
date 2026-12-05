@@ -49,7 +49,7 @@ export function StudioStylizePanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">스타일라이즈 (Stylize)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">스타일라이즈 (Stylize)</p>
         <button
           type="button"
           onClick={onReset}

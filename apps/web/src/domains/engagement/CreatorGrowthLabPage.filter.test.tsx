@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildGrowthExperimentsCsv, CreatorGrowthLabPage } from "./CreatorGrowthLabPage";
+import { buildGrowthExperimentsCsv } from "./creator-growth-csv";
+import { CreatorGrowthLabPage } from "./CreatorGrowthLabPage";
 import { useEngagement } from "./engagement-store";
 import type { GrowthExperiment } from "./engagement-model";
 
@@ -27,11 +28,13 @@ function makeExperiment(
       {
         id: `${id}-a`,
         label: "A안",
+        note: "",
         metrics: { impressions: 120, opens: 45, starts: 30, completes: 20, subscribes: 8 },
       },
       {
         id: `${id}-b`,
         label: "B안",
+        note: "",
         metrics: { impressions: 120, opens: 62, starts: 40, completes: 29, subscribes: 14 },
       },
     ],
@@ -64,7 +67,7 @@ describe("CreatorGrowthLabPage 상태·검색 URL 필터 및 실험 CSV", () => 
     ]);
 
     expect(csv.startsWith("\uFEFFexperimentId,projectId,experimentName,status")).toBe(true);
-    expect(csv).toContain("exp-1,'@proj,'=SUM(1,2),running,open-rate");
+    expect(csv).toContain(`exp-1,'@proj,"'=SUM(1,2)",running,open-rate`);
   });
 
   it("projectId를 유지하면서 상태·검색 URL 필터를 동기화하고 빈 필터 결과를 복구한다", () => {

@@ -426,7 +426,7 @@ export function ProductionGrandAtelierCollabHub() {
               <h2 id="grand-atelier-collab-hub-title" className="text-lg font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-xl">
                 {bt("협업 관제실 (초대, 직무 권한, 실시간 컷, 핀 검수, 이력)", "5-Pillar Collaboration Control Room")}
               </h2>
-              <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-[0.68rem] font-semibold text-accent">
+              <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
                 {bt("합성 데모 · 고객 데이터 없음", "Synthetic demo · zero customer data")}
               </span>
             </div>
@@ -521,7 +521,7 @@ export function ProductionGrandAtelierCollabHub() {
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-accent px-2 py-0.5 text-[0.68rem] font-semibold tabular-nums text-on-accent">
+                      <span className="rounded-md bg-accent px-2 py-0.5 text-xs font-semibold tabular-nums text-on-accent">
                         {bt(card.cutBadgeKo, card.cutBadgeEn)}
                       </span>
                       <strong className="truncate text-xs font-semibold text-fg">{bt(card.memberKo, card.memberEn)}</strong>
@@ -565,7 +565,7 @@ export function ProductionGrandAtelierCollabHub() {
                 type="button"
                 aria-pressed={compareMode === "split"}
                 onClick={() => setCompareMode("split")}
-                className={buttonClass({ variant: compareMode === "split" ? "solid" : "outline", size: "sm", className: "min-h-11 gap-1 px-2.5 text-[0.7rem]" })}
+                className={buttonClass({ variant: compareMode === "split" ? "solid" : "outline", size: "sm", className: "min-h-11 gap-1 px-2.5 text-xs" })}
               >
                 <Columns2 size={13} aria-hidden="true" />
                 {bt("나란히 비교", "Side-by-side")}
@@ -574,7 +574,7 @@ export function ProductionGrandAtelierCollabHub() {
                 type="button"
                 aria-pressed={compareMode === "onion"}
                 onClick={() => setCompareMode("onion")}
-                className={buttonClass({ variant: compareMode === "onion" ? "solid" : "outline", size: "sm", className: "min-h-11 gap-1 px-2.5 text-[0.7rem]" })}
+                className={buttonClass({ variant: compareMode === "onion" ? "solid" : "outline", size: "sm", className: "min-h-11 gap-1 px-2.5 text-xs" })}
               >
                 <Eye size={13} aria-hidden="true" />
                 {bt("어니언스킨 겹쳐보기", "Onion-skin")}
@@ -641,7 +641,7 @@ export function ProductionGrandAtelierCollabHub() {
                     aria-hidden="true"
                     className="h-full w-full object-cover opacity-75"
                   />
-                  <span className="absolute left-2 top-2 rounded-md bg-canvas/85 px-2 py-0.5 text-[0.65rem] font-bold text-fg-2">
+                  <span className="absolute left-2 top-2 rounded-md bg-canvas/85 px-2 py-0.5 text-xs font-bold text-fg-2">
                     {bt("이전 · v12 선화본", "Before · v12 Line")}
                   </span>
                 </div>
@@ -652,7 +652,7 @@ export function ProductionGrandAtelierCollabHub() {
                     aria-hidden="true"
                     className="h-full w-full object-cover opacity-85"
                   />
-                  <span className="absolute left-2 top-2 rounded-md bg-accent px-2 py-0.5 text-[0.65rem] font-bold text-on-accent">
+                  <span className="absolute left-2 top-2 rounded-md bg-accent px-2 py-0.5 text-xs font-bold text-on-accent">
                     {bt("현재 · v14 채색 보강본", "After · v14 Color")}
                   </span>
                 </div>
@@ -671,7 +671,7 @@ export function ProductionGrandAtelierCollabHub() {
                   aria-hidden="true"
                   className="absolute inset-0 h-full w-full object-cover opacity-55 mix-blend-screen"
                 />
-                <span className="absolute left-2 top-2 rounded-md bg-canvas/85 px-2 py-0.5 text-[0.65rem] font-bold text-accent">
+                <span className="absolute left-2 top-2 rounded-md bg-canvas/85 px-2 py-0.5 text-xs font-bold text-accent">
                   {bt("어니언스킨 투과 비교 (v12 + v14)", "Onion-skin overlay (v12 + v14)")}
                 </span>
               </div>
@@ -694,7 +694,7 @@ export function ProductionGrandAtelierCollabHub() {
                   key={thread.id}
                   style={{ left: `${coord.xPercent}%`, top: `${coord.yPercent}%` }}
                   className={cn(
-                    "pointer-events-none absolute z-20 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-[0.68rem] font-semibold tabular-nums shadow",
+                    "pointer-events-none absolute z-20 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-xs font-semibold tabular-nums shadow",
                     thread.status === "resolved"
                       ? "border-success bg-success-soft text-success"
                       : "border-accent bg-accent text-on-accent",

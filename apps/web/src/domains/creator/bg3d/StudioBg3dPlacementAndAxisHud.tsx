@@ -85,7 +85,7 @@ export function StudioBg3dPlacementPreviewBar({
         <Crosshair className="hidden shrink-0 text-accent sm:block" size={17} aria-hidden />
         <div role="status" className="min-w-0 flex-1">
           <p id={`${id}-asset`} className="truncate text-xs font-bold text-fg">{placementTitle}</p>
-          <p id={`${id}-instructions`} className="truncate text-[0.66rem] font-medium text-fg-3 pointer-coarse:whitespace-normal pointer-coarse:break-keep">
+          <p id={`${id}-instructions`} className="truncate text-xs font-medium text-fg-3 pointer-coarse:whitespace-normal pointer-coarse:break-keep">
             {targetKind === "surface" ? bt("표면", "Surface") : bt("바닥", "Floor")}{" · "}
             <span className="pointer-coarse:hidden">
               {bt("클릭해서 놓고, Shift로 축을 고정하고, [ ]로 15°씩 돌려요", "Click to place · Hold Shift to lock the axis · [ ] to rotate 15°")}
@@ -139,7 +139,7 @@ export function StudioBg3dPlacementPreviewBar({
       {glbDiagnostics?.hasWarning ? (
         <div
           data-testid="bg3d-glb-unit-axis-preview-alert"
-          className="flex items-start gap-2 rounded-lg border border-warn/45 bg-warn/10 px-2.5 py-1.5 text-[0.66rem] leading-snug text-fg"
+          className="flex items-start gap-2 rounded-lg border border-warn/45 bg-warn/10 px-2.5 py-1.5 text-xs leading-snug text-fg"
         >
           <AlertTriangle size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden />
           <div className="min-w-0 flex-1">
@@ -183,7 +183,7 @@ export function StudioBg3dSnapAndAxisQuickCard({
             data-testid="bg3d-quick-ground-btn"
             disabled={!hasSelection || selectedIsLocked}
             title="선택한 오브젝트의 최저점을 바닥(Y=0)에 즉시 맞춰요"
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
+            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
             onClick={onGroundSelected}
           >
             <MoveDown size={13} aria-hidden />
@@ -193,7 +193,7 @@ export function StudioBg3dSnapAndAxisQuickCard({
             type="button"
             aria-pressed={snapSettings.enabled}
             className={cx(
-              "inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[0.68rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              "inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               snapSettings.enabled
                 ? "border-accent/55 bg-accent text-on-accent"
                 : "border-line bg-panel text-fg-2 hover:bg-accent-soft hover:text-accent",
@@ -211,7 +211,7 @@ export function StudioBg3dSnapAndAxisQuickCard({
       </div>
 
       <div>
-        <p className="text-[0.65rem] font-semibold text-fg-3">기즈모·수치 축 고정</p>
+        <p className="text-xs font-semibold text-fg-3">기즈모·수치 축 고정</p>
         <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label="축 고정">
           {AXIS_LOCK_OPTIONS.map((opt) => (
             <button
@@ -220,7 +220,7 @@ export function StudioBg3dSnapAndAxisQuickCard({
               data-testid={`bg3d-axis-lock-${opt.id}`}
               aria-pressed={activeAxisLock === opt.id}
               className={cx(
-                "min-h-8 rounded-lg border px-2 text-[0.65rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                "min-h-8 rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 activeAxisLock === opt.id
                   ? "border-accent/55 bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -237,12 +237,12 @@ export function StudioBg3dSnapAndAxisQuickCard({
         </div>
       </div>
 
-      <p className="text-[0.65rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {studioBg3dSnapSettingsSummary(snapSettings)} · 기즈모와 수치 입력에 모두 적용돼요
       </p>
 
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-[0.65rem] font-semibold text-fg-3">
+        <label className="text-xs font-semibold text-fg-3">
           이동 간격
           <select
             className="mt-1 min-h-9 w-full rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -264,7 +264,7 @@ export function StudioBg3dSnapAndAxisQuickCard({
             ))}
           </select>
         </label>
-        <label className="text-[0.65rem] font-semibold text-fg-3">
+        <label className="text-xs font-semibold text-fg-3">
           회전 간격
           <select
             className="mt-1 min-h-9 w-full rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -296,7 +296,7 @@ export function StudioBg3dSnapAndAxisQuickCard({
             disabled={!snapSettings.enabled}
             aria-pressed={snapSettings.translateAxes === axis.id}
             className={cx(
-              "min-h-8 rounded-lg border px-2 text-[0.65rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45",
+              "min-h-8 rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45",
               snapSettings.translateAxes === axis.id
                 ? "border-accent/55 bg-accent-soft text-accent"
                 : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -315,7 +315,7 @@ export function StudioBg3dSnapAndAxisQuickCard({
       {selectedGlbDiagnostics?.hasWarning ? (
         <div
           data-testid="bg3d-selected-glb-diagnostics"
-          className="space-y-1.5 rounded-lg border border-warn/45 bg-warn/10 p-2.5 text-[0.66rem] leading-snug text-fg"
+          className="space-y-1.5 rounded-lg border border-warn/45 bg-warn/10 p-2.5 text-xs leading-snug text-fg"
         >
           <div className="flex items-start gap-1.5">
             <AlertTriangle size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden />
@@ -330,7 +330,7 @@ export function StudioBg3dSnapAndAxisQuickCard({
               type="button"
               data-testid="bg3d-glb-zup-fix-btn"
               disabled={selectedIsLocked}
-              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-accent/55 bg-accent px-2.5 text-[0.65rem] font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
+              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-accent/55 bg-accent px-2.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
               onClick={onStandUpAndGroundSelectedModel}
             >
               Z-up 세우기 · 바닥 맞춤

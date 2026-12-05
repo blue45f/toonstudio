@@ -62,7 +62,7 @@ export function CollaborationEditorPage() {
   const { id } = useParams();
   const userId = useApp((state) => state.userId);
   useDocumentTitle(bt(id ? "구인·의뢰 공고 수정" : "구인·의뢰 공고 등록", id ? "Edit gig post" : "Post a gig"));
-  return <Container size="wide" className="max-w-6xl py-8 sm:py-12"><Link href={id ? `/collaborate/${id}` : "/collaborate"} className="inline-flex min-h-11 items-center gap-2 text-sm text-fg-3"><ArrowLeft size={16} aria-hidden="true" />{bt("공고로 돌아가기", "Back to the post")}</Link><h1 className="mt-4 text-3xl font-bold text-fg">{id ? bt("공고 수정", "Edit post") : bt("함께할 사람에게, 정확한 제안을.", "A clear proposal for your future teammate.")}</h1><p className="mt-3 text-sm leading-7 text-fg-3">{bt("작업 범위와 보수, 서로 지킬 약속을 미리 적으면 더 잘 맞는 동료를 만날 수 있어요.", "Write the scope, pay, and shared rules up front and you'll find a better fit.")}</p><div className="mt-7">{userId ? <EditorLoader key={`${id || "new"}:${userId}`} id={id} userId={userId} /> : <div className="max-w-4xl"><CollabLogin />{!id && <GuestTemplatePreview />}</div>}</div></Container>;
+  return <Container size="wide" className="max-w-6xl py-8 sm:py-12"><Link href={id ? `/collaborate/${id}` : "/collaborate"} className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-fg-2 transition-colors hover:bg-raised hover:text-fg"><ArrowLeft size={16} aria-hidden="true" />{bt("공고로 돌아가기", "Back to the post")}</Link><h1 className="mt-4 text-3xl font-bold text-fg">{id ? bt("공고 수정", "Edit post") : bt("함께할 사람에게, 정확한 제안을.", "A clear proposal for your future teammate.")}</h1><p className="mt-3 text-sm leading-7 text-fg-3">{bt("작업 범위와 보수, 서로 지킬 약속을 미리 적으면 더 잘 맞는 동료를 만날 수 있어요.", "Write the scope, pay, and shared rules up front and you'll find a better fit.")}</p><div className="mt-7">{userId ? <EditorLoader key={`${id || "new"}:${userId}`} id={id} userId={userId} /> : <div className="max-w-4xl"><CollabLogin />{!id && <GuestTemplatePreview />}</div>}</div></Container>;
 }
 const TEMPLATE_CHOICES: readonly { readonly kind: CollaborationTemplateKind; readonly ko: string; readonly en: string }[] = [
   { kind: "ink", ko: "선화 보조 의뢰", en: "Line-art help" },
@@ -92,7 +92,7 @@ function GuestTemplatePreview() {
       {TEMPLATE_CHOICES.map((choice) => <button key={choice.kind} type="button" aria-pressed={kind === choice.kind} onClick={() => setKind(choice.kind)} className={kind === choice.kind ? collabPrimary : collabButton}>{bt(choice.ko, choice.en)}</button>)}
     </div>
     <dl className="mt-4 grid gap-3 text-sm">
-      {rows.map(([label, value]) => <div key={label} className="rounded-xl border border-line bg-canvas/60 p-3"><dt className="text-xs font-semibold text-fg-3">{label}</dt><dd className="mt-1 leading-6 text-fg-2">{value}</dd></div>)}
+      {rows.map(([label, value]) => <div key={label} className="rounded-xl bg-raised/65 p-3"><dt className="text-xs font-semibold text-fg-3">{label}</dt><dd className="mt-1 leading-6 text-fg-2">{value}</dd></div>)}
     </dl>
   </section>;
 }

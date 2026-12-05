@@ -60,10 +60,10 @@ export function StudioMusicModeAndStarterSections({
               vocals ? "border-accent bg-accent/10" : "border-line bg-canvas hover:border-accent/40",
             )}
           >
-            <span className="text-xs font-black tracking-[0.16em] text-accent">
+            <span className="text-xs font-bold tracking-[0.16em] text-accent">
               {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "en", "VOCAL ANIME OST")}
             </span>
-            <span className="mt-1 block text-base font-black">
+            <span className="mt-1 block text-base font-bold">
               {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "오프닝 · 엔딩 · 캐릭터 송")}
             </span>
             <span className="mt-1 block text-xs leading-5 text-fg-3">
@@ -79,10 +79,10 @@ export function StudioMusicModeAndStarterSections({
               !vocals ? "border-accent bg-accent/10" : "border-line bg-canvas hover:border-accent/40",
             )}
           >
-            <span className="text-xs font-black tracking-[0.16em] text-fg-3">
+            <span className="text-xs font-bold tracking-[0.16em] text-fg-3">
               {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "en", "SCENE SCORE")}
             </span>
-            <span className="mt-1 block text-base font-black">
+            <span className="mt-1 block text-base font-bold">
               {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "장면 BGM · 루프")}
             </span>
             <span className="mt-1 block text-xs leading-5 text-fg-3">
@@ -110,7 +110,7 @@ export function StudioMusicModeAndStarterSections({
                 className="min-h-24 rounded-xl border border-line bg-canvas p-3 text-left transition-colors hover:border-accent/45 hover:bg-accent/5 focus-visible:outline-2 focus-visible:outline-accent"
                 onClick={() => onApplyAnimeOstStarter(starter.id)}
               >
-                <span className="text-xs font-black tracking-[0.14em] text-accent">{starter.badge}</span>
+                <span className="text-xs font-bold tracking-[0.14em] text-accent">{starter.badge}</span>
                 <span className="mt-1 block text-sm font-bold text-fg">{starter.label}</span>
                 <span className="mt-1 block text-xs leading-5 text-fg-3">{starter.description}</span>
               </button>
@@ -497,7 +497,7 @@ export function StudioMusicAlternativesSection({
       className="ux-deferred-section space-y-4 border-t border-line pt-7"
     >
       <div className="max-w-3xl">
-        <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Other ways</p>
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Other ways</p>
         <h2 id="music-alternatives-heading" className="mt-1 text-xl font-semibold">
           {bt("다른 방법으로 음원 준비하기", "Other ways to get audio")}
         </h2>

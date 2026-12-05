@@ -118,11 +118,11 @@ function WorkbenchPane({
       <header className="border-b border-line p-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-xs font-black text-fg">{candidate.episodeLabel} · {candidate.processLabel}</p>
-            <p className="mt-0.5 truncate text-[0.6875rem] text-fg-3">{candidate.review.title} · {candidate.subject.revisionId}</p>
+            <p className="truncate text-xs font-bold text-fg">{candidate.episodeLabel} · {candidate.processLabel}</p>
+            <p className="mt-0.5 truncate text-xs text-fg-3">{candidate.review.title} · {candidate.subject.revisionId}</p>
           </div>
           <span className={cn(
-            "inline-flex min-h-7 items-center rounded-full border px-2 text-[0.625rem] font-bold",
+            "inline-flex min-h-7 items-center rounded-full border px-2 text-xs font-bold",
             candidate.review.status === "approved"
               ? "border-good/35 bg-good/10 text-good"
               : candidate.review.status === "changes-requested"
@@ -172,15 +172,15 @@ function WorkbenchPane({
                   onClick={() => onSelectPage(candidate, page)}
                   aria-current={current?.ordinal === page.ordinal ? "page" : undefined}
                   className={cn(
-                    "min-h-11 w-full rounded-lg border px-1 py-1 text-[0.625rem] font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                    "min-h-11 w-full rounded-lg border px-1 py-1 text-xs font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                     current?.ordinal === page.ordinal ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2",
                   )}
                 >
                   {page.ordinal + 1}P
                 </button>
               ))}
-              {preview.cursor ? <button type="button" onClick={() => preview.setCursor(null)} className="min-h-11 w-full rounded-lg border border-line bg-card text-[0.625rem] text-fg-2">처음</button> : null}
-              {preview.result.nextCursor ? <button type="button" onClick={() => preview.setCursor(preview.result?.ok ? preview.result.nextCursor : null)} className="min-h-11 w-full rounded-lg border border-line bg-card text-[0.625rem] text-fg-2">다음</button> : null}
+              {preview.cursor ? <button type="button" onClick={() => preview.setCursor(null)} className="min-h-11 w-full rounded-lg border border-line bg-card text-xs text-fg-2">처음</button> : null}
+              {preview.result.nextCursor ? <button type="button" onClick={() => preview.setCursor(preview.result?.ok ? preview.result.nextCursor : null)} className="min-h-11 w-full rounded-lg border border-line bg-card text-xs text-fg-2">다음</button> : null}
             </div>
           </nav>
           <div
@@ -326,11 +326,11 @@ export function ProductionMultiManuscriptWorkbench({
   }, []);
 
   if (candidates.length === 0) {
-    return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center"><PanelTopOpen className="mx-auto size-8 text-fg-3" aria-hidden="true" /><h2 className="mt-3 text-lg font-black text-fg">{t("productionHub.workbench.emptyCompare", "비교할 고정 검수본이 없어요")}</h2><p className="mt-1 text-sm text-fg-2">편집기에서 검수 제출본을 만든 뒤 여러 공정·회차 원고를 동시에 비교할 수 있어요.</p></section>;
+    return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center"><PanelTopOpen className="mx-auto size-8 text-fg-3" aria-hidden="true" /><h2 className="mt-3 text-lg font-bold text-fg">{t("productionHub.workbench.emptyCompare", "비교할 고정 검수본이 없어요")}</h2><p className="mt-1 text-sm text-fg-2">편집기에서 검수 제출본을 만든 뒤 여러 공정·회차 원고를 동시에 비교할 수 있어요.</p></section>;
   }
 
   if (parsed.invalidReviewIds.length > 0) {
-    return <section className="rounded-3xl border border-warn/35 bg-warn/10 p-6" role="alert"><LockKeyhole className="size-6 text-warn" aria-hidden="true" /><h2 className="mt-3 text-lg font-black text-fg">{t("productionHub.workbench.compareNotFound", "요청한 비교 검수본을 찾을 수 없어요")}</h2><p className="mt-1 text-sm text-fg-2">다른 검수본으로 자동 대체하지 않았어요. 잘못된 좌표: {parsed.invalidReviewIds.join(", ")}</p><button type="button" onClick={() => setParams(writeProductionWorkbenchState(params, parseProductionWorkbenchState(new URLSearchParams(), candidates, preferredReviewId).state), { replace: true })} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}>안전한 기본 비교로 초기화</button></section>;
+    return <section className="rounded-3xl border border-warn/35 bg-warn/10 p-6" role="alert"><LockKeyhole className="size-6 text-warn" aria-hidden="true" /><h2 className="mt-3 text-lg font-bold text-fg">{t("productionHub.workbench.compareNotFound", "요청한 비교 검수본을 찾을 수 없어요")}</h2><p className="mt-1 text-sm text-fg-2">다른 검수본으로 자동 대체하지 않았어요. 잘못된 좌표: {parsed.invalidReviewIds.join(", ")}</p><button type="button" onClick={() => setParams(writeProductionWorkbenchState(params, parseProductionWorkbenchState(new URLSearchParams(), candidates, preferredReviewId).state), { replace: true })} className={buttonClass({ variant: "outline", size: "sm", className: "mt-4" })}>안전한 기본 비교로 초기화</button></section>;
   }
 
   const visibleCandidates = state.reviewIds.map((id) => candidateById.get(id)).filter((candidate): candidate is ProductionReviewCandidate => Boolean(candidate));
@@ -341,7 +341,7 @@ export function ProductionMultiManuscriptWorkbench({
   return <div className="space-y-4" data-production-multi-workbench="">
     <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="multi-workbench-title">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-        <div><p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">MULTI MANUSCRIPT REVIEW</p><h2 id="multi-workbench-title" className="mt-2 text-xl font-black text-fg">여러 공정·회차 원고를 한 작업대에서 비교해요</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">고정 검수본만 사용해요. 페이지 연결은 같은 원본 페이지가 확인될 때만 적용하고, 의견과 승인 결정은 활성 검수본에 남아요.</p></div>
+        <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">MULTI MANUSCRIPT REVIEW</p><h2 id="multi-workbench-title" className="mt-2 text-xl font-bold text-fg">여러 공정·회차 원고를 한 작업대에서 비교해요</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">고정 검수본만 사용해요. 페이지 연결은 같은 원본 페이지가 확인될 때만 적용하고, 의견과 승인 결정은 활성 검수본에 남아요.</p></div>
         <div className="flex flex-wrap gap-2" aria-label="비교 작업대 설정">
           {([2, 3, 4] as const).map((count) => <button key={count} type="button" aria-pressed={state.paneCount === count} onClick={() => setPaneCount(count)} className={buttonClass({ variant: state.paneCount === count ? "solid" : "outline", size: "sm" })}>{count}분할</button>)}
           <button type="button" aria-pressed={state.layout === "columns"} onClick={() => update((current) => ({ ...current, layout: "columns" }))} className={buttonClass({ variant: state.layout === "columns" ? "solid" : "outline", size: "sm" })}><Columns3 className="size-4" aria-hidden="true" /> 세로 비교</button>
@@ -384,7 +384,7 @@ export function ProductionMultiManuscriptWorkbench({
 
       <aside className="min-w-0" aria-label="활성 원고 피드백 레일">
         <section className="mb-3 rounded-2xl border border-line bg-card p-4">
-          <div className="flex items-center gap-2"><MessageSquare className="size-4 text-accent" aria-hidden="true" /><h2 className="text-sm font-black text-fg">활성 검수본 피드백</h2></div>
+          <div className="flex items-center gap-2"><MessageSquare className="size-4 text-accent" aria-hidden="true" /><h2 className="text-sm font-bold text-fg">활성 검수본 피드백</h2></div>
           {activeCandidate ? <><p className="mt-2 text-sm font-bold text-fg">{activeCandidate.episodeLabel} · {activeCandidate.processLabel}</p><p className="mt-1 text-xs text-fg-2">{activeCandidate.review.title} · 필수 {activeCandidate.review.openRequiredCommentCount}개</p></> : <p className="mt-2 text-xs text-fg-2">원고 pane을 선택하세요.</p>}
         </section>
         <StudioPinnedReviewPanel subject={activeCandidate?.subject ?? null} showShareTools={false} showExportTools={false} />

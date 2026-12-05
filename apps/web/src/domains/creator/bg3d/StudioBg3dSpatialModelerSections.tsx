@@ -1,4 +1,4 @@
-import { Camera, Combine, FileCode2, Mountain, Sparkles } from "lucide-react";
+import { Camera, Combine, FileCode2, Mountain, Compass } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
 import type { BgPrimitive } from "../studio-background-3d-metadata";
@@ -178,7 +178,7 @@ export function StudioBg3dSpatialModelerSections({
             <Mountain className="size-3.5 text-accent" aria-hidden />
             6. 지형 편집 (등고선 · 융기 · 부지 · 도로 투영)
           </span>
-          <span className="font-mono text-[0.62rem] text-fg-3">
+          <span className="font-mono text-xs text-fg-3">
             프리미티브 {terrainPrimitives.length}개 · 도로 투영 {terrainGrid.drapedPathPoints3D.length}점
           </span>
         </summary>
@@ -244,7 +244,7 @@ export function StudioBg3dSpatialModelerSections({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="inline-flex items-center gap-1.5 text-[0.65rem] text-fg-2">
+            <label className="inline-flex items-center gap-1.5 text-xs text-fg-2">
               <input
                 type="checkbox"
                 checked={includeDrapeRoad}
@@ -264,7 +264,7 @@ export function StudioBg3dSpatialModelerSections({
               }}
               className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-bold text-on-accent hover:bg-accent/90"
             >
-              <Sparkles className="size-3.5" aria-hidden />
+              <Compass className="size-3.5" aria-hidden />
               <span>현재 3D 장면에 지형·부지 즉시 배치</span>
             </button>
           </div>
@@ -278,7 +278,7 @@ export function StudioBg3dSpatialModelerSections({
             <Combine className="size-3.5 text-accent" aria-hidden />
             7. 솔리드 불리언 연산 · 수밀성 진단
           </span>
-          <span className="font-mono text-[0.62rem] text-fg-3">
+          <span className="font-mono text-xs text-fg-3">
             {solidResult.operation.toUpperCase()} · 체적 {solidResult.volumeCubicMeters}㎥ · χ={solidInspectorReport.eulerCharacteristic}
           </span>
         </summary>
@@ -295,7 +295,7 @@ export function StudioBg3dSpatialModelerSections({
                   setSolidOp(opt.id);
                   onStatusChange?.(`솔리드 연산 전환: ${opt.labelKo}`);
                 }}
-                className={`rounded-lg border px-2.5 py-1.5 text-left text-[0.66rem] ${
+                className={`rounded-lg border px-2.5 py-1.5 text-left text-xs ${
                   solidOp === opt.id
                     ? "border-accent bg-accent/15 font-bold text-accent"
                     : "border-line bg-panel text-fg-2 hover:bg-raised"
@@ -323,7 +323,7 @@ export function StudioBg3dSpatialModelerSections({
                 onChange={(e) => setSolidOverlapOffset(parseFloat(e.target.value))}
                 className="mt-1.5 w-full accent-accent"
               />
-              <p className="mt-1 text-[0.62rem] text-fg-3">
+              <p className="mt-1 text-xs text-fg-3">
                 결과 바디 {solidResult.resultingBodyCount}개 · 표면적 {solidResult.surfaceAreaSqMeters}㎡ · 내부 격벽 제거{" "}
                 {solidResult.internalWallsRemoved}면
               </p>
@@ -336,7 +336,7 @@ export function StudioBg3dSpatialModelerSections({
                   {solidInspectorReport.isSolidManifold ? "Manifold OK" : "Auto-Heal 준비"}
                 </span>
               </div>
-              <p className="mt-1 text-[0.62rem] text-fg-2">{solidInspectorReport.issuesSummaryKo.join(" / ")}</p>
+              <p className="mt-1 text-xs text-fg-2">{solidInspectorReport.issuesSummaryKo.join(" / ")}</p>
               <button
                 type="button"
                 disabled={disabled || !onInsertScenePrimitives}
@@ -345,9 +345,9 @@ export function StudioBg3dSpatialModelerSections({
                   setInspectorStrayEdges(0);
                   insertPrimitives(solidResult.primitives, `솔리드 예제 (${solidResult.labelKo}) ${solidResult.primitives.length}개 바디`);
                 }}
-                className="mt-1.5 inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-[0.65rem] font-bold text-on-accent"
+                className="mt-1.5 inline-flex items-center gap-1 rounded bg-accent px-2.5 py-1 text-xs font-bold text-on-accent"
               >
-                <Sparkles className="size-3" aria-hidden />
+                <Compass className="size-3" aria-hidden />
                 <span>현재 3D 장면에 솔리드 연산 결과 배치</span>
               </button>
             </div>
@@ -362,7 +362,7 @@ export function StudioBg3dSpatialModelerSections({
             <Camera className="size-3.5 text-accent" aria-hidden />
             8. 사진 투시 맞추기 (2소실점 카메라 보정)
           </span>
-          <span className="font-mono text-[0.62rem] text-fg-3">
+          <span className="font-mono text-xs text-fg-3">
             {matchPhotoResult.focalLength35mmEquiv}mm · FOV {matchPhotoResult.verticalFovDeg}° · 롤 {matchPhotoResult.horizonTiltDeg}°
           </span>
         </summary>
@@ -425,7 +425,7 @@ export function StudioBg3dSpatialModelerSections({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel p-2">
-            <span className="font-mono text-[0.63rem] text-fg-2">
+            <span className="font-mono text-xs text-fg-2">
               {matchPhotoResult.summaryKo} · Eye [{matchPhotoResult.cameraSettings.position.join(", ")}]
             </span>
             <button
@@ -468,7 +468,7 @@ export function StudioBg3dSpatialModelerSections({
           <span>벡터 단면 SVG 예제 생성</span>
         </button>
         {layoutSvgSummary ? (
-          <p data-testid="spatial-modeler-layout-svg-summary" className="font-mono text-[0.62rem] text-good">
+          <p data-testid="spatial-modeler-layout-svg-summary" className="font-mono text-xs text-good">
             {layoutSvgSummary}
           </p>
         ) : null}

@@ -191,10 +191,10 @@ export function StudioWorkAssetsPage({
       <Container size="wide" className="py-7 sm:py-10">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0 max-w-2xl">
-            <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">
               {remixSourceWorkId ? bt("리믹스 소재", "Remix assets") : bt("작품 소재", "Work assets")}
             </p>
-            <h1 className="mt-1 truncate text-2xl font-black tracking-tight sm:text-3xl" title={workLabel}>
+            <h1 className="mt-1 truncate text-2xl font-bold tracking-tight sm:text-3xl" title={workLabel}>
               {workLabel}
             </h1>
             <p className="mt-2 text-sm leading-6 text-fg-2">
@@ -234,7 +234,7 @@ export function StudioWorkAssetsPage({
                   )}
                 >
                   {STUDIO_UNIFIED_ASSET_CATEGORY_LABELS[candidate]}
-                  <span className={cn("text-[0.65rem] font-black", active ? "text-on-accent/80" : "text-fg-3")}>
+                  <span className={cn("text-xs font-bold", active ? "text-on-accent/80" : "text-fg-3")}>
                     {counts[candidate]}
                   </span>
                 </button>
@@ -280,7 +280,7 @@ export function StudioWorkAssetsPage({
 
         {libraryState.status === "error" ? (
           <section className="mt-6 rounded-3xl border border-line bg-card p-6 text-center sm:p-10" aria-labelledby="studio-work-assets-error-title">
-            <h2 id="studio-work-assets-error-title" className="text-lg font-black text-fg">
+            <h2 id="studio-work-assets-error-title" className="text-lg font-bold text-fg">
               {bt("내 소재를 불러오지 못했어요", "Could not load your assets")}
             </h2>
             <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-fg-2">
@@ -323,7 +323,7 @@ export function StudioWorkAssetsPage({
                     {item.badges.length > 0 ? (
                       <span className="absolute left-2 top-2 flex gap-1">
                         {item.badges.slice(0, 2).map((badge) => (
-                          <span key={badge} className="rounded-full bg-bg/80 px-2 py-0.5 text-[0.65rem] font-black text-fg backdrop-blur">
+                          <span key={badge} className="rounded-full bg-bg/80 px-2 py-0.5 text-xs font-bold text-fg backdrop-blur">
                             {badge}
                           </span>
                         ))}
@@ -347,7 +347,7 @@ export function StudioWorkAssetsPage({
 
         {libraryState.status === "ready" && visibleItems.length === 0 ? (
           <section className="mt-6 rounded-3xl border border-line bg-card p-6 text-center sm:p-10" aria-labelledby="studio-work-assets-empty-title">
-            <h2 id="studio-work-assets-empty-title" className="text-lg font-black text-fg">
+            <h2 id="studio-work-assets-empty-title" className="text-lg font-bold text-fg">
               {mineEmpty
                 ? bt("아직 저장한 소재가 없어요", "No saved assets yet")
                 : bt("조건에 맞는 소재가 없어요", "No assets match")}
@@ -401,7 +401,7 @@ export function StudioWorkAssetsPage({
             <header className="flex min-w-0 items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="break-words text-xs font-bold text-accent">{workLabel}</p>
-                <Dialog.Title ref={previewHeadingRef} tabIndex={-1} className="mt-1 break-words text-xl font-black outline-none">
+                <Dialog.Title ref={previewHeadingRef} tabIndex={-1} className="mt-1 break-words text-xl font-bold outline-none">
                   {selectedItem?.title ?? bt("선택한 소재를 확인할 수 없어요", "This asset is unavailable")}
                 </Dialog.Title>
               </div>

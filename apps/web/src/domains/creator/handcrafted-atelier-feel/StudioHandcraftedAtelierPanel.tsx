@@ -7,7 +7,7 @@
 
 import {
   Activity, CheckCircle2, Droplets, Eye, Feather, Keyboard, Layers,
-  Palette, RefreshCw, RotateCcw, ShieldCheck, Sparkles, Volume2, Wand2,
+  Palette, RefreshCw, RotateCcw, ShieldCheck, Compass, Volume2, Wand2,
 } from "lucide-react";
 import { useId, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -225,7 +225,7 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-fg">
               {pick("수공예 아날로그 화실 · 물리 관성 모션 · 절차적 테마 · 적응형 워크벤치", "Handcrafted Atelier · Tactile Spring · Procedural Theme · Adaptive Workbench")}
             </h2>
@@ -300,21 +300,21 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("수공예 자연도", "Organic Craft Score")}</div>
+              <div className="text-xs text-fg-3">{pick("수공예 자연도", "Organic Craft Score")}</div>
               <div data-testid="analog-humanization-score" className="mt-1 text-lg font-bold text-accent tabular-nums">{analogResult.metrics.organicHumanizationScore} / 100</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("평균 손떨림 지터", "Mean Hand Jitter")}</div>
+              <div className="text-xs text-fg-3">{pick("평균 손떨림 지터", "Mean Hand Jitter")}</div>
               <div data-testid="analog-mean-jitter" className="mt-1 text-lg font-bold text-fg tabular-nums">{analogResult.metrics.meanJitterPx.toFixed(2)}px</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("모세관 잉크 번짐", "Capillary Bloom")}</div>
+              <div className="text-xs text-fg-3">{pick("모세관 잉크 번짐", "Capillary Bloom")}</div>
               <div data-testid="analog-bloom-readout" className="mt-1 text-lg font-bold text-cool tabular-nums">
                 {analogResult.metrics.bloomSpotCount}{pick("곳 · ", " · ")}{analogResult.metrics.maxBloomRadiusPx.toFixed(1)}px
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("종이결 페더링", "Paper Feathering")}</div>
+              <div className="text-xs text-fg-3">{pick("종이결 페더링", "Paper Feathering")}</div>
               <div data-testid="analog-feather-readout" className="mt-1 text-lg font-bold text-fg tabular-nums">{analogResult.metrics.meanFeatherSpreadPx.toFixed(2)}px</div>
             </div>
           </div>
@@ -325,7 +325,7 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
                 <Droplets className="h-3.5 w-3.5 text-cool" aria-hidden="true" />
                 {pick("기계 벡터 원본(점선) vs 아날로그 수공예 변환(실선)", "Mechanical Vector (Dashed) vs Analog Craft (Solid)")}
               </span>
-              <span className="text-[11px] text-fg-2 tabular-nums">
+              <span className="text-xs text-fg-2 tabular-nums">
                 {pick(`섬유 잔털 ${analogResult.featherWhiskers.length}가닥 · 비백률 ${Math.round(analogResult.metrics.meanDrySkipRatio * 100)}%`, `${analogResult.featherWhiskers.length} fiber wisps · ${Math.round(analogResult.metrics.meanDrySkipRatio * 100)}% dry skip`)}
               </span>
             </div>
@@ -379,17 +379,17 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
               <div className="space-y-2 text-xs">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-md border border-line bg-raised p-2">
-                    <div className="text-[11px] text-fg-3">{pick("계산 정착 시간", "Simulated Settle Time")}</div>
+                    <div className="text-xs text-fg-3">{pick("계산 정착 시간", "Simulated Settle Time")}</div>
                     <div data-testid="spring-settle-ms" className="font-bold text-fg tabular-nums">
                       {springSimulation.settleTimeMs}ms{springSimulation.settledImmediately ? pick(" (즉시 정착)", " (Instant)") : ""}
                     </div>
                   </div>
                   <div className="rounded-md border border-line bg-raised p-2">
-                    <div className="text-[11px] text-fg-3">{pick("감쇠비 · 오버슈트", "Damping · Overshoot")}</div>
+                    <div className="text-xs text-fg-3">{pick("감쇠비 · 오버슈트", "Damping · Overshoot")}</div>
                     <div className="font-bold text-accent tabular-nums">ζ {springSimulation.dampingRatio.toFixed(2)} · {Math.round(springSimulation.peakOvershootRatio * 100)}%</div>
                   </div>
                 </div>
-                <div className="rounded-md border border-line bg-raised p-2.5 text-[11px] text-fg-2">
+                <div className="rounded-md border border-line bg-raised p-2.5 text-xs text-fg-2">
                   <div className="flex items-center gap-1.5 font-semibold text-fg">
                     <Volume2 className="h-3.5 w-3.5 text-cool" aria-hidden="true" />
                     <span className="tabular-nums">
@@ -408,7 +408,7 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
                 <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
                 <h3 className="text-xs font-semibold text-fg">{pick("프로젝트 장르별 절차적 OKLCH 스튜디오 테마", "Procedural OKLCH Studio Theme by Genre")}</h3>
               </div>
-              <span data-testid="theme-wcag-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${proceduralTheme.contrastAudit.wcagAaPassed ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}>
+              <span data-testid="theme-wcag-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${proceduralTheme.contrastAudit.wcagAaPassed ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}>
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                 {proceduralTheme.contrastAudit.wcagAaPassed ? pick("WCAG AA 통과 (토큰 쌍)", "WCAG AA Pass (token pairs)") : pick("토큰 명암비 미달", "Token contrast failed")} · {proceduralTheme.contrastAudit.minTextContrastRatio.toFixed(2)}:1
               </span>
@@ -439,22 +439,22 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="text-xs font-bold">{isKo ? proceduralTheme.labelKo : proceduralTheme.labelEn}</div>
-                  <div style={{ color: proceduralTheme.tokens.fg2.css }} className="text-[11px]">{isKo ? proceduralTheme.atmosphereKo : proceduralTheme.atmosphereEn}</div>
+                  <div style={{ color: proceduralTheme.tokens.fg2.css }} className="text-xs">{isKo ? proceduralTheme.atmosphereKo : proceduralTheme.atmosphereEn}</div>
                 </div>
-                <span style={{ backgroundColor: proceduralTheme.tokens.accent.css, color: proceduralTheme.tokens.onAccent.css }} className="rounded-md px-2.5 py-1 text-[11px] font-semibold">
+                <span style={{ backgroundColor: proceduralTheme.tokens.accent.css, color: proceduralTheme.tokens.onAccent.css }} className="rounded-md px-2.5 py-1 text-xs font-semibold">
                   {pick("주 행동 CTA 예시", "Primary CTA")}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {(["canvas", "panel", "card", "raised"] as const).map((surfaceKey) => (
-                  <div key={surfaceKey} style={{ backgroundColor: proceduralTheme.tokens[surfaceKey].css, borderColor: proceduralTheme.tokens.lineStrong.css, color: proceduralTheme.tokens.fg.css }} className="rounded-md border p-2 text-[11px]">
+                  <div key={surfaceKey} style={{ backgroundColor: proceduralTheme.tokens[surfaceKey].css, borderColor: proceduralTheme.tokens.lineStrong.css, color: proceduralTheme.tokens.fg.css }} className="rounded-md border p-2 text-xs">
                     <div className="font-semibold">{surfaceKey}</div>
-                    <div style={{ color: proceduralTheme.tokens.fg3.css }} className="truncate font-mono text-[10px] tabular-nums">{proceduralTheme.tokens[surfaceKey].css}</div>
+                    <div style={{ color: proceduralTheme.tokens.fg3.css }} className="truncate font-mono text-xs tabular-nums">{proceduralTheme.tokens[surfaceKey].css}</div>
                   </div>
                 ))}
               </div>
             </div>
-            <p className="text-[11px] text-fg-3">{isKo ? proceduralTheme.artworkIsolationNoticeKo : proceduralTheme.artworkIsolationNoticeEn}</p>
+            <p className="text-xs text-fg-3">{isKo ? proceduralTheme.artworkIsolationNoticeKo : proceduralTheme.artworkIsolationNoticeEn}</p>
           </div>
         </div>
       )}
@@ -467,7 +467,7 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
                 <Keyboard className="h-4 w-4 text-accent" aria-hidden="true" />
                 <h3 className="text-xs font-semibold text-fg">{pick("현재 활성 툴바 (승인 전 자동 이동 절대 금지)", "Active Toolbar (Zero Unconsented Moves)")}</h3>
               </div>
-              <span data-testid="workbench-approval-status" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${approvalBadgeTone(workbenchState.approvalStatus)}`}>
+              <span data-testid="workbench-approval-status" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${approvalBadgeTone(workbenchState.approvalStatus)}`}>
                 {approvalStatusLabel}
               </span>
             </div>
@@ -476,7 +476,7 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
               {workbenchState.activeToolbarOrder.map((toolId, idx) => (
                 <button key={toolId} type="button" data-testid={`active-tool-${toolId}`} data-order-index={idx} onClick={() => handleTapTool(toolId)} className={`${PILL_BTN} ${workbenchState.lastToolId === toolId ? ACTIVE_TONE : IDLE_TONE}`}>
                   <span>{findToolLabel(toolId, isKo)}</span>
-                  <kbd className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[10px] text-fg-2">{workbenchState.activeShortcuts[toolId]}</kbd>
+                  <kbd className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-xs text-fg-2">{workbenchState.activeShortcuts[toolId]}</kbd>
                 </button>
               ))}
             </div>
@@ -500,7 +500,7 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
             <div className="space-y-2 rounded-lg border border-line bg-card p-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-fg">{pick("마르코프 1차 전이 빈도 상위 쌍", "Top Markov 1st-Order Transitions")}</h3>
-                <span data-testid="workbench-transition-count" className="text-[11px] text-fg-2 tabular-nums">
+                <span data-testid="workbench-transition-count" className="text-xs text-fg-2 tabular-nums">
                   {pick(`총 전환 ${workbenchState.totalTransitions}회`, `${workbenchState.totalTransitions} transitions`)}
                 </span>
               </div>
@@ -513,7 +513,7 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
                   {liveProposal.topTransitions.map((pair) => (
                     <li key={`${pair.fromToolId}-${pair.toToolId}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-raised px-2.5 py-2">
                       <span className="font-semibold text-fg">{findToolLabel(pair.fromToolId, isKo)} → {findToolLabel(pair.toToolId, isKo)}</span>
-                      <span className="text-[11px] text-accent tabular-nums">{pair.count}{pick("회 · ", "x · ")}{Math.round(pair.probability * 100)}%</span>
+                      <span className="text-xs text-accent tabular-nums">{pair.count}{pick("회 · ", "x · ")}{Math.round(pair.probability * 100)}%</span>
                     </li>
                   ))}
                 </ul>
@@ -531,13 +531,13 @@ export function StudioHandcraftedAtelierPanel(props: StudioHandcraftedAtelierPan
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {workbenchState.pendingProposal.proposedToolbarOrder.map((id) => (
-                      <span key={id} className="rounded border border-line bg-card px-2 py-0.5 text-[11px] text-fg">
+                      <span key={id} className="rounded border border-line bg-card px-2 py-0.5 text-xs text-fg">
                         {findToolLabel(id, isKo)} ({workbenchState.pendingProposal?.proposedShortcuts[id]})
                       </span>
                     ))}
                   </div>
                   {workbenchState.pendingProposal.shortcutPromotions.length > 0 && (
-                    <ul className="space-y-1 text-[11px] text-fg-2">
+                    <ul className="space-y-1 text-xs text-fg-2">
                       {workbenchState.pendingProposal.shortcutPromotions.map((promo) => (
                         <li key={promo.toolId}>• {isKo ? promo.reasonKo : promo.reasonEn} ({promo.currentShortcut} → {promo.suggestedShortcut})</li>
                       ))}

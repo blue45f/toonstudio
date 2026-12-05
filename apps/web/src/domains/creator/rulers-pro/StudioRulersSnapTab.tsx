@@ -188,7 +188,7 @@ export function StudioRulersSnapTab({
   return (
     <div className="space-y-2">
       <div className="space-y-1">
-        <p className="text-[0.65rem] font-semibold text-fg-3">원근 투시자 (1·2·3·5점 어안)</p>
+        <p className="text-xs font-semibold text-fg-3">원근 투시자 (1·2·3·5점 어안)</p>
         <div className="grid grid-cols-5 gap-1" role="group" aria-label="투시 모드">
           {PERSPECTIVE_MODE_OPTIONS.map((opt) => (
             <button
@@ -197,7 +197,7 @@ export function StudioRulersSnapTab({
               disabled={disabled}
               aria-pressed={perspectiveMode === opt.id}
               onClick={() => setPerspectiveMode(opt.id)}
-              className={`${studioSegmentChipClass(perspectiveMode === opt.id)} min-h-9 justify-center px-1 text-[0.63rem] pointer-coarse:min-h-11`}
+              className={`${studioSegmentChipClass(perspectiveMode === opt.id)} min-h-9 justify-center px-1 text-xs pointer-coarse:min-h-11`}
             >
               {opt.label}
             </button>
@@ -206,7 +206,7 @@ export function StudioRulersSnapTab({
       </div>
 
       <div className="space-y-1">
-        <p className="text-[0.65rem] font-semibold text-fg-3">N-축 대칭자 (실시간 미러 포인트)</p>
+        <p className="text-xs font-semibold text-fg-3">N-축 대칭자 (실시간 미러 포인트)</p>
         <div className="grid grid-cols-5 gap-1" role="group" aria-label="대칭 모드">
           {SYMMETRY_MODE_OPTIONS.map((opt) => (
             <button
@@ -215,7 +215,7 @@ export function StudioRulersSnapTab({
               disabled={disabled}
               aria-pressed={symmetryMode === opt.id}
               onClick={() => setSymmetryMode(opt.id)}
-              className={`${studioSegmentChipClass(symmetryMode === opt.id)} min-h-9 justify-center px-1 text-[0.63rem] pointer-coarse:min-h-11`}
+              className={`${studioSegmentChipClass(symmetryMode === opt.id)} min-h-9 justify-center px-1 text-xs pointer-coarse:min-h-11`}
             >
               {opt.label}
             </button>
@@ -236,7 +236,7 @@ export function StudioRulersSnapTab({
       </div>
 
       <div className="space-y-1">
-        <p className="text-[0.65rem] font-semibold text-fg-3">컷 내 등분 분할자</p>
+        <p className="text-xs font-semibold text-fg-3">컷 내 등분 분할자</p>
         <div className="grid grid-cols-4 gap-1" role="group" aria-label="분할자 모드">
           {DIVISION_MODE_OPTIONS.map((opt) => (
             <button
@@ -245,7 +245,7 @@ export function StudioRulersSnapTab({
               disabled={disabled}
               aria-pressed={divisionMode === opt.id}
               onClick={() => setDivisionMode(opt.id)}
-              className={`${studioSegmentChipClass(divisionMode === opt.id)} min-h-9 justify-center px-1 text-[0.63rem] pointer-coarse:min-h-11`}
+              className={`${studioSegmentChipClass(divisionMode === opt.id)} min-h-9 justify-center px-1 text-xs pointer-coarse:min-h-11`}
             >
               {opt.label}
             </button>
@@ -333,11 +333,11 @@ export function StudioRulersSnapTab({
           type="button"
           disabled={disabled}
           onClick={runDeterministicSampleStroke}
-          className="min-h-9 rounded-md border border-line bg-card px-2.5 text-[0.66rem] font-semibold text-fg-2 transition-[background-color,border-color] duration-150 hover:bg-raised disabled:opacity-45 motion-reduce:transition-none pointer-coarse:min-h-11"
+          className="min-h-9 rounded-md border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 transition-[background-color,border-color] duration-150 hover:bg-raised disabled:opacity-45 motion-reduce:transition-none pointer-coarse:min-h-11"
         >
           샘플 획 스냅 테스트
         </button>
-        <span className="text-[0.63rem] tabular-nums text-fg-3">
+        <span className="text-xs tabular-nums text-fg-3">
           캔버스 {Math.round(canvasWidth)}×{Math.round(canvasHeight)} · 분기 {snapTelemetry.branchCount}개
           {snapTelemetry.axisId ? ` · 축 ${snapTelemetry.axisId}` : ""}
           {snapTelemetry.axisId ? ` · 오차 ${snapTelemetry.residualPx.toFixed(2)}px` : ""}

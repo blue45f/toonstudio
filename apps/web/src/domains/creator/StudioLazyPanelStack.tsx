@@ -434,7 +434,7 @@ function StudioReferencePanelLoadingFallback() {
       </span>
       <span className="min-w-0">
         <span className="block text-xs font-bold text-fg">레퍼런스 캔버스</span>
-        <span className="mt-0.5 block text-[0.7rem] leading-relaxed text-fg-3">
+        <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
           {frozenStatus5Text("studio.frozenStatus5.lazy.referenceLoadingText", "자유 보드와 저장된 배치를 준비하고 있어요…")}
         </span>
       </span>

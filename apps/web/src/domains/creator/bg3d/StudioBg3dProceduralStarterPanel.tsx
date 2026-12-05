@@ -119,11 +119,11 @@ export function StudioBg3dProceduralStarterPanel({
             <Box size={15} className="shrink-0 text-accent" aria-hidden />
             3D 캐릭터, 배경, 소품
           </h3>
-          <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             포즈 캐릭터, 완성 배경, 상세 소품을 한 번에 삽입해요. 모든 파츠를 개별 편집, 재색상, 재배치할 수 있어요.
           </p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-1 text-[0.62rem] font-bold text-good">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-1 text-xs font-bold text-good">
           <ShieldCheck size={12} aria-hidden />
           오리지널 · CC0
         </span>
@@ -161,7 +161,7 @@ export function StudioBg3dProceduralStarterPanel({
             role="radio"
             aria-checked={category === option.id}
             className={cx(
-              "min-h-11 rounded-lg border px-1.5 text-[0.65rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
+              "min-h-11 rounded-lg border px-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
               category === option.id
                 ? "border-accent/55 bg-accent-soft text-accent"
                 : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -177,12 +177,12 @@ export function StudioBg3dProceduralStarterPanel({
         ))}
       </div>
 
-      <p className="mt-2 text-[0.64rem] font-medium text-fg-3" aria-live="polite">
+      <p className="mt-2 text-xs font-medium text-fg-3" aria-live="polite">
         {filteredAssets.length}개 3D 소재 · 파츠별 편집
       </p>
 
       {disabledReason ? (
-        <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-2 text-[0.68rem] leading-relaxed text-warn">
+        <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed text-warn">
           <TriangleAlert size={13} className="mt-0.5 shrink-0" aria-hidden />
           {disabledReason}
         </p>
@@ -193,7 +193,7 @@ export function StudioBg3dProceduralStarterPanel({
           role={notice.tone === "error" ? "alert" : "status"}
           aria-live={notice.tone === "error" ? "assertive" : "polite"}
           className={cx(
-            "mt-2 flex items-start gap-1.5 rounded-lg border px-2.5 py-2 text-[0.68rem] leading-relaxed",
+            "mt-2 flex items-start gap-1.5 rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
             notice.tone === "success"
               ? "border-good/40 bg-good/10 text-good"
               : "border-bad/40 bg-bad/10 text-bad",
@@ -260,18 +260,18 @@ export function StudioBg3dProceduralStarterPanel({
                   </span>
                   <span
                     id={descriptionId}
-                    className="mt-1 line-clamp-2 block text-[0.64rem] leading-snug text-fg-3"
+                    className="mt-1 line-clamp-2 block text-xs leading-snug text-fg-3"
                   >
                     {asset.description}
                   </span>
                   <span className="mt-2 flex flex-wrap gap-1">
-                    <span className="rounded-full bg-raised px-1.5 py-0.5 text-[0.6rem] font-bold text-fg-3">
+                    <span className="rounded-full bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-3">
                       {STUDIO_BG3D_PROCEDURAL_STARTER_CATEGORY_LABELS[asset.category]}
                     </span>
-                    <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.6rem] font-bold text-accent">
+                    <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
                       {asset.budget.nodes} 파츠
                     </span>
-                    <span className="rounded-full bg-raised px-1.5 py-0.5 text-[0.6rem] font-bold text-fg-3">
+                    <span className="rounded-full bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-3">
                       {asset.budget.triangles.toLocaleString("ko-KR")}△
                     </span>
                   </span>
@@ -300,7 +300,7 @@ export function StudioBg3dProceduralStarterPanel({
         </button>
       ) : null}
 
-      <p className="mt-2 text-[0.62rem] leading-relaxed text-fg-3">
+      <p className="mt-2 text-xs leading-relaxed text-fg-3">
         {STUDIO_BG3D_PROCEDURAL_STARTER_PACK.provenance.author} 직접 제작 ·{" "}
         {STUDIO_BG3D_PROCEDURAL_STARTER_PACK.provenance.license.label} · 출처 표기 불필요
       </p>

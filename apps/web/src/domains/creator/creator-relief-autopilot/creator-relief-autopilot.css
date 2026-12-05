@@ -248,7 +248,7 @@
   border: 1px solid color-mix(in oklch, var(--cra-accent) 42%, var(--color-line));
   background-color: color-mix(in oklch, var(--cra-accent) 12%, var(--color-panel));
   padding: 0.2rem 0.6rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-fg);
 }
@@ -366,7 +366,7 @@
 }
 
 .cra-metric-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--color-fg-2);
 }
 
@@ -437,7 +437,7 @@
 }
 
 .cra-swatch-meta {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   color: var(--color-fg-2);
 }
@@ -514,7 +514,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--color-fg-2);
 }
 
@@ -532,7 +532,7 @@
   border-radius: 9999px;
   border: 1px dashed var(--color-line);
   padding: 0.15rem 0.6rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--color-fg-2);
 }
 

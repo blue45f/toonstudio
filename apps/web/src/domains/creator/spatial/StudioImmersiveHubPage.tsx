@@ -19,7 +19,7 @@ import {
   Move3d,
   RefreshCcw,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Upload,
   UserRound,
 } from "lucide-react";
@@ -109,14 +109,14 @@ function CapabilityCard({
           <Icon size={18} aria-hidden />
         </span>
         <span className={cn(
-          "inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-black",
+          "inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-xs font-bold",
           supportTone(state),
         )}>
           <SupportGlyph state={state} />
           {l(studioImmersiveSupportLabel(state, "ko"), studioImmersiveSupportLabel(state, "en"))}
         </span>
       </div>
-      <h3 className="mt-3 text-sm font-black text-fg">{label}</h3>
+      <h3 className="mt-3 text-sm font-bold text-fg">{label}</h3>
       <p className="mt-1 text-xs leading-5 text-fg-3">{detail}</p>
     </article>
   );
@@ -189,9 +189,9 @@ export function StudioImmersiveHubPage() {
       <Container size="wide" className="py-7 sm:py-12">
         <section className="grid items-center gap-7 lg:grid-cols-[1.05fr_0.95fr]" aria-labelledby="immersive-hub-title">
           <div>
-            <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wide text-accent">
-              <Sparkles size={14} aria-hidden /> ToonStudio immersive</p>
-            <h1 id="immersive-hub-title" className="mt-3 max-w-3xl text-balance text-4xl font-black tracking-[-0.035em] text-fg sm:text-5xl">
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent">
+              <Compass size={14} aria-hidden /> ToonStudio immersive</p>
+            <h1 id="immersive-hub-title" className="mt-3 max-w-3xl text-balance text-4xl font-bold tracking-[-0.035em] text-fg sm:text-5xl">
               {bt("공간에서 읽고 만들기", "Read and create in space")}
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-fg-2 sm:text-lg">
@@ -216,8 +216,8 @@ export function StudioImmersiveHubPage() {
         <section style={taskVisibility("device")} data-immersive-task="device" className="mt-12 rounded-[2rem] border border-line bg-panel/70 p-5 shadow-sm sm:p-7" aria-labelledby="immersive-capability-title">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-black uppercase tracking-wide text-accent">Device preflight</p>
-              <h2 id="immersive-capability-title" className="mt-2 text-2xl font-black text-fg">
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">Device preflight</p>
+              <h2 id="immersive-capability-title" className="mt-2 text-2xl font-bold text-fg">
                 {bt("권한 없이 먼저 확인했어요", "Checked before asking for permissions")}
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">{capabilityState}</p>
@@ -270,7 +270,7 @@ export function StudioImmersiveHubPage() {
           {capabilities?.inAppBrowser.inApp ? (
             <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-warn/40 bg-warn/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="font-black text-fg">
+                <p className="font-bold text-fg">
                   {bt(`${capabilities.inAppBrowser.name ?? "인앱 브라우저"}에서는 AR/VR과 새 창 기능이 제한될 수 있어요.`, "AR/VR and auxiliary windows may be limited in this in-app browser.")}
                 </p>
                 <p className="mt-1 text-xs leading-5 text-fg-2">
@@ -290,8 +290,8 @@ export function StudioImmersiveHubPage() {
         </section>
         <section style={taskVisibility("workflow")} data-immersive-task="workflow" className="mt-14" aria-labelledby="immersive-workflow-title">
           <div className="max-w-3xl">
-            <p className="text-xs font-black uppercase tracking-wide text-accent">Production flow</p>
-            <h2 id="immersive-workflow-title" className="mt-2 text-3xl font-black tracking-tight text-fg">
+            <p className="text-xs font-bold uppercase tracking-wide text-accent">Production flow</p>
+            <h2 id="immersive-workflow-title" className="mt-2 text-3xl font-bold tracking-tight text-fg">
               {bt("도구 목록이 아니라 하나의 제작 동선", "One production flow, not a pile of tools")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-fg-2">
@@ -302,11 +302,11 @@ export function StudioImmersiveHubPage() {
             {STUDIO_IMMERSIVE_STAGES.map((stage, stageIndex) => (
               <li key={stage.id} className="flex min-w-0 flex-col gap-3" aria-labelledby={`immersive-stage-${stage.id}`}>
                 <div className="flex items-start gap-3 rounded-2xl border border-line bg-panel/70 p-3">
-                  <span className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full border text-sm font-black", STAGE_TONE[stage.id])}>
+                  <span className={cn("inline-flex size-10 shrink-0 items-center justify-center rounded-full border text-sm font-bold", STAGE_TONE[stage.id])}>
                     {stageIndex + 1}
                   </span>
                   <div className="min-w-0">
-                    <h3 id={`immersive-stage-${stage.id}`} className="text-sm font-black text-fg">{bt(stage.labelKo, stage.labelEn)}</h3>
+                    <h3 id={`immersive-stage-${stage.id}`} className="text-sm font-bold text-fg">{bt(stage.labelKo, stage.labelEn)}</h3>
                     <p className="mt-0.5 text-xs leading-5 text-fg-3">{bt(stage.descriptionKo, stage.descriptionEn)}</p>
                   </div>
                   {stageIndex < STUDIO_IMMERSIVE_STAGES.length - 1 ? (
@@ -320,7 +320,7 @@ export function StudioImmersiveHubPage() {
                       <li key={workflow.id}>
                         <Link
                           href={workflow.href}
-                          className="group flex h-full flex-col rounded-2xl border border-line bg-card p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                          className="group flex h-full flex-col rounded-2xl border border-line bg-card p-4 shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                         >
                           <div className="flex items-start justify-between gap-3">
                             <span className={cn("grid size-10 place-items-center rounded-xl border", STAGE_TONE[workflow.stage])}>
@@ -328,7 +328,7 @@ export function StudioImmersiveHubPage() {
                             </span>
                             <ArrowRight size={16} className="text-fg-3 transition-transform group-hover:translate-x-1 group-hover:text-accent motion-reduce:transition-none" aria-hidden />
                           </div>
-                          <h4 className="mt-3 text-sm font-black text-fg">{bt(workflow.titleKo, workflow.titleEn)}</h4>
+                          <h4 className="mt-3 text-sm font-bold text-fg">{bt(workflow.titleKo, workflow.titleEn)}</h4>
                           <p className="mt-1.5 flex-1 text-xs leading-5 text-fg-3">{bt(workflow.descriptionKo, workflow.descriptionEn)}</p>
                           <p className="mt-3 text-xs font-bold text-accent">
                             {bt(`결과 · ${workflow.outputKo}`, `Output · ${workflow.outputEn}`)}
@@ -345,8 +345,8 @@ export function StudioImmersiveHubPage() {
         <section style={taskVisibility("kits")} data-immersive-task="kits" className="mt-14" aria-labelledby="immersive-kit-title">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-xs font-black uppercase tracking-wide text-accent">Starter content</p>
-              <h2 id="immersive-kit-title" className="mt-2 text-3xl font-black tracking-tight text-fg">
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">Starter content</p>
+              <h2 id="immersive-kit-title" className="mt-2 text-3xl font-bold tracking-tight text-fg">
                 {bt("빈 화면 대신 제작 목적에서 시작", "Start from an outcome, not a blank screen")}
               </h2>
             </div>
@@ -360,12 +360,12 @@ export function StudioImmersiveHubPage() {
                 key={kit.id}
                 href={kit.href}
                 className={cn(
-                  "group min-h-64 rounded-3xl border border-line bg-gradient-to-br p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  "group min-h-64 rounded-3xl border border-line bg-gradient-to-br p-5 shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:-translate-y-0.5 hover:border-accent/45 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   KIT_TONE[kit.accent],
                 )}
               >
                 <div className="flex items-center justify-between gap-3">
-                  <span className={cn("rounded-full border px-2.5 py-1 text-xs font-black", STAGE_TONE[kit.stage])}>
+                  <span className={cn("rounded-full border px-2.5 py-1 text-xs font-bold", STAGE_TONE[kit.stage])}>
                     {(() => {
                       const stage = STUDIO_IMMERSIVE_STAGES.find((candidate) => candidate.id === kit.stage);
                       return stage ? bt(stage.labelKo, stage.labelEn) : kit.stage;
@@ -373,7 +373,7 @@ export function StudioImmersiveHubPage() {
                   </span>
                   <ArrowRight size={16} className="text-fg-3 transition-transform group-hover:translate-x-1 group-hover:text-accent" aria-hidden />
                 </div>
-                <h3 className="mt-5 text-lg font-black text-fg">{bt(kit.titleKo, kit.titleEn)}</h3>
+                <h3 className="mt-5 text-lg font-bold text-fg">{bt(kit.titleKo, kit.titleEn)}</h3>
                 <p className="mt-2 text-sm leading-6 text-fg-2">{bt(kit.descriptionKo, kit.descriptionEn)}</p>
                 <ul className="mt-4 space-y-2 text-xs font-semibold text-fg-3">
                   {kit.deliverablesKo.map((deliverableKo, index) => {
@@ -394,8 +394,8 @@ export function StudioImmersiveHubPage() {
         <section style={taskVisibility("reader")} data-immersive-task="reader" id="spatial-reader" className="mt-14 scroll-mt-24 rounded-[2rem] border border-accent/25 bg-[linear-gradient(135deg,var(--color-panel),oklch(0.68_0.16_285/0.08))] p-5 shadow-lg sm:p-8" aria-labelledby="spatial-reader-title">
           <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
             <div>
-              <p className="text-xs font-black uppercase tracking-wide text-accent">Local spatial preview</p>
-              <h2 id="spatial-reader-title" className="mt-2 text-3xl font-black tracking-tight text-fg">
+              <p className="text-xs font-bold uppercase tracking-wide text-accent">Local spatial preview</p>
+              <h2 id="spatial-reader-title" className="mt-2 text-3xl font-bold tracking-tight text-fg">
                 {bt("내 원고를 업로드 없이 바로 펼치기", "Open your pages in space without uploading")}
               </h2>
               <p className="mt-3 text-sm leading-6 text-fg-2">
@@ -423,8 +423,8 @@ export function StudioImmersiveHubPage() {
 
         <section style={taskVisibility("xr")} data-immersive-task="xr" id="xr-webtoon-studio" className="mt-14 scroll-mt-24" aria-labelledby="xr-webtoon-studio-title">
           <div className="max-w-3xl">
-            <p className="text-xs font-black uppercase tracking-wide text-accent">XR webtoon studio</p>
-            <h2 id="xr-webtoon-studio-title" className="mt-2 text-3xl font-black tracking-tight text-fg">
+            <p className="text-xs font-bold uppercase tracking-wide text-accent">XR webtoon studio</p>
+            <h2 id="xr-webtoon-studio-title" className="mt-2 text-3xl font-bold tracking-tight text-fg">
               {bt("웹툰을 입체로 읽고 AR·VR로 감상", "Read webtoons in depth, enjoy in AR and VR")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-fg-2">
@@ -456,7 +456,7 @@ export function StudioImmersiveHubPage() {
           ].map(({ icon: Icon, title, body }) => (
             <article key={title} className="rounded-2xl border border-line bg-card p-4">
               <Icon size={19} className="text-accent" aria-hidden />
-              <h2 className="mt-3 text-sm font-black text-fg">{title}</h2>
+              <h2 className="mt-3 text-sm font-bold text-fg">{title}</h2>
               <p className="mt-1 text-xs leading-5 text-fg-3">{body}</p>
             </article>
           ))}

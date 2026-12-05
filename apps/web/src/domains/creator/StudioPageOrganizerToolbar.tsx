@@ -81,11 +81,11 @@ export function StudioPageOrganizerToolbar({
           <h2 id="studio-page-organizer-title" className="text-sm font-bold text-fg sm:text-base">
             페이지 오거나이저
           </h2>
-          <p className="text-[0.68rem] text-fg-3 sm:text-xs">
+          <p className="text-xs text-fg-3 sm:text-xs">
             검색, 범위 선택, 검토, 일괄 정리를 한 화면에서 해요.
           </p>
         </div>
-        <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.68rem] tabular-nums text-fg-2">
+        <span className="rounded-full border border-line bg-card px-2 py-1 text-xs tabular-nums text-fg-2">
           {filteredCount}/{pageCount}페이지
         </span>
         <div className="ml-auto flex items-center gap-1.5">
@@ -228,7 +228,7 @@ export function StudioPageOrganizerToolbar({
 
 export function StudioPageOrganizerFooter(): ReactElement {
   return (
-    <footer className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-card/50 px-3 py-2 text-[0.65rem] text-fg-3 sm:px-4">
+    <footer className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-line bg-card/50 px-3 py-2 text-xs text-fg-3 sm:px-4">
       <span>클릭: 단일 선택</span>
       <span>Shift: 연속 범위</span>
       <span>⌘/Ctrl: 개별 추가</span>

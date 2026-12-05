@@ -107,7 +107,7 @@ const BUTTON_CLASS =
   "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
 const PRIMARY_BUTTON_CLASS =
   "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
-const LABEL_CLASS = "mb-1 block text-[0.68rem] font-semibold text-fg-2";
+const LABEL_CLASS = "mb-1 block text-xs font-semibold text-fg-2";
 
 const KIND_LABELS: Record<StudioReleaseItemKind, string> = {
   episode: "회차",
@@ -249,7 +249,7 @@ function DiagnosticLedger({
     <div className="mt-3 rounded-xl border border-line bg-card/35 px-3 py-3" aria-live="polite">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-bold text-fg">가져오기 결과</p>
-        <div className="flex flex-wrap gap-1.5 text-[0.68rem] font-semibold">
+        <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
           {result && (
             <>
               <span className="rounded-full border border-good/30 bg-good/10 px-2 py-0.5 text-good">
@@ -268,21 +268,21 @@ function DiagnosticLedger({
         </div>
       </div>
       {result && (
-        <p className="mt-2 text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">
           입력 {formatCount(result.inputRowCount)}행 · 수식 중립화 {formatCount(result.formulaNeutralizedCount)}건
           {result.limitsApplied ? " · 입력 한도 적용" : ""}
         </p>
       )}
       {diagnostics.length > 0 ? (
         <details className="mt-2" open={diagnostics.some(({ severity }) => severity === "error")}>
-          <summary className="cursor-pointer text-[0.68rem] font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <summary className="cursor-pointer text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             진단 {formatCount(diagnostics.length)}건 보기
           </summary>
           <ul className="mt-2 max-h-44 space-y-1 overflow-y-auto overscroll-contain pr-1">
             {diagnostics.map((diagnostic, index) => (
               <li
                 key={`${diagnostic.code}-${diagnostic.row ?? "global"}-${index}`}
-                className={`rounded-lg border px-2.5 py-2 text-[0.68rem] leading-relaxed ${diagnostic.severity === "error" ? "border-bad/30 bg-bad/10 text-bad" : "border-warn/30 bg-warn/10 text-warn"}`}
+                className={`rounded-lg border px-2.5 py-2 text-xs leading-relaxed ${diagnostic.severity === "error" ? "border-bad/30 bg-bad/10 text-bad" : "border-warn/30 bg-warn/10 text-warn"}`}
               >
                 <span className="font-semibold">{diagnostic.code}</span>
                 {diagnostic.row ? ` · ${diagnostic.row}행` : ""}
@@ -292,7 +292,7 @@ function DiagnosticLedger({
           </ul>
         </details>
       ) : (
-        <p className="mt-2 flex items-center gap-1.5 text-[0.68rem] text-good">
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-good">
           <CheckCircle2 size={13} aria-hidden /> {frozenStatus2Text("studio.frozenStatus2.pubops.noDiagnostics", "추가 진단이 없어요.")}
         </p>
       )}
@@ -611,7 +611,7 @@ export function StudioPublicationOperationsPanel({
                 <h2 id={titleId} className="text-base font-bold tracking-tight text-fg">
                   게시 운영 대장
                 </h2>
-                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] font-semibold text-fg-3">
+                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
                   로컬 전용
                 </span>
               </div>
@@ -700,7 +700,7 @@ export function StudioPublicationOperationsPanel({
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.68rem]" aria-live="polite">
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
                 <span className="rounded-full border border-line bg-card px-2 py-1 font-semibold text-fg-2">
                   {formatCount(schedule.items.length)}/{formatCount(STUDIO_RELEASE_SCHEDULE_MAX_ITEMS)}건
                 </span>
@@ -788,7 +788,7 @@ export function StudioPublicationOperationsPanel({
                           {itemIssues.length > 0 && (
                             <ul id={issueId} className="mt-2.5 space-y-1">
                               {itemIssues.map((issue, issueIndex) => (
-                                <li key={`${issue.code}-${issueIndex}`} className={`flex items-start gap-1.5 text-[0.68rem] leading-relaxed ${issue.severity === "error" ? "text-bad" : "text-warn"}`}>
+                                <li key={`${issue.code}-${issueIndex}`} className={`flex items-start gap-1.5 text-xs leading-relaxed ${issue.severity === "error" ? "text-bad" : "text-warn"}`}>
                                   <AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden /> {issue.message}
                                 </li>
                               ))}
@@ -806,7 +806,7 @@ export function StudioPublicationOperationsPanel({
                 <ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden />
                 <div>
                   <p className="text-xs font-semibold">캘린더는 개인 일정을 돕는 파일이에요</p>
-                  <p className="mt-0.5 text-[0.68rem] leading-relaxed">.ics 내보내기는 올바른 필드만 로컬 파일에 담아요. WEBTOON이나 Tapas의 예약 게시를 만들거나, 게시가 끝났는지 확인하지는 않아요.</p>
+                  <p className="mt-0.5 text-xs leading-relaxed">.ics 내보내기는 올바른 필드만 로컬 파일에 담아요. WEBTOON이나 Tapas의 예약 게시를 만들거나, 게시가 끝났는지 확인하지는 않아요.</p>
                 </div>
               </aside>
             </div>
@@ -818,7 +818,7 @@ export function StudioPublicationOperationsPanel({
                 <HardDrive size={16} className="mt-0.5 shrink-0" aria-hidden />
                 <div>
                   <p className="text-xs font-semibold">직접 넣은 로컬 데이터만 계산해요</p>
-                  <p className="mt-0.5 text-[0.68rem] leading-relaxed">CSV와 직접 입력한 기록은 이 브라우저에서 정리해요. ToonStudio는 외부 분석 API를 호출하거나 원격 텔레메트리를 모으지 않아요.</p>
+                  <p className="mt-0.5 text-xs leading-relaxed">CSV와 직접 입력한 기록은 이 브라우저에서 정리해요. ToonStudio는 외부 분석 API를 호출하거나 원격 텔레메트리를 모으지 않아요.</p>
                 </div>
               </div>
 
@@ -836,25 +836,25 @@ export function StudioPublicationOperationsPanel({
                       }}
                       maxLength={STUDIO_PUBLICATION_ANALYTICS_LIMITS.maxCsvCodeUnits}
                       rows={8}
-                      className={`${FIELD_CLASS} min-h-44 font-mono text-[0.72rem]`}
+                      className={`${FIELD_CLASS} min-h-44 font-mono text-xs`}
                       aria-label="분석 CSV 텍스트"
                       placeholder={'date,episode,views,likes,comments,subscribers_gained\n2026-07-10,1,1200,80,12,24'}
                     />
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[0.68rem] tabular-nums text-fg-3">{formatCount(csvText.length)}/{formatCount(STUDIO_PUBLICATION_ANALYTICS_LIMITS.maxCsvCodeUnits)}자</span>
+                      <span className="text-xs tabular-nums text-fg-3">{formatCount(csvText.length)}/{formatCount(STUDIO_PUBLICATION_ANALYTICS_LIMITS.maxCsvCodeUnits)}자</span>
                       <label className={BUTTON_CLASS}>
                         <Upload size={14} aria-hidden /> 파일 선택
                         <input type="file" accept=".csv,text/csv,text/plain" className="sr-only" onChange={(event) => void handleCsvFile(event)} />
                       </label>
                     </div>
-                    {csvFileNotice && <p role="status" className={`mt-2 rounded-lg border px-3 py-2 text-[0.68rem] leading-relaxed ${noticeClassName(csvFileNotice.tone)}`}>{csvFileNotice.text}</p>}
+                    {csvFileNotice && <p role="status" className={`mt-2 rounded-lg border px-3 py-2 text-xs leading-relaxed ${noticeClassName(csvFileNotice.tone)}`}>{csvFileNotice.text}</p>}
                   </div>
                   <div className="space-y-2.5">
                     <label><span className={LABEL_CLASS}>헤더가 없을 때 게시처</span><select className={FIELD_CLASS} value={csvDestination} onChange={(event) => setCsvDestination(event.target.value as StudioPublicationAnalyticsDestination)}>{(["webtoon", "tapas", "other"] as const).map((destination) => <option key={destination} value={destination}>{ANALYTICS_DESTINATION_LABELS[destination]}</option>)}</select></label>
                     <label><span className={LABEL_CLASS}>출처 라벨</span><input className={FIELD_CLASS} value={csvSourceLabel} maxLength={STUDIO_PUBLICATION_ANALYTICS_LIMITS.maxSourceLabelCodeUnits} onChange={(event) => setCsvSourceLabel(event.target.value)} placeholder="export-2026-07.csv" /></label>
                     <label><span className={LABEL_CLASS}>기본 통화 (선택)</span><input className={FIELD_CLASS} value={csvCurrency} maxLength={3} onChange={(event) => setCsvCurrency(event.target.value.toUpperCase())} placeholder="USD" pattern="[A-Za-z]{3}" /></label>
                     <button type="button" onClick={handleCsvImport} disabled={!csvText.trim()} className={`${PRIMARY_BUTTON_CLASS} w-full`}><FileSpreadsheet size={14} aria-hidden /> 검증 후 기록 병합</button>
-                    <p className="text-[0.68rem] leading-relaxed text-fg-3">게시처, 날짜, 회차, 제목이 모두 같으면 중복으로 봐요. 원문 CSV는 저장 문서에 넣지 않아요.</p>
+                    <p className="text-xs leading-relaxed text-fg-3">게시처, 날짜, 회차, 제목이 모두 같으면 중복으로 봐요. 원문 CSV는 저장 문서에 넣지 않아요.</p>
                   </div>
                 </div>
                 <DiagnosticLedger result={csvImportResult} merge={csvMergeResult} />
@@ -887,11 +887,11 @@ export function StudioPublicationOperationsPanel({
               <section aria-labelledby="analytics-summary-title">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <div><h3 id="analytics-summary-title" className="text-sm font-bold text-fg">성과 요약</h3><p className="mt-0.5 text-xs text-fg-3">각 행을 직접 기록한 관측값 하나로 보고 합산해요.</p></div>
-                  <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.68rem] font-semibold text-fg-2">{insights.summary.dateRange ? `${insights.summary.dateRange.from} — ${insights.summary.dateRange.to}` : "기록 없음"}</span>
+                  <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2">{insights.summary.dateRange ? `${insights.summary.dateRange.from} — ${insights.summary.dateRange.to}` : "기록 없음"}</span>
                 </div>
                 <dl className="mt-3 grid grid-cols-2 divide-x divide-y divide-line overflow-hidden rounded-xl border border-line bg-card/30 sm:grid-cols-3 lg:grid-cols-6">
                   {([ ["기록", insights.summary.recordCount], ["회차", insights.summary.episodeCount], ["조회", insights.summary.totals.views], ["좋아요", insights.summary.totals.likes], ["댓글", insights.summary.totals.comments], ["구독 증가", insights.summary.totals.subscribersGained] ] as const).map(([label, value]) => (
-                    <div key={label} className="min-w-0 px-3 py-3"><dt className="text-[0.68rem] text-fg-3">{label}</dt><dd className="mt-1 font-display text-lg font-bold tabular-nums text-fg">{formatCount(value)}</dd></div>
+                    <div key={label} className="min-w-0 px-3 py-3"><dt className="text-xs text-fg-3">{label}</dt><dd className="mt-1 font-display text-lg font-bold tabular-nums text-fg">{formatCount(value)}</dd></div>
                   ))}
                 </dl>
                 <dl className="mt-3 flex flex-wrap divide-x divide-line rounded-xl border border-line bg-card/20 py-2.5 text-xs">
@@ -908,17 +908,17 @@ export function StudioPublicationOperationsPanel({
               <section aria-labelledby="destination-summary-title">
                 <h3 id="destination-summary-title" className="text-sm font-bold text-fg">게시처 비교</h3>
                 {insights.byDestination.length === 0 ? <p className="mt-3 rounded-xl border border-dashed border-line bg-card/20 px-3 py-6 text-center text-xs text-fg-3">기록을 가져오면 게시처별 합계가 나타나요.</p> : (
-                  <div className="mt-3 overflow-x-auto rounded-xl border border-line"><table className="min-w-[46rem] w-full text-left text-xs"><caption className="sr-only">게시처별 성과 합계와 반응률</caption><thead className="bg-raised/70 text-[0.68rem] text-fg-3"><tr><th className="px-3 py-2 font-semibold">게시처</th><th className="px-3 py-2 text-right font-semibold">기록</th><th className="px-3 py-2 text-right font-semibold">조회</th><th className="px-3 py-2 text-right font-semibold">좋아요</th><th className="px-3 py-2 text-right font-semibold">댓글</th><th className="px-3 py-2 text-right font-semibold">구독 증가</th><th className="px-3 py-2 text-right font-semibold">상호작용률</th><th className="px-3 py-2 font-semibold">수익</th></tr></thead><tbody className="divide-y divide-line bg-card/25">{insights.byDestination.map((summary) => <tr key={summary.destination}><th className="px-3 py-2.5 font-semibold text-fg">{ANALYTICS_DESTINATION_LABELS[summary.destination]}</th><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.recordCount)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg">{formatCount(summary.totals.views)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.totals.likes)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.totals.comments)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.totals.subscribersGained)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg">{formatRate(summary.rates.interactionRatePercent)}</td><td className="px-3 py-2.5 text-fg-2">{summary.revenue.map(({ currency, total }) => formatRevenue(currency, total)).join(" · ") || "—"}</td></tr>)}</tbody></table></div>
+                  <div className="mt-3 overflow-x-auto rounded-xl border border-line"><table className="min-w-[46rem] w-full text-left text-xs"><caption className="sr-only">게시처별 성과 합계와 반응률</caption><thead className="bg-raised/70 text-xs text-fg-3"><tr><th className="px-3 py-2 font-semibold">게시처</th><th className="px-3 py-2 text-right font-semibold">기록</th><th className="px-3 py-2 text-right font-semibold">조회</th><th className="px-3 py-2 text-right font-semibold">좋아요</th><th className="px-3 py-2 text-right font-semibold">댓글</th><th className="px-3 py-2 text-right font-semibold">구독 증가</th><th className="px-3 py-2 text-right font-semibold">상호작용률</th><th className="px-3 py-2 font-semibold">수익</th></tr></thead><tbody className="divide-y divide-line bg-card/25">{insights.byDestination.map((summary) => <tr key={summary.destination}><th className="px-3 py-2.5 font-semibold text-fg">{ANALYTICS_DESTINATION_LABELS[summary.destination]}</th><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.recordCount)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg">{formatCount(summary.totals.views)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.totals.likes)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.totals.comments)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(summary.totals.subscribersGained)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg">{formatRate(summary.rates.interactionRatePercent)}</td><td className="px-3 py-2.5 text-fg-2">{summary.revenue.map(({ currency, total }) => formatRevenue(currency, total)).join(" · ") || "—"}</td></tr>)}</tbody></table></div>
                 )}
               </section>
 
               <div className="my-5 border-t border-line" />
 
               <section aria-labelledby="analytics-trend-title">
-                <div className="flex flex-wrap items-end justify-between gap-2"><div><h3 id="analytics-trend-title" className="text-sm font-bold text-fg">날짜별 흐름</h3><p className="mt-0.5 text-xs text-fg-3">첫 관측일과 마지막 관측일의 단순한 차이예요. 원인이나 성장률은 추론하지 않아요.</p></div>{insights.timeline.length > TIMELINE_DISPLAY_LIMIT && <span className="text-[0.68rem] text-fg-3">최근 {TIMELINE_DISPLAY_LIMIT}/{formatCount(insights.timeline.length)}일 표시</span>}</div>
-                {insights.trend && <dl className="mt-3 grid gap-2 rounded-xl border border-line bg-card/25 p-3 sm:grid-cols-2 lg:grid-cols-4">{([ ["조회", insights.trend.metrics.views], ["좋아요", insights.trend.metrics.likes], ["댓글", insights.trend.metrics.comments], ["구독 증가", insights.trend.metrics.subscribersGained] ] as const).map(([label, delta]) => <div key={label}><dt className="text-[0.68rem] text-fg-3">{label} · {insights.trend?.fromDate} → {insights.trend?.toDate}</dt><dd className={`mt-0.5 text-xs font-semibold ${delta.direction === "down" ? "text-bad" : delta.direction === "flat" ? "text-fg-2" : "text-good"}`}>{formatDelta(delta)}</dd></div>)}</dl>}
+                <div className="flex flex-wrap items-end justify-between gap-2"><div><h3 id="analytics-trend-title" className="text-sm font-bold text-fg">날짜별 흐름</h3><p className="mt-0.5 text-xs text-fg-3">첫 관측일과 마지막 관측일의 단순한 차이예요. 원인이나 성장률은 추론하지 않아요.</p></div>{insights.timeline.length > TIMELINE_DISPLAY_LIMIT && <span className="text-xs text-fg-3">최근 {TIMELINE_DISPLAY_LIMIT}/{formatCount(insights.timeline.length)}일 표시</span>}</div>
+                {insights.trend && <dl className="mt-3 grid gap-2 rounded-xl border border-line bg-card/25 p-3 sm:grid-cols-2 lg:grid-cols-4">{([ ["조회", insights.trend.metrics.views], ["좋아요", insights.trend.metrics.likes], ["댓글", insights.trend.metrics.comments], ["구독 증가", insights.trend.metrics.subscribersGained] ] as const).map(([label, delta]) => <div key={label}><dt className="text-xs text-fg-3">{label} · {insights.trend?.fromDate} → {insights.trend?.toDate}</dt><dd className={`mt-0.5 text-xs font-semibold ${delta.direction === "down" ? "text-bad" : delta.direction === "flat" ? "text-fg-2" : "text-good"}`}>{formatDelta(delta)}</dd></div>)}</dl>}
                 {visibleTimeline.length === 0 ? <p className="mt-3 rounded-xl border border-dashed border-line bg-card/20 px-3 py-6 text-center text-xs text-fg-3">두 날짜 이상의 기록이 쌓이면 변화도 함께 보여 줘요.</p> : (
-                  <div className="mt-3 overflow-x-auto rounded-xl border border-line"><table className="min-w-[42rem] w-full text-left text-xs"><caption className="sr-only">날짜별 분석 지표 합계</caption><thead className="bg-raised/70 text-[0.68rem] text-fg-3"><tr><th className="px-3 py-2 font-semibold">날짜</th><th className="px-3 py-2 text-right font-semibold">기록</th><th className="px-3 py-2 text-right font-semibold">조회</th><th className="px-3 py-2 text-right font-semibold">좋아요</th><th className="px-3 py-2 text-right font-semibold">댓글</th><th className="px-3 py-2 text-right font-semibold">구독 증가</th><th className="px-3 py-2 font-semibold">수익</th></tr></thead><tbody className="divide-y divide-line bg-card/25">{visibleTimeline.map((point) => <tr key={point.date}><th className="px-3 py-2.5 font-display font-semibold tabular-nums text-fg">{point.date}</th><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.recordCount)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg">{formatCount(point.totals.views)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.likes)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.comments)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.subscribersGained)}</td><td className="px-3 py-2.5 text-fg-2">{point.revenue.map(({ currency, total }) => formatRevenue(currency, total)).join(" · ") || "—"}</td></tr>)}</tbody></table></div>
+                  <div className="mt-3 overflow-x-auto rounded-xl border border-line"><table className="min-w-[42rem] w-full text-left text-xs"><caption className="sr-only">날짜별 분석 지표 합계</caption><thead className="bg-raised/70 text-xs text-fg-3"><tr><th className="px-3 py-2 font-semibold">날짜</th><th className="px-3 py-2 text-right font-semibold">기록</th><th className="px-3 py-2 text-right font-semibold">조회</th><th className="px-3 py-2 text-right font-semibold">좋아요</th><th className="px-3 py-2 text-right font-semibold">댓글</th><th className="px-3 py-2 text-right font-semibold">구독 증가</th><th className="px-3 py-2 font-semibold">수익</th></tr></thead><tbody className="divide-y divide-line bg-card/25">{visibleTimeline.map((point) => <tr key={point.date}><th className="px-3 py-2.5 font-display font-semibold tabular-nums text-fg">{point.date}</th><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.recordCount)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg">{formatCount(point.totals.views)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.likes)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.comments)}</td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(point.totals.subscribersGained)}</td><td className="px-3 py-2.5 text-fg-2">{point.revenue.map(({ currency, total }) => formatRevenue(currency, total)).join(" · ") || "—"}</td></tr>)}</tbody></table></div>
                 )}
               </section>
 
@@ -927,16 +927,16 @@ export function StudioPublicationOperationsPanel({
               <section aria-labelledby="saved-records-title">
                 <div className="flex flex-wrap items-end justify-between gap-2"><div><h3 id="saved-records-title" className="text-sm font-bold text-fg">저장된 로컬 기록</h3><p className="mt-0.5 text-xs text-fg-3">원본 CSV 대신 정리된 지표와 출처 라벨만 보관해요.</p></div><button type="button" onClick={handleClearAllRecords} disabled={normalizedAnalytics.records.length === 0} className={`${BUTTON_CLASS} ${clearAllArmed ? "border-bad/40 bg-bad/10 text-bad" : ""}`}><Trash2 size={14} aria-hidden /> {clearAllArmed ? "다시 눌러 모두 삭제" : "모두 삭제"}</button></div>
                 {visibleRecords.length === 0 ? <p className="mt-3 rounded-xl border border-dashed border-line bg-card/20 px-3 py-6 text-center text-xs text-fg-3">{frozenStatus2Text("studio.frozenStatus2.pubops.noSavedRecords", "저장된 기록이 없어요.")}</p> : (
-                  <div className="mt-3 overflow-x-auto rounded-xl border border-line"><table className="min-w-[54rem] w-full text-left text-xs"><caption className="sr-only">삭제할 수 있는 저장된 분석 기록</caption><thead className="bg-raised/70 text-[0.68rem] text-fg-3"><tr><th className="px-3 py-2 font-semibold">날짜</th><th className="px-3 py-2 font-semibold">게시처</th><th className="px-3 py-2 font-semibold">회차·제목</th><th className="px-3 py-2 font-semibold">출처</th><th className="px-3 py-2 text-right font-semibold">조회 / 반응 / 구독</th><th className="w-12 px-2 py-2"><span className="sr-only">삭제</span></th></tr></thead><tbody className="divide-y divide-line bg-card/25">{visibleRecords.map((record) => <tr key={record.id}><td className="px-3 py-2.5 font-display tabular-nums text-fg">{record.date}</td><td className="px-3 py-2.5 text-fg-2">{ANALYTICS_DESTINATION_LABELS[record.destination]}</td><td className="max-w-64 px-3 py-2.5"><p className="truncate font-semibold text-fg">{[record.episode, record.title].filter(Boolean).join(" · ")}</p></td><td className="max-w-48 px-3 py-2.5"><p className="truncate text-fg-3">{record.source.label} · {record.source.kind === "csv" ? "CSV" : "수동"}</p></td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(record.views)} / {formatCount(record.likes + record.comments)} / {formatCount(record.subscribersGained)}</td><td className="px-2 py-1.5"><button type="button" onClick={() => removeAnalyticsRecord(record.id)} aria-label={`${record.date} ${record.episode || record.title} 기록 삭제`} className="grid size-8 place-items-center rounded-lg text-fg-3 transition-colors hover:bg-bad/10 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Trash2 size={14} aria-hidden /></button></td></tr>)}</tbody></table></div>
+                  <div className="mt-3 overflow-x-auto rounded-xl border border-line"><table className="min-w-[54rem] w-full text-left text-xs"><caption className="sr-only">삭제할 수 있는 저장된 분석 기록</caption><thead className="bg-raised/70 text-xs text-fg-3"><tr><th className="px-3 py-2 font-semibold">날짜</th><th className="px-3 py-2 font-semibold">게시처</th><th className="px-3 py-2 font-semibold">회차·제목</th><th className="px-3 py-2 font-semibold">출처</th><th className="px-3 py-2 text-right font-semibold">조회 / 반응 / 구독</th><th className="w-12 px-2 py-2"><span className="sr-only">삭제</span></th></tr></thead><tbody className="divide-y divide-line bg-card/25">{visibleRecords.map((record) => <tr key={record.id}><td className="px-3 py-2.5 font-display tabular-nums text-fg">{record.date}</td><td className="px-3 py-2.5 text-fg-2">{ANALYTICS_DESTINATION_LABELS[record.destination]}</td><td className="max-w-64 px-3 py-2.5"><p className="truncate font-semibold text-fg">{[record.episode, record.title].filter(Boolean).join(" · ")}</p></td><td className="max-w-48 px-3 py-2.5"><p className="truncate text-fg-3">{record.source.label} · {record.source.kind === "csv" ? "CSV" : "수동"}</p></td><td className="px-3 py-2.5 text-right tabular-nums text-fg-2">{formatCount(record.views)} / {formatCount(record.likes + record.comments)} / {formatCount(record.subscribersGained)}</td><td className="px-2 py-1.5"><button type="button" onClick={() => removeAnalyticsRecord(record.id)} aria-label={`${record.date} ${record.episode || record.title} 기록 삭제`} className="grid size-8 place-items-center rounded-lg text-fg-3 transition-colors hover:bg-bad/10 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><Trash2 size={14} aria-hidden /></button></td></tr>)}</tbody></table></div>
                 )}
-                {recordPageCount > 1 && <nav aria-label="저장 기록 페이지" className="mt-3 flex items-center justify-end gap-2"><button type="button" className={BUTTON_CLASS} disabled={safeRecordsPage === 0} onClick={() => setRecordsPage(Math.max(0, safeRecordsPage - 1))}><ChevronLeft size={14} aria-hidden /> 이전</button><span className="text-[0.68rem] tabular-nums text-fg-3">{safeRecordsPage + 1} / {recordPageCount}</span><button type="button" className={BUTTON_CLASS} disabled={safeRecordsPage >= recordPageCount - 1} onClick={() => setRecordsPage(Math.min(recordPageCount - 1, safeRecordsPage + 1))}>다음 <ChevronRight size={14} aria-hidden /></button></nav>}
+                {recordPageCount > 1 && <nav aria-label="저장 기록 페이지" className="mt-3 flex items-center justify-end gap-2"><button type="button" className={BUTTON_CLASS} disabled={safeRecordsPage === 0} onClick={() => setRecordsPage(Math.max(0, safeRecordsPage - 1))}><ChevronLeft size={14} aria-hidden /> 이전</button><span className="text-xs tabular-nums text-fg-3">{safeRecordsPage + 1} / {recordPageCount}</span><button type="button" className={BUTTON_CLASS} disabled={safeRecordsPage >= recordPageCount - 1} onClick={() => setRecordsPage(Math.min(recordPageCount - 1, safeRecordsPage + 1))}>다음 <ChevronRight size={14} aria-hidden /></button></nav>}
               </section>
             </div>
           )}
         </div>
 
         <footer className="shrink-0 border-t border-line bg-card/45 px-4 py-2.5 sm:px-5">
-          <div className="flex items-center gap-2 text-[0.68rem] leading-relaxed text-fg-3"><ShieldCheck size={14} className="shrink-0 text-cool" aria-hidden /> 외부 게시·분석 연동 없음 · 로컬 문서와 사용자가 선택한 파일만 처리</div>
+          <div className="flex items-center gap-2 text-xs leading-relaxed text-fg-3"><ShieldCheck size={14} className="shrink-0 text-cool" aria-hidden /> 외부 게시·분석 연동 없음 · 로컬 문서와 사용자가 선택한 파일만 처리</div>
         </footer>
       </div>
     </div>

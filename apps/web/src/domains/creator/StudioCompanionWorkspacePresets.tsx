@@ -114,7 +114,7 @@ export function StudioCompanionWorkspacePresets({
         <h2 id="companion-workspace-presets-title" className="text-xs font-semibold text-fg-2">
           멀티 화면 빠른 배치
         </h2>
-        <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
           작업 단계에 맞춰 기본 화면과 전용 창의 역할을 한 번에 고릅니다.
         </p>
       </div>
@@ -158,13 +158,13 @@ export function StudioCompanionWorkspacePresets({
               <span className="min-w-0 flex-1">
                 <span className="flex min-w-0 items-center gap-2">
                   <strong className="truncate text-xs font-semibold">{label}</strong>
-                  <span className="flex shrink-0 items-center gap-1 text-[0.61rem] font-medium text-fg-3">
+                  <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-3">
                     <span className="rounded-md bg-raised px-1.5 py-0.5">{primaryRole}</span>
                     <span aria-hidden>+</span>
                     <span className="rounded-md bg-raised px-1.5 py-0.5">{secondaryRole}</span>
                   </span>
                 </span>
-                <span className="mt-0.5 block line-clamp-2 text-[0.66rem] leading-relaxed text-fg-3">
+                <span className="mt-0.5 block line-clamp-2 text-xs leading-relaxed text-fg-3">
                   {description}
                 </span>
               </span>
@@ -188,7 +188,7 @@ export function StudioCompanionWorkspacePresets({
           role="status"
           aria-live="polite"
           data-qr-uri={resolvedQrUri ?? undefined}
-          className="rounded-xl border border-line/70 bg-card px-2.5 py-2 text-[0.66rem] leading-relaxed text-fg-2"
+          className="rounded-xl border border-line/70 bg-card px-2.5 py-2 text-xs leading-relaxed text-fg-2"
         >
           {resolvedBridgeSession ? (
             <p>

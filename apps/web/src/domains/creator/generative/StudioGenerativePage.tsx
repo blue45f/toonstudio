@@ -202,8 +202,8 @@ export function StudioGenerativePage() {
             }}
             className="min-w-0 rounded-3xl border border-line bg-card/85 p-4 sm:p-6"
           >
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Step 2</p>
-            <h2 id={`${formId}-input`} className="mt-1 text-xl font-black text-fg">{bt("입력 준비", "Prepare the input")}</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Step 2</p>
+            <h2 id={`${formId}-input`} className="mt-1 text-xl font-bold text-fg">{bt("입력 준비", "Prepare the input")}</h2>
             <p className="mt-1 text-sm leading-6 text-fg-2">{bt(mode.input.ko, mode.input.en)}</p>
 
             <div className="mt-4 grid gap-4">
@@ -312,7 +312,7 @@ export function StudioGenerativePage() {
                 <button
                   type="submit"
                   disabled={!canGenerate}
-                  className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-black text-on-accent shadow-sm hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                  className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent shadow-sm hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {inference.busy ? <LoaderCircle size={17} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
                   {inference.busy ? bt("처리 중…", "Working…") : bt("실제 모델로 생성", "Generate with the real model")}
@@ -322,8 +322,8 @@ export function StudioGenerativePage() {
           </form>
 
           <section aria-labelledby={`${formId}-result`} className="min-w-0 rounded-3xl border border-line bg-card/85 p-4 sm:p-6">
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-accent">Result</p>
-            <h2 id={`${formId}-result`} className="mt-1 text-xl font-black text-fg">{bt("결과 확인", "Review the result")}</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Result</p>
+            <h2 id={`${formId}-result`} className="mt-1 text-xl font-bold text-fg">{bt("결과 확인", "Review the result")}</h2>
             {job ? (
               <div className="mt-4 grid gap-3">
                 <InferenceStepper state={job.state} />
@@ -405,7 +405,7 @@ export function StudioGenerativePage() {
 
             <div className="mt-5 border-t border-line pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-black text-fg">{bt("작업 이어서 확인", "Continue a previous job")}</h3>
+                <h3 className="text-sm font-bold text-fg">{bt("작업 이어서 확인", "Continue a previous job")}</h3>
                 <button type="button" className={SECONDARY_BUTTON} onClick={() => void inference.loadHistory()}>
                   <History size={15} aria-hidden="true" />
                   {bt("내 작업 목록 불러오기", "Load my jobs")}

@@ -135,7 +135,7 @@ export function ReviewSessionBar({
             type="button"
             data-testid="review-session-copy-digest"
             onClick={() => { void copyEndedDigest(); }}
-            className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-card px-2.5 text-[0.6875rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg"
+            className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg"
           >
             <ClipboardCopy className="size-3" aria-hidden="true" />
             {copiedDigest ? bt("복사됨", "Copied") : bt("결정 요약 복사", "Copy digest")}
@@ -144,7 +144,7 @@ export function ReviewSessionBar({
         {summary.decisions.length ? (
           <ul className="mt-2 space-y-1" aria-label={bt("세션 결정 이력", "Session decisions")}>
             {summary.decisions.map((decision) => (
-              <li key={decision.id} className="flex flex-wrap items-center gap-1.5 text-[0.6875rem] leading-4 text-fg-2">
+              <li key={decision.id} className="flex flex-wrap items-center gap-1.5 text-xs leading-4 text-fg-2">
                 <ProductionPill tone={decision.kind === "approve" ? "success" : decision.kind === "request-changes" ? "warning" : "neutral"}>
                   {decision.kind === "approve"
                     ? bt("승인", "Approved")
@@ -158,14 +158,14 @@ export function ReviewSessionBar({
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-[0.6875rem] leading-4 text-fg-3">
+          <p className="mt-1 text-xs leading-4 text-fg-3">
             {bt("이 세션에서 남긴 판정은 없어요.", "No decisions were recorded in this session.")}
           </p>
         )}
         {summaryExport ? (
           <p
             data-review-session-summary-exported={summaryExport.sessionId}
-            className="mt-2 flex items-center gap-1.5 text-[0.6875rem] font-semibold leading-4 text-accent"
+            className="mt-2 flex items-center gap-1.5 text-xs font-semibold leading-4 text-accent"
             role="status"
           >
             <ScrollText className="size-3.5 shrink-0" aria-hidden="true" />
@@ -199,7 +199,7 @@ export function ReviewSessionBar({
               {bt("함께 보기 시작", "Start shared viewing")}
             </button>
           ) : (
-            <span className="text-[0.6875rem] font-semibold text-fg-3">
+            <span className="text-xs font-semibold text-fg-3">
               {bt("열린 세션이 없어요", "No session is open")}
             </span>
           )}
@@ -261,7 +261,7 @@ export function ReviewSessionBar({
             <li key={participant.actorId} className="inline-flex items-center gap-1">
               <span
                 className={cn(
-                  "inline-flex min-h-7 items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2 text-[0.6875rem] font-semibold",
+                  "inline-flex min-h-7 items-center gap-1.5 rounded-full border py-0.5 pl-0.5 pr-2 text-xs font-semibold",
                   participant.attention === "focus" ? "border-line bg-panel text-fg-3" : "border-accent/40 bg-card text-fg",
                 )}
                 title={participant.attention === "focus"
@@ -293,7 +293,7 @@ export function ReviewSessionBar({
                 <button
                   type="button"
                   onClick={() => onLocateParticipant(participant.actorId)}
-                  className="inline-flex min-h-8 items-center gap-1 rounded-full border border-accent/40 bg-card px-2 text-[0.6875rem] font-bold text-accent outline-none transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full border border-accent/40 bg-card px-2 text-xs font-bold text-accent outline-none transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
                   aria-label={bt(`${participant.displayName}님 위치로 이동`, `Go to where ${participant.displayName} is`)}
                   title={bt(`${participant.displayName}님이 보는 화면으로 이동해요`, `Jump to what ${participant.displayName} is viewing`)}
                 >

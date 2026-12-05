@@ -7,7 +7,7 @@ import { panelStatusText } from "./studio-panel-status-i18n-r3c06";
  * apply requires an explicit user action and an `onApplyResult` parent handler.
  */
 
-import { Copy, Crosshair, Info, Loader2, Paintbrush, Sparkles, TriangleAlert } from "lucide-react";
+import { Copy, Crosshair, Info, Loader2, Paintbrush, Compass, TriangleAlert } from "lucide-react";
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -442,7 +442,7 @@ export function StudioAutoColorHintsPanel({
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
           <div className="flex min-w-0 items-start gap-2">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
-              <Sparkles size={16} aria-hidden="true" />
+              <Compass size={16} aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -452,14 +452,14 @@ export function StudioAutoColorHintsPanel({
                 <BetaBadge title="자동 채색 힌트는 베타라 계획 결과가 바뀔 수 있어요." />
                 <StudioAiConnectionBadge kind="local" />
               </div>
-              <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 스크리블 시드로 영역을 정한 뒤 계획하고, 확인한 다음에만 고급 채우기로 한꺼번에 적용해요.
               </p>
             </div>
           </div>
           <span
             role="status"
-            className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-accent/30 bg-accent-soft/60 px-2 text-[0.64rem] font-semibold text-accent"
+            className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border border-accent/30 bg-accent-soft/60 px-2 text-xs font-semibold text-accent"
             title="자동 덮어쓰기 없음 · 적용은 명시 버튼"
             aria-label="계획만 세우고 픽셀에는 자동으로 적용하지 않아요"
           >
@@ -471,7 +471,7 @@ export function StudioAutoColorHintsPanel({
       <div className="space-y-3 p-3">
         <p
           id={helpId}
-          className="flex min-h-11 min-w-0 items-start gap-2 rounded-lg border border-line bg-card/40 px-3 py-2 text-[0.68rem] leading-relaxed text-fg-3"
+          className="flex min-h-11 min-w-0 items-start gap-2 rounded-lg border border-line bg-card/40 px-3 py-2 text-xs leading-relaxed text-fg-3"
         >
           <Info size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
           <span className="min-w-0 break-words">
@@ -485,7 +485,7 @@ export function StudioAutoColorHintsPanel({
           data-studio-auto-color-scribble="true"
           className="space-y-2 rounded-lg border border-line bg-card/40 p-2.5"
         >
-          <div className="flex items-center gap-2 text-[0.68rem] font-semibold text-fg-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-fg-2">
             <Paintbrush size={14} className="text-accent" aria-hidden="true" />
             스크리블 시드 색
           </div>
@@ -499,7 +499,7 @@ export function StudioAutoColorHintsPanel({
             }
             onClick={() => setCanvasArmed(!canvasArmed)}
             className={cx(
-              "flex min-h-11 w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[0.68rem] font-semibold transition-colors",
+              "flex min-h-11 w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition-colors",
               canvasArmed
                 ? "border-accent/50 bg-accent-soft/40 text-accent"
                 : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -545,7 +545,7 @@ export function StudioAutoColorHintsPanel({
               );
             })}
           </div>
-          <p className="text-[0.64rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             활성: <span className="font-semibold text-fg-2">{activePalette.label}</span>
             {" · "}
             시드 {effectiveSeeds.length.toLocaleString("ko-KR")}개
@@ -584,14 +584,14 @@ export function StudioAutoColorHintsPanel({
               aria-hidden="true"
             />
           ) : (
-            <Sparkles size={16} aria-hidden="true" />
+            <Compass size={16} aria-hidden="true" />
           )}
           {busy ? panelStatusText("studio.panelStatus.autoColorHints.planning", "계획 계산 중…") : "힌트 계획 실행"}
         </button>
 
         {summary && !planIsCurrent && <p role="status" className="text-xs text-fg-2">선화 또는 색 힌트가 바뀌었어요. 현재 내용으로 힌트 계획을 다시 실행하세요.</p>}
         {usingDemo && summary ? (
-          <p className="text-center text-[0.64rem] leading-relaxed text-fg-3">
+          <p className="text-center text-xs leading-relaxed text-fg-3">
             데모 선화로 계산했어요. 이미지 레이어를 선택한 뒤 다시 실행하면 그 선화를 써요.
           </p>
         ) : null}
@@ -599,7 +599,7 @@ export function StudioAutoColorHintsPanel({
         {error ? (
           <p
             role="alert"
-            className="flex min-h-11 min-w-0 items-start gap-2 rounded-lg border border-warn/35 bg-warn/10 px-3 py-2 text-[0.68rem] leading-relaxed text-warn"
+            className="flex min-h-11 min-w-0 items-start gap-2 rounded-lg border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn"
           >
             <TriangleAlert size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 break-words">{error}</span>
@@ -616,7 +616,7 @@ export function StudioAutoColorHintsPanel({
               <p className="min-w-0 text-xs font-semibold text-fg-1">{summary.headline}</p>
               <span
                 className={cx(
-                  "inline-flex min-h-7 shrink-0 items-center rounded-full border px-2 text-[0.64rem] font-semibold",
+                  "inline-flex min-h-7 shrink-0 items-center rounded-full border px-2 text-xs font-semibold",
                   summary.status === "ready"
                     ? "border-good/30 bg-good/10 text-good"
                     : "border-warn/35 bg-warn/10 text-warn",
@@ -626,7 +626,7 @@ export function StudioAutoColorHintsPanel({
               </span>
             </div>
 
-            <dl className="grid grid-cols-2 gap-2 text-[0.68rem] tabular-nums">
+            <dl className="grid grid-cols-2 gap-2 text-xs tabular-nums">
               <div className="rounded-md border border-line bg-panel/40 px-2 py-1.5">
                 <dt className="text-fg-3">영역</dt>
                 <dd className="font-semibold text-fg-1">{summary.regionCount.toLocaleString("ko-KR")}</dd>
@@ -651,7 +651,7 @@ export function StudioAutoColorHintsPanel({
               </div>
             </dl>
 
-            <ul className="max-h-40 space-y-1 overflow-y-auto text-[0.66rem] leading-relaxed text-fg-3">
+            <ul className="max-h-40 space-y-1 overflow-y-auto text-xs leading-relaxed text-fg-3">
               {summary.detailLines.map((line, index) => (
                 <li key={`${index}:${line.slice(0, 24)}`} className="break-words">
                   {line}
@@ -661,7 +661,7 @@ export function StudioAutoColorHintsPanel({
 
             {sameLineArt && planRef.current && planRef.current.recommendations.length > 0 && !seedsProp ? (
               <div className="space-y-1.5 rounded-md border border-line bg-panel/30 p-2">
-                <p className="text-[0.64rem] font-semibold text-fg-2">권장 영역에 스크리블 시드</p>
+                <p className="text-xs font-semibold text-fg-2">권장 영역에 스크리블 시드</p>
                 <div className="flex flex-wrap gap-1.5">
                   {planRef.current.recommendations.slice(0, 8).map((rec) => (
                     <button
@@ -672,7 +672,7 @@ export function StudioAutoColorHintsPanel({
                         addRecommendationSeed(rec.componentLabel, rec.seed.x, rec.seed.y)
                       }
                       className={cx(
-                        "inline-flex min-h-9 items-center rounded-md border border-line bg-card px-2 text-[0.64rem] font-semibold text-fg-2 hover:border-accent/50 hover:text-accent",
+                        "inline-flex min-h-9 items-center rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-accent",
                         controlFocusClass,
                       )}
                     >
@@ -703,7 +703,7 @@ export function StudioAutoColorHintsPanel({
                   data-studio-auto-color-apply-target="true"
                   className="space-y-2 rounded-lg border border-line bg-panel/30 p-2"
                 >
-                  <p className="text-[0.64rem] font-semibold text-fg-2">적용 대상</p>
+                  <p className="text-xs font-semibold text-fg-2">적용 대상</p>
                   <div
                     role="radiogroup"
                     aria-label="자동 채색 적용 대상"
@@ -723,7 +723,7 @@ export function StudioAutoColorHintsPanel({
                           title={mode.description}
                           onClick={() => setApplyTargetMode(mode.id)}
                           className={cx(
-                            "min-h-11 rounded-md border px-2 py-1.5 text-left text-[0.64rem] font-semibold transition-colors",
+                            "min-h-11 rounded-md border px-2 py-1.5 text-left text-xs font-semibold transition-colors",
                             active
                               ? "border-accent/50 bg-accent-soft/40 text-accent"
                               : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -772,12 +772,12 @@ export function StudioAutoColorHintsPanel({
             </div>
 
             {copyStatus ? (
-              <p className="text-center text-[0.64rem] text-fg-3" role="status">
+              <p className="text-center text-xs text-fg-3" role="status">
                 {copyStatus}
               </p>
             ) : null}
             {applyStatus ? (
-              <p className="text-center text-[0.64rem] text-fg-3" role="status">
+              <p className="text-center text-xs text-fg-3" role="status">
                 {applyStatus}
               </p>
             ) : null}

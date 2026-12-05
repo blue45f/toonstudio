@@ -19,49 +19,6 @@
   box-shadow: 0 14px 32px -24px color-mix(in oklch, var(--color-fg) 22%, transparent);
 }
 
-/* 홈 최상단은 어두운 무대와 어우러지는 다크 반투명·밝은 전경으로 통일해 라이트/오로라 흰 띠 단절을 없앤다. */
-.site-header[data-site-home]:not([data-scrolled]) {
-  border-bottom-color: color-mix(in oklch, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))) 14%, transparent);
-  background: color-mix(in oklch, var(--rd-art-scrim, var(--color-reader-canvas, oklch(0.14 0.008 68))) 72%, transparent);
-  color: var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)));
-}
-
-.site-header[data-site-home]:not([data-scrolled]) .site-header__brand,
-.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link:is([aria-current="page"], [aria-current="true"]),
-.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link:hover {
-  color: var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)));
-}
-
-.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link {
-  color: color-mix(in oklch, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))) 82%, transparent);
-}
-
-.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link:hover {
-  background: color-mix(in oklch, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))) 10%, transparent);
-}
-
-.site-header[data-site-home]:not([data-scrolled]) .site-header__chevron,
-.site-header[data-site-home]:not([data-scrolled]) .site-header__beta {
-  border-color: color-mix(in oklch, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))) 28%, transparent);
-  color: color-mix(in oklch, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))) 80%, transparent);
-}
-
-.site-header[data-site-home]:not([data-scrolled]) .site-header__utilities :is(button, a) {
-  border-color: color-mix(in oklch, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))) 24%, transparent);
-  background: color-mix(in oklch, var(--rd-art-scrim, var(--color-reader-canvas, oklch(0.14 0.008 68))) 46%, transparent);
-  color: var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)));
-}
-
-:root[data-design-theme="contrast"] .site-header,
-:root[data-design-theme="contrast"] .site-header[data-site-home]:not([data-scrolled]) {
-  background: var(--color-panel);
-  color: var(--color-fg);
-  border-bottom-color: var(--color-fg);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: none;
-}
-
 .site-header__inner {
   display: flex;
   align-items: center;
@@ -101,6 +58,7 @@
   border: 1px solid var(--color-line-strong);
   background: transparent;
   color: var(--color-fg-2);
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
@@ -141,6 +99,71 @@
 .site-header__primary-link:is([aria-current="page"], [aria-current="true"]) { color: var(--color-fg); }
 .site-header__chevron { color: var(--color-fg-3); transition: transform var(--ink-fast, 150ms) var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)); }
 .site-header__chevron[data-open] { transform: rotate(180deg); }
+
+/* 홈 최상단은 어두운 무대와 어우러지는 다크 반투명·밝은 전경으로 통일해 라이트/오로라 흰 띠 단절을 없앤다. */
+.site-header[data-site-home]:not([data-scrolled]) {
+  border-bottom-color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 16%, transparent);
+  background: color-mix(in oklch, var(--rd-art-scrim, var(--color-reader-canvas, oklch(0.14 0.008 68))) 86%, transparent);
+  color: var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))));
+}
+
+.site-header[data-site-home]:not([data-scrolled]) .site-header__brand,
+.site-header[data-site-home]:not([data-scrolled]) .site-header__brand-wordmark,
+.site-header[data-site-home]:not([data-scrolled]) .toonstudio-wordmark,
+.site-header[data-site-home]:not([data-scrolled]) .site-header__brand:hover .site-header__brand-wordmark,
+.site-header[data-site-home]:not([data-scrolled]) .site-header__brand:hover .toonstudio-wordmark,
+.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link:is([aria-current="page"], [aria-current="true"]),
+.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link:hover,
+.site-header[data-site-home]:not([data-scrolled]) [data-site-menu-music-enabled] {
+  color: var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))));
+}
+
+.site-header[data-site-home]:not([data-scrolled]) .site-header__tagline {
+  color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 88%, transparent);
+}
+
+.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link {
+  color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 90%, transparent);
+}
+
+.site-header[data-site-home]:not([data-scrolled]) .site-header__primary-link:hover {
+  background: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 10%, transparent);
+}
+
+.site-header[data-site-home]:not([data-scrolled]) .site-header__chevron,
+.site-header[data-site-home]:not([data-scrolled]) .site-header__beta {
+  border-color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 32%, transparent);
+  color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 90%, transparent);
+}
+
+.site-header[data-site-home]:not([data-scrolled]) .site-header__utilities :is(button, a) {
+  border-color: color-mix(in oklch, var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75)))) 26%, transparent);
+  background: color-mix(in oklch, var(--rd-art-scrim, var(--color-reader-canvas, oklch(0.14 0.008 68))) 54%, transparent);
+  color: var(--color-on-scrim, var(--rd-on-art, var(--art-on, oklch(0.97 0.008 75))));
+}
+
+:root[data-design-theme="contrast"] .site-header,
+:root[data-design-theme="contrast"] .site-header[data-site-home]:not([data-scrolled]) {
+  background: var(--color-panel);
+  color: var(--color-fg);
+  border-bottom-color: var(--color-fg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+:root[data-design-theme="contrast"] .site-header[data-site-home]:not([data-scrolled]) :is(
+  .site-header__brand,
+  .site-header__brand-wordmark,
+  .toonstudio-wordmark,
+  .site-header__tagline,
+  .site-header__primary-link,
+  .site-header__chevron,
+  .site-header__beta,
+  [data-site-menu-music-enabled]
+) {
+  color: var(--color-fg);
+}
 
 /* 잉크 밑줄: 1px 요소를 transform으로만 옮겨 레이아웃을 건드리지 않는다(3색 스펙트럼 일원화). */
 .site-header__ink {
@@ -293,7 +316,7 @@
 .site-menu-group > ul { padding: 4px 12px 12px; }
 /* 단일 지도에서 현재 여정 구간만 강조한다(details의 data-current-group 및 summary의 data-current-journey 일치). */
 .site-menu-group:is([data-current-group="true"], [data-current-journey="true"], :has(> .site-menu-task[data-current-journey="true"])) { border-radius: var(--site-control-radius); background: var(--color-accent-soft); }
-.site-menu-group__current { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; color: var(--color-on-accent); background: var(--color-accent); font-size: 0.625rem; font-weight: 700; letter-spacing: 0.04em; vertical-align: 2px; }
+.site-menu-group__current { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; color: var(--color-on-accent); background: var(--color-accent); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; vertical-align: 2px; }
 
 .public-support-panel { scroll-margin-top: calc(var(--site-header-sticky-offset, 4.5rem) + 0.75rem); }
 
@@ -341,7 +364,7 @@
   /* 상자보다 큰 마크가 글자에 붙지 않게 마크를 상자 크기로 맞춘다. */
   .site-header__brand-mark { width: 28px; height: 28px; border-radius: 7px; }
   .site-header__brand-mark > * { width: 100%; height: 100%; }
-  .site-header__beta { padding: 2px 5px; font-size: 9px; letter-spacing: 0.04em; }
+  .site-header__beta { padding: 2px 6px; font-size: 0.75rem; letter-spacing: 0.04em; }
   .site-header__utilities { gap: 4px; }
   .site-header :is(.site-header__search, [data-auth-trigger], [data-site-mobile-menu-trigger]) {
     min-width: 44px;
@@ -367,6 +390,17 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
+  }
+  .site-header[data-site-home]:not([data-scrolled]) :is(
+    .site-header__brand,
+    .site-header__brand-wordmark,
+    .toonstudio-wordmark,
+    .site-header__tagline,
+    .site-header__primary-link,
+    .site-header__chevron,
+    .site-header__beta
+  ) {
+    color: CanvasText;
   }
   .site-header__create {
     border-color: ButtonText;

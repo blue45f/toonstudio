@@ -44,7 +44,7 @@ const EYE_SIDE_OPTIONS = [
 ] as const;
 
 function chipClass(selected: boolean): string {
-  return `inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${
+  return `inline-flex min-h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${
     selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised"
   }`;
 }
@@ -79,13 +79,13 @@ function ExpressionFace({ preview, label }: { readonly preview: StudioVrmExpress
           />
         ))}
       </svg>
-      <figcaption className="mt-1 truncate text-center text-[0.58rem] font-bold text-fg-3">{label}</figcaption>
+      <figcaption className="mt-1 truncate text-center text-xs font-bold text-fg-3">{label}</figcaption>
     </figure>
   );
 }
 
 const NAME_INPUT_CLASS =
-  "min-h-10 w-full min-w-0 rounded-lg border border-line bg-panel px-2.5 text-[0.66rem] text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 aria-[invalid=true]:border-danger";
+  "min-h-10 w-full min-w-0 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 aria-[invalid=true]:border-danger";
 
 function customExpressionNameIssueText(issue: StudioVrmCustomExpressionNameIssue, name: string): string {
   switch (issue) {
@@ -148,7 +148,7 @@ function CustomExpressionNameField({
         setIssue(problem ? customExpressionNameIssueText(problem, normalizeStudioVrmCustomExpressionName(draft)) : null);
       }}
     >
-      <label htmlFor={inputId} className="block text-[0.6rem] font-bold text-fg-2">
+      <label htmlFor={inputId} className="block text-xs font-bold text-fg-2">
         {label} 이름
       </label>
       <div className="flex gap-1.5">
@@ -175,11 +175,11 @@ function CustomExpressionNameField({
         </button>
       </div>
       {issue ? (
-        <p id={errorId} className="text-[0.58rem] font-bold text-danger">
+        <p id={errorId} className="text-xs font-bold text-danger">
           {issue}
         </p>
       ) : (
-        <p className="text-[0.56rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           다른 앱의 표정 목록에는 이 이름이 그대로 보여요. 글자, 숫자, 공백과 _ - . 만, {STUDIO_VRM_CUSTOM_EXPRESSION_NAME_MAX_LENGTH}자까지 쓸 수 있어요.
         </p>
       )}
@@ -248,7 +248,7 @@ export function StudioVrmGenerateExpressionEditor({
   return (
     <div className="space-y-3" data-studio-vrm-expression-editor="">
       <div className="space-y-1.5">
-        <p className="text-[0.6rem] font-bold text-fg-3">기본 표정(VRM 프리셋)</p>
+        <p className="text-xs font-bold text-fg-3">기본 표정(VRM 프리셋)</p>
         <div className="flex flex-wrap gap-1.5">
           {[...EMOTION_PRESETS, ...MOUTH_PRESETS].map((spec) => {
             const selected = resolvedTarget.kind === "preset" && resolvedTarget.name === spec.name;
@@ -274,13 +274,13 @@ export function StudioVrmGenerateExpressionEditor({
             );
           })}
         </div>
-        <p className="text-[0.58rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           편집한 기본 표정 {editedPresetCount}개 · 입모양 표정은 대사 립싱크에 쓰여 입만 조정할 수 있어요.
         </p>
       </div>
 
       <div className="space-y-1.5">
-        <p className="text-[0.6rem] font-bold text-fg-3">커스텀 표정 {custom.length}/{STUDIO_VRM_MAX_CUSTOM_EXPRESSIONS}</p>
+        <p className="text-xs font-bold text-fg-3">커스텀 표정 {custom.length}/{STUDIO_VRM_MAX_CUSTOM_EXPRESSIONS}</p>
         {custom.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
             {custom.map((entry) => {
@@ -302,7 +302,7 @@ export function StudioVrmGenerateExpressionEditor({
           </div>
         ) : null}
         <details className="rounded-xl border border-line/70 bg-card/55 p-2">
-          <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-[0.62rem] font-bold text-fg-2 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-xs font-bold text-fg-2 [&::-webkit-details-marker]:hidden">
             <Plus size={12} aria-hidden />
             커스텀 표정 추가
           </summary>
@@ -330,13 +330,13 @@ export function StudioVrmGenerateExpressionEditor({
                   setTarget({ kind: "custom", name: added.name });
                 }}
               >
-                <span className="block text-[0.64rem] font-extrabold text-fg">{template.label}</span>
-                <span className="block truncate text-[0.56rem] text-fg-3">{template.hint}</span>
+                <span className="block text-xs font-extrabold text-fg">{template.label}</span>
+                <span className="block truncate text-xs text-fg-3">{template.hint}</span>
               </button>
             ))}
           </div>
         </details>
-        {notice ? <p className="text-[0.6rem] font-bold text-danger">{notice}</p> : null}
+        {notice ? <p className="text-xs font-bold text-danger">{notice}</p> : null}
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -385,7 +385,7 @@ export function StudioVrmGenerateExpressionEditor({
 
       {STUDIO_VRM_EXPRESSION_PARTS.filter((part) => parts.includes(part.id)).map((part) => (
         <fieldset key={part.id} className="space-y-1.5">
-          <legend className="text-[0.62rem] font-extrabold text-fg-2">{part.label}</legend>
+          <legend className="text-xs font-extrabold text-fg-2">{part.label}</legend>
           <div className="grid gap-1.5 sm:grid-cols-2">
             {STUDIO_VRM_EXPRESSION_PARAM_KEYS.filter((key) => STUDIO_VRM_EXPRESSION_PARAMS[key].part === part.id).map((key) => {
               const spec = STUDIO_VRM_EXPRESSION_PARAMS[key];
@@ -409,7 +409,7 @@ export function StudioVrmGenerateExpressionEditor({
       ))}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 flex-1 text-[0.58rem] leading-relaxed text-fg-3">
+        <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">
           편집한 표정은 VRM 생성 때 모프 타깃으로 구워져 포저 표정 목록에 나타나요. 조정하지 않은 커스텀
           표정은 내보내지 않아요.
         </p>

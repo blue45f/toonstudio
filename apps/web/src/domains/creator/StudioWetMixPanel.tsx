@@ -155,9 +155,9 @@ export function StudioWetMixPanel({
           >
             <Droplets size={12} aria-hidden />
             {help.actionName}
-            <span className="text-[0.66rem] font-medium text-fg-3">{help.technicalName}</span>
+            <span className="text-xs font-medium text-fg-3">{help.technicalName}</span>
           </h3>
-          <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3 text-pretty">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3 text-pretty">
             {help.summary}
           </p>
         </div>
@@ -167,7 +167,7 @@ export function StudioWetMixPanel({
             aria-label="현재 칠할 색"
             title="현재 그리기 색이에요. 이 색이 안료로 섞여요."
             data-testid="wet-mix-paint-swatch"
-            className="size-3.5 shrink-0 rounded-md border border-line/50 shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.25),0_1px_2px_oklch(0.1_0.01_70/0.25)] ring-1 ring-black/10"
+            className="size-3.5 shrink-0 rounded-md border border-line/50 shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.25),0_1px_2px_oklch(0.1_0.01_70/0.25)] ring-1 ring-scrim/10"
             style={{ backgroundColor: paintColor }}
           />
         </span>
@@ -272,7 +272,7 @@ export function StudioWetMixPanel({
             </StudioToggleChip>
           ))}
         </div>
-        <p className="text-[0.66rem] leading-relaxed text-fg-3 text-pretty" data-testid="wet-mix-model-description">
+        <p className="text-xs leading-relaxed text-fg-3 text-pretty" data-testid="wet-mix-model-description">
           {STUDIO_WET_MIX_MODEL_COPY[mixModel].description}
         </p>
       </div>

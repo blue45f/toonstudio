@@ -107,7 +107,7 @@ export function StudioWorldTemplatePanel({ world, scope, disabled, onChange }: {
     <div className="grid gap-2 sm:grid-cols-3">{STUDIO_OFFICE_ENVIRONMENTS.map((environment) => <button key={environment.key} type="button" className={`${control} h-auto p-2 text-left`} disabled={disabled || busy} onClick={() => chooseTemplate(environment.key)}>
       <img src={environment.previewUrl} alt="" loading="lazy" decoding="async" className="mb-2 aspect-[3/2] w-full rounded-md object-cover" />
       <strong className="block text-xs">{bt(environment.labelKo, environment.labelEn)}</strong>
-      <span className="block text-[11px] text-fg-2">{bt(environment.descriptionKo, environment.descriptionEn)}</span>
+      <span className="block text-xs text-fg-2">{bt(environment.descriptionKo, environment.descriptionEn)}</span>
     </button>)}</div>
     <p className="text-xs">{bt("기존 비공개 영역·문 정책은 유지해야 하며 호환되지 않는 템플릿은 적용하지 않아요.", "Existing private areas and door policies must be preserved; incompatible templates are not applied.")}</p>
     <div className="flex flex-wrap gap-2"><button className={control} type="button" disabled={disabled || busy} onClick={() => input.current?.click()}>{bt("템플릿 패키지 살펴보기", "Inspect template package")}</button>

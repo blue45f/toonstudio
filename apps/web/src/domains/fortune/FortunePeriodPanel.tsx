@@ -39,8 +39,8 @@ function CategoryBars({ scores, tx }: { scores: TodayCategoryScores; tx: Tx }) {
         return (
           <div key={key} className="rounded-xl border border-line/45 bg-card/20 p-3">
             <div className="flex items-baseline justify-between">
-              <span className="text-[11px] font-bold text-fg-2">{emoji} {tx(ko)}</span>
-              <span className="text-sm font-extrabold text-fg">{v}<span className="text-[10px] font-semibold text-fg-3">{tx("점")}</span></span>
+              <span className="text-xs font-bold text-fg-2">{emoji} {tx(ko)}</span>
+              <span className="text-sm font-extrabold text-fg">{v}<span className="text-xs font-semibold text-fg-3">{tx("점")}</span></span>
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line/40" aria-hidden="true">
               <div
@@ -105,7 +105,7 @@ function MonthlyResultView({ result, characterId, tx, locale }: { result: Monthl
             {m.year}{tx("년")} {m.month}{tx("월")} · {m.monthLuck.pillar}{tx("월")} — {m.monthLuck.themeName}
           </p>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">{m.monthLuck.themeFocus}</p>
-          <p className="mt-2 text-[11px] text-fg-3">
+          <p className="mt-2 text-xs text-fg-3">
             {tx("일간")}: {m.dayMaster} · {tx("월간지와의 관계")}: {m.monthLuck.relationTenGod}
           </p>
         </div>
@@ -130,24 +130,24 @@ function YearlyResultView({ result, characterId, tx, locale }: { result: YearlyF
             {y.year}{tx("년")} · {y.yearPillar}{tx("년")} — {y.themeName}
           </p>
           <p className="mt-1 text-xs leading-relaxed text-fg-2">{y.themeFocus}</p>
-          <p className="mt-2 text-[11px] text-fg-3">
+          <p className="mt-2 text-xs text-fg-3">
             {tx("일간")}: {y.dayMaster} · {tx("세운 관계")}: {y.relationTenGod}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-good/30 bg-good/5 p-3">
-            <p className="text-[11px] font-bold text-good">🌟 {tx("최고의 달")}</p>
+            <p className="text-xs font-bold text-good">🌟 {tx("최고의 달")}</p>
             <p className="mt-1 text-lg font-extrabold text-fg">{y.bestMonth}{tx("월")}</p>
-            <p className="text-[11px] text-fg-3">{best?.pillar}{tx("월")} · {best?.score}{tx("점")}</p>
+            <p className="text-xs text-fg-3">{best?.pillar}{tx("월")} · {best?.score}{tx("점")}</p>
           </div>
           <div className="rounded-xl border border-warn/30 bg-warn/5 p-3">
-            <p className="text-[11px] font-bold text-warn">⚠️ {tx("주의할 달")}</p>
+            <p className="text-xs font-bold text-warn">⚠️ {tx("주의할 달")}</p>
             <p className="mt-1 text-lg font-extrabold text-fg">{y.cautionMonth}{tx("월")}</p>
-            <p className="text-[11px] text-fg-3">{caution?.pillar}{tx("월")} · {caution?.score}{tx("점")}</p>
+            <p className="text-xs text-fg-3">{caution?.pillar}{tx("월")} · {caution?.score}{tx("점")}</p>
           </div>
         </div>
         <div className="rounded-xl border border-line/45 bg-card/20 p-4">
-          <p className="mb-3 text-[11px] font-bold text-fg-2">📊 {tx("월별 흐름")}</p>
+          <p className="mb-3 text-xs font-bold text-fg-2">📊 {tx("월별 흐름")}</p>
           <div className="flex items-end gap-1" role="img" aria-label={tx("월별 운세 흐름 차트")}>
             {y.months.map((mm) => {
               const h = Math.max(8, Math.round(((mm.score - 50) / 50) * 72));
@@ -159,12 +159,12 @@ function YearlyResultView({ result, characterId, tx, locale }: { result: YearlyF
                     className={`w-full rounded-t ${hot ? "bg-good" : cold ? "bg-warn" : "bg-cool/70"}`}
                     style={{ height: h }}
                   />
-                  <span className="text-[9px] text-fg-3">{mm.month}</span>
+                  <span className="text-xs text-fg-3">{mm.month}</span>
                 </div>
               );
             })}
           </div>
-          <p className="mt-2 text-[11px] text-fg-3">
+          <p className="mt-2 text-xs text-fg-3">
             {tx("상반기 평균")} {y.firstHalfAvg}{tx("점")} · {tx("하반기 평균")} {y.secondHalfAvg}{tx("점")}
           </p>
         </div>

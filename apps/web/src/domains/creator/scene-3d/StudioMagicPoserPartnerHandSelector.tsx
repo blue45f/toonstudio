@@ -16,7 +16,7 @@ export function StudioMagicPoserPartnerHandSelector({
 }: StudioMagicPoserPartnerHandSelectorProps) {
   return (
     <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="상대 손 동시 적용">
-      <span className="text-[0.68rem] font-bold text-fg-2">상대 손에도 함께 적용</span>
+      <span className="text-xs font-bold text-fg-2">상대 손에도 함께 적용</span>
       <StudioToggleChip
         active={partnerHandTargets.has("partner-left")}
         onClick={() => onToggleTarget("partner-left")}

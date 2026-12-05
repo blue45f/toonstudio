@@ -623,7 +623,7 @@ export function MessagesPage() {
                     {busy === "send" ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />}
                   </button>
                 </div>
-                <div className="mt-1.5 flex justify-between px-1 text-[0.6875rem] text-fg-3">
+                <div className="mt-1.5 flex justify-between px-1 text-xs text-fg-3">
                   <span>외부 링크를 열기 전 주소를 확인하세요.</span>
                   <span>{text.length.toLocaleString("ko-KR")}/2,000</span>
                 </div>

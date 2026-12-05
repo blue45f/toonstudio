@@ -7,7 +7,7 @@ import {
   RotateCcw,
   Save,
   Search,
-  Sparkles,
+  Compass,
   TriangleAlert,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type ChangeEvent, type ReactNode } from "react";
@@ -65,7 +65,7 @@ function MixerCard({
     <section className="rounded-2xl border border-line bg-card/45 p-3">
       <h3 className="text-sm font-bold text-fg">{title}</h3>
       {description ? (
-        <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">{description}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{description}</p>
       ) : null}
       <div className="mt-2.5">{children}</div>
     </section>
@@ -106,7 +106,7 @@ export function StudioBrushEngineStackPanel({
           <li
             key={entry.id}
             className={cn(
-              "flex min-h-7 items-center gap-1 rounded-lg border px-2 py-1 text-[0.66rem] font-semibold",
+              "flex min-h-7 items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold",
               entry.active
                 ? "border-accent/35 bg-accent-soft text-fg"
                 : "border-line bg-raised text-fg-3",
@@ -123,7 +123,7 @@ export function StudioBrushEngineStackPanel({
 
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
         <div className="rounded-xl border border-line bg-card/55 px-2.5 py-2">
-          <span className="flex items-center gap-1 text-[0.62rem] font-semibold text-fg-3">
+          <span className="flex items-center gap-1 text-xs font-semibold text-fg-3">
             <Gauge size={12} aria-hidden /> 품질 안정도
           </span>
           <strong className="mt-1 block text-sm tabular-nums text-fg">{quality.qualityScore}/100</strong>
@@ -135,20 +135,20 @@ export function StudioBrushEngineStackPanel({
           </span>
         </div>
         <div className="rounded-xl border border-line bg-card/55 px-2.5 py-2">
-          <span className="text-[0.62rem] font-semibold text-fg-3">조합 복잡도</span>
+          <span className="text-xs font-semibold text-fg-3">조합 복잡도</span>
           <strong className="mt-1 block text-sm text-fg">
             {COMPLEXITY_LABELS[quality.complexityLevel]} · {quality.complexityScore}
           </strong>
-          <span className="mt-0.5 block text-[0.62rem] text-fg-3">
+          <span className="mt-0.5 block text-xs text-fg-3">
             모듈 {quality.activeModuleCount}개 · 매핑 {quality.mappedInputCount}개
           </span>
         </div>
         <div className="rounded-xl border border-line bg-card/55 px-2.5 py-2">
-          <span className="text-[0.62rem] font-semibold text-fg-3">실시간 작업량</span>
+          <span className="text-xs font-semibold text-fg-3">실시간 작업량</span>
           <strong className="mt-1 block text-sm tabular-nums text-fg">
             {quality.estimatedMarksPerDab} mark/dab
           </strong>
-          <span className="mt-0.5 block text-[0.62rem] text-fg-3">
+          <span className="mt-0.5 block text-xs text-fg-3">
             실제 팁 샘플과 레이어를 반영한 추정치
           </span>
         </div>
@@ -160,7 +160,7 @@ export function StudioBrushEngineStackPanel({
             <li
               key={issue.id}
               className={cn(
-                "flex gap-2 rounded-lg border px-2.5 py-2 text-[0.65rem] leading-relaxed",
+                "flex gap-2 rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
                 issue.severity === "warning"
                   ? "border-warn/35 bg-warn/5 text-fg-2"
                   : "border-line bg-card/45 text-fg-3",
@@ -175,7 +175,7 @@ export function StudioBrushEngineStackPanel({
           ))}
         </ul>
       ) : (
-        <p className="mt-2 flex items-center gap-1.5 text-[0.66rem] font-medium text-good">
+        <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-good">
           <CheckCircle2 size={13} aria-hidden /> {frozenStatus4Text("studio.frozenStatus4.mixer.noQualityRisk", "현재 조합에서 즉시 수정할 품질 위험이 없어요.")}
         </p>
       )}
@@ -376,7 +376,7 @@ export function StudioBrushTraitImportControls({ settings, onSettingsChange }: T
       <div className="mt-3 space-y-3">
         {(["shape", "material", "dynamics", "bundle"] as const).map((group) => (
           <div key={group}>
-            <p className="mb-1.5 text-[0.62rem] font-bold uppercase tracking-wide text-fg-3">
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-fg-3">
               {TRAIT_GROUP_LABELS[group]}
             </p>
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
@@ -392,11 +392,11 @@ export function StudioBrushTraitImportControls({ settings, onSettingsChange }: T
                     STUDIO_FOCUS_RING,
                   )}
                 >
-                  <span className="flex items-center gap-1.5 text-[0.7rem] font-bold text-fg">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
                     <Download size={12} className="text-accent" aria-hidden />
                     {section.label}
                   </span>
-                  <span className="mt-0.5 line-clamp-2 text-[0.6rem] leading-relaxed text-fg-3">
+                  <span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3">
                     {section.description}
                   </span>
                 </button>
@@ -410,9 +410,9 @@ export function StudioBrushTraitImportControls({ settings, onSettingsChange }: T
         <div className="flex items-center justify-between gap-2">
           <div>
             <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
-              <Sparkles size={13} className="text-accent" aria-hidden /> 다중 엔진 빠른 레시피
+              <Compass size={13} className="text-accent" aria-hidden /> 다중 엔진 빠른 레시피
             </p>
-            <p className="mt-0.5 text-[0.62rem] text-fg-3">
+            <p className="mt-0.5 text-xs text-fg-3">
               서로 다른 매체의 검증된 특성을 순서대로 합성해요.
             </p>
           </div>
@@ -425,7 +425,7 @@ export function StudioBrushTraitImportControls({ settings, onSettingsChange }: T
                 setStatus({ tone: "done", message: frozenStatus4Text("studio.frozenStatus4.mixer.undoMix", "직전 엔진 조합으로 되돌렸어요.") });
               }}
               className={cn(
-                "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-line px-2 text-[0.65rem] font-semibold text-fg-2 hover:bg-raised",
+                "inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-line px-2 text-xs font-semibold text-fg-2 hover:bg-raised",
                 STUDIO_FOCUS_RING,
               )}
             >
@@ -448,19 +448,19 @@ export function StudioBrushTraitImportControls({ settings, onSettingsChange }: T
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
-                  <strong className="text-[0.7rem] text-fg">{recipe.name}</strong>
+                  <strong className="text-xs text-fg">{recipe.name}</strong>
                   {applying ? <LoaderCircle size={13} className="animate-spin" aria-hidden /> : null}
                 </span>
-                <span className="mt-1 block text-[0.61rem] leading-relaxed text-fg-3">
+                <span className="mt-1 block text-xs leading-relaxed text-fg-3">
                   {recipe.description}
                 </span>
                 <span className="mt-1.5 flex flex-wrap gap-1">
                   {recipe.tags.map((tag) => (
-                    <span key={tag} className="rounded-md bg-raised px-1.5 py-0.5 text-[0.56rem] font-semibold text-fg-3">
+                    <span key={tag} className="rounded-md bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-3">
                       {tag}
                     </span>
                   ))}
-                  <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[0.56rem] font-semibold text-accent">
+                  <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                     {recipe.steps.length}단계
                   </span>
                 </span>
@@ -479,7 +479,7 @@ export function StudioBrushTraitImportControls({ settings, onSettingsChange }: T
             setStatus({ tone: "done", message: frozenStatus4Text("studio.frozenStatus4.mixer.stabilized", { count: quality.issues.length }, "연속 획 품질 위험 {count}건을 보수적으로 안정화했어요.") });
           }}
           className={cn(
-            "mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/25 px-3 py-2.5 text-[0.68rem] font-bold text-accent transition-colors hover:bg-accent-soft/45",
+            "mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft/25 px-3 py-2.5 text-xs font-bold text-accent transition-colors hover:bg-accent-soft/45",
             STUDIO_FOCUS_RING,
           )}
         >
@@ -491,7 +491,7 @@ export function StudioBrushTraitImportControls({ settings, onSettingsChange }: T
         <p
           role="status"
           className={cn(
-            "mt-3 flex items-start gap-1.5 rounded-lg border px-2.5 py-2 text-[0.66rem] font-medium leading-relaxed",
+            "mt-3 flex items-start gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium leading-relaxed",
             status.tone === "done"
               ? "border-good/30 bg-good/5 text-good"
               : "border-warn/35 bg-warn/5 text-warn",
@@ -557,10 +557,10 @@ export function StudioBrushSaveAsCustomControls({ snapshot, baseBrushName }: Sav
       description="캐리어·펜촉·질감·반응·엔진 프로그램과 레시피 결과를 하나의 재현 가능한 브러시로 저장해요."
     >
       <ul aria-label="저장될 브러시 구성 요약" className="mb-2.5 flex flex-wrap gap-1.5">
-        <li className="rounded-lg border border-line bg-raised px-2 py-1 text-[0.64rem] font-semibold text-fg-2">
+        <li className="rounded-lg border border-line bg-raised px-2 py-1 text-xs font-semibold text-fg-2">
           기반 {baseBrushName}
         </li>
-        <li className="rounded-lg border border-line bg-raised px-2 py-1 text-[0.64rem] font-semibold text-fg-2">
+        <li className="rounded-lg border border-line bg-raised px-2 py-1 text-xs font-semibold text-fg-2">
           엔진 프로그램 {engineProgramCount}개
         </li>
       </ul>
@@ -575,7 +575,7 @@ export function StudioBrushSaveAsCustomControls({ snapshot, baseBrushName }: Sav
           <label htmlFor={nameId} className="text-xs font-semibold text-fg-2">
             새 브러시 이름
           </label>
-          <span aria-hidden="true" className="text-[0.64rem] tabular-nums text-fg-3">
+          <span aria-hidden="true" className="text-xs tabular-nums text-fg-3">
             {name.length}/40
           </span>
         </div>
@@ -614,7 +614,7 @@ export function StudioBrushSaveAsCustomControls({ snapshot, baseBrushName }: Sav
           </button>
         </div>
         {nameError ? (
-          <p id={nameErrorId} role="alert" className="text-[0.66rem] font-medium leading-relaxed text-bad">
+          <p id={nameErrorId} role="alert" className="text-xs font-medium leading-relaxed text-bad">
             {nameError}
           </p>
         ) : null}
@@ -660,7 +660,7 @@ export function StudioBrushSaveAsCustomControls({ snapshot, baseBrushName }: Sav
           role="status"
           data-studio-brush-save-custom-status={status.tone}
           className={cn(
-            "mt-2 text-[0.66rem] font-medium leading-relaxed",
+            "mt-2 text-xs font-medium leading-relaxed",
             status.tone === "done" ? "text-good" : "text-warn",
           )}
         >
@@ -676,7 +676,7 @@ export function StudioBrushComposerIntro({ fullEditorHref }: { readonly fullEdit
     <div className="space-y-2">
       <StudioSectionHeader title="엔진 믹서 · 빠른 튜닝" description="캔버스 작업을 유지한 채 촉·종이·안료·물성을 조합해 내 브러시로 저장해요. 12슬롯 그래프·A/B 비교는 전체 제작 스튜디오에서 이어서 편집하세요." />
       {fullEditorHref ? (
-        <a href={fullEditorHref} data-studio-brush-tier2-handoff="true" className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/45 px-2.5 py-1 text-[0.68rem] font-semibold text-accent hover:bg-accent-soft", STUDIO_FOCUS_RING)}>
+        <a href={fullEditorHref} data-studio-brush-tier2-handoff="true" className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/45 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent-soft", STUDIO_FOCUS_RING)}>
           브러시 스튜디오 전체 제작(V6) 열기 →
         </a>
       ) : null}
@@ -746,7 +746,7 @@ export function StudioBrushWatercolorProgramControls({
           <option key={id} value={id}>{text}</option>
         ))}
       </select>
-      <span className="mt-1 block text-[0.62rem] leading-relaxed text-fg-3">{hint}</span>
+      <span className="mt-1 block text-xs leading-relaxed text-fg-3">{hint}</span>
     </label>
   );
 
@@ -765,7 +765,7 @@ export function StudioBrushWatercolorProgramControls({
               aria-pressed={selected}
               onClick={() => emit(recipe.bloom, recipe.bake)}
               className={cn(
-                "min-h-9 rounded-lg border px-2 py-1 text-[0.62rem] font-semibold transition-colors",
+                "min-h-9 rounded-lg border px-2 py-1 text-xs font-semibold transition-colors",
                 selected
                   ? "border-accent bg-accent-soft text-fg"
                   : "border-line bg-card/45 text-fg-3 hover:bg-raised",
@@ -798,7 +798,7 @@ export function StudioBrushWatercolorProgramControls({
           type="button"
           onClick={() => emit(bloomId, "")}
           className={cn(
-            "mt-2 flex w-full items-center gap-1.5 rounded-lg border border-warn/35 bg-warn/5 px-2.5 py-2 text-left text-[0.65rem] font-medium text-warn",
+            "mt-2 flex w-full items-center gap-1.5 rounded-lg border border-warn/35 bg-warn/5 px-2.5 py-2 text-left text-xs font-medium text-warn",
             STUDIO_FOCUS_RING,
           )}
         >

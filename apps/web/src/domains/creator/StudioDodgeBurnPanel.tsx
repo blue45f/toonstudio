@@ -103,9 +103,9 @@ export function StudioDodgeBurnPanel({
         >
           <Contrast size={12} aria-hidden />
           {help.actionName}
-          <span className="text-[0.66rem] font-medium text-fg-3">{help.technicalName}</span>
+          <span className="text-xs font-medium text-fg-3">{help.technicalName}</span>
         </h3>
-        <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3 text-pretty">
+        <p className="mt-0.5 text-xs leading-relaxed text-fg-3 text-pretty">
           {help.summary}
         </p>
       </div>

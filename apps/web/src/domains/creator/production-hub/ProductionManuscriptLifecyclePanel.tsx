@@ -82,13 +82,13 @@ function RevisionIdentity({
     accent: "border-accent/25 bg-accent-soft/20",
   } as const;
   return <div className={cn("min-w-0 rounded-2xl border p-3", tones[tone])}>
-    <p className="text-[0.625rem] font-black uppercase tracking-[0.14em] text-fg-3">{label}</p>
+    <p className="text-xs font-bold uppercase tracking-[0.14em] text-fg-3">{label}</p>
     {revision ? <>
-      <p className="mt-1 truncate text-sm font-black text-fg">
+      <p className="mt-1 truncate text-sm font-bold text-fg">
         {productionManuscriptRevisionLabel(revision.kind)}
       </p>
-      <p className="mt-1 truncate font-mono text-[0.625rem] text-fg-3">{revision.id}</p>
-      <p className="mt-1 text-[0.6875rem] text-fg-2">{formatDate(revision.createdAt)}</p>
+      <p className="mt-1 truncate font-mono text-xs text-fg-3">{revision.id}</p>
+      <p className="mt-1 text-xs text-fg-2">{formatDate(revision.createdAt)}</p>
     </> : <p className="mt-2 text-sm font-bold text-fg-3">{fallback}</p>}
   </div>;
 }
@@ -106,17 +106,17 @@ export function ProductionManuscriptLifecyclePanel({ process, onOpen, compact = 
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <span className={cn(
-            "inline-flex min-h-7 items-center rounded-full border px-2.5 text-[0.6875rem] font-bold",
+            "inline-flex min-h-7 items-center rounded-full border px-2.5 text-xs font-bold",
             phaseTone(process.lifecyclePhase),
           )}>
             <CircleDot className="mr-1 size-3.5" aria-hidden="true" />
             {productionManuscriptLifecycleLabel(process.lifecyclePhase)}
           </span>
-          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[0.6875rem] font-bold text-fg-2">
+          <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-2">
             {process.artifact.scope.episodeId ?? "프로젝트 공통"} · {process.label}
           </span>
         </div>
-        <h2 id={`manuscript-lifecycle-${process.artifact.id}`} className="mt-2 truncate text-xl font-black text-fg">
+        <h2 id={`manuscript-lifecycle-${process.artifact.id}`} className="mt-2 truncate text-xl font-bold text-fg">
           {process.artifact.title}
         </h2>
         <p className="mt-1 text-sm leading-6 text-fg-2">
@@ -126,7 +126,7 @@ export function ProductionManuscriptLifecyclePanel({ process, onOpen, compact = 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onOpen("versions")} className={buttonClass({ variant: "outline", size: "sm" })}>
           <GitCompareArrows className="size-4" aria-hidden="true" /> 버전·비교
-          {snapshotCount > 0 ? <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.6875rem] font-black text-accent">
+          {snapshotCount > 0 ? <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
             {snapshotCount}
           </span> : null}
         </button>
@@ -153,7 +153,7 @@ export function ProductionManuscriptLifecyclePanel({ process, onOpen, compact = 
                   : "border-line bg-panel text-fg-3",
           )} aria-current={current ? "step" : undefined}>
             <Icon className="size-4" aria-hidden="true" />
-            <span className="mt-1 truncate text-[0.625rem] font-bold">{label}</span>
+            <span className="mt-1 truncate text-xs font-bold">{label}</span>
           </div>
         </li>;
       })}
@@ -171,8 +171,8 @@ export function ProductionManuscriptLifecyclePanel({ process, onOpen, compact = 
     </div> : null}
     {hasActiveReview && process.latestReview ? <div className="mt-3 flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <p className="truncate text-xs font-black text-fg">{process.latestReview.title}</p>
-        <p className="mt-1 text-[0.6875rem] text-fg-3">
+        <p className="truncate text-xs font-bold text-fg">{process.latestReview.title}</p>
+        <p className="mt-1 text-xs text-fg-3">
           검토자 {process.latestReview.reviewerIds.length}명 · 필수 수정 {process.latestReview.openRequiredCommentCount}개
         </p>
       </div>

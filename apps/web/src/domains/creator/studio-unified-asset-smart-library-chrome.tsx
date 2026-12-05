@@ -4,7 +4,7 @@ import {
   Clock3,
   Library,
   Star,
-  WandSparkles,
+  Compass,
 } from "lucide-react";
 
 import type {
@@ -62,11 +62,11 @@ export function StudioUnifiedAssetSmartLibraryHeader({
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="min-w-0">
-        <p className="inline-flex items-center gap-1 text-xs font-black text-fg">
-          <WandSparkles size={14} className="text-accent" aria-hidden />
+        <p className="inline-flex items-center gap-1 text-xs font-bold text-fg">
+          <Compass size={14} className="text-accent" aria-hidden />
           Smart library
         </p>
-        <p className="mt-0.5 truncate text-[0.58rem] text-fg-3">
+        <p className="mt-0.5 truncate text-xs text-fg-3">
           {visibleCount} / {totalCount}개 · {persistence === "memory" ? "세션 보관" : "기기 저장"}
         </p>
       </div>
@@ -116,7 +116,7 @@ export function StudioUnifiedAssetShelfNav({
             aria-pressed={selected === option.id}
             aria-label={`${option.label} ${count}`}
             className={cn(
-              "flex min-h-11 min-w-0 flex-col items-center justify-center rounded-lg px-1 text-[0.55rem] font-bold transition-colors",
+              "flex min-h-11 min-w-0 flex-col items-center justify-center rounded-lg px-1 text-xs font-bold transition-colors",
               SMART_LIBRARY_FOCUS,
               selected === option.id
                 ? "bg-accent text-on-accent shadow-sm"

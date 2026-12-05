@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { Calculator, CheckCircle2, Clock, FileCheck2, ShieldCheck, Sparkles } from "lucide-react";
+import { Calculator, CheckCircle2, Clock, FileCheck2, ShieldCheck, Compass } from "lucide-react";
 
 import {
   evaluateInstantQuoteAndSpecialistMatch,
@@ -124,7 +124,7 @@ export function CollaborationInstantQuoteMatcherSuite({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-xs font-bold text-accent">
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <Compass className="size-3.5" aria-hidden="true" />
               {bt(
                 "Soomgo · Wishket · Kmong 역공학 내재화",
                 "Soomgo · Wishket · Kmong Internalized"
@@ -152,13 +152,13 @@ export function CollaborationInstantQuoteMatcherSuite({
           data-testid="instant-quote-total-badge"
           className="rounded-2xl border border-accent/40 bg-accent/10 px-4 py-3 text-right"
         >
-          <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-fg-3">
+          <p className="text-xs font-bold uppercase tracking-wider text-fg-3">
             {bt("예상 총 의뢰 금액", "Estimated Episode Total")}
           </p>
-          <p className="mt-0.5 text-2xl font-black text-fg">
+          <p className="mt-0.5 text-2xl font-bold text-fg">
             ₩{evaluation.estimatedTotalKRW.toLocaleString("ko-KR")}
           </p>
-          <p className="text-[0.6875rem] text-fg-2">
+          <p className="text-xs text-fg-2">
             {bt(
               `컷당 ₩${evaluation.perCutUnitKRW.toLocaleString("ko-KR")} × ${evaluation.clampedCutCount}컷`,
               `₩${evaluation.perCutUnitKRW.toLocaleString("en-US")}/cut × ${evaluation.clampedCutCount} cuts`
@@ -277,7 +277,7 @@ export function CollaborationInstantQuoteMatcherSuite({
                 data-testid={`quote-milestone-${slice.stepId}`}
                 className="rounded-xl border border-line bg-panel p-3"
               >
-                <p className="text-[0.6875rem] font-semibold text-fg-3">
+                <p className="text-xs font-semibold text-fg-3">
                   {bt(slice.labelKo, slice.labelEn)}
                 </p>
                 <p className="mt-1 text-base font-extrabold text-fg">
@@ -342,10 +342,10 @@ export function CollaborationInstantQuoteMatcherSuite({
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[0.6875rem] font-extrabold text-accent">
+                    <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-extrabold text-accent">
                       {bt(`매칭도 ${pro.matchScore}%`, `Match ${pro.matchScore}%`)}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[0.6875rem] text-fg-3">
+                    <span className="inline-flex items-center gap-1 text-xs text-fg-3">
                       <Clock className="size-3" aria-hidden="true" />
                       {bt(`평균 ${pro.avgResponseMinutes}분 응답`, `${pro.avgResponseMinutes}m response`)}
                     </span>
@@ -360,7 +360,7 @@ export function CollaborationInstantQuoteMatcherSuite({
                     {pro.verifiedTools.map((tool) => (
                       <span
                         key={tool}
-                        className="rounded border border-line bg-panel px-2 py-0.5 text-[0.6875rem] text-fg-3"
+                        className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg-3"
                       >
                         {tool}
                       </span>
@@ -368,7 +368,7 @@ export function CollaborationInstantQuoteMatcherSuite({
                   </div>
                 </div>
                 <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5">
-                  <span className="text-[0.6875rem] text-fg-3">
+                  <span className="text-xs text-fg-3">
                     {bt(`누적 완주 ${pro.completedEpisodes}회차`, `${pro.completedEpisodes} episodes done`)}
                   </span>
                   <button

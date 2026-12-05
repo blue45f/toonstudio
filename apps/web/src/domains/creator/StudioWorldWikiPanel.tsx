@@ -144,7 +144,7 @@ export function StudioWorldWikiPanel({
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="truncate text-sm font-semibold text-fg">
                       {source.name || source.id}
-                      <span className="ml-2 text-[0.68rem] font-medium text-fg-3">
+                      <span className="ml-2 text-xs font-medium text-fg-3">
                         {STUDIO_WIKI_KIND_LABELS[source.kind].ko}
                       </span>
                     </p>
@@ -153,7 +153,7 @@ export function StudioWorldWikiPanel({
                         {source.summary || source.details}
                       </p>
                     )}
-                    <p className="mt-1 text-[0.68rem] font-medium" role="status">
+                    <p className="mt-1 text-xs font-medium" role="status">
                       {visibleNow ? (
                         <span className="text-good">지금 공개 중</span>
                       ) : blockedByBoundary ? (
@@ -192,7 +192,7 @@ export function StudioWorldWikiPanel({
                         }
                         className={`${CONTROL_CLASS} w-24 tabular-nums`}
                       />
-                      <span className="text-[0.68rem] text-fg-3">화에 처음 등장</span>
+                      <span className="text-xs text-fg-3">화에 처음 등장</span>
                     </span>
                   </label>
 

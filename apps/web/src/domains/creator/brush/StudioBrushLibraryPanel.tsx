@@ -790,12 +790,12 @@ export function StudioBrushLibraryPanel({
     >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-[0.68rem] font-semibold text-fg-2">내 브러시 · 사용자 설정</p>
-          <p className="text-[0.6rem] tabular-nums text-fg-3">
+          <p className="text-xs font-semibold text-fg-2">내 브러시 · 사용자 설정</p>
+          <p className="text-xs tabular-nums text-fg-3">
             {brushLibraryAuthorityLabel(repositoryAuthority, displayedTotal)}
           </p>
         </div>
-        <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-line px-2 text-[0.62rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-within:outline focus-within:outline-2 focus-within:outline-accent lg:min-h-8">
+        <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-line px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-within:outline focus-within:outline-2 focus-within:outline-accent lg:min-h-8">
           {importing
             ? <LoaderCircle size={12} className="animate-spin" aria-hidden />
             : <Upload size={12} aria-hidden />}
@@ -826,7 +826,7 @@ export function StudioBrushLibraryPanel({
           aria-pressed={pinnedOnly}
           onClick={() => setPinnedOnly((active) => !active)}
           className={cx(
-            "flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line px-2 text-[0.62rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8",
+            "flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8",
             pinnedOnly ? "bg-accent-soft text-accent" : "text-fg-3 hover:bg-raised hover:text-fg",
           )}
         >
@@ -835,8 +835,8 @@ export function StudioBrushLibraryPanel({
         </button>
       </div>
 
-      {error ? <p className="text-[0.64rem] leading-relaxed text-bad" role="alert">{error}</p> : null}
-      {doneMsg && !error ? <p className="text-[0.64rem] leading-relaxed text-good" role="status">{doneMsg}</p> : null}
+      {error ? <p className="text-xs leading-relaxed text-bad" role="alert">{error}</p> : null}
+      {doneMsg && !error ? <p className="text-xs leading-relaxed text-good" role="status">{doneMsg}</p> : null}
       {shareTarget ? <StudioBrushShareDialogEntry key={shareTarget.brush.id} {...shareTarget} onClose={() => setShareTarget(null)} /> : null}
 
       <button
@@ -846,7 +846,7 @@ export function StudioBrushLibraryPanel({
         aria-expanded={creatorOpen}
         disabled={repositoryAuthority === "loading" || repositoryAuthority === "error"}
         className={cx(
-          "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line text-[0.68rem] font-semibold transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-9",
+          "flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line text-xs font-semibold transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-9",
           creatorOpen ? "bg-raised text-fg" : "text-fg-2"
         )}
       >
@@ -876,7 +876,7 @@ export function StudioBrushLibraryPanel({
             }}
             className="h-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none focus:border-accent lg:h-8"
           />
-          <button type="button" onClick={() => void handleSaveCurrent()} className="min-h-11 rounded-lg bg-accent text-[0.68rem] font-semibold text-on-accent hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-8">
+          <button type="button" onClick={() => void handleSaveCurrent()} className="min-h-11 rounded-lg bg-accent text-xs font-semibold text-on-accent hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-8">
             {repositoryAuthority === "sqlite" ? "저장" : "세션에 보관"}
           </button>
         </div>
@@ -884,7 +884,7 @@ export function StudioBrushLibraryPanel({
 
       {orderedBrushes.length > 0 ? (
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <span className="shrink-0 text-[0.62rem] font-semibold text-fg-3">노출</span>
+          <span className="shrink-0 text-xs font-semibold text-fg-3">노출</span>
           <div
             role="group"
             aria-label="브러시 노출 단계 필터"
@@ -899,7 +899,7 @@ export function StudioBrushLibraryPanel({
                 data-studio-brush-exposure-tier-option={option.id}
                 onClick={() => setExposureTier(option.id)}
                 className={cx(
-                  "flex min-h-11 min-w-0 items-center justify-center rounded-lg px-2 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8",
+                  "flex min-h-11 min-w-0 items-center justify-center rounded-lg px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8",
                   exposureTier === option.id
                     ? "bg-raised text-fg"
                     : "text-fg-3 hover:bg-raised/70 hover:text-fg"
@@ -914,7 +914,7 @@ export function StudioBrushLibraryPanel({
 
       {orderedBrushes.length > 0 ? (
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <span className="shrink-0 text-[0.62rem] font-semibold text-fg-3">표시</span>
+          <span className="shrink-0 text-xs font-semibold text-fg-3">표시</span>
           <div
             role="group"
             aria-label="내 브러시 표시 방식"
@@ -928,7 +928,7 @@ export function StudioBrushLibraryPanel({
               data-studio-saved-brush-view-option="stroke"
               onClick={() => setViewMode("stroke")}
               className={cx(
-                "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8",
+                "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8",
                 viewMode === "stroke"
                   ? "bg-raised text-fg"
                   : "text-fg-3 hover:bg-raised/70 hover:text-fg"
@@ -945,7 +945,7 @@ export function StudioBrushLibraryPanel({
               data-studio-saved-brush-view-option="text"
               onClick={() => setViewMode("text")}
               className={cx(
-                "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8",
+                "flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8",
                 viewMode === "text"
                   ? "bg-raised text-fg"
                   : "text-fg-3 hover:bg-raised/70 hover:text-fg"
@@ -959,7 +959,7 @@ export function StudioBrushLibraryPanel({
       ) : null}
 
       {orderedBrushes.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[0.64rem] leading-relaxed text-fg-3">
+        <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs leading-relaxed text-fg-3">
           {repositoryAuthority === "sqlite"
             ? "현재 펜 설정을 저장하면 모바일에서도 바로 꺼내 쓸 수 있어요."
             : repositoryAuthority === "memory-session"
@@ -971,7 +971,7 @@ export function StudioBrushLibraryPanel({
           {visibleBrushes.length === 0 ? (
             <p
               data-studio-brush-exposure-empty={exposureTier}
-              className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[0.64rem] leading-relaxed text-fg-3"
+              className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs leading-relaxed text-fg-3"
             >
               {exposureEmptyMessage}
             </p>
@@ -1007,15 +1007,15 @@ export function StudioBrushLibraryPanel({
                     onKeyDown={handleRenameKeyDown}
                     // eslint-disable-next-line jsx-a11y/no-autofocus -- 사용자가 복제/이름 변경을 요청한 직후의 인라인 편집이다.
                     autoFocus
-                    className="min-h-11 min-w-0 flex-1 rounded-md border border-accent bg-panel px-2 py-1 text-[0.7rem] text-fg outline-none lg:min-h-8"
+                    className="min-h-11 min-w-0 flex-1 rounded-md border border-accent bg-panel px-2 py-1 text-xs text-fg outline-none lg:min-h-8"
                   />
                 ) : (
-                  <span className="min-w-0 flex-1 truncate text-[0.7rem] font-semibold text-fg" title={brush.name}>
+                  <span className="min-w-0 flex-1 truncate text-xs font-semibold text-fg" title={brush.name}>
                     {brush.name}
                   </span>
                 )}
                 {activeBrushId === brush.id ? (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.55rem] font-bold text-accent">
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
                     <Check size={10} strokeWidth={3} aria-hidden /> 사용 중
                   </span>
                 ) : null}
@@ -1064,7 +1064,7 @@ export function StudioBrushLibraryPanel({
                     />
                   </span>
                 )}
-                <span className="min-w-0 flex-1 text-[0.62rem] leading-snug text-fg-3">
+                <span className="min-w-0 flex-1 text-xs leading-snug text-fg-3">
                   <span className="block truncate text-fg-2">{savedBrushPresetLabel(brush)} · {brush.strokeWidth}px · {Math.round(brush.brushOpacity * 100)}%</span>
                   {viewMode === "stroke" ? (
                     <>
@@ -1091,7 +1091,7 @@ export function StudioBrushLibraryPanel({
                       if (details instanceof HTMLDetailsElement) details.open = false;
                       event.currentTarget.focus({ preventScroll: true });
                     }}
-                    className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-2 text-[0.62rem] font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8 [&::-webkit-details-marker]:hidden"
+                    className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-2 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8 [&::-webkit-details-marker]:hidden"
                   >
                     <span>변형군 · 형제 {variantSiblings.length}종</span>
                     <ChevronDown
@@ -1113,14 +1113,14 @@ export function StudioBrushLibraryPanel({
                               type="button"
                               onClick={() => void handleApplySavedBrush(sibling)}
                               aria-label={`${entry.label} 변형 브러시 적용 · 저장 브러시 ${sibling.name}`}
-                              className="flex min-h-11 items-center rounded-lg border border-line px-2 text-[0.6rem] font-medium text-fg-2 transition-colors hover:border-accent hover:bg-accent-soft/30 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8"
+                              className="flex min-h-11 items-center rounded-lg border border-line px-2 text-xs font-medium text-fg-2 transition-colors hover:border-accent hover:bg-accent-soft/30 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8"
                             >
                               {entry.label}
                             </button>
                           ) : (
                             <span
                               title={frozenStatusText("studio.frozenStatus.brush.variantEmpty", "이 변형 프리셋으로 저장한 브러시가 없어요. 브러시 카탈로그에서 고를 수 있어요")}
-                              className="flex min-h-11 items-center rounded-lg border border-dashed border-line/60 px-2 text-[0.6rem] text-fg-3 lg:min-h-8"
+                              className="flex min-h-11 items-center rounded-lg border border-dashed border-line/60 px-2 text-xs text-fg-3 lg:min-h-8"
                             >
                               {entry.label}
                             </span>
@@ -1141,7 +1141,7 @@ export function StudioBrushLibraryPanel({
                     if (details instanceof HTMLDetailsElement) details.open = false;
                     event.currentTarget.focus({ preventScroll: true });
                   }}
-                  className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-2 text-[0.62rem] font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8 [&::-webkit-details-marker]:hidden"
+                  className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg px-2 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8 [&::-webkit-details-marker]:hidden"
                 >
                   <span>관리 · 덮어쓰기, 복제, 공유</span>
                   <ChevronDown
@@ -1151,26 +1151,26 @@ export function StudioBrushLibraryPanel({
                   />
                 </summary>
                 <div className="grid grid-cols-3 gap-1 pt-1 sm:grid-cols-6">
-                <button type="button" onClick={() => void handleOverwrite(brush)} aria-label={`${brush.name} 브러시를 지금 설정으로 덮어쓰기`} title={repositoryAuthority === "sqlite" ? "지금 설정으로 덮어쓰기 (같은 브러시에 저장)" : "지금 설정으로 덮어쓰기 (현재 세션에만 반영)"} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-[0.6rem] font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
+                <button type="button" onClick={() => void handleOverwrite(brush)} aria-label={`${brush.name} 브러시를 지금 설정으로 덮어쓰기`} title={repositoryAuthority === "sqlite" ? "지금 설정으로 덮어쓰기 (같은 브러시에 저장)" : "지금 설정으로 덮어쓰기 (현재 세션에만 반영)"} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
                   <RefreshCw size={12} aria-hidden /> 덮어쓰기
                 </button>
-                <button type="button" onClick={() => void handleDuplicate(brush.id)} aria-label={`${brush.name} 복제`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-[0.6rem] font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
+                <button type="button" onClick={() => void handleDuplicate(brush.id)} aria-label={`${brush.name} 복제`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
                   <Copy size={12} aria-hidden /> 복제
                 </button>
-                <button type="button" onClick={(event) => startRename(brush, event.currentTarget)} aria-label={`${brush.name} 이름 변경`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-[0.6rem] font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
+                <button type="button" onClick={(event) => startRename(brush, event.currentTarget)} aria-label={`${brush.name} 이름 변경`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
                   <Pencil size={12} aria-hidden /> 이름
                 </button>
-                <button type="button" onClick={() => void handleExport(brush)} aria-label={`${brush.name} 내보내기`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-[0.6rem] font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
+                <button type="button" onClick={() => void handleExport(brush)} aria-label={`${brush.name} 내보내기`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
                   <Download size={12} aria-hidden /> 내보내기
                 </button>
                 <button type="button" onClick={(event) => {
                   setError(null);
                   setDoneMsg(null);
                   setShareTarget({ brush, trigger: event.currentTarget });
-                }} aria-haspopup="dialog" aria-label={`${brush.name} 브러시 공유`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-[0.6rem] font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
+                }} aria-haspopup="dialog" aria-label={`${brush.name} 브러시 공유`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
                   <Share2 size={12} aria-hidden /> 공유
                 </button>
-                <button type="button" onClick={() => void handleDelete(brush.id)} aria-label={`${brush.name} 브러시 삭제`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-[0.6rem] font-medium text-fg-3 hover:bg-bad/10 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
+                <button type="button" onClick={() => void handleDelete(brush.id)} aria-label={`${brush.name} 브러시 삭제`} className="flex min-h-11 items-center justify-center gap-1 rounded-lg text-xs font-medium text-fg-3 hover:bg-bad/10 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:min-h-8">
                   <Trash2 size={12} aria-hidden /> 삭제
                 </button>
                 </div>
@@ -1186,7 +1186,7 @@ export function StudioBrushLibraryPanel({
               type="button"
               disabled={pageLoading || repositoryBusy}
               onClick={() => void handleLoadMore()}
-              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-60 lg:min-h-9"
+              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-60 lg:min-h-9"
             >
               {pageLoading ? <LoaderCircle size={13} className="animate-spin" aria-hidden /> : null}
               {pageLoading ? frozenStatusText("studio.frozenStatus.brush.loadingMore", "불러오는 중…") : r45BrushStatusText("r45cat1.brush.library.loadMore", { loaded: brushes.length, total: displayedTotal }, "더 불러오기 ({loaded}/{total})")}

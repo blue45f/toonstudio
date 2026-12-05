@@ -135,18 +135,25 @@
   --color-domain-soft: var(--spectrum-domain-pigment-soft);
   --color-domain-border: var(--spectrum-domain-pigment-border);
   --color-domain-on: var(--spectrum-domain-pigment-on);
+  /* 미디어·아트워크 위 영구 다크 스크림 시맨틱 토큰 (주간/야간 모두 >= 10:1 대비 보장) */
+  --color-scrim: oklch(0.12 0.01 70);
+  --color-on-scrim: oklch(0.97 0.008 85);
+  --color-scrim-line: oklch(0.97 0.008 85 / 0.22);
 
-  /* 타이포 — grotesque=데이터/serif=문학/sans=한국어UI */
+  /* 타이포 — grotesque=데이터/serif=문학/sans=한국어UI/mono=코드·단축키 */
   --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont,
     "Segoe UI", system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), "Space Grotesk", var(--font-sans);
+  --font-display: var(--font-space-grotesk, "Space Grotesk"), "Space Grotesk", var(--font-sans);
   --font-serif: "Nanum Myeongjo", "Pretendard Variable", ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
 
   /* 모션 */
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* 반경 */
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
   --radius-xl: 1.1rem;
   --radius-2xl: 1.4rem;
 
@@ -890,6 +897,7 @@ select:not([multiple]):not([size]):not([data-select-native]) {
 @media (prefers-contrast: more) {
   [data-app-tooltip-layer="true"] {
     border-width: 2px;
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }

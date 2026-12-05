@@ -134,7 +134,7 @@ export function BranchingTransferPanel({ graph, onImport }: BranchingTransferPan
 
       <div className="mt-4 grid gap-6 lg:grid-cols-2">
         <div>
-          <h4 className="text-sm font-black text-fg">{t("branchingCuttoon.transfer.exportHeading")}</h4>
+          <h4 className="text-sm font-bold text-fg">{t("branchingCuttoon.transfer.exportHeading")}</h4>
           <p className={cn(BC_HINT, "mt-1")}>{t("branchingCuttoon.transfer.exportHint")}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={exportAsFile} className={BC_PRIMARY_BUTTON}>
@@ -149,7 +149,7 @@ export function BranchingTransferPanel({ graph, onImport }: BranchingTransferPan
         </div>
 
         <div>
-          <h4 className="text-sm font-black text-fg">{t("branchingCuttoon.transfer.importHeading")}</h4>
+          <h4 className="text-sm font-bold text-fg">{t("branchingCuttoon.transfer.importHeading")}</h4>
           <p className={cn(BC_HINT, "mt-1")}>{t("branchingCuttoon.transfer.importHint")}</p>
           <label htmlFor={fileId} className={cn(BC_LABEL, "mt-3")}>{t("branchingCuttoon.transfer.fileField")}</label>
           <input

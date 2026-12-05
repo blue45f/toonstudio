@@ -46,13 +46,13 @@ export function ProductionProcessBoard({
             >
               <header className="mb-3 flex min-h-11 items-center justify-between gap-2">
                 <h3 className="flex min-w-0 items-center gap-2 text-sm font-bold text-fg">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-accent-soft text-[0.6875rem] font-black text-accent">{index + 1}</span>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-accent-soft text-xs font-bold text-accent">{index + 1}</span>
                   <span className="truncate">{label}</span>
                 </h3>
                 <span className="rounded-lg bg-card px-2 py-1 text-xs font-bold tabular-nums text-fg-2">{column.tasks.length}</span>
               </header>
               <p
-                className={cn("mb-3 flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[0.6875rem]", full ? "border-warn/40 text-warn" : "border-line text-fg-3")}
+                className={cn("mb-3 flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs", full ? "border-warn/40 text-warn" : "border-line text-fg-3")}
                 title={bt("동시에 작업 중인 수 / 팀 한도", "In progress / team limit")}
               >
                 <Gauge className="size-3.5" aria-hidden="true" />

@@ -416,7 +416,7 @@ export function ProductionStudioErpBottleneckSuite() {
           data-testid="erp-kpi-total-series"
           style={{ padding: "0.65rem", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc" }}
         >
-          <div style={{ fontSize: "0.73rem", color: "#475569" }}>동시 가동 연재작</div>
+          <div style={{ fontSize: "0.75rem", color: "#475569" }}>동시 가동 연재작</div>
           <strong style={{ fontSize: "1.05rem" }}>{fleetSummary.totalSeriesCount}편</strong>
         </div>
         <div
@@ -428,21 +428,21 @@ export function ProductionStudioErpBottleneckSuite() {
             background: fleetSummary.coloringDelayedCount > 0 ? "#fef2f2" : "#f8fafc",
           }}
         >
-          <div style={{ fontSize: "0.73rem", color: "#991b1b" }}>채색(03 컬러) 밀림 작품</div>
+          <div style={{ fontSize: "0.75rem", color: "#991b1b" }}>채색(03 컬러) 밀림 작품</div>
           <strong style={{ fontSize: "1.05rem", color: "#b91c1c" }}>{fleetSummary.coloringDelayedCount}편</strong>
         </div>
         <div
           data-testid="erp-kpi-low-buffer"
           style={{ padding: "0.65rem", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc" }}
         >
-          <div style={{ fontSize: "0.73rem", color: "#475569" }}>사전제작 세이브 부족(&lt;2화)</div>
+          <div style={{ fontSize: "0.75rem", color: "#475569" }}>사전제작 세이브 부족(&lt;2화)</div>
           <strong style={{ fontSize: "1.05rem" }}>{fleetSummary.lowBufferSeriesCount}편</strong>
         </div>
         <div
           data-testid="erp-kpi-avg-buffer"
           style={{ padding: "0.65rem", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc" }}
         >
-          <div style={{ fontSize: "0.73rem", color: "#475569" }}>평균 사전제작 세이브</div>
+          <div style={{ fontSize: "0.75rem", color: "#475569" }}>평균 사전제작 세이브</div>
           <strong style={{ fontSize: "1.05rem" }}>{fleetSummary.averageBufferEpisodes}화</strong>
         </div>
       </div>
@@ -569,7 +569,7 @@ export function ProductionStudioErpBottleneckSuite() {
                   style={{
                     marginTop: "0.25rem",
                     padding: "0.28rem 0.55rem",
-                    fontSize: "0.73rem",
+                    fontSize: "0.75rem",
                     fontWeight: 700,
                     borderRadius: "6px",
                     border: "1px solid #0284c7",

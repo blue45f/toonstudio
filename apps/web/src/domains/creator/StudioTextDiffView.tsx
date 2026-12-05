@@ -41,10 +41,10 @@ function DiffLineRow({ line }: { line: StudioTextDiffLine }) {
     return (
       <li className="px-3 py-1.5">
         <div className="flex gap-2">
-          <span className="w-8 shrink-0 select-none text-right text-[0.65rem] leading-5 tabular-nums text-fg-3">
+          <span className="w-8 shrink-0 select-none text-right text-xs leading-5 tabular-nums text-fg-3">
             {line.beforeLineNumber ?? ""}
           </span>
-          <span className="w-3 shrink-0 select-none text-center text-[0.65rem] font-bold leading-5 text-bad" aria-hidden>
+          <span className="w-3 shrink-0 select-none text-center text-xs font-bold leading-5 text-bad" aria-hidden>
             −
           </span>
           <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-xs leading-5 text-fg-2">
@@ -52,10 +52,10 @@ function DiffLineRow({ line }: { line: StudioTextDiffLine }) {
           </p>
         </div>
         <div className="flex gap-2">
-          <span className="w-8 shrink-0 select-none text-right text-[0.65rem] leading-5 tabular-nums text-fg-3">
+          <span className="w-8 shrink-0 select-none text-right text-xs leading-5 tabular-nums text-fg-3">
             {line.afterLineNumber ?? ""}
           </span>
-          <span className="w-3 shrink-0 select-none text-center text-[0.65rem] font-bold leading-5 text-good" aria-hidden>
+          <span className="w-3 shrink-0 select-none text-center text-xs font-bold leading-5 text-good" aria-hidden>
             +
           </span>
           <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-xs leading-5 text-fg">
@@ -88,10 +88,10 @@ function DiffLineRow({ line }: { line: StudioTextDiffLine }) {
 
   return (
     <li className={`flex gap-2 px-3 py-1 ${rowClass}`}>
-      <span className="w-8 shrink-0 select-none text-right text-[0.65rem] leading-5 tabular-nums text-fg-3">
+      <span className="w-8 shrink-0 select-none text-right text-xs leading-5 tabular-nums text-fg-3">
         {lineNumber ?? ""}
       </span>
-      <span className={`w-3 shrink-0 select-none text-center text-[0.65rem] font-bold leading-5 ${markerClass}`} aria-hidden>
+      <span className={`w-3 shrink-0 select-none text-center text-xs font-bold leading-5 ${markerClass}`} aria-hidden>
         {marker}
       </span>
       <p className={`min-w-0 flex-1 whitespace-pre-wrap break-words text-xs leading-5 ${textClass}`}>
@@ -121,11 +121,11 @@ export function StudioTextDiffView({
     <section aria-label={title} className="rounded-xl border border-line bg-card/30">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-2.5">
         <h4 className="text-xs font-bold text-fg">{title}</h4>
-        <p className="text-[0.68rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           {beforeLabel} → {afterLabel}
         </p>
         {!diff.identical ? (
-          <p className="ml-auto flex gap-2 text-[0.68rem] font-semibold" aria-label="텍스트 변경 요약">
+          <p className="ml-auto flex gap-2 text-xs font-semibold" aria-label="텍스트 변경 요약">
             {summary.addedLines > 0 ? <span className="text-good">+{summary.addedLines}줄</span> : null}
             {summary.removedLines > 0 ? <span className="text-bad">−{summary.removedLines}줄</span> : null}
             {summary.modifiedLines > 0 ? (

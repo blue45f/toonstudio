@@ -165,7 +165,7 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
             <button
               onClick={() => void handleRevokeAllSessions()}
               disabled={revoking}
-              className="px-4 py-2 bg-bad hover:bg-bad/90 disabled:opacity-60 text-white rounded-xl text-sm font-medium transition-colors"
+              className="px-4 py-2 bg-bad hover:bg-bad/90 disabled:opacity-60 text-on-scrim rounded-xl text-sm font-medium transition-colors"
             >
               {revoking ? t("admin.security.revoking") : t("admin.security.confirmRevokeButton")}
             </button>
@@ -256,7 +256,7 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
                         <button
                           onClick={() => void handleDeleteIp(rule.id)}
                           disabled={deleting}
-                          className="px-3 py-1.5 bg-bad hover:bg-bad/90 disabled:opacity-60 text-white font-medium rounded-lg text-xs transition-colors"
+                          className="px-3 py-1.5 bg-bad hover:bg-bad/90 disabled:opacity-60 text-on-scrim font-medium rounded-lg text-xs transition-colors"
                         >
                           {t("admin.security.confirmDeleteIpButton")}
                         </button>
@@ -288,7 +288,7 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
       )}
 
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-scrim/70 backdrop-blur-md flex items-center justify-center p-4">
           <form
             onSubmit={(e) => void handleAddIp(e)}
             className="bg-card border border-line p-6 rounded-2xl w-full max-w-md space-y-4 shadow-2xl"
@@ -333,7 +333,7 @@ export function AdminSecurity({ userId }: AdminSecurityProps) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-4 py-2 bg-bad hover:bg-bad/90 text-white rounded-xl text-sm font-medium shadow-lg shadow-bad/20"
+                className="px-4 py-2 bg-bad hover:bg-bad/90 text-on-scrim rounded-xl text-sm font-medium shadow-lg shadow-bad/20"
               >
                 {submitting ? t("admin.announcements.submitting") : t("admin.security.submitAddIp")}
               </button>

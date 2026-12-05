@@ -66,7 +66,7 @@ export function MarketDeviceInstallStatus({
         <span>{marketDeviceInstallStatusLabel(record, snapshot)}</span>
       </p>
       {!compact ? (
-        <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           {explanation} 이 표시는 현재 브라우저의 로컬 설치 증거이며 계정 소장·클라우드 확인 이력과는 별개예요.
         </p>
       ) : null}

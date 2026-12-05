@@ -32,7 +32,7 @@ export function StudioScrollRhythmSfxStrip({
     <section aria-label="효과음 리듬" className="rounded-2xl border border-line bg-card/40 p-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 className="text-xs font-bold text-fg">효과음 리듬</h3>
-        <p className="text-[11px] text-fg-3">
+        <p className="text-xs text-fg-3">
           {analysis.totalSfxCount > 0
             ? `효과음 ${analysis.totalSfxCount}개 · 화면당 밀집 페이지 ${analysis.sfxDensePageCount}곳 · 가장 긴 효과음 없는 구간 ${analysis.longestSfxGapScreens.toFixed(1)}화면`
             : r3c07StatusText("studio.panelStatus.r3c07.scrollRhythmSfx.sfxEmpty", "이 회차에는 효과음이 없어요.")}
@@ -40,7 +40,7 @@ export function StudioScrollRhythmSfxStrip({
       </div>
 
       {analysis.sfxCategoryCounts.length > 0 ? (
-        <p className="mt-1 text-[11px] text-fg-3">
+        <p className="mt-1 text-xs text-fg-3">
           {`종류별 — ${analysis.sfxCategoryCounts
             .map((entry) => `${entry.category} ${entry.count}`)
             .join(" · ")}`}
@@ -89,7 +89,7 @@ export function StudioScrollRhythmSfxStrip({
               );
             })}
           </div>
-          <p className="mt-1.5 text-[10px] text-fg-3">
+          <p className="mt-1.5 text-xs text-fg-3">
             띠의 너비는 페이지 길이에, 주황 채움 높이는 화면당 효과음 수에 비례해요. 점선
             테두리는 효과음이 없는 페이지, 주황 테두리는 화면당 효과음이{" "}
             {STUDIO_SCROLL_RHYTHM_SFX_DENSE_PER_SCREEN}개를 넘는 페이지예요.

@@ -282,7 +282,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
     >
       <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("Wave 41D · OKLCH 합성 아크 · LMS 근사 모델 · 양면 SVG 예제", "Wave 41D · Synthetic OKLCH Arc · Approximate LMS Models · Dual SVG Example")}</span>
           </div>
@@ -336,7 +336,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
           <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-fg">{pick("회차 장르별 감정 아크 프리셋 (4종)", "Episode Emotion Arc Presets")}</h3>
-              <span data-testid="arc-climax-badge" className="rounded-md border border-accent bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent tabular-nums">
+              <span data-testid="arc-climax-badge" className="rounded-md border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent tabular-nums">
                 {pick(
                   `절정 막: ${arcResult.acts.find((a) => a.actId === arcResult.climaxActId)?.labelKo ?? ""} · 채도 진폭 ${arcResult.chromaDynamicRange.toFixed(3)}`,
                   `Climax: ${arcResult.climaxActId} · Chroma Span ${arcResult.chromaDynamicRange.toFixed(3)}`,
@@ -355,7 +355,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
                   className={`${arcPresetId === preset.id ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start text-left`}
                 >
                   <span>{isEn ? preset.labelEn : preset.labelKo}</span>
-                  <span className="text-[11px] font-normal text-fg-2">{isEn ? preset.summaryEn : preset.summaryKo}</span>
+                  <span className="text-xs font-normal text-fg-2">{isEn ? preset.summaryEn : preset.summaryKo}</span>
                 </button>
               ))}
             </div>
@@ -384,7 +384,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
               <div className="space-y-2 rounded-lg border border-line bg-canvas p-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-fg">{pick("4막 감정 긴장도 곡선 · 필름스트립", "4-Act Tension Curve & Filmstrip")}</span>
-                  <span className="text-[11px] text-fg-2 tabular-nums">{pick("긴장도 → 명도↓ · 채도↑", "Tension → Value↓ · Chroma↑")}</span>
+                  <span className="text-xs text-fg-2 tabular-nums">{pick("긴장도 → 명도↓ · 채도↑", "Tension → Value↓ · Chroma↑")}</span>
                 </div>
                 <svg data-testid="episode-arc-svg" viewBox="0 0 352 148" role="img" aria-label={pick("4막 감정 컬러 스크립트 필름스트립 및 긴장도 그래프", "4-Act Color Script Filmstrip and Tension Graph")} className="h-36 w-full rounded-lg border border-line bg-panel">
                   {arcResult.acts.map((act, actIdx) => (
@@ -413,7 +413,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
               <article key={act.actId} data-testid={`arc-card-${act.actId}`} className="space-y-2.5 rounded-xl border border-line bg-card p-3">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="text-xs font-bold text-fg">{isEn ? act.labelEn : act.labelKo}</h4>
-                  <span className="text-[11px] font-semibold text-fg-2 tabular-nums">
+                  <span className="text-xs font-semibold text-fg-2 tabular-nums">
                     {pick(`긴장 ${Math.round(act.tension * 100)}% · 최고 C ${act.peakChroma.toFixed(3)} · 명암폭 ${(act.luminanceSpan * 100).toFixed(0)}%`, `Tension ${Math.round(act.tension * 100)}% · Peak C ${act.peakChroma.toFixed(3)}`)}
                   </span>
                 </div>
@@ -421,12 +421,12 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
                   {act.swatches.map((swatch) => (
                     <div key={swatch.role} className="space-y-1 rounded-lg border border-line bg-canvas p-1.5 text-center">
                       <SwatchBadgeSvg fillHex={swatch.hex} label={`${isEn ? swatch.labelEn : swatch.labelKo} ${swatch.hex}`} sizeClass="h-7 w-full" />
-                      <div className="truncate text-[10px] font-semibold text-fg">{isEn ? swatch.labelEn : swatch.labelKo}</div>
-                      <div className="text-[10px] text-fg-3 tabular-nums">{swatch.hex}</div>
+                      <div className="truncate text-xs font-semibold text-fg">{isEn ? swatch.labelEn : swatch.labelKo}</div>
+                      <div className="text-xs text-fg-3 tabular-nums">{swatch.hex}</div>
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] leading-relaxed text-fg-2">{isEn ? act.directorNoteEn : act.directorNoteKo}</p>
+                <p className="text-xs leading-relaxed text-fg-2">{isEn ? act.directorNoteEn : act.directorNoteKo}</p>
               </article>
             ))}
           </div>
@@ -438,7 +438,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
           <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-fg">{pick("4종 색각이상 정밀 LMS 시뮬레이션 모델", "4-Type Linear LMS CVD Simulator")}</h3>
-              <span data-testid="cvd-overall-badge" className={`rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums ${getStatusToneClass(pairReport.overallStatus)}`}>
+              <span data-testid="cvd-overall-badge" className={`rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${getStatusToneClass(pairReport.overallStatus)}`}>
                 {`${getStatusLabel(pairReport.overallStatus, isEn)} · 최저 ΔE00 ${pairReport.minDeltaE00.toFixed(1)}`}
               </span>
             </div>
@@ -454,7 +454,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
                   className={`${activeCvdType === meta.id ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start text-left`}
                 >
                   <span>{isEn ? meta.labelEn : meta.labelKo}</span>
-                  <span className="text-[10px] font-normal text-fg-2">{meta.modelTag}</span>
+                  <span className="text-xs font-normal text-fg-2">{meta.modelTag}</span>
                 </button>
               ))}
             </div>
@@ -503,7 +503,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
                   </g>
                 </svg>
 
-                <div className="grid grid-cols-2 gap-2 text-[11px] tabular-nums">
+                <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
                   {pairReport.checks.map((chk) => (
                     <div key={chk.type} data-testid={`cvd-matrix-${chk.type}`} className={`flex items-center justify-between rounded-lg border px-2 py-1.5 ${getStatusToneClass(chk.status)}`}>
                       <span className="font-semibold">{isEn ? chk.labelEn.split(" ")[0] : chk.labelKo.split(" ")[0]}</span>
@@ -522,7 +522,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
                     <div className="font-bold text-fg">
                       {pick(`모델 후보 색 제안: ${pairReport.suggestion.originalBHex} → ${pairReport.suggestion.suggestedHex}`, `Model Candidate: ${pairReport.suggestion.originalBHex} → ${pairReport.suggestion.suggestedHex}`)}
                     </div>
-                    <p className="text-[11px] text-fg-2">{isEn ? pairReport.suggestion.reasonEn : pairReport.suggestion.reasonKo}</p>
+                    <p className="text-xs text-fg-2">{isEn ? pairReport.suggestion.reasonEn : pairReport.suggestion.reasonKo}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -558,7 +558,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
               <h3 className="text-xs font-bold text-fg">
                 {pick(`모바일 다크(${dualReport.darkViewer.viewerBgHex}) vs 라이트(${dualReport.lightViewer.viewerBgHex}) 양면 뷰어 검수`, `Mobile Dark (${dualReport.darkViewer.viewerBgHex}) vs Light (${dualReport.lightViewer.viewerBgHex}) Audit`)}
               </h3>
-              <span data-testid="dual-viewer-score-badge" className={`rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums ${dualGradeBadgeClass}`}>
+              <span data-testid="dual-viewer-score-badge" className={`rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${dualGradeBadgeClass}`}>
                 {pick(`양면 가독성 ${dualReport.overallScore}점 · ${dualReport.grade === "pass" ? "예제 기준 통과" : dualReport.grade === "caution" ? "보완 권장" : "예제 기준 미달"}`, `Dual Score ${dualReport.overallScore}/100 · ${dualReport.grade.toUpperCase()}`)}
               </span>
             </div>
@@ -618,7 +618,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
                   ))}
                 </svg>
 
-                <div className="grid grid-cols-2 gap-2 text-[11px] tabular-nums">
+                <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
                   <div data-testid="dual-dark-audit" className={`rounded-lg border p-2 ${getRiskToneClass(worstRisk(dualReport.darkViewer.borderVanishRisk, dualReport.darkViewer.haloBleedRisk))}`}>
                     <div className="font-bold">{pick(`다크 (${dualReport.darkViewer.viewerBgHex})`, `Dark (${dualReport.darkViewer.viewerBgHex})`)}</div>
                     <div>{pick(`테두리 소실: ${getRiskLabel(dualReport.darkViewer.borderVanishRisk, isEn)}`, `Border Vanish: ${getRiskLabel(dualReport.darkViewer.borderVanishRisk, isEn)}`)}</div>
@@ -636,7 +636,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas p-3">
               <div className="space-y-1 text-xs">
                 <div className="font-bold text-fg">{pick("예제 경계 보정 제안", "Dual-Viewer Repair Prescription")}</div>
-                <p data-testid="dual-repair-guidance" className="text-[11px] text-fg-2">
+                <p data-testid="dual-repair-guidance" className="text-xs text-fg-2">
                   {isEn ? dualReport.repairSuggestion.guidanceEn : dualReport.repairSuggestion.guidanceKo}
                 </p>
               </div>

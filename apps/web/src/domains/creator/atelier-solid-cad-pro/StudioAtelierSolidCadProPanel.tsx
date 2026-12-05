@@ -351,24 +351,24 @@ export function StudioAtelierSolidCadProPanel(props: StudioAtelierSolidCadProPan
             {evaluation.topology.watertight ? <ShieldCheck className="h-4 w-4" aria-hidden="true" /> : <ShieldAlert className="h-4 w-4" aria-hidden="true" />}
             <span>{evaluation.topology.watertight ? (isEn ? "Half-Edge Watertight PASS" : "Half-Edge 수밀 PASS") : (isEn ? "Topology Check FAIL" : "수밀 위상 FAIL")}</span>
           </div>
-          <div className="mt-1 font-mono text-[11px] tabular-nums">
+          <div className="mt-1 font-mono text-xs tabular-nums">
             nonManifold={evaluation.topology.nonManifoldEdges} · loose={evaluation.topology.looseVertices} · degen={evaluation.topology.degenerateFaces}
           </div>
         </div>
         <div data-testid="atelier-solid-floor-badge" className={`rounded-xl border px-3 py-2 text-xs ${evaluation.topology.floorGroundedY0 ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
           <div className="font-bold [word-break:keep-all]">{isEn ? "Floor Grounding (1.0=1m)" : "바닥 자동 접지 (1.0=1m)"}</div>
-          <div className="mt-1 font-mono text-[11px] tabular-nums">minY={evaluation.topology.minYMeters.toFixed(3)}m · Y0={String(evaluation.topology.floorGroundedY0)}</div>
+          <div className="mt-1 font-mono text-xs tabular-nums">minY={evaluation.topology.minYMeters.toFixed(3)}m · Y0={String(evaluation.topology.floorGroundedY0)}</div>
         </div>
         <div data-testid="atelier-solid-euler-readout" className="rounded-xl border border-line bg-card px-3 py-2 text-xs">
           <div className="font-bold text-fg [word-break:keep-all]">{isEn ? "Euler & Mesh Volume" : "오일러 지표 · 메시 계산 체적"}</div>
-          <div className="mt-1 font-mono text-[11px] text-fg-2 tabular-nums">χ={evaluation.topology.eulerCharacteristic} (g={evaluation.topology.genus}, C={evaluation.topology.componentCount}) · {evaluation.topology.signedVolumeCm3} cm³</div>
+          <div className="mt-1 font-mono text-xs text-fg-2 tabular-nums">χ={evaluation.topology.eulerCharacteristic} (g={evaluation.topology.genus}, C={evaluation.topology.componentCount}) · {evaluation.topology.signedVolumeCm3} cm³</div>
         </div>
         <div data-testid="atelier-solid-assembly-badge" className={`rounded-xl border px-3 py-2 text-xs ${evaluation.assembly.hasInterference ? "border-bad bg-bad-soft text-bad" : "border-good bg-good-soft text-good"}`}>
           <div className="flex items-center gap-1.5 font-bold [word-break:keep-all]">
             {evaluation.assembly.hasInterference ? <AlertTriangle className="h-4 w-4" aria-hidden="true" /> : <CheckCircle2 className="h-4 w-4" aria-hidden="true" />}
             <span>{isEn ? evaluation.assembly.matedPartNameEn : evaluation.assembly.matedPartNameKo}</span>
           </div>
-          <div className="mt-1 font-mono text-[11px] tabular-nums">
+          <div className="mt-1 font-mono text-xs tabular-nums">
             {evaluation.assembly.hasInterference
               ? (isEn ? `CLASH ${evaluation.assembly.interferenceMm}mm` : `간섭 충돌 ${evaluation.assembly.interferenceMm}mm`)
               : (isEn ? `Clearance +${evaluation.assembly.clearanceMm}mm` : `간섭 없음 · 여유 +${evaluation.assembly.clearanceMm}mm`)}
@@ -440,7 +440,7 @@ export function StudioAtelierSolidCadProPanel(props: StudioAtelierSolidCadProPan
               <button type="button" data-testid="atelier-solid-perspective-toggle" aria-pressed={perspectiveMode === "3-point"} onClick={() => setPerspectiveMode((m) => (m === "2-point" ? "3-point" : "2-point"))} className={BTN_OUTLINE}>
                 <span>{perspectiveMode === "2-point" ? (isEn ? "2-Point VP" : "2점 투시") : (isEn ? "3-Point VP" : "3점 투시")}</span>
               </button>
-              <span data-testid="atelier-solid-regen-hash" className="ml-auto font-mono text-[11px] text-fg-3 tabular-nums">{evaluation.regenHash}</span>
+              <span data-testid="atelier-solid-regen-hash" className="ml-auto font-mono text-xs text-fg-3 tabular-nums">{evaluation.regenHash}</span>
             </div>
 
             {sectionCutActive ? (
@@ -473,7 +473,7 @@ export function StudioAtelierSolidCadProPanel(props: StudioAtelierSolidCadProPan
 
             <div className="grid grid-cols-1 gap-2 border-t border-line pt-2 sm:grid-cols-2">
               <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{isEn ? "Pattern Mode" : "패턴 배열"}</div>
+                <div className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{isEn ? "Pattern Mode" : "패턴 배열"}</div>
                 <div className="flex flex-wrap gap-1">
                   {PATTERN_MODES.map((m) => (
                     <button key={m.id} type="button" data-testid={`atelier-solid-pattern-${m.id}`} aria-pressed={params.patternMode === m.id} onClick={() => applyParams((p) => ({ ...p, patternMode: m.id, patternCount: m.id === "none" ? 1 : Math.max(2, p.patternCount) }))} className={params.patternMode === m.id ? BTN_ACTIVE : BTN_OUTLINE}>
@@ -483,7 +483,7 @@ export function StudioAtelierSolidCadProPanel(props: StudioAtelierSolidCadProPan
                 </div>
               </div>
               <div className="space-y-1">
-                <div className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{isEn ? "Assembly Mate" : "어셈블리 메이트"}</div>
+                <div className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{isEn ? "Assembly Mate" : "어셈블리 메이트"}</div>
                 <div className="flex flex-wrap gap-1">
                   {MATE_MODES.map((m) => (
                     <button key={m.id} type="button" data-testid={`atelier-solid-mate-${m.id}`} aria-pressed={params.mateMode === m.id} onClick={() => applyParams((p) => ({ ...p, mateMode: m.id }))} className={params.mateMode === m.id ? BTN_ACTIVE : BTN_OUTLINE}>
@@ -500,13 +500,13 @@ export function StudioAtelierSolidCadProPanel(props: StudioAtelierSolidCadProPan
               <span className="flex items-center gap-1.5 font-bold text-fg [word-break:keep-all]">
                 <Layers className="h-4 w-4 text-accent" aria-hidden="true" />{isEn ? "10-Op B-Rep Feature Tree" : "10종 B-Rep 피처 연산 트리"}
               </span>
-              <span className="font-mono text-[11px] text-fg-3 tabular-nums">{evaluation.features.filter((f) => f.status === "ok").length}/10 OK</span>
+              <span className="font-mono text-xs text-fg-3 tabular-nums">{evaluation.features.filter((f) => f.status === "ok").length}/10 OK</span>
             </div>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {evaluation.features.map((feat) => (
                 <button key={feat.kind} type="button" data-testid={`atelier-solid-feature-${feat.kind}`} aria-pressed={feat.status !== "suppressed"} onClick={() => handleToggleFeature(feat.kind)} className={`${BTN_BASE} justify-between text-left ${featureBadgeTone(feat.status)}`}>
                   <span className="truncate">{isEn ? feat.labelEn : feat.labelKo}</span>
-                  <span className="font-mono text-[11px] tabular-nums">{feat.valueSummary}</span>
+                  <span className="font-mono text-xs tabular-nums">{feat.valueSummary}</span>
                 </button>
               ))}
             </div>
@@ -528,7 +528,7 @@ export function StudioAtelierSolidCadProPanel(props: StudioAtelierSolidCadProPan
           {statusNote ? <span data-testid="atelier-solid-export-status" role="status" className="text-xs font-medium text-fg-2 [word-break:keep-all] tabular-nums">{statusNote}</span> : null}
         </div>
         {exportPreview ? (
-          <pre data-testid="atelier-solid-export-preview" data-export-kind={exportPreview.kind} className="max-h-36 overflow-auto rounded-lg border border-line bg-raised p-2.5 font-mono text-[11px] text-fg-2 tabular-nums">
+          <pre data-testid="atelier-solid-export-preview" data-export-kind={exportPreview.kind} className="max-h-36 overflow-auto rounded-lg border border-line bg-raised p-2.5 font-mono text-xs text-fg-2 tabular-nums">
             {exportPreview.text}
           </pre>
         ) : null}

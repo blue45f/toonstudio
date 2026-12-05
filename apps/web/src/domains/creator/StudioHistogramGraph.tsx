@@ -26,9 +26,9 @@ const TOP_PAD = 3;
 // 채널 틴트 — 마스터(휘도)는 중립 잉크, R/G/B는 커브 패널과 동일한 채널 상징색.
 const CHANNEL_TINT: Record<StudioHistogramChannel, string> = {
   luma: "text-fg-2",
-  r: "text-red-400",
-  g: "text-emerald-400",
-  b: "text-sky-400",
+  r: "text-bad",
+  g: "text-good",
+  b: "text-cool",
 };
 
 const CHANNEL_KOREAN: Record<StudioHistogramChannel, string> = {
@@ -80,7 +80,7 @@ export function StudioHistogramGraph({
       <div
         data-studio-histogram-empty="true"
         className={cn(
-          "flex h-14 items-center justify-center rounded border border-dashed border-line/70 bg-card/50 text-[0.62rem] text-fg-3",
+          "flex h-14 items-center justify-center rounded border border-dashed border-line/70 bg-card/50 text-xs text-fg-3",
           className
         )}
       >
@@ -155,7 +155,7 @@ export function StudioHistogramSection({ source, channel }: StudioHistogramSecti
   return (
     <div className="space-y-1" data-studio-histogram-section="true">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.6rem] font-semibold text-fg-3">히스토그램 ({CHANNEL_KOREAN[histogramChannel]})</p>
+        <p className="text-xs font-semibold text-fg-3">히스토그램 ({CHANNEL_KOREAN[histogramChannel]})</p>
         <StudioToggleChip
           active={logScale}
           onClick={() => setLogScale((prev) => !prev)}
@@ -167,7 +167,7 @@ export function StudioHistogramSection({ source, channel }: StudioHistogramSecti
       </div>
       <StudioHistogramGraph histogram={histogram} channel={histogramChannel} logScale={logScale} />
       {histogram && histogram.sampledPixels > 0 ? (
-        <p className="text-[0.6rem] tabular-nums text-fg-3">
+        <p className="text-xs tabular-nums text-fg-3">
           평균 {histogram.mean.toFixed(1)} · 중앙값 {histogram.median}
           {histogram.clippedLow > 0 ? ` · 0 잘림 ${histogram.clippedLow}` : ""}
           {histogram.clippedHigh > 0 ? ` · 255 잘림 ${histogram.clippedHigh}` : ""}

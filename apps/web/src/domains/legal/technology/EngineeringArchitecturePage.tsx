@@ -36,13 +36,13 @@ interface GroupedSections {
 function SectionMap({ groups }: { readonly groups: readonly GroupedSections[] }) {
   return (
     <section aria-labelledby="architecture-map-title" className="mt-10 grid gap-5">
-      <h2 id="architecture-map-title" className="text-2xl font-black tracking-tight text-fg">
+      <h2 id="architecture-map-title" className="text-2xl font-bold tracking-tight text-fg">
         {bi("구간 바로가기", "Jump to a section")}
       </h2>
       <nav aria-label={bi("구간 바로가기", "Jump to a section")} className="grid gap-6">
         {groups.map(({ group, sections }) => (
           <div key={group.id} className="grid gap-3">
-            <p className="text-sm font-black text-fg">
+            <p className="text-sm font-bold text-fg">
               {text(group.label)}
               <span className="ml-2 text-xs font-medium text-fg-3">{text(group.hint)}</span>
             </p>
@@ -55,13 +55,13 @@ function SectionMap({ groups }: { readonly groups: readonly GroupedSections[] })
                   >
                     <span
                       aria-hidden="true"
-                      className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft font-display text-base font-black text-accent"
+                      className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft font-display text-base font-bold text-accent"
                     >
                       {section.number}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <span className="text-sm font-black text-fg group-hover:text-accent">{text(section.title)}</span>
+                        <span className="text-sm font-bold text-fg group-hover:text-accent">{text(section.title)}</span>
                         <EngineeringStatusBadge status={section.status} className="hidden sm:inline-flex" />
                       </span>
                       <span className="mt-1 block text-xs leading-5 text-fg-3">{text(section.question)}</span>
@@ -121,11 +121,11 @@ export function EngineeringArchitecturePage() {
         className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-accent/35 bg-card/75 p-5 shadow-sm print:hidden"
       >
         <div className="grid gap-1">
-          <p className="flex items-center gap-2 font-display text-xs font-black uppercase tracking-wide text-accent">
+          <p className="flex items-center gap-2 font-display text-xs font-bold uppercase tracking-wide text-accent">
             <Network size={14} aria-hidden="true" />
             {bi("시각적 인프라 구성도 · 과금 보호", "Visual Infrastructure Blueprint · Budget Guard")}
           </p>
-          <p className="text-base font-black text-fg [word-break:keep-all]">
+          <p className="text-base font-bold text-fg [word-break:keep-all]">
             {bi(
               "글로벌 엣지 ↔ 서울 코어 6-레인 분산 · BYOK AI 워터폴 · 850 GiB TURN 하드 차단 구성도",
               "Global edge to Seoul core 6-lane split, BYOK AI waterfall and 850 GiB TURN hard-stop blueprint",
@@ -141,7 +141,7 @@ export function EngineeringArchitecturePage() {
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/about/technology/infrastructure"
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-accent bg-accent px-4 text-sm font-black text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-accent bg-accent px-4 text-sm font-bold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {bi("인프라 구성도 열기", "Open infrastructure map")}
             <ArrowRight size={15} aria-hidden="true" />
@@ -164,7 +164,7 @@ export function EngineeringArchitecturePage() {
           {groups.map(({ group, sections }) => (
             <div key={group.id} className="grid gap-8">
               <header id={`architecture-group-${group.id}`} className="scroll-mt-36">
-                <h2 className="text-2xl font-black tracking-tight text-fg">
+                <h2 className="text-2xl font-bold tracking-tight text-fg">
                   {text(group.label)}
                   <span className="ml-3 text-base font-bold text-fg-3">{sections.length}</span>
                 </h2>

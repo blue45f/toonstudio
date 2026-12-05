@@ -49,7 +49,7 @@ export function StudioScrollRhythmPanel({
     return (
       <section aria-label="스크롤 리듬" className="rounded-2xl border border-line bg-card/40 p-3">
         <h3 className="text-xs font-bold text-fg">스크롤 리듬 · {episode.label}</h3>
-        <p className="mt-1 text-[11px] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           이 회차는 콘티 플래너 데이터가 없어서 구간 지표를 만들지 않아요.
           {episode.source === "page-meta"
             ? ` 페이지 메타 기준 약식 지표만 보여 줘요. 컷 ${episode.shotCount}개, 총 길이 ${episode.totalHeightPx.toLocaleString()}px.`
@@ -66,17 +66,17 @@ export function StudioScrollRhythmPanel({
     <section aria-label="스크롤 리듬" className="rounded-2xl border border-line bg-card/40 p-3">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 className="text-xs font-bold text-fg">스크롤 리듬 · {episode.label}</h3>
-        <p className="text-[11px] text-fg-3">
+        <p className="text-xs text-fg-3">
           {`컷 ${episode.shotCount}개 · 총 길이 ${episode.totalHeightPx.toLocaleString()}px · 대사 비율 평균 ${percent(episode.meanDialogueRatio)} · 컷 간격 평균 ${episode.meanGapPx === null ? "—" : `${Math.round(episode.meanGapPx)}px`} · 무대사 컷 ${episode.emptyCutCount}개 · 샷 사이즈 변화 ${percent(episode.shotSizeChangeRate)}`}
         </p>
       </div>
 
       {episode.baseline ? (
-        <p className="mt-1 text-[11px] text-fg-3">
+        <p className="mt-1 text-xs text-fg-3">
           {`지난 회차 평균 (${episode.baseline.episodeCount}개 회차) — 대사 비율 ${percent(episode.baseline.meanDialogueRatio)} · 컷 ${episode.baseline.meanShotCount}개 · 총 길이 ${episode.baseline.meanTotalHeightPx.toLocaleString()}px. 이 회차는 대사 비율 ${times(episode.dialogueRatioVsBaseline)} · 총 길이 ${times(episode.totalHeightVsBaseline)}.`}
         </p>
       ) : (
-        <p className="mt-1 text-[11px] text-fg-3">
+        <p className="mt-1 text-xs text-fg-3">
           지난 회차 평균은 플래너를 거친 회차가 2개 이상일 때 함께 보여 줘요.
         </p>
       )}
@@ -115,7 +115,7 @@ export function StudioScrollRhythmPanel({
           );
         })}
       </div>
-      <p className="mt-1.5 text-[10px] text-fg-3">
+      <p className="mt-1.5 text-xs text-fg-3">
         띠의 너비는 컷 높이와 간격에, 채움 높이는 대사 비율에 비례해요. 점선 테두리는 대사가 없는 컷이에요.
       </p>
 
@@ -129,7 +129,7 @@ export function StudioScrollRhythmPanel({
                   type="button"
                   disabled={!onSelectShot}
                   onClick={() => onSelectShot?.(episode.episodeId, segment.beatIds[0]!)}
-                  className="flex min-h-11 w-full flex-wrap items-center gap-x-2 rounded-lg border border-line bg-panel/60 px-2.5 text-left text-[11px] text-fg-2 hover:border-accent/50 disabled:cursor-default"
+                  className="flex min-h-11 w-full flex-wrap items-center gap-x-2 rounded-lg border border-line bg-panel/60 px-2.5 text-left text-xs text-fg-2 hover:border-accent/50 disabled:cursor-default"
                 >
                   <strong className="font-bold text-fg">
                     {segment.startOrder + 1}–{segment.endOrder + 1}컷
@@ -146,7 +146,7 @@ export function StudioScrollRhythmPanel({
                 type="button"
                 disabled={!onSelectShot}
                 onClick={() => onSelectShot?.(episode.episodeId, run.beatIds[0]!)}
-                className="flex min-h-11 w-full flex-wrap items-center gap-x-2 rounded-lg border border-line bg-panel/60 px-2.5 text-left text-[11px] text-fg-2 hover:border-accent/50 disabled:cursor-default"
+                className="flex min-h-11 w-full flex-wrap items-center gap-x-2 rounded-lg border border-line bg-panel/60 px-2.5 text-left text-xs text-fg-2 hover:border-accent/50 disabled:cursor-default"
               >
                 <strong className="font-bold text-fg">
                   {run.startOrder + 1}–{run.endOrder + 1}컷
@@ -157,7 +157,7 @@ export function StudioScrollRhythmPanel({
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-[11px] text-fg-3">
+        <p className="mt-2 text-xs text-fg-3">
           {r3c07StatusText("studio.panelStatus.r3c07.scrollRhythm.segmentsEmpty", "회차 평균보다 대사 비율이 두드러진 구간이나, 대사 없는 컷의 연속 구간이 없어요.")}
         </p>
       )}

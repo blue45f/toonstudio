@@ -73,7 +73,7 @@ export function VoiceGuideButton({ scriptId, variant = "inline", className }: Vo
             aria-pressed={speaking}
             title={label}
             className={cn(
-              "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border px-3 shadow-lg backdrop-blur-xl transition-all",
+              "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border px-3 shadow-lg backdrop-blur-xl transition-[background-color,border-color,color,transform,opacity]",
               fixed && "max-md:px-0",
               speaking
                 ? "border-accent/50 bg-accent text-on-accent shadow-[0_0_24px_var(--color-accent-soft)]"

@@ -1,4 +1,4 @@
-import { Presentation, Sparkles } from "lucide-react";
+import { Presentation, Compass } from "lucide-react";
 import { memo, useEffect, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -35,7 +35,7 @@ export const SpaceTownBanner = memo(function SpaceTownBanner({ personal, spotlig
   }
   if (!event) return null;
   return <div className="space-banner" data-kind="program" data-space-interactive="true">
-    <Sparkles size={16} aria-hidden />
+    <Compass size={16} aria-hidden />
     <strong>{bt(event.labelKo, event.labelEn)}</strong>
     <span>{bt("정기 프로그램(예시)", "Regular program (example)")}</span>
     <button type="button" className="space-pill-button" onClick={onViewTown}

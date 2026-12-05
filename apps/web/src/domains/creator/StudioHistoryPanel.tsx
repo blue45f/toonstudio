@@ -138,7 +138,7 @@ export function StudioHistoryPanel({
             onClick={() => setReplayOpen((open) => !open)}
             aria-pressed={replayOpen}
             className={cx(
-              "inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[0.68rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+              "inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
               replayOpen
                 ? "border-accent bg-accent-soft text-accent"
                 : "border-line text-fg-2 hover:bg-raised hover:text-fg",
@@ -184,7 +184,7 @@ export function StudioHistoryPanel({
                 aria-current={isCurrent ? "step" : undefined}
                 title={isCurrent ? "현재 시점" : "이 시점으로 이동"}
                 className={cx(
-                  "flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-[0.72rem] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                  "flex min-w-0 flex-1 items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                   isCurrent
                     ? "border-accent/70 bg-accent-soft/40 font-semibold text-fg"
                     : isRedoSide
@@ -195,7 +195,7 @@ export function StudioHistoryPanel({
                 <span className="w-6 shrink-0 text-right tabular-nums text-fg-3">{entry.ordinal}</span>
                 <span className="min-w-0 flex-1 truncate">{entry.label}</span>
                 {isCurrent && (
-                  <span className="shrink-0 rounded-full border border-accent/40 bg-accent-soft/40 px-1.5 text-[0.72rem] font-medium text-accent">
+                  <span className="shrink-0 rounded-full border border-accent/40 bg-accent-soft/40 px-1.5 text-xs font-medium text-accent">
                     현재
                   </span>
                 )}
@@ -230,13 +230,13 @@ export function StudioHistoryPanel({
           );
         })}
         {hiddenCount > 0 && (
-          <li className="px-2 py-1 text-[0.72rem] leading-snug text-fg-3">
+          <li className="px-2 py-1 text-xs leading-snug text-fg-3">
             이전 단계 {hiddenCount}개는 표시 생략 — 더 되돌리려면 목록 맨 아래로 이동한 뒤 ⌘Z 를 이어서 누르세요.
           </li>
         )}
       </ol>
 
-      <p className="border-t border-line/60 px-3 py-1.5 text-[0.72rem] leading-snug text-fg-3">
+      <p className="border-t border-line/60 px-3 py-1.5 text-xs leading-snug text-fg-3">
         항목을 누르면 그 시점으로 즉시 이동해요 · ⌘Z 실행취소 · ⇧⌘Z 다시실행
         {onDesignateBrushSource && " · 붓 아이콘으로 히스토리 브러시 소스 지정"}
       </p>

@@ -274,7 +274,7 @@ export function StudioPublishPreflightPanel({
                 <FileCheck2 size={14} className="text-accent" aria-hidden="true" />
                 어디에 올릴까요? (8개 출고 타깃)
               </span>
-              <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.68rem] font-semibold tabular-nums text-fg-2">
+              <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
                 {commercialReport.targetProfile.labelKo} · 기준 {commercialReport.targetProfile.policyVersion}
               </span>
             </div>
@@ -301,7 +301,7 @@ export function StudioPublishPreflightPanel({
                     }`}
                   >
                     <span className="block truncate">{meta.labelKo}</span>
-                    <span className="mt-0.5 block truncate text-[0.65rem] font-normal text-fg-3">
+                    <span className="mt-0.5 block truncate text-xs font-normal text-fg-3">
                       {meta.requireRightsClearance ? "상업 권리 검사" : "개인 백업 전용"}
                     </span>
                   </button>
@@ -367,7 +367,7 @@ export function StudioPublishPreflightPanel({
               <h3 className="text-sm font-bold text-fg">
                 실시간 출고 품질 · 권리 실검사
               </h3>
-              <span className="text-[0.68rem] font-semibold tabular-nums text-fg-3">
+              <span className="text-xs font-semibold tabular-nums text-fg-3">
                 {documentWidthPx} × {documentHeightPx}px ·{" "}
                 {commercialReport.exportMode === "commercial" ? "상업 연재 모드" : "개인 백업 모드"}
               </span>
@@ -393,7 +393,7 @@ export function StudioPublishPreflightPanel({
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span className="font-bold text-fg">375px 모바일 말풍선 가독성</span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[0.65rem] font-bold ${
+                      className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                         commercialReport.mobileLegibility.status === "pass"
                           ? "bg-good/15 text-good"
                           : commercialReport.mobileLegibility.status === "warning"
@@ -428,7 +428,7 @@ export function StudioPublishPreflightPanel({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span className="font-bold text-fg">스마트 컷 분할 (대사 절단 보호)</span>
-                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.65rem] font-bold tabular-nums text-accent">
+                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold tabular-nums text-accent">
                       {commercialReport.smartSlice.sliceCount}조각 계획
                     </span>
                   </div>
@@ -457,7 +457,7 @@ export function StudioPublishPreflightPanel({
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span className="font-bold text-fg">Rights BOM 상업 라이선스 (NC·GPL 차단)</span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[0.65rem] font-bold ${
+                      className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                         commercialReport.rightsBom.status === "blocked"
                           ? "bg-bad/15 text-bad"
                           : commercialReport.rightsBom.status === "pass"
@@ -490,7 +490,7 @@ export function StudioPublishPreflightPanel({
                   작품 내용과 사용한 소재를 직접 확인한 결과를 Publish Pack에 함께 보관해요.
                 </p>
               </div>
-              <span className="rounded-full border border-line bg-panel px-2 py-1 text-[0.65rem] font-semibold text-fg-3">
+              <span className="rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-3">
                 체크리스트 v{compliance.version}
               </span>
             </div>
@@ -547,7 +547,7 @@ export function StudioPublishPreflightPanel({
               <legend className="text-xs font-semibold text-fg-2">민감 표현 포함 여부</legend>
               <div className={isDesktop ? "mt-1.5 grid gap-2 @xl:grid-cols-3" : "mt-1.5 grid gap-2 sm:grid-cols-3"}>
                 {(Object.keys(CONTENT_FLAG_LABELS) as Array<keyof StudioPublishContentFlags>).map((flag) => (
-                  <label key={flag} className="text-[0.7rem] font-semibold text-fg-3">
+                  <label key={flag} className="text-xs font-semibold text-fg-3">
                     {CONTENT_FLAG_LABELS[flag]}
                     <select
                       value={triStateValue(compliance.contentFlags[flag])}
@@ -657,7 +657,7 @@ export function StudioPublishPreflightPanel({
               </label>
             ) : null}
 
-            <p className="mt-3 rounded-lg border border-warning/25 bg-warning-soft/15 px-3 py-2 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-3 rounded-lg border border-warning/25 bg-warning-soft/15 px-3 py-2 text-xs leading-relaxed text-fg-3">
               {complianceResult.disclaimer}
             </p>
           </section>
@@ -718,11 +718,11 @@ export function StudioPublishPreflightPanel({
                     <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden />
                   )}
                   <span className="min-w-0 flex-1 break-keep">
-                    <span className="mr-1 rounded border border-current/20 px-1 py-0.5 text-[0.6rem] font-bold opacity-75">
+                    <span className="mr-1 rounded border border-current/20 px-1 py-0.5 text-xs font-bold opacity-75">
                       {item.source}
                     </span>
                     <span className="font-semibold">{item.message}</span>
-                    {item.path && <span className="mt-0.5 block font-mono text-[0.65rem] opacity-70">{item.path}</span>}
+                    {item.path && <span className="mt-0.5 block font-mono text-xs opacity-70">{item.path}</span>}
                   </span>
                 </li>
               ))}
@@ -731,7 +731,7 @@ export function StudioPublishPreflightPanel({
         </div>
 
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 py-3">
-          <p className="mr-auto text-[0.68rem] leading-relaxed text-fg-3 break-keep">
+          <p className="mr-auto text-xs leading-relaxed text-fg-3 break-keep">
             플랫폼 한도는 바뀔 수 있어서 보고서에 고정 수치로 못 박지 않아요.
           </p>
           <button

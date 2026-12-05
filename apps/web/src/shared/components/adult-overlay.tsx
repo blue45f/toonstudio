@@ -35,12 +35,12 @@ export function AdultOverlay({ compact = false, hasCover = true }: { compact?: b
             e.stopPropagation();
             openAgeGate();
           }}
-          className="mt-0.5 rounded-lg border border-[oklch(0.95_0.01_85/0.24)] bg-[oklch(0.95_0.01_85/0.1)] px-2.5 py-1 text-[0.7rem] font-medium text-[oklch(0.95_0.01_85)] transition-colors hover:bg-[oklch(0.95_0.01_85/0.18)]"
+          className="mt-0.5 rounded-lg border border-[oklch(0.95_0.01_85/0.24)] bg-[oklch(0.95_0.01_85/0.1)] px-2.5 py-1 text-xs font-medium text-[oklch(0.95_0.01_85)] transition-colors hover:bg-[oklch(0.95_0.01_85/0.18)]"
         >
           본인확인 안내
         </button>
       )}
-      {compact && <span className="text-[0.55rem] font-semibold text-[oklch(0.95_0.01_85/0.8)]">19+</span>}
+      {compact && <span className="text-xs font-semibold text-[oklch(0.95_0.01_85/0.8)]">19+</span>}
     </div>
   );
 }

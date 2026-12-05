@@ -27,9 +27,9 @@ export function ArtBand({
         decoding="async"
         className="absolute inset-0 h-full w-full object-cover"
       />
-      <span className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/5 to-transparent" />
+      <span className="absolute inset-0 bg-gradient-to-t from-scrim/45 via-scrim/5 to-transparent" />
       {glyph ? (
-        <span className="absolute -right-2 -top-7 select-none text-[4.5rem] font-black leading-none text-white/25">
+        <span className="absolute -right-2 -top-7 select-none text-[4.5rem] font-bold leading-none text-on-scrim/25">
           {glyph}
         </span>
       ) : null}

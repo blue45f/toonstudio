@@ -3,7 +3,7 @@ import {
   Box,
   CheckCircle2,
   ShieldCheck,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 
 import type { WebtoonLicenseTier } from "../models/market-webtoon-licensing";
@@ -64,7 +64,7 @@ export function MarketWebtoonSpecBadge({
       ) : null}
       {polycountGrade === "optimal-webtoon" ? (
         <span className="inline-flex items-center gap-1 rounded-md border border-accent/30 bg-accent/15 px-2 py-0.5 text-accent">
-          <Sparkles className="size-3" aria-hidden="true" />
+          <Compass className="size-3" aria-hidden="true" />
           <span>웹툰 최적화</span>
         </span>
       ) : null}

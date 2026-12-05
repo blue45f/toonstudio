@@ -275,7 +275,7 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
           </div>
 
           {eitherEstimated && (
-            <p className="text-center text-[0.68rem] text-fg-3 leading-relaxed">
+            <p className="text-center text-xs text-fg-3 leading-relaxed">
               * 비교 작품 중 카카오웹툰·웹소설은 별점·조회 등이 보정된 추정값이라 우열 그래프 표시를 생략했어요.
             </p>
           )}
@@ -342,7 +342,7 @@ function VerdictBanner({ a, b }: { a: Title; b: Title }) {
         {(verdict.winner === "b" ? verdict.bLabels : verdict.aLabels).slice(0, 4).map((label) => (
           <span
             key={`w-${label}`}
-            className="rounded-full border border-accent/40 bg-card/60 px-2.5 py-0.5 text-[0.7rem] font-medium text-accent"
+            className="rounded-full border border-accent/40 bg-card/60 px-2.5 py-0.5 text-xs font-medium text-accent"
           >
             {label} 우세
           </span>
@@ -382,7 +382,7 @@ const PRICING_BADGES: Record<string, { label: string; className: string }> = {
 function ComparePlatformPrice({ t }: { t: Title }) {
   return (
     <div className="rounded-xl border border-line/50 bg-canvas/30 p-3 space-y-2">
-      <p className="text-[0.68rem] font-bold text-fg-3 uppercase tracking-wider mb-2">어디서 봐 (요금 매트릭스)</p>
+      <p className="text-xs font-bold text-fg-3 uppercase tracking-wider mb-2">어디서 봐 (요금 매트릭스)</p>
       <div className="divide-y divide-line/35">
         {t.availability.map((av) => {
           const platName = PLATFORM_NAMES[av.platformId] ?? av.platformId;
@@ -391,7 +391,7 @@ function ComparePlatformPrice({ t }: { t: Title }) {
             <div key={av.platformId} className="flex flex-wrap items-center justify-between gap-1.5 min-w-0 py-2 first:pt-0 last:pb-0 text-xs">
               <span className="font-semibold text-fg">{platName}</span>
               <div className="flex items-center gap-2">
-                <span className={cn("rounded border px-1.5 py-0.5 text-[0.62rem] font-medium uppercase tracking-wide", badge.className)}>
+                <span className={cn("rounded border px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide", badge.className)}>
                   {badge.label}
                 </span>
                 {av.url && (
@@ -399,7 +399,7 @@ function ComparePlatformPrice({ t }: { t: Title }) {
                     href={`/api/go/${av.platformId}?to=${encodeURIComponent(av.url)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex items-center gap-0.5 text-[0.62rem] text-fg-3 hover:text-accent font-semibold transition-colors"
+                    className="flex items-center gap-0.5 text-xs text-fg-3 hover:text-accent font-semibold transition-colors"
                   >
                     이동 <ArrowRight size={10} />
                   </a>

@@ -43,10 +43,10 @@ export function PersonalCloudConnectionPanel({
     <section className="rounded-2xl border border-line bg-card p-5" aria-labelledby="personal-cloud-title">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-[0.68rem] font-black uppercase tracking-[0.14em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent">
             <Cloud size={15} aria-hidden="true" /> PERSONAL CLOUD
           </p>
-          <h2 id="personal-cloud-title" className="mt-2 text-lg font-black text-fg">
+          <h2 id="personal-cloud-title" className="mt-2 text-lg font-bold text-fg">
             {bt("개인 계정 연결", "Connect personal accounts")}
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">
@@ -101,8 +101,8 @@ export function PersonalCloudConnectionPanel({
                   <Icon size={17} aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-black text-fg">{status?.label ?? provider}</h3>
-                  <p className="mt-1 text-[0.68rem] leading-5 text-fg-3">
+                  <h3 className="font-bold text-fg">{status?.label ?? provider}</h3>
+                  <p className="mt-1 text-xs leading-5 text-fg-3">
                     {providerDescription(provider, bt)}
                   </p>
                   {connected ? (
@@ -110,7 +110,7 @@ export function PersonalCloudConnectionPanel({
                       <p className="truncate text-xs font-bold text-fg-2">
                         {status?.accountLabel}
                       </p>
-                      <p className="mt-1 text-[0.64rem] text-fg-3">
+                      <p className="mt-1 text-xs text-fg-3">
                         {bt("마지막 사용", "Last used")} {timeLabel(status?.lastUsedAt ?? null, _locale, bt)}
                       </p>
                     </div>

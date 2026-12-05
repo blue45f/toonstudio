@@ -35,11 +35,11 @@ const CATEGORY_ICONS: Record<string, React.ComponentType<{ size?: number; classN
 };
 
 const PLATFORM_BADGE_STYLES: Record<RelatedInfoItem["category"], string> = {
-  youtube: "bg-red-500/10 text-red-500 border-red-500/20",
-  blog: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-  news: "bg-blue-500/10 text-blue-500 border-blue-500/20",
-  wiki: "bg-green-600/10 text-green-600 border-green-600/20",
-  interview: "bg-purple-500/10 text-purple-500 border-purple-500/20",
+  youtube: "bg-bad/10 text-bad border-bad/20",
+  blog: "bg-good/10 text-good border-good/20",
+  news: "bg-cool/10 text-cool border-cool/20",
+  wiki: "bg-good/10 text-good border-good/20",
+  interview: "bg-info-soft text-cool border-cool/25",
 };
 
 interface RelatedInfoTabProps {
@@ -65,7 +65,7 @@ const RelatedInfoTab = memo(function RelatedInfoTab({
       type="button"
       onClick={() => onSelect(category)}
       className={cn(
-        "flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition-all duration-150",
+        "flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition-[background-color,border-color,color,transform,opacity] duration-150",
         isActive
           ? "bg-accent text-on-accent shadow-sm shadow-accent/20 font-semibold"
           : "bg-card/50 text-fg-2 hover:bg-card hover:text-fg border border-line/60"
@@ -75,7 +75,7 @@ const RelatedInfoTab = memo(function RelatedInfoTab({
       <span>{meta.label}</span>
       <span
         className={cn(
-          "rounded-full px-1.5 py-0.2 text-[0.68rem]",
+          "rounded-full px-1.5 py-0.2 text-xs",
           isActive ? "bg-on-accent/20 text-on-accent" : "bg-bg text-fg-3"
         )}
       >
@@ -99,7 +99,7 @@ const RelatedInfoCard = memo(function RelatedInfoCard({ item }: RelatedInfoCardP
         href={item.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-line bg-card/40 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:bg-card hover:shadow-lg hover:shadow-black/5"
+        className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-line bg-card/40 p-4 transition-[background-color,border-color,color,transform,opacity] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:bg-card hover:shadow-lg hover:shadow-black/5"
       >
         <div>
           {item.thumbnail ? (
@@ -110,13 +110,13 @@ const RelatedInfoCard = memo(function RelatedInfoCard({ item }: RelatedInfoCardP
                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 loading="lazy"
               />
-              <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-80 transition-opacity group-hover:opacity-100">
-                <span className="flex size-10 items-center justify-center rounded-full bg-bad text-white shadow-md transition-transform group-hover:scale-110">
+              <div className="absolute inset-0 flex items-center justify-center bg-scrim/30 opacity-80 transition-opacity group-hover:opacity-100">
+                <span className="flex size-10 items-center justify-center rounded-full bg-bad text-on-scrim shadow-md transition-transform group-hover:scale-110">
                   <Play size={18} className="ml-0.5 fill-current" />
                 </span>
               </div>
               {item.badge && (
-                <span className="absolute left-2 top-2 rounded-md bg-black/75 px-2 py-0.5 text-[0.68rem] font-medium text-white backdrop-blur-sm">
+                <span className="absolute left-2 top-2 rounded-md bg-scrim/75 px-2 py-0.5 text-xs font-medium text-on-scrim backdrop-blur-sm">
                   {item.badge}
                 </span>
               )}
@@ -125,7 +125,7 @@ const RelatedInfoCard = memo(function RelatedInfoCard({ item }: RelatedInfoCardP
             <div className="mb-3 flex items-center justify-between gap-2">
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[0.7rem] font-semibold",
+                  "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold",
                   badgeStyle
                 )}
               >
@@ -133,7 +133,7 @@ const RelatedInfoCard = memo(function RelatedInfoCard({ item }: RelatedInfoCardP
                 {item.sourceName}
               </span>
               {item.badge && (
-                <span className="text-[0.68rem] font-medium text-fg-3">
+                <span className="text-xs font-medium text-fg-3">
                   {item.badge}
                 </span>
               )}
@@ -151,7 +151,7 @@ const RelatedInfoCard = memo(function RelatedInfoCard({ item }: RelatedInfoCardP
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-between border-t border-line/40 pt-3 text-[0.72rem] text-fg-3">
+        <div className="mt-4 flex items-center justify-between border-t border-line/40 pt-3 text-xs text-fg-3">
           <span className="truncate">
             {item.thumbnail ? item.sourceName : item.dateOrViews || "상세 페이지"}
           </span>

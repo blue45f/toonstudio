@@ -6,7 +6,7 @@ import {
   LayoutTemplate,
   Plus,
   Search,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -128,17 +128,17 @@ function TemplatePreview({
         showNavigation
         className="mt-4"
       />
-      <p className="mt-5 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+      <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
         {bt(CATEGORY_LABELS[template.category].ko, CATEGORY_LABELS[template.category].en)}
       </p>
-      <h2 className="mt-2 text-2xl font-black tracking-tight text-fg">{title}</h2>
+      <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg">{title}</h2>
       <p className="mt-2 text-sm leading-6 text-fg-2">
         {templateDescription(template, bt)}
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {template.tags.map((tag) => (
-          <span key={tag} className="rounded-full border border-line bg-panel px-2.5 py-1 text-[0.68rem] font-bold text-fg-2">
+          <span key={tag} className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-2">
             {tag}
           </span>
         ))}
@@ -146,37 +146,37 @@ function TemplatePreview({
 
       <dl className="mt-5 grid grid-cols-2 gap-2">
         <div className="rounded-xl border border-line bg-panel p-3">
-          <dt className="text-[0.65rem] font-semibold text-fg-3">
+          <dt className="text-xs font-semibold text-fg-3">
             {bt("페이지", "Pages")}
           </dt>
-          <dd className="mt-1 text-sm font-black text-fg">{pageCount}</dd>
+          <dd className="mt-1 text-sm font-bold text-fg">{pageCount}</dd>
         </div>
         <div className="rounded-xl border border-line bg-panel p-3">
-          <dt className="text-[0.65rem] font-semibold text-fg-3">
+          <dt className="text-xs font-semibold text-fg-3">
             {bt("컷·구성 영역", "Panels")}
           </dt>
-          <dd className="mt-1 text-sm font-black text-fg">{panelCount}</dd>
+          <dd className="mt-1 text-sm font-bold text-fg">{panelCount}</dd>
         </div>
         <div className="rounded-xl border border-line bg-panel p-3">
-          <dt className="text-[0.65rem] font-semibold text-fg-3">
+          <dt className="text-xs font-semibold text-fg-3">
             {bt("편집 슬롯", "Editable slots")}
           </dt>
-          <dd className="mt-1 text-sm font-black text-fg">{template.definition.slots.length}</dd>
+          <dd className="mt-1 text-sm font-bold text-fg">{template.definition.slots.length}</dd>
         </div>
         <div className="rounded-xl border border-line bg-panel p-3">
-          <dt className="text-[0.65rem] font-semibold text-fg-3">
+          <dt className="text-xs font-semibold text-fg-3">
             {bt("레이어", "Layers")}
           </dt>
-          <dd className="mt-1 text-sm font-black text-fg">{composition?.layerLabels.length ?? 0}</dd>
+          <dd className="mt-1 text-sm font-bold text-fg">{composition?.layerLabels.length ?? 0}</dd>
         </div>
       </dl>
 
       {composition ? (
         <div className="mt-4 rounded-xl border border-line bg-panel p-3">
-          <p className="text-[0.65rem] font-bold uppercase tracking-wide text-fg-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-fg-3">
             {bt("출력·구조", "Output & structure")}
           </p>
-          <p className="mt-1 text-sm font-black text-fg">
+          <p className="mt-1 text-sm font-bold text-fg">
             {bt(composition.canvasLabelKo, composition.canvasLabelEn)}
           </p>
           <p className="mt-1 text-xs text-fg-3">
@@ -184,7 +184,7 @@ function TemplatePreview({
           </p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {composition.layerLabels.slice(0, 8).map((label) => (
-              <span key={label} className="rounded-full border border-line bg-card px-2 py-1 text-[0.65rem] font-semibold text-fg-3">
+              <span key={label} className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-3">
                 {label}
               </span>
             ))}
@@ -203,7 +203,7 @@ function TemplatePreview({
           aria-hidden="true"
         />
         <div>
-          <p className="text-sm font-black text-fg">
+          <p className="text-sm font-bold text-fg">
             {statusReady
               ? (bt("안전한 기본값으로 바로 시작할 수 있어요", "Ready with safe defaults"))
               : (bt("이미지 사용 조건을 시작 전에 확인해요", "Review image rights before starting"))}
@@ -218,7 +218,7 @@ function TemplatePreview({
         href={studioTemplateStartHref(template.id)}
         onClick={prepareHandoff}
         className={cn(
-          "mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-black text-on-accent",
+          "mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2",
         )}
       >
@@ -349,10 +349,10 @@ export function StudioTemplatesPage() {
         {/* 머리글은 전체 폭으로 두어 테마의 우측 아트워크가 잘리지 않게 하고, 글 폭만 제한한다. */}
         <header className="flex gap-6">
           <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-[0.68rem] font-black uppercase tracking-[0.18em] text-accent">
-            <Sparkles size={15} aria-hidden="true" /> TOONSTUDIO TEMPLATES
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-accent">
+            <Compass size={15} aria-hidden="true" /> TOONSTUDIO TEMPLATES
           </p>
-          <h1 className="mt-3 max-w-4xl break-keep text-3xl font-black tracking-tight text-fg sm:text-5xl">
+          <h1 className="mt-3 max-w-4xl break-keep text-3xl font-bold tracking-tight text-fg sm:text-5xl">
             {bt("무엇을 만들지 고르세요", "Choose what you want to make")}
           </h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 sm:text-base">
@@ -421,7 +421,7 @@ export function StudioTemplatesPage() {
             aria-label={bt("규격·목적별 빠른 필터", "Quick filters by spec and purpose")}
             className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-3"
           >
-            <span className="mr-1 text-[0.7rem] font-bold text-fg-3">
+            <span className="mr-1 text-xs font-bold text-fg-3">
               {bt("규격·목적 빠른 필터:", "Spec & purpose:")}
             </span>
             {SPEC_PRESETS.map((preset) => {
@@ -461,7 +461,7 @@ export function StudioTemplatesPage() {
                     <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
                       <Plus size={22} aria-hidden="true" />
                     </span>
-                    <h2 className="mt-3 text-base font-black leading-6 text-fg">
+                    <h2 className="mt-3 text-base font-bold leading-6 text-fg">
                       {bt("빈 캔버스로 바로 시작", "Start with a blank canvas")}
                     </h2>
                     <p className="mt-2 text-xs leading-5 text-fg-2">
@@ -470,7 +470,7 @@ export function StudioTemplatesPage() {
                     <Link
                       href="/studio/new?lane=blank"
                       style={{ minHeight: "44px" }}
-                      className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 text-xs font-black text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                      className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                     >
                       {bt("빈 캔버스로 시작", "Start blank")}
                       <ArrowRight size={15} aria-hidden="true" />
@@ -511,16 +511,16 @@ export function StudioTemplatesPage() {
                           className="min-h-11 min-w-0 flex-1 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex rounded-full bg-accent-soft px-2 py-1 text-[0.6rem] font-black text-accent">
+                            <span className="inline-flex rounded-full bg-accent-soft px-2 py-1 text-xs font-bold text-accent">
                               {bt(CATEGORY_LABELS[template.category].ko, CATEGORY_LABELS[template.category].en)}
                             </span>
                             {template.difficulty === "easy" ? (
-                              <span className="inline-flex rounded-full border border-accent/30 bg-panel px-2 py-0.5 text-[0.6rem] font-bold text-accent">
+                              <span className="inline-flex rounded-full border border-accent/30 bg-panel px-2 py-0.5 text-xs font-bold text-accent">
                                 {bt("입문 추천", "Beginner pick")}
                               </span>
                             ) : null}
                           </div>
-                          <h2 className="mt-3 text-base font-black leading-6 text-fg">
+                          <h2 className="mt-3 text-base font-bold leading-6 text-fg">
                             {templateTitle(template, bt)}
                           </h2>
                         </button>
@@ -540,13 +540,13 @@ export function StudioTemplatesPage() {
                       </p>
                       {template.definition.composition ? (
                         <div className="mt-3 space-y-1.5 rounded-xl border border-line/70 bg-panel/70 p-2.5">
-                          <p className="text-[0.68rem] font-bold text-fg">
+                          <p className="text-xs font-bold text-fg">
                             {bt(
                               template.definition.composition.canvasLabelKo,
                               template.definition.composition.canvasLabelEn,
                             )}
                           </p>
-                          <p className="text-[0.66rem] font-semibold text-fg-3">
+                          <p className="text-xs font-semibold text-fg-3">
                             {bt(
                               `${template.definition.composition.pages.length}페이지 · ${template.definition.composition.pages.reduce((total, page) => total + page.panelCount, 0)}컷·영역 · 편집 슬롯 ${template.definition.slots.length}`,
                               `${template.definition.composition.pages.length} pages · ${template.definition.composition.pages.reduce((total, page) => total + page.panelCount, 0)} panels · ${template.definition.slots.length} slots`,
@@ -554,7 +554,7 @@ export function StudioTemplatesPage() {
                           </p>
                           <p
                             data-template-layer-stack-badge="true"
-                            className="inline-flex rounded-md bg-accent/10 px-2 py-0.5 text-[0.64rem] font-bold text-accent"
+                            className="inline-flex rounded-md bg-accent/10 px-2 py-0.5 text-xs font-bold text-accent"
                           >
                             {bt(
                               "콘티 + 선화 + 밑색 + 말풍선 레이어 기본 포함",
@@ -568,7 +568,7 @@ export function StudioTemplatesPage() {
                           href={studioTemplateStartHref(template.id)}
                           onClick={() => prepareTemplateHandoff(template.id)}
                           style={{ minHeight: "44px" }}
-                          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 text-xs font-black text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2"
+                          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2"
                         >
                           {bt("이 템플릿으로 시작", "Start with this template")}
                           <ArrowRight size={15} aria-hidden="true" />
@@ -589,7 +589,7 @@ export function StudioTemplatesPage() {
             ) : (
               <div className="rounded-3xl border border-dashed border-line bg-card p-10 text-center">
                 <LayoutTemplate size={28} className="mx-auto text-fg-3" aria-hidden="true" />
-                <h2 className="mt-3 text-lg font-black text-fg">
+                <h2 className="mt-3 text-lg font-bold text-fg">
                   {bt("조건에 맞는 템플릿이 없어요", "No matching templates")}
                 </h2>
                 <button

@@ -318,7 +318,7 @@ export function StudioLocalizationAiSyncPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-black tracking-tight text-fg [word-break:keep-all]">
+          <h3 className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">
             글로벌 현지화 · 일본 인쇄 · 로컬 AI · 협업 동기화 프로
           </h3>
           <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">

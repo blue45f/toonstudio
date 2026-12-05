@@ -1,5 +1,5 @@
 "use no memo";
-import { Layers, RotateCcw, Sparkles, Upload } from "lucide-react";
+import { Layers, RotateCcw, Compass, Upload } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -86,7 +86,7 @@ export function StudioUnifiedStageBuildSection({
           <h3 id="unified-stage-rooms-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
             {bt("배경 공간 세트 바로 놓기", "Quick Stage Environments")}
           </h3>
-          <span className="text-[11px] text-fg-3">{bt("인물·소품 유지", "Keeps cast")}</span>
+          <span className="text-xs text-fg-3">{bt("인물·소품 유지", "Keeps cast")}</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
           {QUICK_ROOM_TEMPLATES.map((room) => (
@@ -109,7 +109,7 @@ export function StudioUnifiedStageBuildSection({
               className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
             >
               <span className="text-xs font-semibold text-fg">{bt(room.ko, room.en)}</span>
-              <span className="text-[11px] text-fg-3">{bt(room.metaKo, room.metaEn)}</span>
+              <span className="text-xs text-fg-3">{bt(room.metaKo, room.metaEn)}</span>
             </button>
           ))}
         </div>
@@ -120,7 +120,7 @@ export function StudioUnifiedStageBuildSection({
           <h3 id="unified-stage-props-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
             {bt("캐릭터 연동 가구·소품 추가", "Interactive Furniture & Props")}
           </h3>
-          <span className="text-[11px] text-fg-3">{bt("바닥 스냅", "Floor snap")}</span>
+          <span className="text-xs text-fg-3">{bt("바닥 스냅", "Floor snap")}</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
           {STUDIO_STAGE_QUICK_PROP_CATALOG.map((prop) => (
@@ -133,7 +133,7 @@ export function StudioUnifiedStageBuildSection({
               className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
             >
               <span className="text-xs font-semibold text-fg">{bt(prop.labelKo, prop.labelEn)}</span>
-              <span className="text-[11px] text-fg-3">{bt(prop.badgeKo, prop.badgeEn)}</span>
+              <span className="text-xs text-fg-3">{bt(prop.badgeKo, prop.badgeEn)}</span>
             </button>
           ))}
         </div>
@@ -142,16 +142,16 @@ export function StudioUnifiedStageBuildSection({
       <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-mcp-packs-heading">
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <h3 id="unified-stage-mcp-packs-heading" className="inline-flex items-center gap-1 text-xs font-bold text-fg [word-break:keep-all]">
-            <Sparkles size={13} className="text-accent" aria-hidden />
+            <Compass size={13} className="text-accent" aria-hidden />
             {bt("Tripo × Meshy 검증 3D 에셋 팩", "Tripo × Meshy Verified 3D Packs")}
           </h3>
-          <span className="text-[11px] font-medium text-accent">{bt("GLBForge 100점", "100/100 Verified")}</span>
+          <span className="text-xs font-medium text-accent">{bt("GLBForge 100점", "100/100 Verified")}</span>
         </div>
         <div className="mb-2 flex items-center gap-1.5">
           <p
             data-testid="unified-stage-mcp-budget-badge"
             aria-live="polite"
-            className="flex-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[11px] font-medium tabular-nums text-fg-2 [word-break:keep-all]"
+            className="flex-1 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium tabular-nums text-fg-2 [word-break:keep-all]"
           >
             {bt(mcpBudget.statusKo, mcpBudget.statusEn)}
           </p>
@@ -161,7 +161,7 @@ export function StudioUnifiedStageBuildSection({
               disabled={busy}
               data-testid="unified-stage-mcp-budget-reset"
               onClick={() => setSpawnedMcpIds([])}
-              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2 text-[11px] font-semibold text-fg-2 hover:border-accent/55 hover:text-fg"
+              className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg"
             >
               <RotateCcw size={11} aria-hidden />
               {bt("집계 초기화", "Reset")}
@@ -171,11 +171,11 @@ export function StudioUnifiedStageBuildSection({
 
         <div className="mb-2.5 rounded-lg border border-line/80 bg-panel/60 p-2" data-testid="unified-stage-genre-bundle-grid">
           <div className="mb-1.5 flex items-center justify-between gap-1.5">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-fg [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg [word-break:keep-all]">
               <Layers size={12} className="text-accent" aria-hidden />
               {bt("장르 원클릭 배경+소품 스타터", "1-Click Genre Set + Prop Bundles")}
             </span>
-            <span className="text-[10px] text-fg-3">{bt("중복 스킵", "Auto-dedup")}</span>
+            <span className="text-xs text-fg-3">{bt("중복 스킵", "Auto-dedup")}</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             {STUDIO_STAGE_GENRE_STARTER_BUNDLES.map((bundle) => (
@@ -187,8 +187,8 @@ export function StudioUnifiedStageBuildSection({
                 onClick={() => handleSpawnGenreBundle(bundle)}
                 className="flex min-h-11 flex-col items-start justify-center rounded-md border border-line bg-card px-2 py-1.5 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
               >
-                <span className="text-[11px] font-semibold text-fg">{bt(bundle.labelKo, bundle.labelEn)}</span>
-                <span className="text-[10px] text-accent">{bt(bundle.badgeKo, bundle.badgeEn)}</span>
+                <span className="text-xs font-semibold text-fg">{bt(bundle.labelKo, bundle.labelEn)}</span>
+                <span className="text-xs text-accent">{bt(bundle.badgeKo, bundle.badgeEn)}</span>
               </button>
             ))}
           </div>
@@ -205,7 +205,7 @@ export function StudioUnifiedStageBuildSection({
               className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
             >
               <span className="text-xs font-semibold text-fg">{bt(item.labelKo, item.labelEn)}</span>
-              <span className="text-[11px] text-fg-3">{bt(item.badgeKo, item.badgeEn)}</span>
+              <span className="text-xs text-fg-3">{bt(item.badgeKo, item.badgeEn)}</span>
             </button>
           ))}
         </div>
@@ -220,9 +220,9 @@ export function StudioUnifiedStageBuildSection({
               className="flex min-h-11 flex-col items-start justify-center rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/55 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
             >
               <span className="text-xs font-semibold text-fg">{bt(item.labelKo, item.labelEn)}</span>
-              <span className="text-[11px] text-fg-3">{bt(item.badgeKo, item.badgeEn)}</span>
+              <span className="text-xs text-fg-3">{bt(item.badgeKo, item.badgeEn)}</span>
               {item.socketBinding ? (
-                <span className="mt-0.5 text-[10px] font-medium text-accent">
+                <span className="mt-0.5 text-xs font-medium text-accent">
                   {bt(item.socketBinding.labelKo, item.socketBinding.labelEn)}
                 </span>
               ) : null}
@@ -237,14 +237,14 @@ export function StudioUnifiedStageBuildSection({
             {STUDIO_STAGE_CROSS_MCP_QUICK_CARDS.map((card) => (
               <div key={card.id} className="rounded-md border border-line/70 bg-panel px-2.5 py-1.5">
                 <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-[11px] font-semibold text-fg [word-break:keep-all]">
+                  <span className="text-xs font-semibold text-fg [word-break:keep-all]">
                     {bt(card.titleKo, card.titleEn)}
                   </span>
-                  <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                  <span className="shrink-0 rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                     {card.zeroCreditTagKo}
                   </span>
                 </div>
-                <p className="mt-0.5 text-[11px] text-fg-3 [word-break:keep-all]">{card.summaryKo}</p>
+                <p className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">{card.summaryKo}</p>
               </div>
             ))}
           </div>
@@ -255,7 +255,7 @@ export function StudioUnifiedStageBuildSection({
         <h3 id="unified-stage-import-heading" className="mb-1.5 text-xs font-bold text-fg [word-break:keep-all]">
           {bt("외부 3D 배경·소품·VRM 파일 불러오기", "Import 3D Files (.GLB / .VRM / .SKP / .OBJ)")}
         </h3>
-        <p className="mb-2.5 text-[11px] leading-relaxed text-fg-3 [word-break:keep-all]">
+        <p className="mb-2.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
           {bt(
             "SketchUp(.skp), Blender(.glb/.obj/.fbx), 캐릭터(.vrm) 파일을 같은 3D 공간으로 바로 가져옵니다.",
             "Import SketchUp (.skp), Blender (.glb/.obj/.fbx), and VRM (.vrm) files directly into this stage.",

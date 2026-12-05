@@ -144,7 +144,7 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
           /* 빈 서재 상태: 가짜 수치 0건, /discover · /random 원클릭 이동 안내 */
           <div
             data-testid="library-momentum-empty"
-            className="flex flex-col gap-3 rounded-xl border border-dashed border-line bg-card/60 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-3 rounded-xl bg-raised/65 p-3.5 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="min-w-0">
               <p className="text-xs font-semibold text-fg [word-break:keep-all]">
@@ -214,14 +214,14 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
             {summary.continueCandidate ? (
               <div
                 data-testid="library-momentum-continue-card"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-3.5 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised/65 px-3.5 py-3"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-panel text-accent">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-panel text-accent">
                     <BookOpen size={16} strokeWidth={1.6} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">
+                    <p className="text-xs font-medium text-fg-3 [word-break:keep-all]">
                       {bt("오늘 이어 볼 추천 1편", "Today's continue-reading pick")}
                     </p>
                     <p className="truncate text-sm font-semibold text-fg [word-break:keep-all]">

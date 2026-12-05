@@ -165,7 +165,7 @@ export function StoryGrowthInspirerPanel({
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-fg">장기 연재 캐릭터 성장 · 클리셰 비틀기</h2>
-          <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.7rem] text-fg-3">로컬 엔진 · 즉시 진단</span>
+          <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs text-fg-3">로컬 엔진 · 즉시 진단</span>
         </div>
         <p className="text-xs leading-relaxed text-fg-3">
           의도된 성장과 설정 모순을 자동으로 가르고, 익숙한 웹툰 공식을 3가지 직교 방향으로 비터요.
@@ -285,7 +285,7 @@ export function StoryGrowthInspirerPanel({
               <h3 className="text-xs font-bold text-fg">
                 시간축 일관성 판정 · <span data-testid="timeline-consistency-score" className="tabular-nums text-accent">{consistencyReport.consistencyScore}점</span>
               </h3>
-              <div className="flex flex-wrap gap-1.5 text-[0.7rem] tabular-nums">
+              <div className="flex flex-wrap gap-1.5 text-xs tabular-nums">
                 <span className="rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-good">의도된 성장 {consistencyReport.intentionalGrowthCount}건</span>
                 <span data-testid="contradiction-count-badge" className={consistencyReport.contradictionCount > 0 ? "rounded-full border border-bad/40 bg-bad-soft px-2 py-0.5 text-bad" : "rounded-full border border-line bg-panel px-2 py-0.5 text-fg-3"}>
                   모순 경고 {consistencyReport.contradictionCount}건
@@ -329,7 +329,7 @@ export function StoryGrowthInspirerPanel({
                     <span className="font-semibold tabular-nums text-fg">{tr.fromEpisode}화 → {tr.toEpisode}화</span>
                     <p className="text-fg-2">{tr.summaryKo}</p>
                   </div>
-                  <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold ${VERDICT_META[tr.verdict].badgeClass}`}>
+                  <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold ${VERDICT_META[tr.verdict].badgeClass}`}>
                     {VERDICT_META[tr.verdict].labelKo}
                   </span>
                 </li>
@@ -408,7 +408,7 @@ export function StoryGrowthInspirerPanel({
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-bold text-fg">유사 클리셰 진단 Top 3</h3>
-                <span data-testid="cliche-risk-badge" className={`rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold ${RISK_BADGE_CLASS[diagnosis.riskLevel]}`}>
+                <span data-testid="cliche-risk-badge" className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${RISK_BADGE_CLASS[diagnosis.riskLevel]}`}>
                   {diagnosis.riskLabelKo}
                 </span>
               </div>
@@ -446,8 +446,8 @@ export function StoryGrowthInspirerPanel({
             {diagnosis.twistDirections.map((twist) => (
               <article key={twist.kind} data-testid={`twist-card-${twist.kind}`} className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3 text-xs">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[0.68rem] font-semibold text-accent">{twist.badgeKo}</span>
-                  <span className="text-[0.68rem] text-fg-3">{twist.orthogonalAxisKo}</span>
+                  <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{twist.badgeKo}</span>
+                  <span className="text-xs text-fg-3">{twist.orthogonalAxisKo}</span>
                 </div>
                 <h4 className="font-bold text-fg">{twist.titleKo}</h4>
                 <p className="leading-relaxed text-fg-2">{twist.summaryKo}</p>
@@ -476,7 +476,7 @@ export function StoryGrowthInspirerPanel({
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {sparkCards.map((card) => (
                 <div key={card.key} className="rounded-md border border-line bg-panel p-2">
-                  <span className="text-[0.68rem] font-semibold text-fg-3">{card.tag}</span>
+                  <span className="text-xs font-semibold text-fg-3">{card.tag}</span>
                   <p className="mt-0.5 font-semibold text-fg">{card.title}</p>
                   <p className="mt-0.5 text-fg-3">{card.note}</p>
                 </div>

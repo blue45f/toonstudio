@@ -6,10 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import {
-  CreatorRevenueDashboardPage,
-  buildCreatorRevenueCsv,
-} from "./CreatorRevenueDashboardPage";
+import { buildCreatorRevenueCsv } from "../models/creator-revenue-csv";
+import { CreatorRevenueDashboardPage } from "./CreatorRevenueDashboardPage";
 
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: () => ({
@@ -57,7 +55,7 @@ describe("CreatorRevenueDashboardPage period URL sync & settlement CSV export", 
       periodKey: "3m",
       totalAmount: 150000,
       netKrw: 138000,
-      sources: [{ sourceId: "membership", amount: 150000, count: 12 }],
+      sources: [{ sourceId: "membership", label: "멤버십", amount: 150000, count: 12 }],
       monthly: [{ month: "2026-11", amount: 150000 }],
       isKo: true,
     });

@@ -27,7 +27,7 @@ import type { ChangeEvent, DragEvent } from "react";
 import { cn } from "@/shared/lib/utils";
 
 const BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.74rem] font-semibold text-fg-2",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
   "hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40",
   STUDIO_FOCUS_RING,
 );
@@ -232,7 +232,7 @@ export function CharacterBackplateControls({ backplate, h, hidden = false }: {
             </label>
           </fieldset>
           <fieldset className="flex flex-col gap-1.5 border-t border-line pt-2">
-            <legend className="pt-1 text-[0.74rem] font-semibold text-fg">투시 맞춤</legend>
+            <legend className="pt-1 text-xs font-semibold text-fg">투시 맞춤</legend>
             <div role="radiogroup" aria-label="투시 방식" className="flex flex-wrap gap-1.5">
               {(["two-point", "one-point"] as const).map((value) => (
                 <button key={value} type="button" role="radio" aria-checked={mode === value} className={cn(BUTTON, mode === value && ACTIVE)}

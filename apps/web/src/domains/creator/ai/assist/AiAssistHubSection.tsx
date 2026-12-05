@@ -7,7 +7,7 @@
  */
 import "@/shared/ai/assist/ai-assist-i18n";
 
-import { ChevronRight, Sparkles } from "lucide-react";
+import { ChevronRight, Compass } from "lucide-react";
 import { useId } from "react";
 
 import { assistModelInfo } from "@/shared/ai/assist/assist-models";
@@ -42,15 +42,15 @@ export function AiAssistHubSection({ onOpenSettings, onPreloadSettings }: AiAssi
     >
       <div className="mb-2 flex items-start gap-2 px-1">
         <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent" aria-hidden>
-          <Sparkles size={13} />
+          <Compass size={13} />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 id={`${rawId}-title`} className="text-[0.68rem] font-black text-fg">{t("aiAssist.hub.sectionTitle")}</h3>
-          <p className="mt-0.5 text-[0.59rem] leading-relaxed text-fg-3">{t("aiAssist.hub.sectionSubtitle")}</p>
+          <h3 id={`${rawId}-title`} className="text-xs font-bold text-fg">{t("aiAssist.hub.sectionTitle")}</h3>
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{t("aiAssist.hub.sectionSubtitle")}</p>
         </div>
         <span
           className={cn(
-            "max-w-[9rem] shrink-0 truncate rounded-full border px-2 py-0.5 text-[0.56rem] font-bold",
+            "max-w-[9rem] shrink-0 truncate rounded-full border px-2 py-0.5 text-xs font-bold",
             "border-good/35 bg-good/10 text-good",
           )}
         >
@@ -77,14 +77,14 @@ export function AiAssistHubSection({ onOpenSettings, onPreloadSettings }: AiAssi
               <Icon size={15} />
             </span>
             <span className="min-w-0 flex-1">
-              <strong className="block text-xs font-black leading-snug text-fg">{t(titleKey)}</strong>
-              <span className="mt-0.5 block text-[0.62rem] leading-relaxed text-fg-3">{t(descriptionKey)}</span>
+              <strong className="block text-xs font-bold leading-snug text-fg">{t(titleKey)}</strong>
+              <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">{t(descriptionKey)}</span>
               <span className="mt-1.5 flex flex-wrap items-center gap-1">
-                <span className="inline-flex rounded-full border border-line px-1.5 py-px text-[0.58rem] font-semibold text-fg-2">{t(requirementKey)}</span>
+                <span className="inline-flex rounded-full border border-line px-1.5 py-px text-xs font-semibold text-fg-2">{t(requirementKey)}</span>
                 {workflowBadgeKo ? (
                   <span
                     data-claude-workflow-badge={id}
-                    className="inline-flex rounded-full border border-accent/30 bg-accent/10 px-1.5 py-px text-[0.56rem] font-semibold text-accent"
+                    className="inline-flex rounded-full border border-accent/30 bg-accent/10 px-1.5 py-px text-xs font-semibold text-accent"
                   >
                     {workflowBadgeKo}
                   </span>
@@ -96,7 +96,7 @@ export function AiAssistHubSection({ onOpenSettings, onPreloadSettings }: AiAssi
       </div>
       <div className="mt-2 space-y-1.5 px-1">
         {managed ? (
-          <p className="text-[0.62rem] leading-relaxed text-fg-3" data-claude-managed-note="true">{t("aiAssist.hub.managedNote")}</p>
+          <p className="text-xs leading-relaxed text-fg-3" data-claude-managed-note="true">{t("aiAssist.hub.managedNote")}</p>
         ) : (
           <AssistBudgetMeter />
         )}
@@ -105,7 +105,7 @@ export function AiAssistHubSection({ onOpenSettings, onPreloadSettings }: AiAssi
           onClick={onOpenSettings}
           onMouseEnter={onPreloadSettings}
           onFocus={onPreloadSettings}
-          className={cn("inline-flex min-h-11 items-center gap-1 text-[0.65rem] font-bold text-accent", STUDIO_FOCUS_RING)}
+          className={cn("inline-flex min-h-11 items-center gap-1 text-xs font-bold text-accent", STUDIO_FOCUS_RING)}
         >
           {t("aiAssist.hub.settingsLink")}
           <ChevronRight size={12} aria-hidden />

@@ -38,7 +38,7 @@ export function StudioExportPrintSpecSection({
       {pdfPrintSpec.enabled ? (
         <div className="mt-1.5">
           <div className="grid grid-cols-2 items-end gap-1.5">
-            <label className="text-[0.62rem] font-medium text-fg-3">
+            <label className="text-xs font-medium text-fg-3">
               도련 (mm)
               <input
                 type="number"
@@ -64,7 +64,7 @@ export function StudioExportPrintSpecSection({
                 aria-label="인쇄 스펙 도련 밀리미터"
               />
             </label>
-            <label className="flex cursor-pointer items-center gap-1.5 pb-2.5 text-[0.62rem] font-medium text-fg-3">
+            <label className="flex cursor-pointer items-center gap-1.5 pb-2.5 text-xs font-medium text-fg-3">
               <input
                 type="checkbox"
                 data-testid="export-print-spec-crop-marks"
@@ -151,17 +151,17 @@ export function StudioExportPrintSpecSection({
               </button>
             </div>
           </div>
-          <p className="mt-1.5 text-[0.6rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             도련 영역은 이미지를 고르게 확대해 채워요. 그래서 재단보다 큰 원본이 없으면 진짜 도련이
             되지 않아요.
           </p>
-          <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             CMYK 변환은 ICC 프로파일 기반 색관리가 아니에요. 렌더링 인텐트, 총잉크량(TAC)
             제한, 도트 게인 보정이 없어 인쇄소 프로파일 변환과 색이 다를 수 있고, JPEG 대신
             픽셀 그대로 담아 파일이 커질 수 있어요. PDF/X 같은 규격 적합이 필요한 발행은
             적합성 검사를 거치는 별도 경로를 사용하세요.
           </p>
-          <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             중철 스프레드는 모든 페이지 크기가 같아야 하며, 양면 인쇄를 전제로 펼침면을
             배열해요.
           </p>

@@ -218,7 +218,7 @@ export function StudioPhotoLtBackgroundPanel({
         <Layers size={14} aria-hidden />
         {t("studio.photoLtBackground.title", "사진으로 선화 배경 만들기")}
       </div>
-      <p className="text-[0.7rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {t(
           "studio.photoLtBackground.description",
           "사진 한 장을 선화 배경으로 바꿔 캔버스 맨 뒤에 깔아요. 원본 사진은 바뀌지 않아요.",
@@ -251,7 +251,7 @@ export function StudioPhotoLtBackgroundPanel({
           <span className="text-xs font-semibold text-fg-2">
             {t("studio.photoLtBackground.pickPhoto", "사진 고르기")}
           </span>
-          <span className="text-[0.65rem] text-fg-3">
+          <span className="text-xs text-fg-3">
             {t("studio.photoLtBackground.emptyHint", "배경으로 쓸 사진 한 장을 골라 주세요")}
           </span>
         </button>
@@ -293,7 +293,7 @@ export function StudioPhotoLtBackgroundPanel({
               aria-label={t("studio.photoLtBackground.preview", "선화 배경 미리보기")}
             />
           </div>
-          <p className="text-[0.65rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             {sourceName} · {source.width}×{source.height} → {canvasW}×{canvasH}
           </p>
 
@@ -310,7 +310,7 @@ export function StudioPhotoLtBackgroundPanel({
                 title={preset.description}
                 onClick={() => handlePreset(preset.id)}
                 className={cn(
-                  "rounded-full border px-2.5 py-1.5 text-[0.68rem] font-semibold transition-colors duration-150 motion-reduce:transition-none",
+                  "rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none",
                   STUDIO_FOCUS_RING,
                   presetId === preset.id
                     ? "border-accent/60 bg-accent text-on-accent"
@@ -321,7 +321,7 @@ export function StudioPhotoLtBackgroundPanel({
               </button>
             ))}
           </div>
-          <p className="text-[0.65rem] text-fg-3">{activePreset.description}</p>
+          <p className="text-xs text-fg-3">{activePreset.description}</p>
 
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-fg-2">
@@ -356,7 +356,7 @@ export function StudioPhotoLtBackgroundPanel({
                     setPlacedSummary(null);
                   }}
                   className={cn(
-                    "rounded-lg border px-2 py-1 text-[0.68rem] font-semibold transition-colors duration-150 motion-reduce:transition-none",
+                    "rounded-lg border px-2 py-1 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none",
                     STUDIO_FOCUS_RING,
                     fit === option.id
                       ? "border-accent/60 bg-accent text-on-accent"
@@ -371,7 +371,7 @@ export function StudioPhotoLtBackgroundPanel({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className={cn(
-                "ml-auto text-[0.68rem] font-semibold text-fg-3 underline-offset-2 hover:underline",
+                "ml-auto text-xs font-semibold text-fg-3 underline-offset-2 hover:underline",
                 STUDIO_FOCUS_RING,
               )}
             >

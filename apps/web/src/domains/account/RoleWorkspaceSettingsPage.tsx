@@ -14,6 +14,7 @@ import { SiteSectionTabs, SiteTabPanel } from "@/domains/legal/public/site-secti
 import { useSiteTabs } from "@/domains/legal/public/site-tabs";
 
 import { CreatorRoleProfileEditor } from "./CreatorRoleProfileEditor";
+import { buildRoleProfileCsv } from "./role-profile-csv";
 
 import { PageIntro } from "@/shared/components/page-intro";
 import { Container } from "@/shared/components/section";
@@ -27,30 +28,6 @@ import { useApp } from "@/shared/lib/store";
 
 function bi(ko: string, en: string): string {
   return translateBilingualValueForActiveLocale("RoleWorkspaceSettingsPage", ko, en);
-}
-
-function escapeCsvCell(value: string | boolean): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildRoleProfileCsv(
-  profile: CreatorRoleProfile,
-  isKo: boolean,
-): string {
-  const header = isKo ? ["항목", "설정값"] : ["Field", "Value"];
-  const rows: Array<readonly [string, string]> = [
-    ["primaryRole", profile.primaryRole ?? ""],
-    ["secondaryRoles", profile.secondaryRoles.join(" / ")],
-    ["specialties", profile.specialties.join(" / ")],
-    ["experienceLevel", profile.experienceLevel ?? ""],
-    ["collaborationStatus", profile.collaborationStatus ?? ""],
-  ];
-  return `\uFEFF${[
-    header.map(escapeCsvCell).join(","),
-    ...rows.map((r) => r.map(escapeCsvCell).join(",")),
-  ].join("\r\n")}`;
 }
 
 const StudioLibraryPersonalizePanels = lazyRetry(
@@ -107,7 +84,7 @@ export function RoleWorkspaceSettingsPage() {
         <div
           data-own-control-size=""
           data-testid="role-workspace-rea-ergonomics-bar"
-          className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/25 bg-accent/5 px-4 py-2.5 text-xs text-fg-2"
+          className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/25 bg-panel px-4 py-2.5 text-xs text-fg-2"
         >
           <div className="flex flex-wrap items-center gap-2">
             <img
@@ -120,7 +97,7 @@ export function RoleWorkspaceSettingsPage() {
               height={32}
               className="h-8 w-14 shrink-0 rounded-md border border-line object-cover"
             />
-            <span className="rounded-md bg-accent/15 px-2 py-0.5 font-bold text-accent">
+            <span className="rounded-md bg-accent/15 px-2 py-0.5 font-bold text-fg">
               {bi("15개 세부직무 인지부하 47~58% 절감", "15 Sub-Role Cognitive Load -47~58%")}
             </span>
             <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-medium text-fg">

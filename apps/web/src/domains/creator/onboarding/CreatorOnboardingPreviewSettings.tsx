@@ -116,7 +116,7 @@ export function CreatorOnboardingPreviewSettings({
 
   return (
     <div className="mt-5 rounded-3xl border border-line bg-panel p-4 sm:p-5">
-      <h3 className="text-sm font-black text-fg">
+      <h3 className="text-sm font-bold text-fg">
         {localized(locale, "이렇게 적용돼요", "How this will be applied")}
       </h3>
       <p className="mt-1 text-xs leading-5 text-fg-2">
@@ -126,19 +126,19 @@ export function CreatorOnboardingPreviewSettings({
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {actions.length > 0 ? (
           <div>
-            <p className="flex items-center gap-1.5 text-[0.66rem] font-black uppercase tracking-[0.14em] text-accent">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-accent">
               <Zap size={13} aria-hidden="true" />
               {localized(locale, "빠른 실행 순서", "Quick actions, in order")}
             </p>
             <ol className="mt-2 grid gap-2">
               {actions.map((action, index) => (
                 <li key={action.href} className="flex items-start gap-3 rounded-xl border border-line bg-card p-3">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-[0.7rem] font-black text-accent" aria-hidden="true">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent" aria-hidden="true">
                     {index + 1}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-xs font-black text-fg">{creatorText(action.label, locale)}</span>
-                    <span className="mt-0.5 block text-[0.68rem] leading-5 text-fg-3">{creatorText(action.description, locale)}</span>
+                    <span className="block text-xs font-bold text-fg">{creatorText(action.label, locale)}</span>
+                    <span className="mt-0.5 block text-xs leading-5 text-fg-3">{creatorText(action.description, locale)}</span>
                   </span>
                 </li>
               ))}
@@ -183,7 +183,7 @@ export function CreatorOnboardingPreviewSettings({
                 ))}
               </select>
             </label>
-            <p className="mt-1.5 text-[0.68rem] leading-5 text-fg-3" aria-live="polite">
+            <p className="mt-1.5 text-xs leading-5 text-fg-3" aria-live="polite">
               {localized(locale, notificationCopy.descriptionKo, notificationCopy.descriptionEn)}
               {" "}
               {localized(

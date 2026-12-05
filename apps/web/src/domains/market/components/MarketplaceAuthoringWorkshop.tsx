@@ -487,7 +487,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                 <span className="mr-2 text-xs opacity-60">{index + 1}</span>
                 {item.label}
                 {issueCount > 0 && (
-                  <span className="ml-2 rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px]">
+                  <span className="ml-2 rounded-full bg-warning/15 px-1.5 py-0.5 text-xs">
                     {issueCount}
                   </span>
                 )}
@@ -684,7 +684,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                           {ENGINE_LABELS[node.engine]}
                         </label>
                         {node.sourceProgram !== undefined && (
-                          <span className="rounded-full border border-success/30 bg-success/10 px-2 py-1 text-[10px] font-semibold text-success">
+                          <span className="rounded-full border border-success/30 bg-success/10 px-2 py-1 text-xs font-semibold text-success">
                             Studio 원본 보존
                           </span>
                         )}
@@ -1374,7 +1374,7 @@ export function MarketplaceAuthoringWorkshop(): ReactElement {
                 >
                   <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                     <strong className="text-sm">{diagnostic.message}</strong>
-                    <span className="text-[10px] uppercase tracking-wider">
+                    <span className="text-xs uppercase tracking-wider">
                       {diagnostic.severity} · {diagnostic.step}
                     </span>
                   </div>
@@ -1439,7 +1439,7 @@ function Metric({
   return (
     <div className={`rounded-xl border p-3 text-center ${toneClass}`}>
       <div className="text-xl font-bold tabular-nums text-fg">{formatNumber(value)}</div>
-      <div className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-fg-2">
+      <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-fg-2">
         {label}
       </div>
     </div>

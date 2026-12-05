@@ -77,18 +77,18 @@ export function BranchingNodeList({ graph, report, selectedNodeId, onSelect, onC
                   selected ? "border-accent/60 bg-accent-soft text-fg" : "border-line bg-panel/55 text-fg-2 hover:border-line-strong hover:text-fg",
                 )}
               >
-                <span className={cn("inline-flex min-h-6 shrink-0 items-center rounded-full border px-2 text-[0.7rem] font-bold", BC_KIND_BADGE[node.kind])}>
+                <span className={cn("inline-flex min-h-6 shrink-0 items-center rounded-full border px-2 text-xs font-bold", BC_KIND_BADGE[node.kind])}>
                   {node.kind === "ending" ? <Flag size={11} className="mr-1" aria-hidden="true" /> : null}
                   {kindLabel(t, node.kind)}
                 </span>
                 <span className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]">{nodeDisplayTitle(t, node)}</span>
                 {found && found.errors > 0 ? (
-                  <span className="shrink-0 rounded-full border border-bad/50 bg-bad/10 px-2 text-[0.7rem] font-bold text-fg">
+                  <span className="shrink-0 rounded-full border border-bad/50 bg-bad/10 px-2 text-xs font-bold text-fg">
                     {t("branchingCuttoon.nodes.errorCount", { count: found.errors })}
                   </span>
                 ) : null}
                 {found && found.warnings > 0 ? (
-                  <span className="shrink-0 rounded-full border border-warn/50 bg-warn/10 px-2 text-[0.7rem] font-bold text-fg">
+                  <span className="shrink-0 rounded-full border border-warn/50 bg-warn/10 px-2 text-xs font-bold text-fg">
                     {t("branchingCuttoon.nodes.warningCount", { count: found.warnings })}
                   </span>
                 ) : null}

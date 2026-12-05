@@ -80,7 +80,7 @@ function MatcherQuestionFieldset<T extends string>({
             className={`${selectedId === opt.id ? BTN_ACTIVE : BTN_OUTLINE} flex-col items-start px-3 py-2 text-left`}
           >
             <span className="font-semibold">{isEn ? opt.labelEn : opt.labelKo}</span>
-            <span className="text-[11px] font-normal text-fg-2">{isEn ? opt.hintEn : opt.hintKo}</span>
+            <span className="text-xs font-normal text-fg-2">{isEn ? opt.hintEn : opt.hintKo}</span>
           </button>
         ))}
       </div>
@@ -105,9 +105,9 @@ function PrescriptionAssetTile({
     <div className="overflow-hidden rounded-lg border border-line bg-panel">
       <img src={src} alt={alt} data-testid={imgTestId} className="aspect-[4/3] w-full object-cover" />
       <div className="space-y-0.5 p-2">
-        <div className="text-[10px] font-semibold text-fg-3">{categoryLabel}</div>
-        <div data-testid={labelTestId} className="text-[11px] font-bold text-fg">{title}</div>
-        <div className="text-[10px] text-fg-2 tabular-nums">{detail}</div>
+        <div className="text-xs font-semibold text-fg-3">{categoryLabel}</div>
+        <div data-testid={labelTestId} className="text-xs font-bold text-fg">{title}</div>
+        <div className="text-xs text-fg-2 tabular-nums">{detail}</div>
       </div>
     </div>
   );
@@ -291,7 +291,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2">
             <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("Wave 40F · 아틀리에 2.5D 온보딩 디오라마 & 맞춤 매처", "Wave 40F · Atelier 2.5D Onboarding Diorama & Matcher")}</span>
           </div>
@@ -405,12 +405,12 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
                   className="h-11 w-11 rounded-lg border border-line bg-canvas object-cover"
                 />
                 <div className="pr-1 text-left">
-                  <div className="text-[11px] font-semibold text-accent">{isEn ? activeChapter.badgeEn : activeChapter.badgeKo}</div>
+                  <div className="text-xs font-semibold text-accent">{isEn ? activeChapter.badgeEn : activeChapter.badgeKo}</div>
                   <div className="text-xs font-bold text-fg">{isEn ? activeChapter.titleEn : activeChapter.titleKo}</div>
                 </div>
               </div>
             </div>
-            <div className="relative mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-[11px] text-fg-2 tabular-nums">
+            <div className="relative mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 tabular-nums">
               <span data-testid="parallax-tilt-readout">{pick("틸트", "Tilt")} X {parallax.rotateXDeg}deg · Y {parallax.rotateYDeg}deg</span>
               <span data-testid="parallax-depth-readout">FG {parallax.foreground.translateXPx}px · MG {parallax.midground.translateXPx}px · BG {parallax.background.translateXPx}px</span>
             </div>
@@ -426,11 +426,11 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {(isEn ? activeChapter.capabilityChipsEn : activeChapter.capabilityChipsKo).map((chip) => (
-                  <span key={chip} className="rounded-md border border-line bg-card px-2 py-1 text-[11px] font-medium text-fg-2">{chip}</span>
+                  <span key={chip} className="rounded-md border border-line bg-card px-2 py-1 text-xs font-medium text-fg-2">{chip}</span>
                 ))}
               </div>
               <div className="space-y-2 border-t border-line pt-3">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-fg-3">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
                   <Layers className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{pick("디오라마 깊이 포인트 살펴보기", "Inspect Diorama Depth Points")}</span>
                 </div>
@@ -455,7 +455,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-              <span className="font-mono text-[11px] text-fg-3">{activeChapter.recommendedRoute}</span>
+              <span className="font-mono text-xs text-fg-3">{activeChapter.recommendedRoute}</span>
               <a href={activeChapter.recommendedRoute} target="_blank" rel="noopener noreferrer" data-testid="chapter-launch-link" className={BTN_SOLID}>
                 <span>{isEn ? activeChapter.ctaLabelEn : activeChapter.ctaLabelKo}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -488,7 +488,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
         </div>
 
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-fg-2 tabular-nums">
+          <div className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
             <span data-testid="sprint-status-text">{isEn ? sprintSummary.summaryEn : sprintSummary.summaryKo}</span>
             <span className="font-bold text-accent">{sprint.progressPercent}%</span>
           </div>
@@ -508,12 +508,12 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
                 className={`flex flex-col justify-between gap-2 rounded-lg border p-3 ${done ? "border-good/40 bg-good-soft" : isCurrent ? "border-accent bg-panel" : "border-line bg-panel"}`}
               >
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] tabular-nums">
+                  <div className="flex items-center justify-between text-xs tabular-nums">
                     <span className="font-semibold text-fg-3">{step.windowStartSec}–{step.windowEndSec}s</span>
                     {done && <CheckCircle2 className="h-3.5 w-3.5 text-good" aria-hidden="true" />}
                   </div>
                   <div className="text-xs font-bold text-fg">{isEn ? step.titleEn : step.titleKo}</div>
-                  <p className="text-[11px] leading-relaxed text-fg-2">{isEn ? step.guideEn : step.guideKo}</p>
+                  <p className="text-xs leading-relaxed text-fg-2">{isEn ? step.guideEn : step.guideKo}</p>
                 </div>
                 <button
                   type="button"
@@ -531,7 +531,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
 
         <div className="grid gap-3 rounded-lg border border-line bg-panel p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="space-y-2">
-            <div className="text-[11px] font-semibold text-fg-3">{pick("컷 비율 선택", "Cut Aspect Ratio")}</div>
+            <div className="text-xs font-semibold text-fg-3">{pick("컷 비율 선택", "Cut Aspect Ratio")}</div>
             <div className="flex flex-wrap gap-1.5">
               {CANVAS_PRESET_OPTIONS.map((preset) => (
                 <button
@@ -547,7 +547,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
               ))}
             </div>
             <div className="space-y-1">
-              <label htmlFor={`${uid}-first-cut-balloon`} className="block text-[11px] font-semibold text-fg-2">
+              <label htmlFor={`${uid}-first-cut-balloon`} className="block text-xs font-semibold text-fg-2">
                 {pick("첫 컷 말풍선 대사", "First Cut Balloon Line")}
               </label>
               <input
@@ -558,7 +558,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
                 onChange={(event) => dispatchSprint({ type: "set-balloon", text: event.target.value })}
                 className={`min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg ${FOCUS_RING}`}
               />
-              <p data-testid="sprint-dialogue-count" className="text-[11px] text-fg-3 tabular-nums">{dialogueCount === null ? pick("글자 수 계산 미지원 · 원문 유지", "Grapheme counting unavailable; text preserved") : pick(`입력 ${dialogueCount}글자 · 자동 절단 없음`, `${dialogueCount} graphemes; no truncation`)}</p>
+              <p data-testid="sprint-dialogue-count" className="text-xs text-fg-3 tabular-nums">{dialogueCount === null ? pick("글자 수 계산 미지원 · 원문 유지", "Grapheme counting unavailable; text preserved") : pick(`입력 ${dialogueCount}글자 · 자동 절단 없음`, `${dialogueCount} graphemes; no truncation`)}</p>
             </div>
           </div>
 
@@ -599,7 +599,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
             <SlidersHorizontal className="h-4 w-4 text-accent" aria-hidden="true" />
             <div>
               <h3 className="text-sm font-bold text-fg">{pick("창작자 성향 4문항 맞춤 스타터 매처", "4-Question Creator Starter Matcher")}</h3>
-              <p className="text-[11px] text-fg-2">
+              <p className="text-xs text-fg-2">
                 {pick("장르, 목표, 기기, 선호 화구를 고르면 브러시, 종이, 배경, 작업실 경로가 즉시 재계산돼요.", "Pick genre, goal, device, and medium to generate a tailored brush, paper, backdrop, and studio route.")}
               </p>
             </div>
@@ -614,7 +614,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
           <div className="space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
               <div className="space-y-0.5">
-                <div className="text-[11px] font-semibold text-accent">{pick("맞춤 아틀리에 처방 카드", "Tailored Atelier Prescription")}</div>
+                <div className="text-xs font-semibold text-accent">{pick("맞춤 아틀리에 처방 카드", "Tailored Atelier Prescription")}</div>
                 <h3 data-testid="prescription-archetype" className="text-base font-bold text-fg">
                   {isEn ? prescription.archetypeTitleEn : prescription.archetypeTitleKo}
                 </h3>
@@ -667,7 +667,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
                 <div className="font-bold text-fg">
                   {pick("추천 공방 무드:", "Recommended Space:")} {isEn ? prescription.space.labelEn : prescription.space.labelKo}
                 </div>
-                <p className="text-[11px] leading-relaxed text-fg-2">
+                <p className="text-xs leading-relaxed text-fg-2">
                   {isEn ? prescription.deviceOptimizationEn : prescription.deviceOptimizationKo}
                 </p>
               </div>
@@ -686,7 +686,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
           <div className="space-y-2 border-t border-line pt-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-fg-2">{pick("추천 작업실 경로", "Recommended Route")}</span>
-              <span data-testid="prescription-route-path" className="font-mono text-[11px] font-semibold text-accent">
+              <span data-testid="prescription-route-path" className="font-mono text-xs font-semibold text-accent">
                 {prescription.workspaceRoute.path}
               </span>
             </div>

@@ -4,7 +4,7 @@ import {
   RotateCcw,
   ScanSearch,
   Search,
-  Sparkles,
+  Compass,
   Trash2,
 } from "lucide-react";
 import {
@@ -274,7 +274,7 @@ function NumericDraftInput({
       data-max={max}
       data-step={step}
       className={cn(
-        "min-h-11 w-full rounded-lg border border-line bg-panel px-1.5 text-right text-[0.68rem] tabular-nums text-fg disabled:cursor-not-allowed disabled:opacity-45",
+        "min-h-11 w-full rounded-lg border border-line bg-panel px-1.5 text-right text-xs tabular-nums text-fg disabled:cursor-not-allowed disabled:opacity-45",
         FOCUS_RING
       )}
       onFocus={() => setDraft(editableNumber(value, precision))}
@@ -439,7 +439,7 @@ function ToggleRow({
       description={description}
       className="border-b border-line/60 py-1.5 last:border-b-0"
       labelClassName="text-xs font-semibold text-fg-2 group-hover:text-fg"
-      descriptionClassName="text-[0.64rem] leading-relaxed text-fg-3"
+      descriptionClassName="text-xs leading-relaxed text-fg-3"
       onChange={onChange}
     />
   );
@@ -463,7 +463,7 @@ function CatalogButton({ definition, disabled, onAdd }: CatalogButtonProps) {
       )}
       onClick={() => onAdd(definition)}
     >
-      <span className="min-w-0 text-[0.68rem] font-semibold leading-tight">
+      <span className="min-w-0 text-xs font-semibold leading-tight">
         {definition.label}
       </span>
       <Plus size={14} className="shrink-0 text-accent" aria-hidden />
@@ -637,13 +637,13 @@ function SelectedEditor({
           >
             {definition?.label ?? item.propId} 편집
           </h4>
-          <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             {definition?.hint ?? "기존 소품의 부착 위치와 모양을 조정해요."}
           </p>
         </div>
         <span
           className={cn(
-            "shrink-0 rounded-full border px-2 py-1 text-[0.62rem] font-bold",
+            "shrink-0 rounded-full border px-2 py-1 text-xs font-bold",
             rig
               ? "border-accent/35 bg-accent-soft text-accent"
               : "border-line bg-card text-fg-3"
@@ -680,14 +680,14 @@ function SelectedEditor({
           </p>
           <span
             className={cn(
-              "shrink-0 rounded-full px-2 py-1 text-[0.62rem] font-bold",
+              "shrink-0 rounded-full px-2 py-1 text-xs font-bold",
               rig ? "bg-accent-soft text-accent" : "bg-raised text-fg-3"
             )}
           >
             {rig ? "정밀 조정 가능" : "변환 가능"}
           </span>
         </div>
-        <p className="mt-1 text-[0.64rem] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           {rig
             ? "캐릭터의 접촉점을 따라 자동 배치하며, 아래 위치, 회전, 모양 값은 그 결과에 더하는 정밀 보정이에요."
             : "현재 값은 그대로 유지돼요. 스마트 소켓을 사용하면 캐릭터 크기와 접촉점을 기준으로 배치한 뒤 정밀하게 보정할 수 있어요."}
@@ -702,7 +702,7 @@ function SelectedEditor({
             )}
             onClick={enableSmartSocket}
           >
-            <Sparkles size={14} aria-hidden />
+            <Compass size={14} aria-hidden />
             스마트 소켓 사용
           </button>
         ) : null}
@@ -771,13 +771,13 @@ function SelectedEditor({
               />
               <div
                 aria-hidden
-                className="mt-0.5 flex items-center justify-between text-[0.6rem] font-semibold text-fg-3"
+                className="mt-0.5 flex items-center justify-between text-xs font-semibold text-fg-3"
               >
                 <span>느슨하게</span>
                 <span>기본 100%</span>
                 <span>단단하게</span>
               </div>
-              <p className="mt-1 text-[0.64rem] leading-relaxed text-fg-3">
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">
                 손가락이 소품을 뚫으면 낮추고, 소품에서 떠 보이면 높이세요. 직접 손가락을 편집하려면 자동 그립을 끄면 돼요.
               </p>
             </div>
@@ -814,7 +814,7 @@ function SelectedEditor({
             <div className="pt-2">
               <label
                 htmlFor={secondaryBoneSelectId}
-                className="block text-[0.68rem] font-semibold text-fg-2"
+                className="block text-xs font-semibold text-fg-2"
               >
                 보조 손
                 <select
@@ -860,7 +860,7 @@ function SelectedEditor({
                   })
                 }
               />
-              <p className="text-right text-[0.62rem] tabular-nums text-fg-3">
+              <p className="text-right text-xs tabular-nums text-fg-3">
                 실제 영향 {Math.round(secondary.influence * 100)}%
               </p>
             </div>
@@ -907,7 +907,7 @@ function SelectedEditor({
         hidden={transformSection !== "position"}
         className="mt-2"
       >
-        <p className="mb-1 text-[0.64rem] leading-relaxed text-fg-3">
+        <p className="mb-1 text-xs leading-relaxed text-fg-3">
           {rig ? "자동 소켓 위치 위에 더할 미세 이동이에요." : "관절 기준 기존 절대 위치예요."}
         </p>
         {([0, 1, 2] as const).map((axis) => (
@@ -934,7 +934,7 @@ function SelectedEditor({
         hidden={transformSection !== "rotation"}
         className="mt-2"
       >
-        <p className="mb-1 text-[0.64rem] leading-relaxed text-fg-3">
+        <p className="mb-1 text-xs leading-relaxed text-fg-3">
           {rig ? "자동 소켓 정렬 뒤에 더할 회전 보정이에요." : "기존 관절 기준 절대 회전이에요."}
         </p>
         {([0, 1, 2] as const).map((axis) => (
@@ -976,7 +976,7 @@ function SelectedEditor({
           <label className="flex min-h-11 items-center justify-between gap-3 border-t border-line/60 pt-2 text-xs font-semibold text-fg-2">
             소품 색상
             <span className="flex items-center gap-2">
-              <span className="font-mono text-[0.68rem] uppercase text-fg-3">{item.color}</span>
+              <span className="font-mono text-xs uppercase text-fg-3">{item.color}</span>
               <input
                 type="color"
                 value={item.color}
@@ -988,7 +988,7 @@ function SelectedEditor({
             </span>
           </label>
         ) : (
-          <p className="rounded-lg border border-dashed border-line px-2.5 py-3 text-center text-[0.64rem] text-fg-3">
+          <p className="rounded-lg border border-dashed border-line px-2.5 py-3 text-center text-xs text-fg-3">
             이 소품은 고정 재질을 사용해요.
           </p>
         )}
@@ -1180,14 +1180,14 @@ export function StudioVrmPropPanel({
             tabIndex={-1}
             className="flex items-center gap-1.5 text-sm font-bold text-fg outline-none"
           >
-            <Sparkles size={15} className="shrink-0 text-accent" aria-hidden />
+            <Compass size={15} className="shrink-0 text-accent" aria-hidden />
             소품 부착
           </h3>
-          <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             장착 목록과 맞춤 편집을 먼저 확인하고, 필요한 소품만 카탈로그에서 추가하세요.
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-[0.64rem] font-bold tabular-nums text-fg-3">
+        <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-bold tabular-nums text-fg-3">
           {items.length}개
         </span>
       </div>
@@ -1197,7 +1197,7 @@ export function StudioVrmPropPanel({
       </p>
 
       {!vrmReady ? (
-        <p className="mt-2 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-[0.68rem] leading-relaxed text-warn">
+        <p className="mt-2 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed text-warn">
           캐릭터 모델 준비가 끝나면 소품을 추가하고 맞춤 값을 조정할 수 있어요.
         </p>
       ) : null}
@@ -1220,7 +1220,7 @@ export function StudioVrmPropPanel({
                   clearConfirmation ? "장착된 모든 소품 제거 확인" : "장착된 모든 소품 제거"
                 }
                 className={cn(
-                  "min-h-11 rounded-lg border px-2.5 text-[0.68rem] font-semibold transition-colors",
+                  "min-h-11 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
                   FOCUS_RING,
                   clearConfirmation
                     ? "border-bad/50 bg-bad/10 text-bad"
@@ -1235,7 +1235,7 @@ export function StudioVrmPropPanel({
                   type="button"
                   aria-label="장착된 모든 소품 제거 취소"
                   className={cn(
-                    "min-h-11 rounded-lg border border-line bg-card px-2.5 text-[0.68rem] font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg",
+                    "min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg",
                     FOCUS_RING
                   )}
                   onClick={handleCancelClear}
@@ -1250,7 +1250,7 @@ export function StudioVrmPropPanel({
         {items.length === 0 ? (
           <div className="rounded-lg border border-dashed border-line bg-panel/35 px-3 py-4 text-center">
             <p className="text-xs font-semibold text-fg-2">{frozenStatus5Text("studio.frozenStatus5.vrmProp.equippedEmpty", "아직 장착된 소품이 없어요.")}</p>
-            <p className="mt-1 text-[0.64rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               아래 추천에서 빠르게 추가하거나 전체 카탈로그를 검색하세요.
             </p>
           </div>
@@ -1289,7 +1289,7 @@ export function StudioVrmPropPanel({
                         <span className="truncate text-xs font-bold">
                           {definition?.label ?? item.propId}
                         </span>
-                        <span className="shrink-0 text-[0.62rem] font-normal text-fg-3">
+                        <span className="shrink-0 text-xs font-normal text-fg-3">
                           {PROP_BONE_LABELS[item.bone]} · {item.rig ? "스마트 소켓" : "기존 부착"}
                         </span>
                       </span>
@@ -1331,9 +1331,9 @@ export function StudioVrmPropPanel({
         <div className="mb-1.5 flex min-h-11 items-center justify-between gap-2">
           <div>
             <p className="text-xs font-bold text-fg-2">최근 · 추천</p>
-            <p className="text-[0.62rem] text-fg-3">자주 쓰는 8종을 바로 추가해요.</p>
+            <p className="text-xs text-fg-3">자주 쓰는 8종을 바로 추가해요.</p>
           </div>
-          <span className="text-[0.62rem] tabular-nums text-fg-3">{quickDefinitions.length}/8</span>
+          <span className="text-xs tabular-nums text-fg-3">{quickDefinitions.length}/8</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-4">
           {quickDefinitions.map((definition) => (
@@ -1359,7 +1359,7 @@ export function StudioVrmPropPanel({
             <Search size={14} className="shrink-0 text-accent" aria-hidden />
             전체 소품 찾기
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-[0.64rem] font-normal tabular-nums text-fg-3">
+          <span className="flex shrink-0 items-center gap-1 text-xs font-normal tabular-nums text-fg-3">
             {SELECTABLE_PROP_COUNT}종
             <ChevronDown
               size={14}
@@ -1405,7 +1405,7 @@ export function StudioVrmPropPanel({
                   type="button"
                   aria-pressed={active}
                   className={cn(
-                    "min-h-11 rounded-lg border px-1 text-[0.68rem] font-bold",
+                    "min-h-11 rounded-lg border px-1 text-xs font-bold",
                     FOCUS_RING,
                     active
                       ? "border-accent/55 bg-accent-soft text-accent"
@@ -1420,7 +1420,7 @@ export function StudioVrmPropPanel({
           </div>
 
           <p
-            className="my-2 text-[0.64rem] font-semibold tabular-nums text-fg-3"
+            className="my-2 text-xs font-semibold tabular-nums text-fg-3"
             role="status"
             aria-live="polite"
           >
@@ -1432,7 +1432,7 @@ export function StudioVrmPropPanel({
               <p className="text-xs font-semibold text-fg-2">{frozenStatus5Text("studio.frozenStatus5.vrmProp.searchEmpty", "검색 결과가 없어요.")}</p>
               <button
                 type="button"
-                className={cn("mt-2 min-h-11 rounded-lg border border-line bg-card px-3 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg", FOCUS_RING)}
+                className={cn("mt-2 min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg", FOCUS_RING)}
                 onClick={() => {
                   setQuery("");
                   setCategory("all");

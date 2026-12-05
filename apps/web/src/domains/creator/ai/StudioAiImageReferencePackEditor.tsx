@@ -284,7 +284,7 @@ function ReferenceRow({
           <p className="truncate text-xs font-semibold text-fg" title={name}>
             {name}
           </p>
-          <p className="mt-0.5 truncate text-[0.65rem] text-fg-3">
+          <p className="mt-0.5 truncate text-xs text-fg-3">
             {roleName} 참조
           </p>
           <ReferenceGuidance
@@ -403,11 +403,11 @@ function ReferenceRoleSection({
             >
               {presentation.eyebrow} · {presentation.title}
             </h3>
-            <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-[0.65rem] font-semibold tabular-nums text-fg-2">
+            <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
               {references.length}/{STUDIO_AI_IMAGE_REFERENCE_LIMITS.maxReferencesPerRole}
             </span>
           </div>
-          <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-2">
+          <p className="mt-1 text-xs leading-relaxed text-fg-2">
             {presentation.description}
           </p>
         </div>
@@ -428,7 +428,7 @@ function ReferenceRoleSection({
           ))}
         </ul>
       ) : (
-        <p className="mt-2.5 rounded-lg border border-dashed border-line px-2.5 py-3 text-center text-[0.68rem] text-fg-3">
+        <p className="mt-2.5 rounded-lg border border-dashed border-line px-2.5 py-3 text-center text-xs text-fg-3">
           {t(ROLE_EMPTY_LABEL_KEYS[role], presentation.emptyLabel)}
         </p>
       )}
@@ -436,7 +436,7 @@ function ReferenceRoleSection({
       <div className="mt-2.5 border-t border-line pt-2.5">
         <label
           htmlFor={`${id}-asset`}
-          className="mb-1 block text-[0.68rem] font-semibold text-fg-2"
+          className="mb-1 block text-xs font-semibold text-fg-2"
         >
           소재 추가
         </label>
@@ -485,7 +485,7 @@ function ReferenceRoleSection({
         <p
           id={`${id}-availability`}
           className={cn(
-            "mt-1.5 text-[0.65rem] leading-relaxed",
+            "mt-1.5 text-xs leading-relaxed",
             roleLimitReached || providerLimitReached ? "text-warning" : "text-fg-3",
           )}
         >
@@ -577,13 +577,13 @@ export function StudioAiImageReferencePackEditor({
             AI 이미지 참조 팩
           </h2>
           <StudioAiConnectionBadge kind="editor-only" className="mt-1" />
-          <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-2">
+          <p className="mt-1 text-xs leading-relaxed text-fg-2">
             이미지마다 역할을 분리해 정체성, 구도, 화풍이 서로 섞이는 현상을 줄여요.
           </p>
         </div>
         <span
           aria-label={`전체 참조 ${totalReferenceCount}/${STUDIO_AI_IMAGE_REFERENCE_PROVIDER_SAFE_MAX}`}
-          className="shrink-0 rounded-full border border-line bg-raised px-2.5 py-1 text-[0.68rem] font-bold tabular-nums text-fg-2"
+          className="shrink-0 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold tabular-nums text-fg-2"
         >
           {totalReferenceCount}/{STUDIO_AI_IMAGE_REFERENCE_PROVIDER_SAFE_MAX}
         </span>
@@ -598,7 +598,7 @@ export function StudioAiImageReferencePackEditor({
         </p>
       ) : null}
       {disabled ? (
-        <p className="mt-2.5 rounded-lg border border-line bg-raised/60 px-3 py-2 text-[0.68rem] leading-relaxed text-fg-2">
+        <p className="mt-2.5 rounded-lg border border-line bg-raised/60 px-3 py-2 text-xs leading-relaxed text-fg-2">
           {t("studio.aiStatus.referencePack.readOnlyNotice", "읽기 전용 상태예요. 현재 참조와 지침은 확인할 수 있지만 변경할 수 없어요.")}
         </p>
       ) : null}

@@ -53,7 +53,7 @@ export function StudioReviewCaptureDialog({ open, snapshot, origin, sourceRevisi
       : bi("작업 중 원고나 접근 권한이 변경되어 생성을 중단했어요.", "Creation stopped because the document or access changed.")
     : snapshot.phase === "cancelled" ? bi("검수본 생성을 취소했어요.", "Review creation was cancelled.")
     : bi("검수본을 만들 수 없었어요. 원고 접근 권한과 연결 상태를 확인해 주세요.", "The review could not be created. Check document access and the connection.");
-  return createPortal(<div className="fixed inset-0 z-[165] grid place-items-center bg-black/55 p-4 backdrop-blur-sm">
+  return createPortal(<div className="fixed inset-0 z-[165] grid place-items-center bg-scrim/55 p-4 backdrop-blur-sm">
     <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`} aria-busy={busy || undefined} data-studio-shortcut-boundary="true"
       tabIndex={-1} className="max-h-[88dvh] w-full max-w-xl overflow-auto rounded-2xl border border-line bg-panel p-5 text-fg shadow-2xl">

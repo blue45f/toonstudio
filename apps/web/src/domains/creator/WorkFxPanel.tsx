@@ -33,7 +33,7 @@ import { updateWork, type WorkDetail } from "@/platform/creator-client";
 
 // 컷별 효과 셀렉트 공통 클래스 — 4개(등장·강조·효과음·BGM 전환)가 같은 룩을 공유한다.
 const CUT_SELECT_CLASS =
-  "h-8 min-w-0 rounded-md border border-line bg-canvas px-1.5 text-[0.72rem] text-fg outline-none focus:border-accent/50";
+  "h-8 min-w-0 rounded-md border border-line bg-canvas px-1.5 text-xs text-fg outline-none focus:border-accent/50";
 
 export function WorkFxPanel({
   work,
@@ -139,11 +139,11 @@ export function WorkFxPanel({
       >
         <Music4 size={13} className="text-accent" />
         효과툰 설정 (배경음악·모션·분위기·컷 연출)
-        <span className="ml-auto text-[0.7rem] text-fg-3">{summary.length ? summary.join(" · ") : "효과 없음"}</span>
+        <span className="ml-auto text-xs text-fg-3">{summary.length ? summary.join(" · ") : "효과 없음"}</span>
       </button>
       {open && (
         <div className="flex flex-col gap-3 border-t border-line px-3.5 py-3">
-          <p className="rounded-lg border border-line bg-panel/40 px-2.5 py-2 text-[0.7rem] leading-relaxed text-fg-3">
+          <p className="rounded-lg border border-line bg-panel/40 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
             <Settings2 size={11} className="mr-1 inline text-accent" />
             정적인 만화에 동적인 느낌을 더해요. 독자가 스크롤하면 컷이 등장하고, 화면 위로 분위기 효과가
             흐르며, 배경음악을 켤 수 있어요. (배경음악은 독자가 재생 버튼을 눌러야 들려요.)
@@ -217,8 +217,8 @@ export function WorkFxPanel({
 
           {cutCount > 0 && (
             <div className="rounded-lg border border-line bg-panel/40 px-2.5 py-2">
-              <p className="mb-1.5 text-[0.72rem] font-semibold text-fg-2">컷별 효과 (선택)</p>
-              <p className="mb-2 text-[0.72rem] leading-snug text-fg-3">
+              <p className="mb-1.5 text-xs font-semibold text-fg-2">컷별 효과 (선택)</p>
+              <p className="mb-2 text-xs leading-snug text-fg-3">
                 특정 컷만 다르게 연출해요. 등장은 비워두면 작품 기본을 따르고, 강조·효과음은 그 컷이
                 보일 때 한 번 재생돼요. BGM 전환은 그 컷부터 배경음악 분위기를 바꿔요(자동 생성 무드
                 BGM 전용 — 내 오디오 URL을 쓰면 적용되지 않아요). 컷 효과음·BGM 전환은 독자 감상
@@ -229,7 +229,7 @@ export function WorkFxPanel({
                   const c = cutAt(i);
                   return (
                     <div key={i} className="flex items-start gap-1.5">
-                      <span className="numeral w-9 shrink-0 pt-1.5 text-[0.72rem] text-fg-3">{i + 1}컷</span>
+                      <span className="numeral w-9 shrink-0 pt-1.5 text-xs text-fg-3">{i + 1}컷</span>
                       <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
                         <select
                           value={c.reveal}
@@ -297,11 +297,11 @@ export function WorkFxPanel({
 
           {cutCount > 0 && (
             <div className="rounded-lg border border-line bg-panel/40 px-2.5 py-2">
-              <p className="mb-1.5 flex items-center gap-1 text-[0.72rem] font-semibold text-fg-2">
+              <p className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-fg-2">
                 <Target size={12} className="text-accent" />
                 컷 연출 마크 — 요소 타이밍 (선택)
               </p>
-              <p className="mb-2 text-[0.72rem] leading-snug text-fg-3">
+              <p className="mb-2 text-xs leading-snug text-fg-3">
                 컷 이미지에서 강조하고 싶은 자리(말풍선·효과음 등)를 클릭해 마크를 찍으면, 독자
                 화면에서 컷이 등장한 뒤 지연 시간 순서대로 그 영역 위에 포커스 링·플래시 같은
                 오버레이 연출이 한 번씩 재생돼요(컷당 최대 {SEQ_MAX_MARKS}개). 플랫하게 내보낸
@@ -309,7 +309,7 @@ export function WorkFxPanel({
                 줄이기 설정을 켠 독자와 모션툰 영상(WebM) 내보내기에는 적용되지 않아요.
               </p>
               <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                <label className="flex items-center gap-1.5 text-[0.72rem] text-fg-2">
+                <label className="flex items-center gap-1.5 text-xs text-fg-2">
                   편집할 컷
                   <select
                     value={markCut}
@@ -327,14 +327,14 @@ export function WorkFxPanel({
                     })}
                   </select>
                 </label>
-                <span className="numeral text-[0.72rem] text-fg-3">
+                <span className="numeral text-xs text-fg-3">
                   마크 {marks.length}/{SEQ_MAX_MARKS}
                 </span>
                 {seedMarks.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setCutMarks(markCut, seedMarks)}
-                    className="ml-auto rounded-md border border-line bg-card px-2 py-1 text-[0.72rem] text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
+                    className="ml-auto rounded-md border border-line bg-card px-2 py-1 text-xs text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
                     title="스튜디오에서 게시한 말풍선·텍스트 좌표로 이 컷의 마크를 새로 채웁니다(기존 마크 대체)."
                   >
                     말풍선·텍스트로 자동 제안 ({seedMarks.length}개)
@@ -367,7 +367,7 @@ export function WorkFxPanel({
                         height: `${m.h * 100}%`,
                       }}
                     >
-                      <span className="numeral absolute left-0 top-0 rounded-br bg-accent px-1 text-[0.72rem] font-semibold leading-4 text-on-accent">
+                      <span className="numeral absolute left-0 top-0 rounded-br bg-accent px-1 text-xs font-semibold leading-4 text-on-accent">
                         {idx + 1}
                       </span>
                     </span>
@@ -375,14 +375,14 @@ export function WorkFxPanel({
                 </button>
               </div>
               {marks.length === 0 ? (
-                <p className="mt-2 text-[0.72rem] text-fg-3">
+                <p className="mt-2 text-xs text-fg-3">
                   {r3c07StatusText("studio.panelStatus.r3c07.workFx.marksEmpty", "아직 마크가 없어요. 위 컷 이미지를 클릭해 첫 마크를 찍어보세요.")}
                 </p>
               ) : (
                 <div className="mt-2 space-y-1.5">
                   {marks.map((m, idx) => (
                     <div key={idx} className="flex items-center gap-1.5">
-                      <span className="numeral w-5 shrink-0 text-center text-[0.72rem] font-semibold text-accent">
+                      <span className="numeral w-5 shrink-0 text-center text-xs font-semibold text-accent">
                         {idx + 1}
                       </span>
                       <select
@@ -400,7 +400,7 @@ export function WorkFxPanel({
                           </option>
                         ))}
                       </select>
-                      <label className="flex shrink-0 items-center gap-1 text-[0.72rem] text-fg-3">
+                      <label className="flex shrink-0 items-center gap-1 text-xs text-fg-3">
                         지연
                         <input
                           type="number"
@@ -416,7 +416,7 @@ export function WorkFxPanel({
                                 : 0,
                             });
                           }}
-                          className="numeral h-8 w-[4.5rem] rounded-md border border-line bg-canvas px-1.5 text-[0.72rem] text-fg outline-none focus:border-accent/50"
+                          className="numeral h-8 w-[4.5rem] rounded-md border border-line bg-canvas px-1.5 text-xs text-fg outline-none focus:border-accent/50"
                           aria-label={`${markCut + 1}컷 마크 ${idx + 1} 지연 시간 (밀리초)`}
                         />
                         ms
@@ -424,7 +424,7 @@ export function WorkFxPanel({
                       <button
                         type="button"
                         onClick={() => removeMark(idx)}
-                        className="shrink-0 rounded-md border border-line bg-card px-2 py-1.5 text-[0.72rem] text-fg-3 transition-colors hover:border-bad/50 hover:text-bad"
+                        className="shrink-0 rounded-md border border-line bg-card px-2 py-1.5 text-xs text-fg-3 transition-colors hover:border-bad/50 hover:text-bad"
                         aria-label={`${markCut + 1}컷 마크 ${idx + 1} 삭제`}
                       >
                         삭제

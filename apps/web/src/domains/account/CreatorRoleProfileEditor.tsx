@@ -4,7 +4,7 @@ import {
   Check,
   Eye,
   EyeOff,
-  Sparkles,
+  Compass,
   UsersRound,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -152,9 +152,9 @@ export function CreatorRoleProfileEditor({
         <div>
           <div className="flex items-center gap-2 text-accent">
             <BriefcaseBusiness size={16} aria-hidden="true" />
-            <p className="text-[0.68rem] font-black uppercase tracking-[0.14em]">{translateCurrentStaticSourceText("domains.account.CreatorRoleProfileEditor", "en", "Creator role")}</p>
+            <p className="text-xs font-bold uppercase tracking-[0.14em]">{translateCurrentStaticSourceText("domains.account.CreatorRoleProfileEditor", "en", "Creator role")}</p>
           </div>
-          <h2 id="creator-role-profile-title" className="mt-2 text-base font-black text-fg">
+          <h2 id="creator-role-profile-title" className="mt-2 text-base font-bold text-fg">
             {localized(locale, "어떤 직무로 활동하나요?", "What role do you work in?")}
           </h2>
           <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-2">
@@ -188,13 +188,13 @@ export function CreatorRoleProfileEditor({
             <option key={id} value={id}>{creatorText(CREATOR_STAGE_LABELS[id], locale)}</option>
           ))}
         </select>
-        <span className="mt-1 block text-[0.68rem] font-normal leading-5 text-fg-3">
+        <span className="mt-1 block text-xs font-normal leading-5 text-fg-3">
           {localized(locale, "학생·아마추어·프로 여부는 능력 평가가 아니라 홈과 도움말의 우선순위를 정하는 데만 사용해요.", "This is not a skill rating. It only tunes home content and guidance priority.")}
         </span>
       </label>
 
       <fieldset disabled={disabled}>
-        <legend className="text-xs font-black text-fg">
+        <legend className="text-xs font-bold text-fg">
           {localized(locale, "대표 직무", "Primary role")}
         </legend>
         <div
@@ -241,12 +241,12 @@ export function CreatorRoleProfileEditor({
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className={cn("text-sm font-black", selected ? "text-accent" : "text-fg")}>
+                  <span className={cn("text-sm font-bold", selected ? "text-accent" : "text-fg")}>
                     {creatorText(definition.label, locale)}
                   </span>
                   {selected ? <Check size={15} className="text-accent" aria-hidden="true" /> : null}
                 </div>
-                <p className="mt-2 line-clamp-2 text-[0.72rem] leading-5 text-fg-2">
+                <p className="mt-2 line-clamp-2 text-xs leading-5 text-fg-2">
                   {creatorText(definition.description, locale)}
                 </p>
               </button>
@@ -273,15 +273,15 @@ export function CreatorRoleProfileEditor({
       </fieldset>
 
       <fieldset disabled={disabled || !value.primaryRole}>
-        <legend className="text-xs font-black text-fg">
+        <legend className="text-xs font-bold text-fg">
           {localized(locale, "보조 직무", "Secondary roles")}
         </legend>
         <div className="-mt-4 flex justify-end">
-          <span className="text-[0.68rem] text-fg-3">
+          <span className="text-xs text-fg-3">
             {value.secondaryRoles.length}/{CREATOR_ROLE_MAX_SECONDARY}
           </span>
         </div>
-        <p className="mt-1 text-[0.72rem] leading-5 text-fg-3">
+        <p className="mt-1 text-xs leading-5 text-fg-3">
           {localized(locale, "여러 역할을 겸한다면 추가하세요. 프로젝트별 실제 담당 역할은 별도로 지정돼요.", "Add roles you also perform. Actual project assignments remain separate.")}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -311,15 +311,15 @@ export function CreatorRoleProfileEditor({
       </fieldset>
 
       <fieldset disabled={disabled || !value.primaryRole}>
-        <legend className="text-xs font-black text-fg">
+        <legend className="text-xs font-bold text-fg">
           {localized(locale, "전문 분야", "Specialties")}
         </legend>
         <div className="-mt-4 flex justify-end">
-          <span className="text-[0.68rem] text-fg-3">
+          <span className="text-xs text-fg-3">
             {value.specialties.length}/{CREATOR_ROLE_MAX_SPECIALTIES}
           </span>
         </div>
-        <p className="mt-1 text-[0.72rem] leading-5 text-fg-3">
+        <p className="mt-1 text-xs leading-5 text-fg-3">
           {localized(locale, "선택한 직무와 관련된 추천 분야를 먼저 표시해요.", "Recommended specialties for your selected roles appear first.")}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -345,7 +345,7 @@ export function CreatorRoleProfileEditor({
                         : "border-line bg-card text-fg-2 hover:border-accent/35 hover:text-fg",
                   )}
                 >
-                  {recommended && !selected ? <Sparkles size={12} aria-hidden="true" /> : null}
+                  {recommended && !selected ? <Compass size={12} aria-hidden="true" /> : null}
                   {selected ? <Check size={12} aria-hidden="true" /> : null}
                   {creatorText(entry.label, locale)}
                 </button>
@@ -408,7 +408,7 @@ export function CreatorRoleProfileEditor({
               <option key={role} value={role}>{roleLabel(role, locale)}</option>
             ))}
           </select>
-          <span id="creator-active-role-description" className="mt-1 block text-[0.68rem] font-normal leading-5 text-fg-3">
+          <span id="creator-active-role-description" className="mt-1 block text-xs font-normal leading-5 text-fg-3">
             {localized(locale, "스튜디오 홈과 제작 관리의 기본 화면에 적용돼요.", "Used as the default view for Studio Home and production management.")}
           </span>
         </div>
@@ -427,7 +427,7 @@ export function CreatorRoleProfileEditor({
           <span className="block text-xs font-bold text-fg">
             {localized(locale, "공개 프로필에 직무와 전문 분야 표시", "Show roles and specialties on my public profile")}
           </span>
-          <span className="mt-1 block text-[0.7rem] leading-5 text-fg-3">
+          <span className="mt-1 block text-xs leading-5 text-fg-3">
             {localized(locale, "끄면 개인화는 유지되지만 다른 사용자에게는 직무 정보가 보이지 않아요.", "When disabled, personalization remains active but role information is hidden from other users.")}
           </span>
         </span>
@@ -436,18 +436,18 @@ export function CreatorRoleProfileEditor({
       {activeDefinition ? (
         <aside className="overflow-hidden rounded-2xl border border-accent/30 bg-accent-soft/45 p-4" aria-label={localized(locale, "직무별 작업 화면 미리보기", "Role workspace preview") }>
           <div className="flex items-center gap-2 text-accent">
-            <Sparkles size={15} aria-hidden="true" />
-            <p className="text-[0.68rem] font-black uppercase tracking-[0.13em]">
+            <Compass size={15} aria-hidden="true" />
+            <p className="text-xs font-bold uppercase tracking-[0.13em]">
               {localized(locale, "작업 화면 미리보기", "Workspace preview")}
             </p>
           </div>
-          <h3 className="mt-2 text-sm font-black text-fg">
+          <h3 className="mt-2 text-sm font-bold text-fg">
             {creatorText(activeDefinition.workspaceTitle, locale)}
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {creatorText(activeDefinition.workspaceSummary, locale)}
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.7rem] text-fg-3">
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-fg-3">
             <UsersRound size={13} aria-hidden="true" />
             <span>{selectedRoles.map((role) => roleLabel(role, locale)).join(" · ")}</span>
           </div>

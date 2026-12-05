@@ -152,7 +152,7 @@ export function EpisodeStageHandoffBriefVoiceCard(
             )}
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${
+            className={`rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
               report.againstCount > 0 ? "bg-warn/15 text-warn" : "bg-card text-fg-2"
             }`}
           >
@@ -226,11 +226,11 @@ export function EpisodeStageHandoffBriefVoiceCard(
           </div>
 
           <div className="rounded-xl border border-line bg-card p-3 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold">
               <span>{report.headerLine}</span>
               <span className="text-fg-2">{report.consensusVerdict}</span>
             </div>
-            <div className="grid gap-1.5 text-[11px] sm:grid-cols-2">
+            <div className="grid gap-1.5 text-xs sm:grid-cols-2">
               <div>
                 <p className="font-semibold text-accent">[01 Must Do]</p>
                 <ul className="list-disc pl-4 text-fg-2">
@@ -260,7 +260,7 @@ export function EpisodeStageHandoffBriefVoiceCard(
                 <p className="text-fg-2">{report.openingMove}</p>
               </div>
             </div>
-            <p className="text-[11px] font-medium text-warn">{report.decisionFlipThreshold}</p>
+            <p className="text-xs font-medium text-warn">{report.decisionFlipThreshold}</p>
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
               <input
                 type="text"
@@ -310,7 +310,7 @@ export function EpisodeStageHandoffBriefVoiceCard(
                   );
                 })}
               </div>
-              <span className="text-[11px] text-fg-3">{report.voiceCard.registerLabel}</span>
+              <span className="text-xs text-fg-3">{report.voiceCard.registerLabel}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -349,13 +349,13 @@ export function EpisodeStageHandoffBriefVoiceCard(
 
             <pre
               data-testid="stage-handoff-memo-preview"
-              className="whitespace-pre-wrap rounded-xl border border-line/70 bg-raised/60 p-2.5 font-sans text-[11px] leading-5 text-fg"
+              className="whitespace-pre-wrap rounded-xl border border-line/70 bg-raised/60 p-2.5 font-sans text-xs leading-5 text-fg"
             >
               {report.calibratedPartnerMemo}
             </pre>
 
             {feedback ? (
-              <p role="status" className="inline-flex items-center gap-1 text-[11px] font-medium text-good">
+              <p role="status" className="inline-flex items-center gap-1 text-xs font-medium text-good">
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
                 <span>{feedback}</span>
               </p>

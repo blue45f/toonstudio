@@ -143,7 +143,7 @@ export function EngineeringAtlasPage() {
 
       <div id={BODY_ID} className="grid min-w-0 gap-6">
         <section id="atlas-card-results" hidden={!printing && view !== "cards"} aria-labelledby="atlas-cards-title">
-          <h2 id="atlas-cards-title" ref={view === "cards" ? resultsHeading : undefined} tabIndex={-1} className="mb-4 scroll-mt-32 text-xl font-black text-fg">{bi("기술 카드", "Technology cards")}</h2>
+          <h2 id="atlas-cards-title" ref={view === "cards" ? resultsHeading : undefined} tabIndex={-1} className="mb-4 scroll-mt-32 text-xl font-bold text-fg">{bi("기술 카드", "Technology cards")}</h2>
           {entries.length ? <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
             {entries.map((entry, index) => <EngineeringAtlasCard key={entry.id} entry={entry} locale={locale} printing={printing} hashTarget={targetId} categoryAnchor={entries.findIndex((item) => item.category === entry.category) === index} />)}
           </div> : <div className="rounded-3xl border border-dashed border-line-strong bg-card/50 p-6 text-sm leading-7 text-fg-2">
@@ -158,7 +158,7 @@ export function EngineeringAtlasPage() {
           </nav> : null}
         </section>
         <section id="atlas-map-results" hidden={!printing && view !== "maps"} aria-labelledby="atlas-maps-title">
-          <h2 id="atlas-maps-title" ref={view === "maps" ? resultsHeading : undefined} tabIndex={-1} className="mb-3 scroll-mt-32 text-xl font-black text-fg">{bi("기술 비교 지도", "Technology maps")}</h2>
+          <h2 id="atlas-maps-title" ref={view === "maps" ? resultsHeading : undefined} tabIndex={-1} className="mb-3 scroll-mt-32 text-xl font-bold text-fg">{bi("기술 비교 지도", "Technology maps")}</h2>
           <p className="mb-4 text-sm leading-7 text-fg-2">{bi("무료 서비스, 오픈소스, Open API, 경쟁 제품, AI 개발 도구를 목적별로 비교합니다.", "Compare free services, open source, Open APIs, competing products and AI development tools by purpose.")}</p>
           {printing || view === "maps" ? <EngineeringAtlasMaps maps={maps} selected={map} printing={printing} visibleAtlas={visibleAtlas} onSelect={(id) => update({ map: id })} /> : null}
           {!maps.length ? <p className="rounded-3xl border border-dashed border-line p-5 text-sm text-fg-2">{bi("조건에 맞는 지도가 없습니다. 지도는 분야를 '전체'로 바꿔야 보입니다.", "No maps match. Set category to All to find maps.")} <button type="button" className={`${controlClass} mt-3`} onClick={reset}>{bi("검색 조건 초기화", "Reset filters")}</button></p> : null}

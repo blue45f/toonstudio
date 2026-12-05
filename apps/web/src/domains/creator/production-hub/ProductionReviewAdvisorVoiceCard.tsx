@@ -152,7 +152,7 @@ export function ProductionReviewAdvisorVoiceCard(
             )}
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${
+            className={`rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
               report.againstCount > 0 ? "bg-bad-soft text-bad" : "bg-card text-fg-2"
             }`}
           >
@@ -217,8 +217,8 @@ export function ProductionReviewAdvisorVoiceCard(
 
           <div className="rounded-lg border border-line bg-card p-2.5 space-y-1">
             <p className="font-semibold text-fg">{report.consensusVerdict}</p>
-            <p className="text-[11px] text-fg-2">{report.keyGuardrail}</p>
-            <p className="text-[11px] font-medium text-warn">{report.decisionFlipThreshold}</p>
+            <p className="text-xs text-fg-2">{report.keyGuardrail}</p>
+            <p className="text-xs font-medium text-warn">{report.decisionFlipThreshold}</p>
           </div>
 
           <div className="rounded-lg border border-line bg-card p-2.5 space-y-2">
@@ -245,7 +245,7 @@ export function ProductionReviewAdvisorVoiceCard(
                   );
                 })}
               </div>
-              <span className="text-[11px] text-fg-3">
+              <span className="text-xs text-fg-3">
                 {report.voiceCard.registerLabel} · {report.voiceCard.cadenceLabel}
               </span>
             </div>
@@ -282,7 +282,7 @@ export function ProductionReviewAdvisorVoiceCard(
 
             <pre
               data-testid={`review-voice-preview-${mode}`}
-              className="whitespace-pre-wrap rounded-lg border border-line/70 bg-raised/60 p-2.5 font-sans text-[11px] leading-5 text-fg"
+              className="whitespace-pre-wrap rounded-lg border border-line/70 bg-raised/60 p-2.5 font-sans text-xs leading-5 text-fg"
             >
               {report.calibratedMemoText}
             </pre>
@@ -318,7 +318,7 @@ export function ProductionReviewAdvisorVoiceCard(
             </div>
 
             {feedback ? (
-              <p role="status" className="inline-flex items-center gap-1 text-[11px] font-medium text-good">
+              <p role="status" className="inline-flex items-center gap-1 text-xs font-medium text-good">
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
                 <span>{feedback}</span>
               </p>

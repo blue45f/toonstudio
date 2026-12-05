@@ -5,7 +5,7 @@
  * 불러온다. 빠른 수정 탭(entry "quick")은 마운트될 때와 대기 요청이 바뀔 때 요청을 꺼내 그 모드로 연다. 선택·보정 탭은
  * 요청을 꺼내지 않는다(한 번만 열리게). 그 탭에서는 캔버스 선택이 있으면 "채우기"로 연다.
  */
-import { WandSparkles } from "lucide-react";
+import { Compass } from "lucide-react";
 import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 
 import { isSelectionUsable } from "../studio-selection-tools";
@@ -77,10 +77,10 @@ export function StudioFreeImageLayerEditLauncher({ model, entry }: StudioFreeIma
           "hover:bg-accent-soft/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
         )}
       >
-        <WandSparkles size={15} aria-hidden="true" />
+        <Compass size={15} aria-hidden="true" />
         {t("studio.freeImageLayerEdit.launcher.title", "AI로 지우기·채우기·넓히기")}
       </button>
-      <p className="text-[0.68rem] leading-relaxed text-fg-3" role={reason ? "status" : undefined}>
+      <p className="text-xs leading-relaxed text-fg-3" role={reason ? "status" : undefined}>
         {reason
           ? t(reason[0], reason[1])
           : entry === "retouch"

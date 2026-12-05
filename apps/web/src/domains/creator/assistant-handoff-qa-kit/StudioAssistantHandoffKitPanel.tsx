@@ -80,9 +80,9 @@ function KpiCard(props: {
   const { label, value, subtext, testId, valueTone = "text-fg" } = props;
   return (
     <div className="rounded-xl border border-line bg-raised px-3.5 py-3">
-      <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{label}</div>
+      <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{label}</div>
       <div data-testid={testId} className={`mt-1 text-base font-bold tabular-nums [word-break:keep-all] ${valueTone}`}>{value}</div>
-      <div className="mt-0.5 text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
+      <div className="mt-0.5 text-xs text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
     </div>
   );
 }
@@ -263,11 +263,11 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("분업 인수인계 표준 킷", "Studio Handoff QA Kit")}
             </span>
-            <span data-testid="handoff-estimate-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+            <span data-testid="handoff-estimate-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2">
               <Calculator className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("정산 추정치 포함", "Includes Payout Estimate")}
             </span>
@@ -326,7 +326,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
                 className={`flex min-h-11 cursor-pointer flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg"}`}
               >
                 <span className="text-xs font-bold text-fg">{isEn ? stage.shortLabelEn : stage.shortLabelKo}</span>
-                <span className="text-[10px] text-fg-3 tabular-nums">{pick(`필수 ${stage.requiredLayers.length}슬롯`, `${stage.requiredLayers.length} req layers`)}</span>
+                <span className="text-xs text-fg-3 tabular-nums">{pick(`필수 ${stage.requiredLayers.length}슬롯`, `${stage.requiredLayers.length} req layers`)}</span>
               </button>
             );
           })}
@@ -334,7 +334,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
         <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? readiness.stage.deliverableSummaryEn : readiness.stage.deliverableSummaryKo}</p>
         <div className="grid gap-3 pt-1 md:grid-cols-3">
           <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold text-fg-2">{pick("현재 파일 해상도 (DPI)", "Current File DPI")}</span>
+            <span className="text-xs font-semibold text-fg-2">{pick("현재 파일 해상도 (DPI)", "Current File DPI")}</span>
             <div className="flex flex-wrap gap-1.5">
               {DPI_CHOICES.map((dpi) => (
                 <button key={dpi} type="button" data-testid={`handoff-dpi-${dpi}`} aria-pressed={document.dpi === dpi} onClick={() => setDocument((p) => ({ ...p, dpi }))} className={document.dpi === dpi ? BTN_ACTIVE : BTN_OUTLINE}>
@@ -344,7 +344,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
             </div>
           </div>
           <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold text-fg-2">{pick("스튜디오 목표 DPI", "Studio Target DPI")}</span>
+            <span className="text-xs font-semibold text-fg-2">{pick("스튜디오 목표 DPI", "Studio Target DPI")}</span>
             <div className="flex flex-wrap gap-1.5">
               {STANDARD_STUDIO_DPIS.map((target) => (
                 <button key={target} type="button" data-testid={`handoff-expected-dpi-${target}`} aria-pressed={document.expectedDpi === target} onClick={() => setDocument((p) => ({ ...p, expectedDpi: target }))} className={document.expectedDpi === target ? BTN_ACTIVE : BTN_OUTLINE}>
@@ -354,7 +354,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
             </div>
           </div>
           <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold text-fg-2">{pick("현재 파일 색공간 (기준: sRGB)", "Color Space (Target: sRGB)")}</span>
+            <span className="text-xs font-semibold text-fg-2">{pick("현재 파일 색공간 (기준: sRGB)", "Color Space (Target: sRGB)")}</span>
             <div className="flex flex-wrap gap-1.5">
               {COLOR_SPACE_CHOICES.map((cs) => (
                 <button key={cs} type="button" data-testid={`handoff-colorspace-${cs}`} aria-pressed={document.colorSpace === cs} onClick={() => setDocument((p) => ({ ...p, colorSpace: cs }))} className={document.colorSpace === cs ? BTN_ACTIVE : BTN_OUTLINE}>
@@ -374,7 +374,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
               {readiness.blockerCount === 0 ? <CheckCircle2 className="h-4 w-4 text-good" aria-hidden="true" /> : <ShieldAlert className="h-4 w-4 text-bad" aria-hidden="true" />}
               <span className="[word-break:keep-all]">{readiness.blockerCount === 0 ? pick("차단 이슈 0건 · 즉시 인계 가능", "0 Blocking Issues · Ready to Ship") : pick(`출고 차단 이슈 ${readiness.blockerCount}건`, `${readiness.blockerCount} Blocking Issues`)}</span>
             </div>
-            <span data-testid="handoff-readiness-score" className="text-[11px] font-semibold text-fg-3 tabular-nums">{pick(`준비도 ${readiness.readinessScore}점`, `Score ${readiness.readinessScore}`)}</span>
+            <span data-testid="handoff-readiness-score" className="text-xs font-semibold text-fg-3 tabular-nums">{pick(`준비도 ${readiness.readinessScore}점`, `Score ${readiness.readinessScore}`)}</span>
           </div>
           {readiness.blockers.length > 0 ? (
             <ul className="space-y-1.5">
@@ -382,9 +382,9 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
                 <li key={blocker.id} data-testid={`handoff-blocker-item-${idx}`} className="rounded-lg border border-bad bg-bad-soft px-3 py-2 text-xs text-bad [word-break:keep-all]">
                   <div className="flex flex-wrap items-center justify-between gap-1 font-bold">
                     <span>{isEn ? blocker.titleEn : blocker.titleKo}</span>
-                    <span className="rounded border border-bad px-1.5 py-0.5 text-[10px]">{blocker.source === "layer-audit" ? pick("레이어·규격", "Layer/Spec") : pick("체크리스트", "Checklist")}</span>
+                    <span className="rounded border border-bad px-1.5 py-0.5 text-xs">{blocker.source === "layer-audit" ? pick("레이어·규격", "Layer/Spec") : pick("체크리스트", "Checklist")}</span>
                   </div>
-                  <div className="mt-0.5 text-[11px] opacity-90">{isEn ? blocker.actionEn : blocker.actionKo}</div>
+                  <div className="mt-0.5 text-xs opacity-90">{isEn ? blocker.actionEn : blocker.actionKo}</div>
                 </li>
               ))}
             </ul>
@@ -395,9 +395,9 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
           )}
           {readiness.warnings.length > 0 ? (
             <div data-testid="handoff-warnings-list" className="space-y-1.5 pt-1">
-              <div className="flex items-center gap-1 text-[11px] font-bold text-warn"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />{pick(`주의 경고 ${readiness.warnings.length}건`, `${readiness.warnings.length} Warnings`)}</div>
+              <div className="flex items-center gap-1 text-xs font-bold text-warn"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />{pick(`주의 경고 ${readiness.warnings.length}건`, `${readiness.warnings.length} Warnings`)}</div>
               {readiness.warnings.map((warn) => (
-                <div key={warn.id} className="rounded-lg border border-warn bg-warning-soft px-3 py-1.5 text-[11px] text-warn [word-break:keep-all]">
+                <div key={warn.id} className="rounded-lg border border-warn bg-warning-soft px-3 py-1.5 text-xs text-warn [word-break:keep-all]">
                   <span className="font-bold">{isEn ? warn.titleEn : warn.titleKo}</span><span>{` — ${isEn ? warn.fixHintEn : warn.fixHintKo}`}</span>
                 </div>
               ))}
@@ -423,9 +423,9 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
                   <label htmlFor={checkId} className="min-w-0 flex-1 cursor-pointer space-y-0.5">
                     <span className="flex flex-wrap items-center gap-1.5 font-semibold text-fg">
                       <span>{labelText}</span>
-                      <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${item.isBlocker ? "border-bad bg-bad-soft text-bad" : "border-line bg-raised text-fg-3"}`}>{item.isBlocker ? pick("필수 차단", "Blocker") : pick("권장", "Recommended")}</span>
+                      <span className={`rounded border px-1.5 py-0.5 text-xs font-bold ${item.isBlocker ? "border-bad bg-bad-soft text-bad" : "border-line bg-raised text-fg-3"}`}>{item.isBlocker ? pick("필수 차단", "Blocker") : pick("권장", "Recommended")}</span>
                     </span>
-                    <span className="block text-[11px] text-fg-2">{isEn ? item.detailEn : item.detailKo}</span>
+                    <span className="block text-xs text-fg-2">{isEn ? item.detailEn : item.detailKo}</span>
                   </label>
                 </div>
               );
@@ -454,9 +454,9 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
             const req = readiness.stage.requiredLayers.includes(slot.code);
             const tone = missingReq ? "border-bad bg-bad-soft text-bad" : present ? "border-good bg-good-soft text-good" : "border-line bg-raised text-fg-3";
             return (
-              <span key={slot.code} data-testid={`handoff-slot-${slot.code}`} className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold [word-break:keep-all] ${tone}`}>
+              <span key={slot.code} data-testid={`handoff-slot-${slot.code}`} className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold [word-break:keep-all] ${tone}`}>
                 <span className="font-mono">{slot.code}</span><span>{isEn ? slot.labelEn : slot.labelKo}</span>
-                {req ? <span className="text-[10px] opacity-80">{missingReq ? pick("누락", "Missing") : pick("필수", "Req")}</span> : null}
+                {req ? <span className="text-xs opacity-80">{missingReq ? pick("누락", "Missing") : pick("필수", "Req")}</span> : null}
               </span>
             );
           })}
@@ -471,7 +471,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
                 <div key={entry.layer.id} data-testid={`handoff-layer-row-${idx}`} className={`flex flex-wrap items-center gap-2 rounded-xl border p-2.5 ${hasBlocker ? "border-bad bg-bad-soft" : hasWarn ? "border-warn bg-warning-soft" : "border-line bg-card"}`}>
                   <label htmlFor={nameId} className="sr-only">{pick(`레이어 ${idx + 1} 이름`, `Layer ${idx + 1} name`)}</label>
                   <input id={nameId} type="text" maxLength={1024} data-testid={`handoff-layer-name-${idx}`} value={entry.layer.name} onChange={(e) => handleUpdateLayer(entry.layer.id, { name: e.target.value })} className={`min-h-11 min-w-[140px] flex-1 rounded-lg border border-line bg-canvas px-2.5 py-1.5 font-mono text-xs font-semibold text-fg ${FOCUS_RING}`} />
-                  <span className={`rounded border px-2 py-1 text-[10px] font-bold [word-break:keep-all] ${hasBlocker ? "border-bad bg-card text-bad" : hasWarn ? "border-warn bg-card text-warn" : "border-good bg-good-soft text-good"}`}>
+                  <span className={`rounded border px-2 py-1 text-xs font-bold [word-break:keep-all] ${hasBlocker ? "border-bad bg-card text-bad" : hasWarn ? "border-warn bg-card text-warn" : "border-good bg-good-soft text-good"}`}>
                     {entry.isArbitraryName ? pick("임의명 차단", "Arbitrary") : entry.isStandardName && !hasBlocker && !hasWarn ? pick("표준 통과", "OK") : hasBlocker ? pick("차단 이슈", "Blocker") : pick("주의", "Warn")}
                   </span>
                   <button type="button" data-testid={`handoff-layer-vis-${idx}`} aria-pressed={entry.layer.visible} aria-label={pick(`${entry.layer.name} 표시 전환`, `Toggle visibility for ${entry.layer.name}`)} onClick={() => handleUpdateLayer(entry.layer.id, { visible: !entry.layer.visible })} className={`${ICON_BTN} ${entry.layer.visible ? "border-line bg-card text-fg" : "border-bad bg-card text-bad"}`}>
@@ -490,7 +490,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
           <div data-testid="handoff-rename-preview-panel" className="space-y-2 rounded-xl border border-line bg-raised p-3.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-fg [word-break:keep-all]">{pick("표준 이름 자동 보정 미리보기", "Auto-Rename Preview")}</span>
-              <span className="text-[11px] font-semibold text-fg-3 tabular-nums">{pick(`${changedRenames.length}건 변경 예정`, `${changedRenames.length} renames`)}</span>
+              <span className="text-xs font-semibold text-fg-3 tabular-nums">{pick(`${changedRenames.length}건 변경 예정`, `${changedRenames.length} renames`)}</span>
             </div>
             {changedRenames.length === 0 ? (
               <p className="rounded-lg border border-good bg-good-soft px-3 py-2 text-xs text-good [word-break:keep-all]">{pick("변경 대상이 없어요. 모든 레이어명이 01_LINE~07_TEXT 규약을 준수해요.", "No renames needed. All layer names match 01_LINE..07_TEXT.")}</p>
@@ -503,7 +503,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
                       <ArrowRight className="h-3.5 w-3.5 text-fg-3" aria-hidden="true" />
                       <span className="text-good">{item.afterName}</span>
                     </div>
-                    <div className="mt-0.5 text-[11px] text-fg-3">{isEn ? item.reasonEn : item.reasonKo}</div>
+                    <div className="mt-0.5 text-xs text-fg-3">{isEn ? item.reasonEn : item.reasonKo}</div>
                   </li>
                 ))}
               </ul>
@@ -517,7 +517,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("4. 공정별 어시스턴트 정산 시뮬레이터", "4. Assistant Payout Simulator")}</h3>
-            <span data-testid="handoff-payout-estimate-badge" className="rounded-full border border-warn bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warn">{isEn ? payout.badgeLabelEn : payout.badgeLabelKo}</span>
+            <span data-testid="handoff-payout-estimate-badge" className="rounded-full border border-warn bg-warning-soft px-2 py-0.5 text-xs font-bold text-warn">{isEn ? payout.badgeLabelEn : payout.badgeLabelKo}</span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button type="button" data-testid="handoff-tax-toggle" aria-pressed={includeWithholdingTax} onClick={() => setIncludeWithholdingTax((v) => !v)} className={includeWithholdingTax ? BTN_ACTIVE : BTN_OUTLINE}>{pick("가정 세액 적용", "Apply assumed tax")}</button>
@@ -536,23 +536,23 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
               <div key={line.stageId} data-testid={`handoff-payout-row-${line.stageId}`} className="grid items-center gap-2.5 rounded-xl border border-line bg-card p-3 md:grid-cols-[minmax(120px,1fr)_110px_135px_minmax(190px,1.2fr)]">
                 <div>
                   <div className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? line.labelEn : line.labelKo}</div>
-                  <div className="text-[11px] text-fg-3 [word-break:keep-all]">{line.assigneeName}</div>
+                  <div className="text-xs text-fg-3 [word-break:keep-all]">{line.assigneeName}</div>
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor={cutsId} className="block text-[10px] font-medium text-fg-3">{pick("담당 컷 수", "Assigned Cuts")}</label>
+                  <label htmlFor={cutsId} className="block text-xs font-medium text-fg-3">{pick("담당 컷 수", "Assigned Cuts")}</label>
                   <input id={cutsId} type="number" min={0} max={500} step={1} data-testid={`handoff-payout-cuts-${line.stageId}`} value={line.cutCount} onChange={(e) => handleUpdateAllocation(line.stageId, { cutCount: parseNonNegInt(e.target.value, line.cutCount) })} className={`${INPUT_CLS} tabular-nums`} />
                 </div>
                 <div className="space-y-1">
-                  <label htmlFor={rateId} className="block text-[10px] font-medium text-fg-3">{pick("컷당 단가 (원)", "Rate / Cut (KRW)")}</label>
+                  <label htmlFor={rateId} className="block text-xs font-medium text-fg-3">{pick("컷당 단가 (원)", "Rate / Cut (KRW)")}</label>
                   <input id={rateId} type="number" min={0} max={500000} step={500} data-testid={`handoff-payout-rate-${line.stageId}`} value={line.ratePerCutKrw} onChange={(e) => handleUpdateAllocation(line.stageId, { ratePerCutKrw: parseNonNegInt(e.target.value, line.ratePerCutKrw) })} className={`${INPUT_CLS} tabular-nums`} />
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-raised px-3 py-2 text-xs tabular-nums">
                   <div>
-                    <div className="text-[10px] text-fg-3">{pick("세전 · 가정 세액", "Gross · Assumed Tax")}</div>
+                    <div className="text-xs text-fg-3">{pick("세전 · 가정 세액", "Gross · Assumed Tax")}</div>
                     <div className="font-semibold text-fg-2">{`${formatKrwAmount(line.grossAmountKrw, locale)} · -${formatKrwAmount(line.withholdingTaxKrw, locale)}`}</div>
                   </div>
                   <div className="text-right">
-                    <div className="text-[10px] text-fg-3">{pick("실지급(추정)", "Net (Est.)")}</div>
+                    <div className="text-xs text-fg-3">{pick("실지급(추정)", "Net (Est.)")}</div>
                     <div data-testid={`handoff-payout-net-${line.stageId}`} className="font-bold text-accent">{formatKrwAmount(line.netPayoutKrw, locale)}</div>
                   </div>
                 </div>
@@ -562,12 +562,12 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
         </div>
         <div data-testid="handoff-payout-summary" className="rounded-xl border border-line-strong bg-raised p-3.5 text-xs">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div><div className="text-[11px] text-fg-3">{pick("총 담당 컷 수", "Total Cuts")}</div><div className="font-bold text-fg tabular-nums">{isEn ? `${payout.totalCuts} cuts` : `${payout.totalCuts}컷`}</div></div>
-            <div><div className="text-[11px] text-fg-3">{pick("총 세전 지급액 (추정)", "Total Gross (Est.)")}</div><div data-testid="handoff-payout-gross-total" className="font-bold text-fg tabular-nums">{formatKrwAmount(payout.totalGrossAmountKrw, locale)}</div></div>
-            <div><div className="text-[11px] text-fg-3">{pick(`원천징수 (${payout.withholdingRatePct}%)`, `Withholding (${payout.withholdingRatePct}%)`)}</div><div data-testid="handoff-payout-tax-total" className="font-bold text-warn tabular-nums">{`${formatKrwAmount(payout.totalWithholdingTaxKrw, locale)} (${formatKrwAmount(payout.totalNationalIncomeTaxKrw, locale)} + ${formatKrwAmount(payout.totalLocalIncomeTaxKrw, locale)})`}</div></div>
-            <div><div className="text-[11px] text-fg-3">{pick("예상 실지급 합계 (추정)", "Estimated Net Total")}</div><div data-testid="handoff-payout-net-total" className="font-bold text-accent tabular-nums">{formatKrwAmount(payout.totalNetPayoutKrw, locale)}</div></div>
+            <div><div className="text-xs text-fg-3">{pick("총 담당 컷 수", "Total Cuts")}</div><div className="font-bold text-fg tabular-nums">{isEn ? `${payout.totalCuts} cuts` : `${payout.totalCuts}컷`}</div></div>
+            <div><div className="text-xs text-fg-3">{pick("총 세전 지급액 (추정)", "Total Gross (Est.)")}</div><div data-testid="handoff-payout-gross-total" className="font-bold text-fg tabular-nums">{formatKrwAmount(payout.totalGrossAmountKrw, locale)}</div></div>
+            <div><div className="text-xs text-fg-3">{pick(`원천징수 (${payout.withholdingRatePct}%)`, `Withholding (${payout.withholdingRatePct}%)`)}</div><div data-testid="handoff-payout-tax-total" className="font-bold text-warn tabular-nums">{`${formatKrwAmount(payout.totalWithholdingTaxKrw, locale)} (${formatKrwAmount(payout.totalNationalIncomeTaxKrw, locale)} + ${formatKrwAmount(payout.totalLocalIncomeTaxKrw, locale)})`}</div></div>
+            <div><div className="text-xs text-fg-3">{pick("예상 실지급 합계 (추정)", "Estimated Net Total")}</div><div data-testid="handoff-payout-net-total" className="font-bold text-accent tabular-nums">{formatKrwAmount(payout.totalNetPayoutKrw, locale)}</div></div>
           </div>
-          <p className="mt-2 text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? payout.taxDisclaimerEn : payout.taxDisclaimerKo}</p>
+          <p className="mt-2 text-xs text-fg-3 [word-break:keep-all]">{isEn ? payout.taxDisclaimerEn : payout.taxDisclaimerKo}</p>
         </div>
       </div>
 
@@ -583,12 +583,12 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
         </div>
         <div className="grid gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {metaFields.map((field) => (
-            <label key={field.testId} className="space-y-1 text-[11px] text-fg-3">
+            <label key={field.testId} className="space-y-1 text-xs text-fg-3">
               <span>{field.label}</span>
               <input type="text" maxLength={1024} data-testid={field.testId} value={field.value} onChange={(e) => field.onChange(e.target.value)} className={field.tabular ? `${INPUT_CLS} tabular-nums` : INPUT_CLS} />
             </label>
           ))}
-          <div className="space-y-1 text-[11px] text-fg-3">
+          <div className="space-y-1 text-xs text-fg-3">
             <span>{pick("전달 포맷", "Format")}</span>
             <div className="flex gap-1">
               {FORMAT_CHOICES.map((fmt) => (
@@ -597,12 +597,12 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
             </div>
           </div>
         </div>
-        <label className="block space-y-1 text-[11px] text-fg-3">
+        <label className="block space-y-1 text-xs text-fg-3">
           <span>{pick("메인 작가 전달 메모", "Director Notes")}</span>
           <textarea rows={3} maxLength={65536} data-testid="handoff-meta-notes" value={directorNotes} onChange={(e) => setDirectorNotes(e.target.value)} className={INPUT_CLS} />
         </label>
         {previewTab !== "hidden" ? (
-          <pre data-testid="handoff-export-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-[11px] leading-relaxed text-fg-2">
+          <pre data-testid="handoff-export-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-raised p-3 font-mono text-xs leading-relaxed text-fg-2">
             {previewTab === "markdown" ? briefMarkdown : packageJson}
           </pre>
         ) : null}

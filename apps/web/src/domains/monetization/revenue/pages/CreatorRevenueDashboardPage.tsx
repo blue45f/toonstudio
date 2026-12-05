@@ -32,9 +32,9 @@ import {
   monthRange,
   previousPeriod,
   type MonthlyRevenue,
-  type RevenueSourceBucket,
   type RevenueSourceId,
 } from "../models/revenue-model";
+import { buildCreatorRevenueCsv } from "../models/creator-revenue-csv";
 import { aggregateCreatorRevenue, computeSettlementBreakdown, formatKrw } from "../revenue-aggregator";
 import { getPayoutAvailability } from "../models/payout-availability";
 import { RevenueChart } from "../components/RevenueChart";
@@ -57,45 +57,6 @@ export type PeriodKey = "month" | "3m" | "6m";
 
 function parsePeriodKey(raw: string | null): PeriodKey {
   return raw === "3m" || raw === "6m" ? raw : "month";
-}
-
-function escapeCsvCell(value: string | number): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildCreatorRevenueCsv(params: {
-  readonly periodKey: PeriodKey;
-  readonly totalAmount: number;
-  readonly netKrw: number;
-  readonly sources: readonly RevenueSourceBucket[];
-  readonly monthly: readonly MonthlyRevenue[];
-  readonly isKo: boolean;
-}): string {
-  const { periodKey, totalAmount, netKrw, sources, monthly, isKo } = params;
-  const header = isKo
-    ? ["구분", "항목", "금액(KRW)", "건수·비중"]
-    : ["Section", "Item", "Amount(KRW)", "Count / Share"];
-  const rows: string[][] = [
-    [isKo ? "기간 합계" : "Period Gross", periodKey, String(totalAmount), "100%"],
-    [isKo ? "정산 예상액" : "Estimated Net", periodKey, String(netKrw), ""],
-    ...sources.map((bucket) => [
-      isKo ? "수익원" : "Source",
-      bucket.sourceId,
-      String(bucket.amount),
-      `${bucket.count} (${sharePercent(bucket.amount, totalAmount)}%)`,
-    ]),
-    ...monthly.map((m) => [
-      isKo ? "월별 추이" : "Monthly Trend",
-      m.month,
-      String(m.amount),
-      "",
-    ]),
-  ];
-  return `\uFEFF${[header, ...rows]
-    .map((row) => row.map(escapeCsvCell).join(","))
-    .join("\r\n")}`;
 }
 
 const EMPTY_BODY = defineBilingualText(

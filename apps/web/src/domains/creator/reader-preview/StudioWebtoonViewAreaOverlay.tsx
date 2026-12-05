@@ -219,7 +219,7 @@ export function StudioWebtoonViewAreaOverlay({
               </>
             ) : null}
 
-            <div className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-md border border-accent/50 bg-panel/90 px-2 py-0.5 text-[11px] font-bold tabular-nums text-fg shadow-sm">
+            <div className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-md border border-accent/50 bg-panel/90 px-2 py-0.5 text-xs font-bold tabular-nums text-fg shadow-sm">
               <Smartphone size={12} aria-hidden className="text-accent" />
               <span>
                 {preset.label} · {geometry.currentScreenIndex.toFixed(1)} /{" "}
@@ -251,7 +251,7 @@ export function StudioWebtoonViewAreaOverlay({
                   height: Math.min(panel.height, safeCanvasH) * safeScale,
                 }}
               >
-                <span className="absolute right-2 top-1 inline-flex items-center gap-1 rounded-md border border-warn/50 bg-panel/95 px-2 py-0.5 text-[11px] font-bold tabular-nums text-warn">
+                <span className="absolute right-2 top-1 inline-flex items-center gap-1 rounded-md border border-warn/50 bg-panel/95 px-2 py-0.5 text-xs font-bold tabular-nums text-warn">
                   <AlertTriangle size={12} aria-hidden />
                   긴 컷 {screens.toFixed(1)}화면
                 </span>

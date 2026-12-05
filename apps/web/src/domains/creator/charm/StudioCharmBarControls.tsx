@@ -6,7 +6,7 @@
  * 스위치 모양은 공용 `SwitchIndicator` 가 그린다(thumb·track 을 다시 그리지 않는다).
  */
 
-import { Pin, Sparkles } from "lucide-react";
+import { Pin, Compass } from "lucide-react";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 
 import { SwitchIndicator } from "@/shared/components/ui/switch";
@@ -67,12 +67,12 @@ export function StudioCharmBarToggleButton({
       )}
     >
       <span className="flex min-w-0 items-center gap-2">
-        <Sparkles size={14} className="shrink-0 text-accent" aria-hidden="true" />
+        <Compass size={14} className="shrink-0 text-accent" aria-hidden="true" />
         <span className="min-w-0">
           <span aria-hidden="true" className="block truncate text-xs font-semibold">
             {bi("참 바", "Charm bar")}
           </span>
-          <span id={hintId} className="block text-[0.68rem] leading-snug text-fg-3">
+          <span id={hintId} className="block text-xs leading-snug text-fg-3">
             {bi(
               "자주 쓰는 소재를 한 번에 붙이는 고정 바예요. 눌러서 켜고 끄세요.",
               "A pinned bar that stamps your frequent items in one tap. Press to show or hide it.",

@@ -65,7 +65,7 @@ export function Office2dCompactTeamList({
                     {mate.episodeLabel} {OFFICE2D_PIPELINE_STAGE_LABELS[mate.pipelineStage].ko} ·{" "}
                     {mate.progressPercent}% · {mate.cutLabel}
                   </p>
-                  <p className="text-[11px] text-fg-2">
+                  <p className="text-xs text-fg-2">
                     {peerAudio?.isolatedByPrivateRoom
                       ? "방음 회의실 격리 중 (외부 음량 0%)"
                       : `음향 도달 ${Math.round((peerAudio?.gain ?? 0) * 100)}%`}

@@ -12,7 +12,7 @@ import {
   ScanSearch,
   Square,
   Upload,
-  WandSparkles,
+  Compass,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -221,7 +221,7 @@ export function StudioAutoActionsPanel({
       >
         <header className="flex shrink-0 items-start gap-3 border-b border-line px-4 py-3 sm:px-5">
           <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-            <WandSparkles size={18} aria-hidden />
+            <Compass size={18} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="studio-auto-actions-title" className="text-base font-bold tracking-tight text-fg">
@@ -333,21 +333,21 @@ export function StudioAutoActionsPanel({
               <div className="mt-3">
                 <p
                   role="status"
-                  className="flex items-center gap-2 rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-[0.7rem] font-semibold text-bad"
+                  className="flex items-center gap-2 rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-xs font-semibold text-bad"
                 >
                   <Circle size={10} className="fill-bad animate-pulse" aria-hidden />
                   녹음 중이에요. 불투명도, 표시, 잠금, 블렌드, 글꼴, 글자 크기와 색 변경이 쌓여요 ({macroCommandCount}/{STUDIO_MACRO_MAX_COMMANDS}단계).
                   패널을 닫아도 녹음은 계속돼요.
                 </p>
                 {macroCommandCount >= STUDIO_MACRO_MAX_COMMANDS ? (
-                  <p role="alert" className="mt-2 text-[0.7rem] font-semibold text-warn">
+                  <p role="alert" className="mt-2 text-xs font-semibold text-warn">
                     녹음 상한({STUDIO_MACRO_MAX_COMMANDS}단계)에 도달해 이후 조작은 기록되지 않아요. 녹음을 종료해 주세요.
                   </p>
                 ) : null}
                 {macroTruncationNotice ? (
                   <p
                     role="alert"
-                    className="mt-2 flex items-center gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-[0.7rem] font-semibold text-warn"
+                    className="mt-2 flex items-center gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs font-semibold text-warn"
                   >
                     <AlertTriangle size={12} className="shrink-0" aria-hidden />
                     {macroTruncationNotice}
@@ -364,7 +364,7 @@ export function StudioAutoActionsPanel({
                           <p className="truncate text-xs font-semibold text-fg">
                             {MACRO_COMMAND_LABELS[command.type]}
                           </p>
-                          <p className="mt-0.5 truncate text-[0.68rem] text-fg-3">{macroCommandDetail(command)}</p>
+                          <p className="mt-0.5 truncate text-xs text-fg-3">{macroCommandDetail(command)}</p>
                         </div>
                         {onRemoveMacroCommand ? (
                           <button
@@ -380,13 +380,13 @@ export function StudioAutoActionsPanel({
                     ))}
                   </ol>
                 ) : (
-                  <p className="mt-2 text-[0.7rem] leading-relaxed text-fg-3">
+                  <p className="mt-2 text-xs leading-relaxed text-fg-3">
                     {panelStatusText("studio.panelStatus.autoActions.stepsEmpty", "아직 기록된 단계가 없어요. 패널을 닫고 레이어·레터링을 조작한 뒤, 이 패널을 다시 열어 확인하세요.")}
                   </p>
                 )}
               </div>
             ) : onStartMacroRecord && onStopMacroRecord ? (
-              <p className="mt-3 text-[0.7rem] leading-relaxed text-fg-3">
+              <p className="mt-3 text-xs leading-relaxed text-fg-3">
                 매크로 녹음을 시작하면 패널이 닫혀요. 레이어나 레터링 조작을 마친 뒤 이 패널을 다시 열고 녹음 종료를 누르면 Action Set으로 바뀌어요.
               </p>
             ) : null}
@@ -406,9 +406,9 @@ export function StudioAutoActionsPanel({
                       <p className={`truncate text-xs font-semibold ${item.enabled ? "text-fg" : "text-fg-3"}`}>
                         {COMMAND_LABELS[item.type]}
                       </p>
-                      <p className="mt-0.5 truncate text-[0.68rem] text-fg-3">{commandDetail(item)}</p>
+                      <p className="mt-0.5 truncate text-xs text-fg-3">{commandDetail(item)}</p>
                     </div>
-                    <code className="hidden max-w-48 truncate text-[0.65rem] text-fg-3 sm:block">{item.id}</code>
+                    <code className="hidden max-w-48 truncate text-xs text-fg-3 sm:block">{item.id}</code>
                   </li>
                 ))}
               </ol>
@@ -430,7 +430,7 @@ export function StudioAutoActionsPanel({
           <section aria-labelledby="auto-action-scope-title" className="border-b border-line px-4 py-4 sm:px-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 id="auto-action-scope-title" className="text-sm font-bold text-fg">적용 범위</h3>
-              <span className="text-[0.68rem] text-fg-3">현재 선택: {scopeLabel(scope)}</span>
+              <span className="text-xs text-fg-3">현재 선택: {scopeLabel(scope)}</span>
             </div>
             <div className="mt-3 flex gap-2" role="group" aria-label="Auto Actions 페이지 범위">
               <button
@@ -467,7 +467,7 @@ export function StudioAutoActionsPanel({
             </div>
             {scope.kind === "selected-pages" ? (
               <fieldset className="mt-3 rounded-xl border border-line bg-card/30 p-2">
-                <legend className="px-1 text-[0.68rem] font-semibold text-fg-3">적용할 페이지</legend>
+                <legend className="px-1 text-xs font-semibold text-fg-3">적용할 페이지</legend>
                 <div className="grid max-h-48 grid-cols-1 gap-1 overflow-y-auto pr-1 sm:grid-cols-2">
                   {pageOptions.map((page) => {
                     const checked = selectedPageIds.includes(page.id);
@@ -518,15 +518,15 @@ export function StudioAutoActionsPanel({
               <div className="mt-3">
                 <dl className="grid grid-cols-3 divide-x divide-line overflow-hidden rounded-xl border border-line bg-card/45 text-center">
                   <div className="px-2 py-3">
-                    <dt className="text-[0.65rem] text-fg-3">대상</dt>
+                    <dt className="text-xs text-fg-3">대상</dt>
                     <dd className="mt-1 font-display text-base font-bold tabular-nums text-fg">{plan.targetPageIds.length}p</dd>
                   </div>
                   <div className="px-2 py-3">
-                    <dt className="text-[0.65rem] text-fg-3">변경 페이지</dt>
+                    <dt className="text-xs text-fg-3">변경 페이지</dt>
                     <dd className="mt-1 font-display text-base font-bold tabular-nums text-fg">{plan.affectedPageIds.length}p</dd>
                   </div>
                   <div className="px-2 py-3">
-                    <dt className="text-[0.65rem] text-fg-3">변경 요소</dt>
+                    <dt className="text-xs text-fg-3">변경 요소</dt>
                     <dd className="mt-1 font-display text-base font-bold tabular-nums text-fg">{plan.affectedElementCount}</dd>
                   </div>
                 </dl>
@@ -572,11 +572,11 @@ export function StudioAutoActionsPanel({
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-card/35 px-4 py-3 sm:px-5">
           <div className="min-w-0 flex-1">
             {status ? (
-              <p role="status" className="flex max-w-[58ch] items-start gap-2 text-[0.7rem] font-semibold leading-relaxed text-good">
+              <p role="status" className="flex max-w-[58ch] items-start gap-2 text-xs font-semibold leading-relaxed text-good">
                 <CheckCircle2 size={14} className="mt-0.5 shrink-0" aria-hidden /> {status}
               </p>
             ) : (
-              <p className="max-w-[58ch] text-[0.68rem] leading-relaxed text-fg-3">
+              <p className="max-w-[58ch] text-xs leading-relaxed text-fg-3">
                 실패하거나 취소하면 원문은 그대로 남아요. 실행 직전에 자동 복구 지점을 만들고, 성공한 결과는 실행 취소 한 번으로 되돌릴 수 있게 반영해요.
               </p>
             )}
@@ -592,7 +592,7 @@ export function StudioAutoActionsPanel({
                     }}
                   />
                 </div>
-                <p className="mt-1 text-[0.65rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   {progress.phase === "planning" ? "실행 안전성 확인" : "페이지 변환"} · {progress.completedOperations}/{progress.totalOperations}
                 </p>
               </div>

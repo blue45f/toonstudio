@@ -208,10 +208,10 @@ export function StudioSeriesKitPanel({
     <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby="series-kit-title">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <Palette size={14} aria-hidden="true" /> SERIES KIT
           </p>
-          <h2 id="series-kit-title" className="mt-2 text-2xl font-black tracking-tight text-fg">
+          <h2 id="series-kit-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {bt("작품 전체의 스타일을 한곳에서", "One style system for the whole project")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -248,7 +248,7 @@ export function StudioSeriesKitPanel({
 
       <div className="mt-6 grid gap-5 xl:grid-cols-2">
         <div className="rounded-2xl border border-line bg-panel/55 p-4">
-          <h3 className="flex items-center gap-2 text-sm font-black text-fg"><Palette size={16} className="text-accent" aria-hidden="true" />{bt("작품 색상", "Project colors")}</h3>
+          <h3 className="flex items-center gap-2 text-sm font-bold text-fg"><Palette size={16} className="text-accent" aria-hidden="true" />{bt("작품 색상", "Project colors")}</h3>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {kit.colors.map((color) => (
               <div key={color.id} className="rounded-xl border border-line bg-card p-3">
@@ -281,12 +281,12 @@ export function StudioSeriesKitPanel({
         </div>
 
         <div className="rounded-2xl border border-line bg-panel/55 p-4">
-          <h3 className="flex items-center gap-2 text-sm font-black text-fg"><Type size={16} className="text-accent" aria-hidden="true" />{bt("글자 스타일", "Text styles")}</h3>
+          <h3 className="flex items-center gap-2 text-sm font-bold text-fg"><Type size={16} className="text-accent" aria-hidden="true" />{bt("글자 스타일", "Text styles")}</h3>
           <div className="mt-4 space-y-3">
             {kit.textStyles.map((style) => (
               <div key={style.id} className="grid gap-3 rounded-xl border border-line bg-card p-3 sm:grid-cols-[1fr_8rem_7rem]">
                 <div>
-                  <label className="text-[0.65rem] font-bold text-fg-3">{style.label}</label>
+                  <label className="text-xs font-bold text-fg-3">{style.label}</label>
                   <input
                     value={style.fontId}
                     aria-label={`${style.label} font`}
@@ -294,7 +294,7 @@ export function StudioSeriesKitPanel({
                     className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg"
                   />
                 </div>
-                <label className="text-[0.65rem] font-bold text-fg-3">
+                <label className="text-xs font-bold text-fg-3">
                   {bt("크기", "Size")}
                   <input
                     type="number"
@@ -305,7 +305,7 @@ export function StudioSeriesKitPanel({
                     className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg"
                   />
                 </label>
-                <label className="text-[0.65rem] font-bold text-fg-3">
+                <label className="text-xs font-bold text-fg-3">
                   {bt("굵기", "Weight")}
                   <input
                     type="number"
@@ -323,26 +323,26 @@ export function StudioSeriesKitPanel({
         </div>
 
         <div className="rounded-2xl border border-line bg-panel/55 p-4">
-          <h3 className="text-sm font-black text-fg">{bt("말풍선", "Balloon styles")}</h3>
+          <h3 className="text-sm font-bold text-fg">{bt("말풍선", "Balloon styles")}</h3>
           <div className="mt-4 space-y-3">
             {kit.balloonStyles.map((style) => (
               <div key={style.id} className="grid gap-3 rounded-xl border border-line bg-card p-3 sm:grid-cols-3">
-                <label className="text-[0.65rem] font-bold text-fg-3">{bt("안쪽 여백", "Padding")}<input type="number" min={4} value={style.paddingPx} onChange={(event) => updateBalloon(style.id, { paddingPx: numericValue(event.target.value, style.paddingPx) })} className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg" /></label>
-                <label className="text-[0.65rem] font-bold text-fg-3">{bt("선 두께", "Stroke")}<input type="number" min={0} step={0.5} value={style.strokeWidthPx} onChange={(event) => updateBalloon(style.id, { strokeWidthPx: numericValue(event.target.value, style.strokeWidthPx) })} className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg" /></label>
-                <label className="text-[0.65rem] font-bold text-fg-3">{bt("모서리", "Corner")}<input type="number" min={0} value={style.cornerRadiusPx} onChange={(event) => updateBalloon(style.id, { cornerRadiusPx: numericValue(event.target.value, style.cornerRadiusPx) })} className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg" /></label>
+                <label className="text-xs font-bold text-fg-3">{bt("안쪽 여백", "Padding")}<input type="number" min={4} value={style.paddingPx} onChange={(event) => updateBalloon(style.id, { paddingPx: numericValue(event.target.value, style.paddingPx) })} className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg" /></label>
+                <label className="text-xs font-bold text-fg-3">{bt("선 두께", "Stroke")}<input type="number" min={0} step={0.5} value={style.strokeWidthPx} onChange={(event) => updateBalloon(style.id, { strokeWidthPx: numericValue(event.target.value, style.strokeWidthPx) })} className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg" /></label>
+                <label className="text-xs font-bold text-fg-3">{bt("모서리", "Corner")}<input type="number" min={0} value={style.cornerRadiusPx} onChange={(event) => updateBalloon(style.id, { cornerRadiusPx: numericValue(event.target.value, style.cornerRadiusPx) })} className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg" /></label>
               </div>
             ))}
           </div>
         </div>
 
         <div className="rounded-2xl border border-line bg-panel/55 p-4">
-          <h3 className="text-sm font-black text-fg">{bt("출력 기본값", "Export defaults")}</h3>
+          <h3 className="text-sm font-bold text-fg">{bt("출력 기본값", "Export defaults")}</h3>
           <div className="mt-4 space-y-3">
             {kit.exportDefaults.map((target) => (
               <div key={target.targetId} className="grid gap-3 rounded-xl border border-line bg-card p-3 sm:grid-cols-3">
-                <div><p className="text-xs font-bold text-fg">{target.targetId}</p><p className="mt-1 text-[0.65rem] text-fg-3">{bt("프로젝트 기본 규칙", "Project default")}</p></div>
-                <label className="text-[0.65rem] font-bold text-fg-3">{bt("형식", "Format")}<input value={target.format} onChange={(event) => updateExport(target.targetId, { format: event.target.value })} className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg" /></label>
-                <label className="text-[0.65rem] font-bold text-fg-3">{bt("색 공간", "Color space")}<input value={target.colorSpace} onChange={(event) => updateExport(target.targetId, { colorSpace: event.target.value })} className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg" /></label>
+                <div><p className="text-xs font-bold text-fg">{target.targetId}</p><p className="mt-1 text-xs text-fg-3">{bt("프로젝트 기본 규칙", "Project default")}</p></div>
+                <label className="text-xs font-bold text-fg-3">{bt("형식", "Format")}<input value={target.format} onChange={(event) => updateExport(target.targetId, { format: event.target.value })} className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg" /></label>
+                <label className="text-xs font-bold text-fg-3">{bt("색 공간", "Color space")}<input value={target.colorSpace} onChange={(event) => updateExport(target.targetId, { colorSpace: event.target.value })} className="mt-1 min-h-10 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg" /></label>
               </div>
             ))}
           </div>
@@ -353,7 +353,7 @@ export function StudioSeriesKitPanel({
         "mt-5 rounded-2xl border p-4",
         blocking.length > 0 ? "border-danger/35 bg-danger-soft/15" : "border-success/30 bg-success-soft/15",
       )}>
-        <h3 className={cn("flex items-center gap-2 text-sm font-black", blocking.length > 0 ? "text-danger" : "text-success")}>
+        <h3 className={cn("flex items-center gap-2 text-sm font-bold", blocking.length > 0 ? "text-danger" : "text-success")}>
           <CheckCircle2 size={16} aria-hidden="true" />
           {blocking.length > 0
             ? (bt(`저장 전 오류 ${blocking.length}개`, `${blocking.length} blocking issues`))

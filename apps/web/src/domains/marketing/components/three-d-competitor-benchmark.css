@@ -16,8 +16,9 @@
   --tdb-border: var(--color-line);
   --tdb-border-strong: var(--color-line-strong);
   --tdb-forest: var(--spectrum-pigment-market, var(--color-good));
+  --tdb-forest-solid: oklch(0.42 0.14 155);
   --tdb-forest-soft: var(--spectrum-pigment-market-soft, color-mix(in oklch, var(--color-good) 14%, var(--color-card)));
-  --tdb-on-forest: var(--spectrum-pigment-market-on, var(--color-on-accent));
+  --tdb-on-forest: var(--color-on-scrim);
   --tdb-ink: var(--color-fg);
   --tdb-ink-muted: var(--color-fg-2);
   --tdb-ink-subtle: var(--color-fg-3);
@@ -176,13 +177,18 @@
 }
 
 .tdb-nav-pill-active {
-  background-color: var(--tdb-forest);
-  border: 1px solid var(--tdb-forest);
+  background-color: var(--tdb-forest-solid);
+  border: 1px solid var(--tdb-forest-solid);
   color: var(--tdb-on-forest);
 }
 
 .tdb-nav-pill-active:hover {
   color: var(--tdb-on-forest);
+}
+
+.tdb-nav-pill-active-badge {
+  background-color: color-mix(in oklch, var(--color-scrim) 26%, var(--tdb-forest-solid));
+  color: var(--color-on-scrim);
 }
 
 .tdb-chip {
@@ -203,8 +209,8 @@
 }
 
 .tdb-primary-btn {
-  background-color: var(--tdb-forest);
-  border: 1px solid var(--tdb-forest);
+  background-color: var(--tdb-forest-solid);
+  border: 1px solid var(--tdb-forest-solid);
   color: var(--tdb-on-forest);
 }
 
@@ -241,7 +247,7 @@
   border-radius: 9999px;
   border: 1px solid var(--tdb-border);
   padding: 0.18rem 0.58rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.25;
   white-space: nowrap;

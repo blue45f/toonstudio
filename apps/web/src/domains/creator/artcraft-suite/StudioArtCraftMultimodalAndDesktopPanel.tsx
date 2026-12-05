@@ -137,10 +137,10 @@ export function StudioArtCraftMultimodalAndDesktopPanel({
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line/60 pb-2.5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded bg-accent/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-accent">
+            <span className="rounded bg-accent/15 px-2 py-0.5 font-mono text-xs font-semibold text-accent">
               ArtCraft.app v{ARTCRAFT_MULTIMODAL_STUDIO_041_SPEC.version} ({ARTCRAFT_MULTIMODAL_STUDIO_041_SPEC.bundleId})
             </span>
-            <span className="rounded bg-card px-2 py-0.5 font-mono text-[11px] text-fg-2">
+            <span className="rounded bg-card px-2 py-0.5 font-mono text-xs text-fg-2">
               Team ID: {ARTCRAFT_MULTIMODAL_STUDIO_041_SPEC.teamIdentifier} · {ARTCRAFT_MULTIMODAL_STUDIO_041_SPEC.demangledSymbolCount.toLocaleString()} Rust Symbols
             </span>
           </div>
@@ -262,7 +262,7 @@ export function StudioArtCraftMultimodalAndDesktopPanel({
                   <div>RunGraph: {plan.imageInputObjectId} → {plan.panoObjectId} → {plan.worldObjectId}</div>
                   <div>Gaussians: {plan.estimatedGaussianCount.toLocaleString()} pts ({plan.spzCompressedMegabytes} MB .spz)</div>
                   <div className="truncate text-fg-2">{plan.recaptionedWorldPrompt}</div>
-                  <div className="text-[11px] text-fg-3">
+                  <div className="text-xs text-fg-3">
                     AutoDownload: {queueDigest.suggestedDownloadFilenames[0] ?? "none"}
                   </div>
                 </div>
@@ -463,7 +463,7 @@ export function StudioArtCraftMultimodalAndDesktopPanel({
                     {pvPlan.estimatedCredits}
                   </div>
                   {pvPlan.pipelineSteps.map((step) => (
-                    <div key={step} className="truncate text-[11px] text-fg-2">
+                    <div key={step} className="truncate text-xs text-fg-2">
                       {step}
                     </div>
                   ))}
@@ -547,7 +547,7 @@ export function StudioArtCraftMultimodalAndDesktopPanel({
             return (
               <div className="grid gap-3 sm:grid-cols-2" data-testid="panel-desktop-deep">
                 <div className="space-y-2">
-                  <div className="rounded bg-panel p-2 font-mono text-[11px] space-y-0.5">
+                  <div className="rounded bg-panel p-2 font-mono text-xs space-y-0.5">
                     <div className="font-bold text-fg">
                       Selected Desktop .app: {activeApp.name} ({activeApp.bundleId})
                     </div>
@@ -597,7 +597,7 @@ export function StudioArtCraftMultimodalAndDesktopPanel({
                     </div>
                   </div>
                 </div>
-                <div className="rounded bg-panel p-2.5 font-mono text-[11px] space-y-1">
+                <div className="rounded bg-panel p-2.5 font-mono text-xs space-y-1">
                   <div>
                     [Launcher v0.5.1] Backoff={launcherDaemon.nextPollDelaySeconds}s · Font={launcherDaemon.selectedCjkFontFamily}
                   </div>

@@ -3,7 +3,7 @@ import {
   Check,
   ClipboardCheck,
   Layers,
-  Sparkles,
+  Compass,
   Undo2,
 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
@@ -28,7 +28,7 @@ function IntentIcon({ id }: { readonly id: StudioBg3dProductionIntentId }) {
     case "manuscript":
       return <Layers className="size-3.5" aria-hidden />;
     case "composite":
-      return <Sparkles className="size-3.5" aria-hidden />;
+      return <Compass className="size-3.5" aria-hidden />;
     case "ai-reference":
       return <BrainCircuit className="size-3.5" aria-hidden />;
   }
@@ -112,16 +112,16 @@ export function StudioBg3dProductionIntentPanel() {
         <div>
           <h3
             id={titleId}
-            className="flex items-center gap-1.5 text-[0.7rem] font-bold text-fg"
+            className="flex items-center gap-1.5 text-xs font-bold text-fg"
           >
-            <Sparkles className="size-3.5 text-accent" aria-hidden />
+            <Compass className="size-3.5 text-accent" aria-hidden />
             전체 제작 프리셋
           </h3>
-          <p className="mt-1 text-[0.57rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             컷 선택·현재 LT에 맞는 패스, PSD, 콘택트 시트, 선화, 배경 알파를 작업 목적에 맞춰 함께 설정해요.
           </p>
         </div>
-        <span className="rounded-full border border-good/40 bg-good/10 px-2 py-1 text-[0.52rem] font-bold text-good">
+        <span className="rounded-full border border-good/40 bg-good/10 px-2 py-1 text-xs font-bold text-good">
           자동 출력 안 함
         </span>
       </div>
@@ -147,8 +147,8 @@ export function StudioBg3dProductionIntentPanel() {
                 {selected ? <Check className="size-3.5" aria-hidden /> : <IntentIcon id={intent.id} />}
               </span>
               <span className="min-w-0">
-                <span className="block text-[0.6rem] font-bold">{intent.label}</span>
-                <span className="mt-0.5 line-clamp-2 block text-[0.51rem] font-normal leading-relaxed text-fg-3">
+                <span className="block text-xs font-bold">{intent.label}</span>
+                <span className="mt-0.5 line-clamp-2 block text-xs font-normal leading-relaxed text-fg-3">
                   {intent.description}
                 </span>
               </span>
@@ -160,11 +160,11 @@ export function StudioBg3dProductionIntentPanel() {
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1">
           {appliedMessage ? (
-            <p className="text-[0.54rem] leading-relaxed text-good" role="status" aria-live="polite">
+            <p className="text-xs leading-relaxed text-good" role="status" aria-live="polite">
               {appliedMessage}
             </p>
           ) : runtime.productionShots.length === 0 ? (
-            <p className="text-[0.54rem] leading-relaxed text-warn">
+            <p className="text-xs leading-relaxed text-warn">
               프리셋 설정은 미리 적용돼요. 현재 장면을 컷으로 저장하면 배치 선택 단계가 이어져요.
             </p>
           ) : null}
@@ -174,7 +174,7 @@ export function StudioBg3dProductionIntentPanel() {
             type="button"
             disabled={runtime.disabled || batch.isRendering}
             onClick={restorePreviousState}
-            className="flex min-h-10 shrink-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[0.56rem] font-bold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+            className="flex min-h-10 shrink-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Undo2 className="size-3" aria-hidden />
             이전 설정 복원

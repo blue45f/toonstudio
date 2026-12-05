@@ -39,8 +39,9 @@ describe("컷츠 피드 비비드 대비·겹침 해소·리듬 연결 계약", 
     expect(feedSrc.match(/#[0-9a-fA-F]{3,8}\b/gu)).toBeNull();
     expect(cutsCss.split("\n").length).toBeLessThanOrEqual(795);
     expect(cutsCss).toContain("inset: 0;");
+    expect(cutsCss).toContain("--cuts-stage-gold: oklch(0.9 0.1 78);");
     expect(rhythmCss).toContain("top: 0.5rem;\n  inset-inline: 0.75rem;");
-    expect(rhythmCss).toContain("top: 1.5rem;");
+    expect(rhythmCss).toContain("top: 3.5rem;");
     expect(rhythmCss).not.toContain(
       "background: color-mix(in oklch, var(--color-canvas) 66%, transparent);",
     );

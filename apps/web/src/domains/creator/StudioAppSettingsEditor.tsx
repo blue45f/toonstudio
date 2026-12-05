@@ -66,7 +66,7 @@ export type StudioAppSettingsPanelProps = {
 };
 
 function SectionLabel({ children }: { children: string }): ReactElement {
-  return <p className="text-[0.66rem] font-semibold uppercase tracking-wider text-fg-3">{children}</p>;
+  return <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">{children}</p>;
 }
 
 function Row({
@@ -82,7 +82,7 @@ function Row({
     <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
       <div className="min-w-0">
         <p className="text-xs font-medium text-fg">{label}</p>
-        {hint ? <p className="text-[0.68rem] leading-snug text-fg-3">{hint}</p> : null}
+        {hint ? <p className="text-xs leading-snug text-fg-3">{hint}</p> : null}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-1.5">{children}</div>
     </div>
@@ -225,7 +225,7 @@ export function StudioAppSettingsPanel({
               <h2 id={titleId} className="text-sm font-bold text-fg">
                 {t("studio.settings.title")}
               </h2>
-              <p className="text-[0.68rem] text-fg-3">{t("studio.settings.subtitle")}</p>
+              <p className="text-xs text-fg-3">{t("studio.settings.subtitle")}</p>
             </div>
           </div>
           <button
@@ -283,7 +283,7 @@ export function StudioAppSettingsPanel({
                     }
                   />
                 </Row>
-                <p className="text-[0.68rem] text-fg-3">
+                <p className="text-xs text-fg-3">
                   {studioUiDensityDescription(settings.general.densityMode, t)}
                 </p>
                 <Row
@@ -434,7 +434,7 @@ export function StudioAppSettingsPanel({
             {tab === "touch" ? (
               <>
                 <SectionLabel>{t("studio.settings.section.touchPen")}</SectionLabel>
-                <p className="text-[0.68rem] leading-relaxed text-fg-3">
+                <p className="text-xs leading-relaxed text-fg-3">
                   {t("studio.settings.touch.sectionHint")}
                 </p>
                 <Row label={bt("한 손가락으로 끌기", "One-finger drag")}>
@@ -480,7 +480,7 @@ export function StudioAppSettingsPanel({
                     onChange={(threeFinger) => patch({ touch: { ...settings.touch, threeFinger } })}
                   />
                 </Row>
-                <p data-studio-touch-gesture-summary className="text-[0.68rem] leading-relaxed text-fg-3" aria-live="polite">
+                <p data-studio-touch-gesture-summary className="text-xs leading-relaxed text-fg-3" aria-live="polite">
                   {studioTouchGestureHint(settings.touch, bt)}
                 </p>
                 <Row
@@ -502,7 +502,7 @@ export function StudioAppSettingsPanel({
                   label={t("studio.settings.touch.toolTipHoldLabel")}
                   hint={t("studio.settings.touch.toolTipHoldHint")}
                 >
-                  <label className="flex items-center gap-2 text-[0.7rem] text-fg-2">
+                  <label className="flex items-center gap-2 text-xs text-fg-2">
                     <input
                       type="range"
                       min={MIN_STUDIO_TOOL_HINT_TOUCH_HOLD_MS}
@@ -651,7 +651,7 @@ export function StudioAppSettingsPanel({
                       patch({ other: { ...settings.other, pressureCurve } })
                     }
                   />
-                  <p className="mt-2 text-[0.68rem] text-fg-3">{t("studio.settings.other.pressureHint")}</p>
+                  <p className="mt-2 text-xs text-fg-3">{t("studio.settings.other.pressureHint")}</p>
                 </div>
                 <Row
                   label={t("studio.settings.other.motionReduceLabel")}
@@ -672,7 +672,7 @@ export function StudioAppSettingsPanel({
                   <p className="text-xs font-semibold text-fg">
                     {t("studio.settings.other.resetSectionTitle")}
                   </p>
-                  <p className="mt-0.5 text-[0.68rem] text-fg-3">
+                  <p className="mt-0.5 text-xs text-fg-3">
                     {t("studio.settings.other.resetHint")}
                   </p>
                   <button
@@ -703,7 +703,7 @@ export function StudioAppSettingsPanel({
             {persistenceState === "session-only" ? (
               <div
                 role="alert"
-                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.68rem] leading-snug text-warning"
+                className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-snug text-warning"
               >
                 <span>{t("studio.settings.other.persistenceSessionWarning")}</span>
                 {onRetryPersistence ? (
@@ -719,13 +719,13 @@ export function StudioAppSettingsPanel({
               </div>
             ) : persistenceState === "loading" ? (
               <p
-                className="text-[0.68rem] text-fg-3"
+                className="text-xs text-fg-3"
                 data-studio-app-settings-persistence="loading"
               >
                 SQLite/OPFS에서 설정을 확인하고 있어요.
               </p>
             ) : (
-              <p className="text-[0.68rem] text-fg-3">
+              <p className="text-xs text-fg-3">
                 {t("studio.settings.other.persistenceSaved")}
               </p>
             )}

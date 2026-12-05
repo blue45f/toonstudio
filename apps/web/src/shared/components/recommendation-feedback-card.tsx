@@ -23,11 +23,11 @@ export function RecommendationFeedbackCard({
     <article className="group/recommendation min-w-0">
       <TitleCard title={title} size={compact ? "sm" : undefined} />
       {reason ? (
-        <p className="mt-2 line-clamp-2 text-[0.72rem] leading-5 text-accent">
+        <p className="mt-2 line-clamp-2 text-xs leading-5 text-accent">
           {reason}
         </p>
       ) : null}
-      <div className="mt-2 grid gap-1.5 text-[0.68rem] sm:grid-cols-2">
+      <div className="mt-2 grid gap-1.5 text-xs sm:grid-cols-2">
         <button
           type="button"
           onClick={onSeen}

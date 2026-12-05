@@ -327,13 +327,13 @@ export function StudioAiSupportCenterChat({
       <div className="border-b border-line bg-panel px-4 py-4 sm:px-6 sm:py-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="inline-flex items-center gap-1.5 text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-accent">
               <Headphones size={14} aria-hidden="true" />
               AI SUPPORT CENTER · ₩0
             </p>
             <h2
               id="ai-support-center-title"
-              className="mt-1.5 text-xl font-black tracking-tight text-fg sm:text-2xl"
+              className="mt-1.5 text-xl font-bold tracking-tight text-fg sm:text-2xl"
             >
               AI 고객센터 · 1:1 실시간 채팅상담
             </h2>
@@ -411,11 +411,11 @@ export function StudioAiSupportCenterChat({
                 {!isUser && (
                   <div className="flex flex-wrap items-center gap-1.5">
                     {msg.topicLabelKo ? (
-                      <span className="rounded-lg border border-line bg-panel px-2 py-0.5 text-[0.6875rem] font-semibold text-fg-2">
+                      <span className="rounded-lg border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2">
                         {msg.topicLabelKo}
                       </span>
                     ) : null}
-                    <span className="rounded-lg bg-raised px-2 py-0.5 text-[0.6875rem] font-semibold text-fg-2">
+                    <span className="rounded-lg bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2">
                       {modeBadgeLabel(msg.mode)}
                     </span>
                   </div>
@@ -603,10 +603,10 @@ export function StudioAiSupportCenterChat({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
                 HUMAN ESCALATION · 1 REQUIRED FIELD
               </p>
-              <h3 id="ai-support-handoff-title" className="mt-1 text-lg font-black text-fg">
+              <h3 id="ai-support-handoff-title" className="mt-1 text-lg font-bold text-fg">
                 담당자 문의로 넘기기
               </h3>
               <p className="mt-1 text-xs leading-6 text-fg-2">

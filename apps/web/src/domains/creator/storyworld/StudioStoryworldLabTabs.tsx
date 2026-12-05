@@ -6,7 +6,7 @@ import {
   CircleDot,
   FlaskConical,
   Save,
-  Sparkles,
+  Compass,
   XCircle,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -305,7 +305,7 @@ export function ContractsTab({ result }: { readonly result: StoryworldAnalysisRe
         <div className="storyworld-motif-grid">
           {result.motifLedger.map((row) => (
             <article key={row.motifId}>
-              <Sparkles aria-hidden size={20} />
+              <Compass aria-hidden size={20} />
               <div><strong>{row.label}</strong><code>{row.motifId}</code></div>
               <dl>
                 <div><dt>등장</dt><dd>{row.occurrenceCount}</dd></div>

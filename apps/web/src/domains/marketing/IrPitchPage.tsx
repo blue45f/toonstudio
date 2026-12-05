@@ -190,7 +190,7 @@ export function IrPitchPage() {
     bi("예비 창업 도전자·Ask", "Aspiring founder & ask"),
   ][index] ?? "";
 
-  const bigTitle = "text-balance font-display text-4xl font-black leading-tight tracking-tight text-fg sm:text-5xl lg:text-6xl";
+  const bigTitle = "text-balance font-display text-4xl font-bold leading-tight tracking-tight text-fg sm:text-5xl lg:text-6xl";
   const sceneShell = "mx-auto grid w-full max-w-6xl content-center gap-8 px-6 py-16 sm:px-10";
 
   /** 발표 씬 10개. 본문 섹션을 발표용 큰 글자·압축 문안으로 다시 구성한 것이라 수치·표기는 본문과 같다. */
@@ -219,7 +219,7 @@ export function IrPitchPage() {
             const copy = bi(problem.ko, problem.en);
             return (
               <li key={problem.en.title} className="rounded-2xl border border-line/70 bg-card/65 p-5">
-                <h3 className="font-display text-xl font-black text-fg">{copy.title}</h3>
+                <h3 className="font-display text-xl font-bold text-fg">{copy.title}</h3>
                 <p className="mt-2 text-base leading-7 text-fg-2">{copy.body}</p>
               </li>
             );
@@ -236,7 +236,7 @@ export function IrPitchPage() {
             const copy = bi(row.ko, row.en);
             return (
               <li key={row.en.category} className="flex flex-wrap items-baseline gap-x-4 rounded-2xl border border-line/70 bg-card/65 px-5 py-3.5">
-                <span className="w-32 shrink-0 font-display text-base font-black text-fg">{copy.category}</span>
+                <span className="w-32 shrink-0 font-display text-base font-bold text-fg">{copy.category}</span>
                 <span className="text-base text-fg-2">{copy.tools}</span>
               </li>
             );
@@ -252,7 +252,7 @@ export function IrPitchPage() {
         <ol className="flex flex-wrap items-center gap-3" aria-label={bi("제작 파이프라인", "Production pipeline")}>
           {FLOW_STEPS.map((step, index) => (
             <li key={step.en} className="inline-flex items-center gap-3">
-              <span className="inline-flex min-h-14 items-center rounded-full border border-accent/40 bg-accent-soft/25 px-6 font-display text-xl font-black text-fg">{bi(step.ko, step.en)}</span>
+              <span className="inline-flex min-h-14 items-center rounded-full border border-accent/40 bg-accent-soft/25 px-6 font-display text-xl font-bold text-fg">{bi(step.ko, step.en)}</span>
               {index < FLOW_STEPS.length - 1 ? <ArrowRight size={20} className="text-accent" aria-hidden="true" /> : null}
             </li>
           ))}
@@ -271,7 +271,7 @@ export function IrPitchPage() {
             { ko: "베타 인프라 월 ₩0 (Cloudflare Static·R2 + 서울 onpod) · 상용 라이선스 590 통과", en: "KRW 0/mo beta infra (Cloudflare Static/R2 + Seoul onpod) · 590 license checks passed" },
             { ko: "PostgreSQL 17 스키마 0133 · 크로스-LLM 배포 매니페스트 · 웹툰식 분업 내장", en: "PostgreSQL 17 schema 0133 · cross-LLM deploy manifest · webtoon workflow built in" },
           ].map((item) => (
-            <li key={item.en} className="rounded-2xl border border-line/70 bg-card/65 p-6 font-display text-xl font-black leading-snug text-fg">{bi(item.ko, item.en)}</li>
+            <li key={item.en} className="rounded-2xl border border-line/70 bg-card/65 p-6 font-display text-xl font-bold leading-snug text-fg">{bi(item.ko, item.en)}</li>
           ))}
         </ul>
       </div>
@@ -287,7 +287,7 @@ export function IrPitchPage() {
               <li key={capability.id} className="grid overflow-hidden rounded-2xl border border-line/70 bg-card/65">
                 <img src={capability.image} alt="" width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
                 <div className="grid gap-1.5 p-4">
-                  <h3 className="font-display text-lg font-black text-fg">{copy.title}</h3>
+                  <h3 className="font-display text-lg font-bold text-fg">{copy.title}</h3>
                   <p className="text-sm font-bold text-accent">{capability.stats.map((stat) => bi(stat.ko, stat.en)).join(" · ")}</p>
                 </div>
               </li>
@@ -302,11 +302,11 @@ export function IrPitchPage() {
         <h2 className={bigTitle}>{bi("웹툰 시장, 이미 크고 더 빠르게 자라고 있어요.", "The webtoon market is already big — and growing faster.")}</h2>
         <div className="grid gap-3 lg:grid-cols-2">
           <div className="rounded-3xl border border-line/70 bg-card/65 p-6">
-            <p className="font-display text-5xl font-black tracking-tight text-fg">{bi("2조 2,856억 원", "KRW 2.2856T")}</p>
+            <p className="font-display text-5xl font-bold tracking-tight text-fg">{bi("2조 2,856억 원", "KRW 2.2856T")}</p>
             <p className="mt-2 font-bold text-fg">{bi("2024년 국내 웹툰 산업 매출 (문체부·콘진원 실태조사)", "Korean webtoon industry revenue, 2024 (MCST · KOCCA survey)")}</p>
           </div>
           <div className="rounded-3xl border border-line/70 bg-card/65 p-6">
-            <p className="font-display text-5xl font-black tracking-tight text-fg">{bi("약 102억 → 427억~453억 달러", "$10.2B → $42.7–45.3B")}</p>
+            <p className="font-display text-5xl font-bold tracking-tight text-fg">{bi("약 102억 → 427억~453억 달러", "$10.2B → $42.7–45.3B")}</p>
             <p className="mt-2 font-bold text-fg">{bi("글로벌 시장 2024 → 2030 전망 · 연평균 약 27% (복수 기관 추정치)", "Global market 2024 → 2030 · about 27% CAGR (multiple research estimates)")}</p>
           </div>
         </div>
@@ -322,7 +322,7 @@ export function IrPitchPage() {
             const copy = bi(model.ko, model.en);
             return (
               <li key={copy.tier} className="rounded-2xl border border-line/70 bg-card/65 p-5">
-                <h3 className="font-display text-lg font-black text-fg">{copy.tier}</h3>
+                <h3 className="font-display text-lg font-bold text-fg">{copy.tier}</h3>
                 <p className="mt-1 text-sm leading-6 text-fg-2">{copy.body}</p>
               </li>
             );
@@ -331,7 +331,7 @@ export function IrPitchPage() {
         <ul className="flex flex-wrap gap-x-8 gap-y-2">
           {VALIDATION_GOALS.map((goal) => (
             <li key={goal.en} className="flex items-baseline gap-3">
-              <span className="font-display text-3xl font-black text-fg">{goal.value}</span>
+              <span className="font-display text-3xl font-bold text-fg">{goal.value}</span>
               <span className="font-semibold text-fg-2">{bi(goal.ko, goal.en)} <span className="rounded-full border border-accent/40 px-2 py-0.5 text-xs font-bold text-accent">{bi("목표", "Goal")}</span></span>
             </li>
           ))}
@@ -410,9 +410,10 @@ export function IrPitchPage() {
             const Icon = problem.icon;
             const copy = bi(problem.ko, problem.en);
             return (
-              <li key={problem.en.title} className="rounded-2xl border border-line/70 bg-card/65 p-5">
+              <li key={problem.en.title} className="relative overflow-hidden rounded-2xl border border-line bg-card p-5">
+                <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--spectrum-pigment-draw)] to-[var(--spectrum-pigment-character)] opacity-80" />
                 <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
-                <h3 className="mt-3 break-keep font-display text-lg font-black text-fg">{copy.title}</h3>
+                <h3 className="mt-3 break-keep font-display text-lg font-bold text-fg">{copy.title}</h3>
                 <p className="mt-1.5 break-keep text-sm leading-6 text-fg-2">{copy.body}</p>
               </li>
             );
@@ -431,7 +432,7 @@ export function IrPitchPage() {
             const copy = bi(row.ko, row.en);
             return (
               <li key={row.en.category} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-2xl border border-line/70 bg-card/65 px-5 py-3.5">
-                <span className="w-28 shrink-0 font-display text-sm font-black text-fg">{copy.category}</span>
+                <span className="w-28 shrink-0 font-display text-sm font-bold text-fg">{copy.category}</span>
                 <span className="break-keep text-sm text-fg-2">{copy.tools}</span>
               </li>
             );
@@ -460,7 +461,7 @@ export function IrPitchPage() {
         <ol className="mt-5 flex flex-wrap items-center gap-2" aria-label={bi("제작 파이프라인", "Production pipeline")}>
           {FLOW_STEPS.map((step, index) => (
             <li key={step.en} className="inline-flex items-center gap-2">
-              <span className="inline-flex min-h-11 items-center rounded-full border border-line/70 bg-card/65 px-4 font-display text-sm font-black text-fg">
+              <span className="inline-flex min-h-11 items-center rounded-full border border-line/70 bg-card/65 px-4 font-display text-sm font-bold text-fg">
                 {bi(step.ko, step.en)}
               </span>
               {index < FLOW_STEPS.length - 1 ? <ArrowRight size={15} className="text-accent" aria-hidden="true" /> : null}
@@ -496,8 +497,9 @@ export function IrPitchPage() {
           ].map((item) => {
             const copy = bi(item.ko, item.en);
             return (
-              <li key={item.en.title} className="rounded-2xl border border-line/70 bg-card/65 p-5">
-                <h3 className="break-keep font-display text-base font-black text-fg">{copy.title}</h3>
+              <li key={item.en.title} className="relative overflow-hidden rounded-2xl border border-line bg-card p-5">
+                <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--spectrum-pigment-3d)] to-[var(--spectrum-pigment-collab)] opacity-80" />
+                <h3 className="break-keep font-display text-base font-bold text-fg">{copy.title}</h3>
                 <p className="mt-1.5 break-keep text-sm leading-6 text-fg-2">{copy.body}</p>
               </li>
             );
@@ -522,7 +524,7 @@ export function IrPitchPage() {
               <li key={capability.id} className="grid overflow-hidden rounded-2xl border border-line/70 bg-card/65">
                 <img src={capability.image} alt="" width={1280} height={720} loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
                 <div className="grid gap-2 p-5">
-                  <h3 className="flex items-center gap-2 break-keep font-display text-lg font-black text-fg">
+                  <h3 className="flex items-center gap-2 break-keep font-display text-lg font-bold text-fg">
                     <Icon size={18} className="shrink-0 text-accent" aria-hidden="true" />{copy.title}
                   </h3>
                   <p className="break-keep text-sm leading-6 text-fg-2">{copy.body}</p>
@@ -553,11 +555,11 @@ export function IrPitchPage() {
         <IntroSectionHeading id="ir-market-title" eyebrow={eyebrow("MARKET")} title={bi("웹툰 시장, 이미 크고 더 빠르게 자라고 있어요.", "The webtoon market is already big — and growing faster.")} />
         <div className="mt-5 grid gap-3 lg:grid-cols-2">
           <div className="rounded-3xl border border-line/70 bg-card/65 p-6 sm:p-8">
-            <p className="font-display text-5xl font-black tracking-tight text-fg">{bi("2조 2,856억 원", "KRW 2.2856T")}</p>
+            <p className="font-display text-5xl font-bold tracking-tight text-fg">{bi("2조 2,856억 원", "KRW 2.2856T")}</p>
             <p className="mt-2 break-keep font-bold text-fg">{bi("2024년 국내 웹툰 산업 매출", "South Korean webtoon industry revenue, 2024")}</p>
           </div>
           <div className="rounded-3xl border border-line/70 bg-card/65 p-6 sm:p-8">
-            <p className="font-display text-5xl font-black tracking-tight text-fg">{bi("약 102억 달러 → 427억~453억 달러", "$10.2B → $42.7–45.3B")}</p>
+            <p className="font-display text-5xl font-bold tracking-tight text-fg">{bi("약 102억 달러 → 427억~453억 달러", "$10.2B → $42.7–45.3B")}</p>
             <p className="mt-2 break-keep font-bold text-fg">{bi("글로벌 웹툰 시장 2024년 → 2030년 전망 (연평균 약 27% 성장, 복수 시장조사 기관 추정치)", "Global webtoon market, 2024 → 2030 forecast (about 27% CAGR, estimates by multiple research firms)")}</p>
           </div>
         </div>
@@ -580,21 +582,21 @@ export function IrPitchPage() {
               const copy = bi(model.ko, model.en);
               return (
                 <li key={copy.tier} className="rounded-2xl border border-line/70 bg-card/65 p-5">
-                  <h3 className="font-display text-base font-black text-fg">{copy.tier}</h3>
+                  <h3 className="font-display text-base font-bold text-fg">{copy.tier}</h3>
                   <p className="mt-1 break-keep text-sm leading-6 text-fg-2">{copy.body}</p>
                 </li>
               );
             })}
           </ul>
           <div className="rounded-2xl border border-accent/35 bg-accent-soft/25 p-5 sm:p-6">
-            <h3 className="flex items-center gap-2 font-display text-base font-black text-fg">
+            <h3 className="flex items-center gap-2 font-display text-base font-bold text-fg">
               <Cpu size={17} className="text-accent" aria-hidden="true" />
               {bi("검증 로드맵 — 아래 숫자는 성과가 아니라 목표예요", "Validation roadmap — these numbers are goals, not results")}
             </h3>
             <ul className="mt-4 grid gap-4">
               {VALIDATION_GOALS.map((goal) => (
                 <li key={goal.en} className="flex items-baseline gap-4">
-                  <span className="font-display text-3xl font-black tracking-tight text-fg">{goal.value}</span>
+                  <span className="font-display text-3xl font-bold tracking-tight text-fg">{goal.value}</span>
                   <span className="break-keep text-sm font-semibold text-fg-2">
                     {bi(goal.ko, goal.en)}
                     <span className="ml-2 rounded-full border border-accent/40 px-2 py-0.5 text-xs font-bold text-accent">{bi("목표", "Goal")}</span>
@@ -612,13 +614,13 @@ export function IrPitchPage() {
           </div>
         </div>
         <div className="mt-3 rounded-2xl border border-line/70 bg-card/65 p-5 sm:p-6">
-          <h3 className="font-display text-base font-black text-fg">{bi("성장 전략 — 사람을 모으는 순서", "Go-to-market — the order we grow in")}</h3>
+          <h3 className="font-display text-base font-bold text-fg">{bi("성장 전략 — 사람을 모으는 순서", "Go-to-market — the order we grow in")}</h3>
           <ol className="mt-4 grid gap-4 md:grid-cols-3">
             {GTM_STEPS.map((step, index) => {
               const copy = bi(step.ko, step.en);
               return (
                 <li key={copy.title} className="flex gap-3">
-                  <span className="font-display text-2xl font-black tracking-tight text-accent">{index + 1}</span>
+                  <span className="font-display text-2xl font-bold tracking-tight text-accent">{index + 1}</span>
                   <span>
                     <span className="block break-keep text-sm font-bold text-fg">{copy.title}</span>
                     <span className="mt-1 block break-keep text-sm leading-6 text-fg-2">{copy.body}</span>
@@ -645,7 +647,7 @@ export function IrPitchPage() {
         <IntroSectionHeading id="ir-founder-title" eyebrow={eyebrow("ASPIRING FOUNDER & ASK")} title={bi("직접 만드는 예비 창업 도전자라, 검증이 빠릅니다.", "The aspiring founder builds it himself — so validation moves fast.")} />
         <div className="mt-5 grid gap-3 lg:grid-cols-[1fr_1.2fr]">
           <div className="rounded-2xl border border-line/70 bg-card/65 p-5 sm:p-6">
-            <p className="font-display text-xl font-black text-fg">{bi("김희준 · 예비 창업 도전자", "Heejun Kim · Aspiring founder")}</p>
+            <p className="font-display text-xl font-bold text-fg">{bi("김희준 · 예비 창업 도전자", "Heejun Kim · Aspiring founder")}</p>
             <p className="mt-3 flex flex-wrap gap-2">
               <span className="rounded-full border border-accent/40 px-2.5 py-1 text-xs font-bold text-accent">{bi("모두의 창업 1라운드 선정", "Modoo Startup · Round 1 selected")}</span>
             </p>
@@ -665,7 +667,7 @@ export function IrPitchPage() {
             </p>
           </div>
           <div className="rounded-2xl border border-line/70 bg-card/65 p-5 sm:p-6">
-            <h3 className="flex items-center gap-2 font-display text-base font-black text-fg">
+            <h3 className="flex items-center gap-2 font-display text-base font-bold text-fg">
               <Handshake size={17} className="text-accent" aria-hidden="true" />
               {bi("지금 이런 연결을 찾고 있어요", "What we are looking for now")}
             </h3>
@@ -674,7 +676,7 @@ export function IrPitchPage() {
                 <li key={ask.en} className="rounded-full border border-line/70 bg-panel px-3.5 py-2 text-sm font-bold text-fg">{bi(ask.ko, ask.en)}</li>
               ))}
             </ul>
-            <p className="mt-4 break-keep font-display text-lg font-black leading-snug text-fg">
+            <p className="mt-4 break-keep font-display text-lg font-bold leading-snug text-fg">
               {bi("창작자가 작품에만 집중할 수 있는 제작 기반을 만들겠습니다.", "We are building the production foundation that lets creators focus only on their work.")}
             </p>
           </div>
@@ -698,7 +700,7 @@ export function IrPitchPage() {
         <p className="mt-3 break-keep text-sm leading-6 text-fg-2">{bi(`${IR_DECK_UPDATED_AT} 검토본입니다. 웹 발표의 ${IR_DECK_SLIDE_COUNT}개 주제에 확인된 일정·가격 조건·기능 안내를 반영했습니다.`, `Review edition dated ${IR_DECK_UPDATED_AT}. It covers the web presentation’s ${IR_DECK_SLIDE_COUNT} topics with verified schedules, pricing qualifications and feature descriptions.`)} <Link href="/ir/present" className="font-bold text-accent underline">{bi("최신 웹 발표 보기", "View the current web presentation")}</Link></p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <a href={IR_DECK_PPTX} download className="group rounded-2xl border border-line/70 bg-card/65 p-5 transition-colors hover:border-accent/50 sm:p-6">
-            <p className="flex items-center gap-2 font-display text-base font-black text-fg">
+            <p className="flex items-center gap-2 font-display text-base font-bold text-fg">
               <Presentation size={17} className="text-accent" aria-hidden="true" />
               {bi("IR 검토본 · PPTX", "IR review edition · PPTX")}
             </p>
@@ -710,7 +712,7 @@ export function IrPitchPage() {
             </p>
           </a>
           <a href={IR_DECK_PDF} download className="group rounded-2xl border border-line/70 bg-card/65 p-5 transition-colors hover:border-accent/50 sm:p-6">
-            <p className="flex items-center gap-2 font-display text-base font-black text-fg">
+            <p className="flex items-center gap-2 font-display text-base font-bold text-fg">
               <FileText size={17} className="text-accent" aria-hidden="true" />
               {bi("IR 검토본 · PDF", "IR review edition · PDF")}
             </p>

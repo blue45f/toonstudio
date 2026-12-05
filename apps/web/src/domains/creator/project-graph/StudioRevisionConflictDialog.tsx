@@ -111,8 +111,8 @@ function ConflictSideColumn({
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-black text-fg">{heading}</h3>
-        <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.64rem] font-bold text-fg-2">
+        <h3 className="text-sm font-bold text-fg">{heading}</h3>
+        <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2">
           {KIND_LABELS[side.kind][locale]}
         </span>
       </div>
@@ -141,7 +141,7 @@ function ConflictSideColumn({
       </ul>
       {changesSinceBase !== undefined ? (
         <div className="mt-4 border-t border-line pt-3">
-          <h4 className="text-[0.68rem] font-bold uppercase tracking-wider text-fg-3">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-fg-3">
             {COPY[locale].changesSinceBase}
           </h4>
           {changesSinceBase.length === 0 ? (
@@ -252,7 +252,7 @@ export function StudioRevisionConflictDialog({
           <div className="min-w-0 flex-1">
             <h2
               id={titleId}
-              className="break-words text-base font-black tracking-tight text-fg [overflow-wrap:anywhere]"
+              className="break-words text-base font-bold tracking-tight text-fg [overflow-wrap:anywhere]"
             >
               {copy.title}
             </h2>

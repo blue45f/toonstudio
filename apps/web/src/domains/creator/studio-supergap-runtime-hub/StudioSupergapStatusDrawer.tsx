@@ -244,7 +244,7 @@ export function StudioSupergapStatusDrawer({
             <span
               data-testid={`supergap-status-${sub.id}`}
               className={cn(
-                "rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold",
+                "rounded-full border px-2 py-0.5 text-xs font-semibold",
                 subsystemStatusBadgeClass(status),
               )}
             >
@@ -252,7 +252,7 @@ export function StudioSupergapStatusDrawer({
             </span>
           </div>
           {result && !isBusy ? (
-            <p className="text-[0.72rem] text-fg-2 tabular-nums">
+            <p className="text-xs text-fg-2 tabular-nums">
               예시 점검 결과 · {result.summaryKo} · 점검 시간 {result.latencyMs.toFixed(1)}ms
             </p>
           ) : null}
@@ -400,7 +400,7 @@ export function StudioSupergapStatusDrawer({
           <span className="inline-flex items-center gap-2">
             <CheckCircle2 className="size-4 shrink-0 text-accent" aria-hidden="true" />
             <span>진단 항목</span>
-            <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-[0.7rem] font-semibold text-fg-2 tabular-nums">
+            <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
               {checkedCount > 0 ? `${totalCount}개 중 ${checkedCount}개 점검` : `${totalCount}개 등록`}
             </span>
           </span>

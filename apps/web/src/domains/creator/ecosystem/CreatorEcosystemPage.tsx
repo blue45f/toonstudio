@@ -111,7 +111,7 @@ function SectionHeading({ icon: Icon, eyebrow, title, description }: {
 }) {
   return <header className="mb-4 flex items-start gap-3">
     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden /></span>
-    <div><p className="text-xs font-black uppercase tracking-[0.14em] text-accent">{eyebrow}</p><h2 className="mt-1 text-xl font-black text-fg">{title}</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{description}</p></div>
+    <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{eyebrow}</p><h2 className="mt-1 text-xl font-bold text-fg">{title}</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">{description}</p></div>
   </header>;
 }
 
@@ -313,22 +313,22 @@ export function CreatorEcosystemPage() {
   };
 
   return (
-    <Container size="wide" className="break-keep py-7 sm:py-10">
-      <header className="rounded-3xl border border-line bg-panel/60 p-5 sm:p-7">
+    <Container size="wide" className="break-keep pb-24 pt-4 sm:py-10">
+      <header className="rounded-3xl border border-line bg-panel/60 p-4 sm:p-7">
         <div className="flex gap-6">
           <div className="min-w-0 flex-1">
         <p className="eyebrow text-accent">{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "en", "CREATE · REVIEW · SHARE")}</p>
-        <h1 className="mt-2 text-balance text-[1.75rem] font-black leading-tight tracking-tight text-fg sm:text-4xl lg:text-5xl">{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "작품을 끝까지 완성하는 창작 생태계 작업대")}</h1>
-        <p className="mt-3 max-w-4xl text-[0.9375rem] leading-7 text-fg-2">{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "샘플을 고르는 순간부터 장면 구성, 안내형 실습, 원고 검수, 설정 변경 영향, 번역, 베타 독자, 제작 과정 공개까지 한 흐름으로 관리해요.")}</p>
-        <div className="mt-5 flex flex-wrap gap-2"><Link to="/studio/templates" className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "en", "{v0} bg-accent text-on-accent"), { v0: String(BUTTON) })}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "템플릿에서 시작")}</Link><Link to="/settings/ai" className={BUTTON}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "통합 AI 설정")}</Link><Link to="/learn" className={BUTTON}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "학습실")}</Link><Link to="/studio/growth-ip" className={BUTTON}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "작가 성장·IP 확장")}</Link></div>
+        <h1 className="mt-1.5 text-balance text-xl font-bold leading-snug tracking-tight text-fg sm:mt-2 sm:text-4xl lg:text-5xl">{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "작품을 끝까지 완성하는 창작 생태계 작업대")}</h1>
+        <p className="mt-2 max-w-4xl text-xs leading-6 text-fg-2 sm:mt-3 sm:text-[0.9375rem] sm:leading-7">{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "샘플을 고르는 순간부터 장면 구성, 안내형 실습, 원고 검수, 설정 변경 영향, 번역, 베타 독자, 제작 과정 공개까지 한 흐름으로 관리해요.")}</p>
+        <div className="mt-3 flex flex-wrap gap-2 sm:mt-5"><Link to="/studio/templates" className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "en", "{v0} bg-accent text-on-accent"), { v0: String(BUTTON) })}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "템플릿에서 시작")}</Link><Link to="/settings/ai" className={BUTTON}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "통합 AI 설정")}</Link><Link to="/learn" className={BUTTON}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "학습실")}</Link><Link to="/studio/growth-ip" className={BUTTON}>{translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "작가 성장·IP 확장")}</Link></div>
           </div>
           <div className="hidden w-60 shrink-0 self-center lg:block xl:w-72" aria-hidden="true">
             <SectionArt image="community" className="aspect-[16/10] w-full rounded-2xl border border-line object-cover" />
           </div>
         </div>
       </header>
-      <p className="my-5 rounded-xl border border-line bg-card px-4 py-3 text-sm text-fg-2" role="status">{notice}</p>
       <SectionTabs
+        className="mt-3 sm:mt-5"
         label={bt("작업대 바로가기", "Jump to a workbench section")}
         tabs={ECOSYSTEM_SECTIONS.map((section): SectionTab<EcosystemSectionId> => ({ id: section.id, label: bt(section.ko, section.en), icon: section.icon }))}
         active={active}
@@ -336,12 +336,13 @@ export function CreatorEcosystemPage() {
         tabId={ecosystemTabId}
         panelId={(id) => id}
       />
+      <p className="my-3 rounded-xl border border-line bg-card px-3.5 py-2.5 text-xs leading-5 text-fg-2 sm:my-5 sm:px-4 sm:py-3 sm:text-sm" role="status">{notice}</p>
 
       {/* 11개 구역을 모두 그려 두고 선택한 구역만 보인다(hidden) — 구역을 오가도 쓰던 입력 초안이 사라지지 않는다. */}
       <div ref={panelsRef} className="scroll-mt-[calc(var(--site-header-sticky-offset,5rem)+4.5rem)]">
 
       <section id="ecosystem-samples" role="tabpanel" aria-labelledby={ecosystemTabId("ecosystem-samples")} hidden={active !== "ecosystem-samples"} className="mt-6 scroll-mt-24"><SectionHeading icon={BookOpen} eyebrow="STARTER STORIES" title={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "완성형 샘플 작품")} description={translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "자체 제작한 이야기 구조와 장면 조합이에요. 원작 복제가 아닌 편집 가능한 연습 출발점으로 사용해요.")} />
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">{SAMPLE_WORKS.map((work) => <article key={work.id} className={CARD}><span className="text-xs font-black text-accent">{work.genre}</span><h3 className="mt-2 font-black text-fg">{work.title}</h3><p className="mt-2 text-xs leading-5 text-fg-3">{work.summary}</p><div className="mt-3 flex flex-wrap gap-1">{work.scenePackIds.map((id) => <span key={id} className="rounded-full bg-raised px-2 py-1 text-xs text-fg-2">{SCENE_PACKS.find((pack) => pack.id === id)?.title}</span>)}</div><button type="button" className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "en", "{v0} mt-4 w-full"), { v0: String(BUTTON) })} onClick={() => { setState((current) => ({ ...current, installedScenePackIds: [...new Set([...current.installedScenePackIds, ...work.scenePackIds])] })); setNotice(`${work.title}에 필요한 장면 팩을 작업대에 추가했어요.`); }}><PackagePlus size={15} /> {translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "연습 구성 추가")}</button></article>)}</div>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">{SAMPLE_WORKS.map((work) => <article key={work.id} className={CARD}><span className="text-xs font-bold text-accent">{work.genre}</span><h3 className="mt-2 font-bold text-fg">{work.title}</h3><p className="mt-2 text-xs leading-5 text-fg-3">{work.summary}</p><div className="mt-3 flex flex-wrap gap-1">{work.scenePackIds.map((id) => <span key={id} className="rounded-full bg-raised px-2 py-1 text-xs text-fg-2">{SCENE_PACKS.find((pack) => pack.id === id)?.title}</span>)}</div><button type="button" className={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "en", "{v0} mt-4 w-full"), { v0: String(BUTTON) })} onClick={() => { setState((current) => ({ ...current, installedScenePackIds: [...new Set([...current.installedScenePackIds, ...work.scenePackIds])] })); setNotice(`${work.title}에 필요한 장면 팩을 작업대에 추가했어요.`); }}><PackagePlus size={15} /> {translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "연습 구성 추가")}</button></article>)}</div>
       </section>
 
       <section id="ecosystem-illustrations" role="tabpanel" aria-labelledby={ecosystemTabId("ecosystem-illustrations")} hidden={active !== "ecosystem-illustrations"} className="mt-6 scroll-mt-24">
@@ -365,12 +366,12 @@ export function CreatorEcosystemPage() {
               </div>
               <div className="p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-accent-soft px-2 py-1 text-xs font-black text-accent">{work.genre}</span>
+                  <span className="rounded-full bg-accent-soft px-2 py-1 text-xs font-bold text-accent">{work.genre}</span>
                   <span className="rounded-full bg-raised px-2 py-1 text-xs font-bold text-fg-3">
                     {translateCurrentStaticSourceText("domains.creator.ecosystem.CreatorEcosystemPage", "ko", "AI 생성 · 검수 완료")}
                   </span>
                 </div>
-                <h3 className="mt-3 font-black text-fg">{work.title}</h3>
+                <h3 className="mt-3 font-bold text-fg">{work.title}</h3>
                 <p className="mt-2 text-xs leading-5 text-fg-3">{work.summary}</p>
                 <p className="mt-3 text-xs font-bold text-fg-3">{work.reviewLabel}</p>
                 <Link

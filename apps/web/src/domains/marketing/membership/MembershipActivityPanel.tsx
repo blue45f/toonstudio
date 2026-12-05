@@ -26,8 +26,8 @@ export function MembershipActivityPanel({ activities, formatter }: {
             <Coins size={20} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-black tracking-[0.12em] text-accent">ACTIVITY POINTS</p>
-            <h2 className="mt-1 text-xl font-black text-fg sm:text-2xl">{t(COPY.activityTitle)}</h2>
+            <p className="text-xs font-bold tracking-[0.12em] text-accent">ACTIVITY POINTS</p>
+            <h2 className="mt-1 text-xl font-bold text-fg sm:text-2xl">{t(COPY.activityTitle)}</h2>
           </div>
         </div>
         <p className="mt-4 text-sm leading-6 text-fg-2">{t(COPY.activityDescription)}</p>
@@ -43,7 +43,7 @@ export function MembershipActivityPanel({ activities, formatter }: {
                     : ` ${t(COPY.activityNoCooldown)}`}
                 </p>
               </div>
-              <span className="text-sm font-black text-accent">+{formatter.format(activity.points)} P</span>
+              <span className="text-sm font-bold text-accent">+{formatter.format(activity.points)} P</span>
               <span className="text-xs font-semibold text-fg-3">{activity.claimMode === "server" ? t(COPY.activityServer) : t(COPY.activityUsage)}</span>
             </div>
           ))}
@@ -59,12 +59,12 @@ export function MembershipActivityPanel({ activities, formatter }: {
         <div className="grid gap-4 px-4 pb-4 sm:px-6 sm:pb-6 lg:grid-cols-2">
           <article className="rounded-2xl border border-line bg-card/45 p-4">
             <ShieldCheck className="text-accent" size={22} aria-hidden="true" />
-            <h3 className="mt-3 text-lg font-black text-fg">{t(COPY.creditTitle)}</h3>
+            <h3 className="mt-3 text-lg font-bold text-fg">{t(COPY.creditTitle)}</h3>
             <p className="mt-2 text-sm leading-6 text-fg-2">{t(COPY.creditDescription)}</p>
           </article>
           <article className="rounded-2xl border border-line bg-card/45 p-4">
             <UsersRound className="text-accent" size={22} aria-hidden="true" />
-            <h3 className="mt-3 text-lg font-black text-fg">{t(COPY.notProductTitle)}</h3>
+            <h3 className="mt-3 text-lg font-bold text-fg">{t(COPY.notProductTitle)}</h3>
             <p className="mt-2 text-sm leading-6 text-fg-2">{t(COPY.notProductDescription)}</p>
           </article>
         </div>

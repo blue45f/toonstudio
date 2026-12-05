@@ -123,17 +123,17 @@ function StoryChapter({
   return (
     <article id={chapter.id} className="scroll-mt-32 rounded-[2rem] border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-display text-[0.68rem] font-black uppercase tracking-[0.17em] text-accent-2">
+        <p className="font-display text-xs font-bold uppercase tracking-[0.17em] text-accent-2">
           {marker} · {stripOrder(chapter.eyebrow)}
         </p>
         <EngineeringStatusBadge status={chapter.status} />
       </div>
-      <h3 className="mt-4 text-balance break-keep text-2xl font-black tracking-tight text-fg">{bi(chapter.title.ko, chapter.title.en)}</h3>
+      <h3 className="mt-4 text-balance break-keep text-2xl font-bold tracking-tight text-fg">{bi(chapter.title.ko, chapter.title.en)}</h3>
       <p className="mt-3 max-w-4xl text-base leading-8 text-fg-2">{bi(chapter.thesis.ko, chapter.thesis.en)}</p>
       <ul className="mt-4 flex flex-wrap gap-2" aria-label={bi("관련 기술", "Related technologies")}>
         {chapter.technologies.map((technology) => {
           const url = externalLinkForName(technology);
-          const chipClass = "rounded-full border border-line bg-card/75 px-3 py-1.5 font-display text-[0.68rem] font-semibold text-fg-2";
+          const chipClass = "rounded-full border border-line bg-card/75 px-3 py-1.5 font-display text-xs font-semibold text-fg-2";
           return (
             <li key={technology}>
               {url ? (
@@ -186,14 +186,14 @@ function StoryChapter({
             ["tradeoff", bi("대가와 한계", "Trade-off"), "text-warn", chapter.tradeoff],
           ] as const).map(([key, label, tone, text]) => (
             <div key={key} className="rounded-3xl border border-line/65 bg-card/65 p-5">
-              <dt className={`font-display text-[0.66rem] font-black uppercase tracking-[0.15em] ${tone}`}>{label}</dt>
+              <dt className={`font-display text-xs font-bold uppercase tracking-[0.15em] ${tone}`}>{label}</dt>
               <dd className="mt-3 text-sm leading-7 text-fg-2">{bi(text.ko, text.en)}</dd>
             </div>
           ))}
         </dl>
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <section aria-labelledby={`${chapter.id}-evidence-title`}>
-            <h4 id={`${chapter.id}-evidence-title`} className="flex items-center gap-2 text-sm font-black text-fg">
+            <h4 id={`${chapter.id}-evidence-title`} className="flex items-center gap-2 text-sm font-bold text-fg">
               <Code2 size={15} className="text-accent" aria-hidden="true" />
               {bi("확인 가능한 근거", "Inspectable evidence")}
             </h4>
@@ -207,7 +207,7 @@ function StoryChapter({
                     </span>
                     <span className="min-w-0">
                       <span className="block text-xs font-bold text-fg">{bi(item.label.ko, item.label.en)}</span>
-                      <code className="eng-code mt-1.5 block max-w-full break-all rounded-lg px-2 py-1 font-mono text-[0.68rem]">{item.path}</code>
+                      <code className="eng-code mt-1.5 block max-w-full break-all rounded-lg px-2 py-1 font-mono text-xs">{item.path}</code>
                     </span>
                   </li>
                 );
@@ -215,14 +215,14 @@ function StoryChapter({
             </ul>
           </section>
           <section aria-labelledby={`${chapter.id}-reuse-title`}>
-            <h4 id={`${chapter.id}-reuse-title`} className="flex items-center gap-2 text-sm font-black text-fg">
+            <h4 id={`${chapter.id}-reuse-title`} className="flex items-center gap-2 text-sm font-bold text-fg">
               <ListChecks size={15} className="text-accent" aria-hidden="true" />
               {bi("다른 프로젝트에 적용", "Apply in another project")}
             </h4>
             <ol className="mt-3 grid gap-2.5">
               {chapter.reuseSteps.map((step, index) => (
                 <li key={step.ko} className="flex items-start gap-3 rounded-2xl border border-line/65 bg-panel/65 p-3.5">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-black text-on-accent">{index + 1}</span>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent">{index + 1}</span>
                   <span className="pt-0.5 text-xs leading-6 text-fg-2">{bi(step.ko, step.en)}</span>
                 </li>
               ))}
@@ -256,7 +256,10 @@ export function EngineeringStoryPage() {
     <EngineeringPageFrame pageId="story">
       <EngineeringPageIntro
         pageId="story"
-        eyebrow={formatI18nTemplate("ENGINEERING STORY · {value0} CHAPTERS", { value0: PUBLISHED_ENGINEERING_CHAPTERS.length })}
+        eyebrow={formatI18nTemplate(
+          String(bi("엔지니어링 스토리 · {value0}개 챕터", "ENGINEERING STORY · {value0} CHAPTERS")),
+          { value0: PUBLISHED_ENGINEERING_CHAPTERS.length },
+        )}
         title={bi("기술 이름이 아니라, 문제와 판단의 순서로 설명합니다.", "The story follows problems and decisions, not a list of technology names.")}
         description={bi(
           "왜, 어떻게 만들었는지를 문제, 선택, 사용자 가치, 대가의 순서로 읽습니다. 펼치면 코드와 테스트 근거, 다른 프로젝트에 옮기는 순서가 나옵니다.",
@@ -293,7 +296,7 @@ export function EngineeringStoryPage() {
           {STORY_SECTIONS.map(({ group, chapters }) => (
             <section key={group.id} id={`story-group-${group.id}`} aria-labelledby={`story-group-${group.id}-title`} className="grid gap-4">
               <header className="flex flex-wrap items-end justify-between gap-2 border-b border-line/70 pb-3">
-                <h2 id={`story-group-${group.id}-title`} className="text-xl font-black tracking-tight text-fg sm:text-2xl">
+                <h2 id={`story-group-${group.id}-title`} className="text-xl font-bold tracking-tight text-fg sm:text-2xl">
                   {bi(group.title.ko, group.title.en)}
                 </h2>
                 <p className="text-sm text-fg-3">{bi(group.intro.ko, group.intro.en)}</p>
@@ -305,7 +308,7 @@ export function EngineeringStoryPage() {
           ))}
         </div>
         <aside className="mt-10 rounded-3xl border border-accent/25 bg-accent-soft/20 p-5" aria-labelledby="story-status-guide-title">
-          <h2 id="story-status-guide-title" className="flex items-center gap-2 text-sm font-black text-fg">
+          <h2 id="story-status-guide-title" className="flex items-center gap-2 text-sm font-bold text-fg">
             <CheckCircle2 size={18} className="text-accent" aria-hidden="true" />
             {bi("상태 배지 읽는 법", "How to read status badges")}
           </h2>

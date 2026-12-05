@@ -105,7 +105,7 @@ export function StudioExportBookLayoutSection({
             ))}
           </div>
           <dl
-            className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[0.62rem] leading-relaxed text-fg-3"
+            className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs leading-relaxed text-fg-3"
             data-testid="export-book-layout-boxes"
           >
             <div className="flex justify-between gap-2">
@@ -136,7 +136,7 @@ export function StudioExportBookLayoutSection({
             </div>
           </dl>
           <div className="mt-2 flex items-center justify-between gap-2">
-            <label className="flex cursor-pointer items-center gap-1.5 text-[0.62rem] font-medium text-fg-3">
+            <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-fg-3">
               <input
                 type="checkbox"
                 data-testid="export-book-layout-crop-marks"
@@ -172,9 +172,9 @@ export function StudioExportBookLayoutSection({
             </div>
           </div>
           <fieldset className="mt-2 border-t border-line pt-2" data-testid="export-book-binding-group">
-            <legend className="text-[0.62rem] font-semibold text-fg-3">책 구성</legend>
+            <legend className="text-xs font-semibold text-fg-3">책 구성</legend>
             <div className="flex flex-col gap-1">
-              <label className="flex cursor-pointer items-center gap-1.5 text-[0.62rem] font-medium text-fg-2">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-fg-2">
                 <input
                   type="checkbox"
                   data-testid="export-book-placement"
@@ -189,7 +189,7 @@ export function StudioExportBookLayoutSection({
                 />
                 여백 안에 맞추기 (바깥 {mm1(insets.outside)} · 안쪽 {mm1(insets.inside)} · 위아래 {mm1(insets.top)})
               </label>
-              <label className="flex cursor-pointer items-center gap-1.5 text-[0.62rem] font-medium text-fg-2">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-fg-2">
                 <input
                   type="checkbox"
                   data-testid="export-book-folio"
@@ -201,7 +201,7 @@ export function StudioExportBookLayoutSection({
                 />
                 쪽 번호 (바깥쪽 아래, 표지 제외)
               </label>
-              <label className="flex cursor-pointer items-center gap-1.5 text-[0.62rem] font-medium text-fg-2">
+              <label className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-fg-2">
                 <input
                   type="checkbox"
                   data-testid="export-book-cover"
@@ -214,7 +214,7 @@ export function StudioExportBookLayoutSection({
                 글자 표지 넣기 (작품 제목 + 지은이)
               </label>
               {bookLayoutSpec.cover ? (
-                <label className="flex items-center gap-1.5 text-[0.62rem] font-medium text-fg-3">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-fg-3">
                   지은이
                   <input
                     type="text"
@@ -229,14 +229,14 @@ export function StudioExportBookLayoutSection({
                 </label>
               ) : null}
             </div>
-            <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               여백 안에 맞추면 페이지를 비율을 지켜 안전 영역 안에 놓아 제본 여백을 보장하지만, 세로로 긴 원고는 쪽으로
               나누지 않고 한 장에 작게 들어가요. 표지는 제목과 지은이만 놓은 글자 표지이고 일러스트는 첫 페이지로 직접
               넣어야 해요. 쪽 번호는 숫자만 PDF 표준 글꼴로 찍어요. 여백 값은 일반적인 무선 제본 기본값이며 인쇄소
               규격이 우선이에요.
             </p>
           </fieldset>
-          <p className="mt-1.5 text-[0.6rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             판형 박스(Media·Trim·Bleed)가 PDF에 그대로 기록돼요. 말풍선·대사처럼 중요한
             요소가 안전 영역을 벗어나면 내보내기 결과에 경고가 표시돼요. 켜면 위쪽 인쇄
             스펙보다 단행본 조판이 우선해요.

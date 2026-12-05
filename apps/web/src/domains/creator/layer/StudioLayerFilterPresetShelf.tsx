@@ -112,10 +112,10 @@ export function StudioLayerFilterPresetShelf({
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h4 id={`${inputId}-title`} className="text-[0.65rem] font-bold text-fg-2">조건 프리셋</h4>
-          <p className="text-[0.58rem] text-fg-3">현재 구조 필터와 스마트 보기를 브라우저에 저장해요.</p>
+          <h4 id={`${inputId}-title`} className="text-xs font-bold text-fg-2">조건 프리셋</h4>
+          <p className="text-xs text-fg-3">현재 구조 필터와 스마트 보기를 브라우저에 저장해요.</p>
         </div>
-        <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-[0.55rem] tabular-nums text-fg-3">
+        <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-xs tabular-nums text-fg-3">
           {presets.length}/{STUDIO_LAYER_FILTER_PRESET_LIMIT}
         </span>
       </div>
@@ -144,7 +144,7 @@ export function StudioLayerFilterPresetShelf({
           type="submit"
           disabled={!canSave}
           className={cn(
-            "inline-flex min-h-9 items-center justify-center gap-1 rounded-md border border-line bg-panel px-2 text-[0.62rem] font-semibold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
+            "inline-flex min-h-9 items-center justify-center gap-1 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
             coarseTarget,
             focusRing
           )}
@@ -164,7 +164,7 @@ export function StudioLayerFilterPresetShelf({
                 data-studio-layer-filter-preset={preset.id}
                 onClick={() => applyPreset(preset)}
                 className={cn(
-                  "min-h-8 min-w-0 flex-1 truncate rounded px-2 text-left text-[0.62rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg",
+                  "min-h-8 min-w-0 flex-1 truncate rounded px-2 text-left text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
                   coarseTarget,
                   focusRing
                 )}
@@ -188,7 +188,7 @@ export function StudioLayerFilterPresetShelf({
           ))}
         </ul>
       ) : (
-        <p className="mt-2 rounded-md border border-dashed border-line px-2 py-1.5 text-[0.58rem] text-fg-3">
+        <p className="mt-2 rounded-md border border-dashed border-line px-2 py-1.5 text-xs text-fg-3">
           반복 작업용 조건을 최대 {STUDIO_LAYER_FILTER_PRESET_LIMIT}개 저장할 수 있어요. 검색 문구는 저장하지 않아요.
         </p>
       )}

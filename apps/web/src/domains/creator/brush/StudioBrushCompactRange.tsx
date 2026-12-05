@@ -20,7 +20,7 @@ export function CompactRange({
 }: CompactRangeProps) {
   return (
     <label className="block rounded-lg border border-line bg-card/55 px-2.5 py-2">
-      <span className="flex items-center justify-between gap-2 text-[0.68rem] font-semibold text-fg-2">
+      <span className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">
         <span>{label}</span>
         <span className="tabular-nums text-fg">{display}</span>
       </span>

@@ -24,7 +24,7 @@ import { useT } from "@/shared/lib/i18n";
 const P = "studio.characterProjectFile";
 
 const BUTTON = cn(
-  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.74rem] font-semibold text-fg-2",
+  "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
   "transition-colors duration-150 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
@@ -46,9 +46,9 @@ function StatusBody({ status, control }: { readonly status: CharacterProjectFile
     <div className="flex min-w-0 items-start gap-2">
       {status.tone === "progress" ? <Loader2 size={14} aria-hidden className="mt-0.5 shrink-0 animate-spin text-fg-3 motion-reduce:animate-none" /> : null}
       <div className="min-w-0 flex-1">
-        <p className={cn("text-[0.7rem] font-semibold leading-relaxed", toneClass(status.tone))}>{resolve(status.text)}</p>
+        <p className={cn("text-xs font-semibold leading-relaxed", toneClass(status.tone))}>{resolve(status.text)}</p>
         {status.details.length > 0 ? (
-          <ul className="mt-0.5 space-y-0.5 text-[0.64rem] leading-relaxed text-fg-3">
+          <ul className="mt-0.5 space-y-0.5 text-xs leading-relaxed text-fg-3">
             {status.details.map((detail, index) => <li key={index}>{resolve(detail)}</li>)}
           </ul>
         ) : null}
@@ -121,8 +121,8 @@ export function CharacterShaperProjectFileActions({ control }: { readonly contro
   return (
     <section ref={sectionRef} tabIndex={-1} aria-label={t(`${P}.heading`, "프로젝트 파일")} aria-busy={control.busy || undefined}
       data-character-project-file="true" className={cn("mt-2 space-y-1.5 border-t border-line pt-2", STUDIO_FOCUS_RING)}>
-      <p className="text-[0.72rem] font-semibold text-fg-2">{t(`${P}.heading`, "프로젝트 파일")}</p>
-      <p id={helpId} className="text-[0.65rem] leading-relaxed text-fg-3">
+      <p className="text-xs font-semibold text-fg-2">{t(`${P}.heading`, "프로젝트 파일")}</p>
+      <p id={helpId} className="text-xs leading-relaxed text-fg-3">
         {t(`${P}.help`, "모델·체형·저작 문서·3D 펜선·표면 페인팅을 .toonchar.zip 한 파일로 저장해 다른 브라우저나 기기에서 그대로 열어요.")}
       </p>
       <div className="grid grid-cols-2 gap-1.5">
@@ -137,7 +137,7 @@ export function CharacterShaperProjectFileActions({ control }: { readonly contro
       </div>
       <input ref={inputRef} type="file" tabIndex={-1} className="sr-only" accept=".zip,application/zip,application/x-zip-compressed"
         aria-label={t(`${P}.openInputLabel`, "열 캐릭터 프로젝트 파일 선택")} disabled={openReason !== null} onChange={onFile} />
-      {blocked ? <p className="text-[0.64rem] leading-relaxed text-fg-3">{resolve(blocked)}</p> : null}
+      {blocked ? <p className="text-xs leading-relaxed text-fg-3">{resolve(blocked)}</p> : null}
       {review ? (
         <div ref={reviewRef} tabIndex={-1} role="group" aria-label={t(`${P}.reviewTitle`, "열 프로젝트")} data-character-project-review="true"
           className={cn("space-y-1.5 rounded-xl border border-line bg-raised p-2", STUDIO_FOCUS_RING)}>
@@ -148,11 +148,11 @@ export function CharacterShaperProjectFileActions({ control }: { readonly contro
             ) : null}
             <div className="min-w-0">
               <p className="truncate text-[0.75rem] font-semibold text-fg">{review.displayName}</p>
-              <p className="truncate text-[0.62rem] text-fg-3">{review.fileName} · {new Date(review.savedAt).toLocaleString()}</p>
+              <p className="truncate text-xs text-fg-3">{review.fileName} · {new Date(review.savedAt).toLocaleString()}</p>
             </div>
           </div>
-          {review.fromBlender ? <p className="text-[0.64rem] text-fg-3">{t(`${P}.blenderOrigin`, "Blender 캐릭터 패키지예요. 모델만 가져와요.")}</p> : null}
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-[0.64rem]">
+          {review.fromBlender ? <p className="text-xs text-fg-3">{t(`${P}.blenderOrigin`, "Blender 캐릭터 패키지예요. 모델만 가져와요.")}</p> : null}
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-0.5 text-xs">
             <dt className="font-semibold text-fg-2">{t(`${P}.reviewModel`, "모델")}</dt>
             <dd className="min-w-0 break-words text-fg-3">
               {[review.modelName, review.modelSize, review.modelEmbedded ? t(`${P}.modelEmbedded`, "파일에 포함") : t(`${P}.modelReference`, "참조만 있음 · 이 기기의 같은 모델을 써요")].filter(Boolean).join(" · ")}
@@ -160,9 +160,9 @@ export function CharacterShaperProjectFileActions({ control }: { readonly contro
             <dt className="font-semibold text-fg-2">{t(`${P}.reviewLicense`, "이용 조건")}</dt>
             <dd className="min-w-0 break-words text-fg-3">{review.licenseLine}</dd>
           </dl>
-          {review.licensePersonal ? <p className="text-[0.64rem] leading-relaxed text-warn">{t(`${P}.licensePersonal`, "재배포 허락이 확인되지 않은 모델이에요. 본인 기기 사이에서만 옮겨 주세요.")}</p> : null}
-          <p className="text-[0.66rem] font-semibold text-fg-2">{t(`${P}.reviewEntries`, "복원할 항목")}</p>
-          <ul className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[0.64rem]">
+          {review.licensePersonal ? <p className="text-xs leading-relaxed text-warn">{t(`${P}.licensePersonal`, "재배포 허락이 확인되지 않은 모델이에요. 본인 기기 사이에서만 옮겨 주세요.")}</p> : null}
+          <p className="text-xs font-semibold text-fg-2">{t(`${P}.reviewEntries`, "복원할 항목")}</p>
+          <ul className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-xs">
             {review.entries.map((entry) => (
               <li key={entry.role} className={cn("flex min-w-0 items-center gap-1", entry.ok ? "text-fg-2" : "text-bad")}>
                 {entry.ok ? <Check size={12} aria-hidden /> : <X size={12} aria-hidden />}
@@ -173,21 +173,21 @@ export function CharacterShaperProjectFileActions({ control }: { readonly contro
           </ul>
           {review.issues.length > 0 ? (
             <>
-              <p className="text-[0.66rem] font-semibold text-warn">{t(`${P}.reviewIssues`, "확인이 필요한 항목")}</p>
-              <ul className="space-y-0.5 text-[0.62rem] leading-relaxed text-fg-3">
+              <p className="text-xs font-semibold text-warn">{t(`${P}.reviewIssues`, "확인이 필요한 항목")}</p>
+              <ul className="space-y-0.5 text-xs leading-relaxed text-fg-3">
                 {review.issues.map((issue, index) => <li key={index}>{resolve(issue)}</li>)}
               </ul>
             </>
           ) : null}
           {review.notes.length > 0 ? (
             <>
-              <p className="text-[0.66rem] font-semibold text-fg-2">{t(`${P}.reviewNotes`, "참고")}</p>
-              <ul className="space-y-0.5 text-[0.62rem] leading-relaxed text-fg-3">
+              <p className="text-xs font-semibold text-fg-2">{t(`${P}.reviewNotes`, "참고")}</p>
+              <ul className="space-y-0.5 text-xs leading-relaxed text-fg-3">
                 {review.notes.map((note, index) => <li key={index}>{resolve(note)}</li>)}
               </ul>
             </>
           ) : null}
-          <p className="text-[0.62rem] leading-relaxed text-fg-3">{t(`${P}.undoNote`, "열면 지금 캐릭터가 이 프로젝트로 바뀌어요. 저작 문서 복원은 실행 취소 한 번으로 되돌릴 수 있지만 모델 교체·체형·표면 페인팅·프리셋 가져오기는 되돌릴 수 없어요.")}</p>
+          <p className="text-xs leading-relaxed text-fg-3">{t(`${P}.undoNote`, "열면 지금 캐릭터가 이 프로젝트로 바뀌어요. 저작 문서 복원은 실행 취소 한 번으로 되돌릴 수 있지만 모델 교체·체형·표면 페인팅·프리셋 가져오기는 되돌릴 수 없어요.")}</p>
           <div className="grid grid-cols-2 gap-1.5">
             <button type="button" data-character-dock-action="confirm-open-project" disabled={control.busy || openReason !== null} onClick={control.confirmOpen} className={PRIMARY_BUTTON}>
               {t(`${P}.confirm`, "이 프로젝트 열기")}

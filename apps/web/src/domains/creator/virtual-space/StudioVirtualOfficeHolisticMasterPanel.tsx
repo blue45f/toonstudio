@@ -11,7 +11,7 @@ import {
   Mic,
   PictureInPicture2,
   Search,
-  Sparkles,
+  Compass,
   Unlock,
 } from "lucide-react";
 
@@ -95,7 +95,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
-              <Sparkles className="h-4 w-4 text-accent" />
+              <Compass className="h-4 w-4 text-accent" />
               발표, 일정, 공간 설정
             </h3>
             <p className="mt-0.5 text-xs text-fg-2">
@@ -112,7 +112,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                   `[UI 밀도 전환] ${next === "compact" ? "컴팩트(Compact)" : "여유(Spacious)"} 레이아웃 적용`,
                 );
               }}
-              className="rounded-lg border border-line bg-raised px-2.5 py-1 text-[11px] font-medium text-fg-2 hover:text-fg"
+              className="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-fg-2 hover:text-fg"
             >
               밀도: {density === "compact" ? "컴팩트" : "여유"}
             </button>
@@ -136,7 +136,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
               type="button"
               aria-pressed={sectionView === tab.id}
               onClick={() => setSectionView(tab.id)}
-              className={`min-h-11 rounded-lg border px-3 py-1 text-[11px] font-bold transition-colors ${
+              className={`min-h-11 rounded-lg border px-3 py-1 text-xs font-bold transition-colors ${
                 sectionView === tab.id
                   ? "border-accent bg-accent text-canvas shadow-sm"
                   : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
@@ -157,14 +157,14 @@ export function StudioVirtualOfficeHolisticMasterPanel({
             >
               <div className="flex items-center justify-between gap-1">
                 <strong className="font-semibold text-fg">{ev.name}</strong>
-                <span className="font-mono text-[10px] text-cool">
+                <span className="font-mono text-xs text-cool">
                   AST {ev.visitedAstNodes.toLocaleString()}
                 </span>
               </div>
-              <p className="mt-1 line-clamp-2 text-[11px] text-fg-2">
+              <p className="mt-1 line-clamp-2 text-xs text-fg-2">
                 {ev.toonStudioInternalizationKo}
               </p>
-              <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-fg-3">
+              <div className="mt-1.5 flex items-center justify-between font-mono text-xs text-fg-3">
                 <span>JS {ev.parsedJsFiles}개</span>
                 <span>Findings {ev.findings}</span>
               </div>
@@ -193,7 +193,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                 );
               }}
               data-testid="holistic-toggle-pip-btn"
-              className={`rounded-md border px-2 py-1 text-[11px] font-semibold ${
+              className={`rounded-md border px-2 py-1 text-xs font-semibold ${
                 state.presentation.alwaysOnTopPip
                   ? "border-good bg-good-soft text-good"
                   : "border-line bg-raised text-fg-2"
@@ -212,7 +212,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                   setState((prev) => setCreatorPresentationMode(prev, m.id));
                   onBannerChange?.(`[브리핑 스테이지] 발표 레이아웃 전환: ${m.labelKo}`);
                 }}
-                className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${
                   state.presentation.mode === m.id
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-panel text-fg-2 hover:text-fg"
@@ -225,7 +225,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
 
           {activeSlide ? (
             <div className="mt-3 rounded-lg border border-line bg-panel p-3">
-              <div className="flex items-center justify-between text-[11px] text-fg-3">
+              <div className="flex items-center justify-between text-xs text-fg-3">
                 <span className="font-mono font-semibold text-cool">
                   {activeSlide.cutRangeLabel}
                 </span>
@@ -236,14 +236,14 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                 </span>
               </div>
               <p className="mt-1 text-xs font-bold text-fg">{activeSlide.titleKo}</p>
-              <p className="mt-0.5 text-[11px] text-fg-2">{activeSlide.directorNoteKo}</p>
+              <p className="mt-0.5 text-xs text-fg-2">{activeSlide.directorNoteKo}</p>
               <div className="mt-2.5 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() =>
                     setState((prev) => advancePresentationSlideDeck(prev, "prev"))
                   }
-                  className="rounded border border-line bg-raised px-2.5 py-1 text-[11px] text-fg-2 hover:text-fg"
+                  className="rounded border border-line bg-raised px-2.5 py-1 text-xs text-fg-2 hover:text-fg"
                 >
                   이전 컷 슬라이드
                 </button>
@@ -254,7 +254,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                     setState((prev) => advancePresentationSlideDeck(prev, "next"));
                     onBannerChange?.("[오버더숄더 브리핑] 다음 에피소드 컷 브리핑 슬라이드로 전환");
                   }}
-                  className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent"
+                  className="rounded border border-accent bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent"
                 >
                   다음 컷 슬라이드
                 </button>
@@ -279,7 +279,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                   `[스마트 AI BVC] 펜 태블릿·배경 소음 제거 ${!state.voiceClarity.bvcNoiseCancellationEnabled ? "활성화" : "해제"}`,
                 );
               }}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold ${
                 state.voiceClarity.bvcNoiseCancellationEnabled
                   ? "border-good bg-good-soft text-good"
                   : "border-line bg-raised text-fg-2"
@@ -302,7 +302,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                     `[스마트 AI 실시간 번역] 글로벌 검수 자막 언어 전환: ${loc.label}`,
                   );
                 }}
-                className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${
                   state.voiceClarity.targetTranslationLocale === loc.code
                     ? "border-cool bg-raised text-cool"
                     : "border-line bg-panel text-fg-2 hover:text-fg"
@@ -319,13 +319,13 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                 key={item.id}
                 className="rounded-lg border border-line bg-panel p-2.5 text-xs"
               >
-                <div className="flex items-center justify-between text-[11px]">
+                <div className="flex items-center justify-between text-xs">
                   <strong className="text-fg">{item.speakerName}</strong>
                   <span className="text-fg-3">
                     {item.suppressedNoiseTypes.join(" · ")}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-fg-2">{item.originalText}</p>
+                <p className="mt-1 text-xs text-fg-2">{item.originalText}</p>
                 <p className="mt-1 font-medium text-accent">{item.translatedText}</p>
               </div>
             ))}
@@ -341,7 +341,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
               <CalendarClock className="h-4 w-4 text-accent" />
               일정 연동 자동 상태·모자 전환 &amp; T-5분 룸 잠금 해제
             </h4>
-            <span className="rounded-md border border-accent bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="rounded-md border border-accent bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
               현재 {formatMinuteOfDay(state.calendarSync.currentMinuteOfDay)} · 상태:{" "}
               {state.calendarSync.activeSyncedStatus} ({state.calendarSync.activeSyncedHat})
             </span>
@@ -365,7 +365,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                     `[일정 자동 동기화] ${preset.label} → 상태 ${next.calendarSync.activeSyncedStatus} (${next.calendarSync.activeSyncedHat})`,
                   );
                 }}
-                className="rounded-lg border border-line bg-raised px-2.5 py-1 text-[11px] text-fg-2 hover:text-fg"
+                className="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs text-fg-2 hover:text-fg"
               >
                 {preset.label}
               </button>
@@ -380,7 +380,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
               >
                 <div>
                   <strong className="text-fg">{b.titleKo}</strong>
-                  <p className="text-[11px] text-fg-2">
+                  <p className="text-xs text-fg-2">
                     {formatMinuteOfDay(b.startMinuteOfDay)}–
                     {formatMinuteOfDay(b.endMinuteOfDay)} · 자동 상태:{" "}
                     <span className="font-mono text-fg">{b.autoMappedStatus}</span> ·{" "}
@@ -388,7 +388,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                   </p>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${
                     b.roomUnlocked
                       ? "border-good bg-good-soft text-good"
                       : "border-line bg-raised text-fg-3"
@@ -416,7 +416,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
               <CheckCircle2 className="h-4 w-4 text-good" />
               스마트 AI 데일리 에피소드 비동기 스탠드업 다이제스트 보조
             </h4>
-            <span className="text-[11px] text-fg-3">
+            <span className="text-xs text-fg-3">
               응답 {state.standupDigest.length}명 · 블로커{" "}
               {state.standupDigest.filter((d) => d.blockerKo !== null).length}건
             </span>
@@ -433,14 +433,14 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                     {entry.creatorName} ·{" "}
                     <span className="font-normal text-fg-2">{entry.roleKo}</span>
                   </strong>
-                  <span className="font-mono text-[10px] text-fg-3">
+                  <span className="font-mono text-xs text-fg-3">
                     {entry.submittedAtLabel}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-good">완료: {entry.completedCutsKo}</p>
-                <p className="text-[11px] text-fg-2">진행: {entry.inProgressCutsKo}</p>
+                <p className="mt-1 text-xs text-good">완료: {entry.completedCutsKo}</p>
+                <p className="text-xs text-fg-2">진행: {entry.inProgressCutsKo}</p>
                 {entry.blockerKo ? (
-                  <p className="mt-0.5 text-[11px] font-semibold text-warn">
+                  <p className="mt-0.5 text-xs font-semibold text-warn">
                     블로커: {entry.blockerKo}
                   </p>
                 ) : null}
@@ -466,7 +466,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                 type="button"
                 onClick={() => setWaveFilter(w)}
                 aria-pressed={waveFilter === w}
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${
                   waveFilter === w
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-panel text-fg-2"
@@ -483,7 +483,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                 onChange={(e) => setPlatformQuery(e.target.value)}
                 placeholder="플랫폼·기능 검색..."
                 aria-label="40대 플랫폼 검색"
-                className="w-32 bg-transparent text-[11px] text-fg focus:outline-none"
+                className="w-32 bg-transparent text-xs text-fg focus:outline-none"
               />
             </label>
           </div>
@@ -502,13 +502,13 @@ export function StudioVirtualOfficeHolisticMasterPanel({
           {filteredPlatforms.map((item) => (
             <div
               key={item.id}
-              className="rounded-lg border border-line bg-panel/90 p-2 text-[11px]"
+              className="rounded-lg border border-line bg-panel/90 p-2 text-xs"
             >
               <div className="flex items-center justify-between gap-1">
                 <strong className="text-fg">
                   #{item.index} {item.name}
                 </strong>
-                <span className="rounded border border-line bg-raised px-1.5 py-0.2 font-mono text-[10px] text-cool">
+                <span className="rounded border border-line bg-raised px-1.5 py-0.2 font-mono text-xs text-cool">
                   W{item.wave}
                 </span>
               </div>
@@ -527,14 +527,14 @@ export function StudioVirtualOfficeHolisticMasterPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
-              <Sparkles className="h-4 w-4 text-accent" />
+              <Compass className="h-4 w-4 text-accent" />
               고해상도 스튜디오 테마 · 5종 장식 프롭 · 8프레임 치비 캐릭터 스프라이트
             </h4>
-            <p className="mt-0.5 text-[11px] text-fg-2">
+            <p className="mt-0.5 text-xs text-fg-2">
               2.5D 아이소메트릭 파노라마 테마(1280×720) · 신티크/홀로그램/로파이/ON-AIR/바이오필릭 프롭(384×384) · 4방향×2포즈 투명 RGBA 캐릭터 시트(1024×512)
             </p>
           </div>
-          <span className="rounded-md border border-accent bg-accent-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-accent">
+          <span className="rounded-md border border-accent bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent">
             장착 프롭 {state.illustratedStudioPack.equippedDecorPropIds.length}/
             {state.illustratedStudioPack.props.length}종 · 활성 프레임{" "}
             {getActiveIllustratedCharacterFrame(state).id}
@@ -565,7 +565,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                         `캐릭터 포즈 전환: ${poseKey === "drawing" ? "태블릿 작화(Drawing)" : "스튜디오 대기(Idle)"}`,
                       );
                     }}
-                    className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                    className={`rounded border px-2 py-0.5 text-xs font-semibold ${
                       state.illustratedStudioPack.activeCharacterPose === poseKey
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-2"
@@ -599,7 +599,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                     setState(next);
                     onBannerChange?.(`캐릭터 방향 전환: ${label}`);
                   }}
-                  className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                  className={`rounded border px-2 py-0.5 text-xs font-semibold ${
                     state.illustratedStudioPack.activeCharacterDirection === dir
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2"
@@ -619,7 +619,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                   className="h-28 w-28 object-contain"
                   loading="lazy"
                 />
-                <figcaption className="mt-1 text-center text-[11px] font-medium text-fg">
+                <figcaption className="mt-1 text-center text-xs font-medium text-fg">
                   {getActiveIllustratedCharacterFrame(state).labelKo}
                 </figcaption>
               </figure>
@@ -630,7 +630,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                   className="h-28 w-full object-contain"
                   loading="lazy"
                 />
-                <figcaption className="mt-1 text-center text-[10px] text-fg-2">
+                <figcaption className="mt-1 text-center text-xs text-fg-2">
                   4×2 투명 RGBA 런타임 시트 (1024×512)
                 </figcaption>
               </figure>
@@ -643,7 +643,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
               <strong className="text-xs text-fg">
                 2.5D 웹툰 스튜디오 파노라마 테마 & 5대 장식 프롭 배치
               </strong>
-              <span className="font-mono text-[10px] text-fg-3">
+              <span className="font-mono text-xs text-fg-3">
                 2.5D 아이소메트릭 테마 팩
               </span>
             </div>
@@ -673,7 +673,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                         `스튜디오 프롭 ${equipped ? "해제" : "배치"}: ${prop.labelKo}`,
                       );
                     }}
-                    className={`flex items-center gap-2 rounded-lg border p-1.5 text-left text-[11px] transition ${
+                    className={`flex items-center gap-2 rounded-lg border p-1.5 text-left text-xs transition ${
                       equipped
                         ? "border-accent bg-accent-soft text-fg"
                         : "border-line bg-card text-fg-2"
@@ -687,7 +687,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                     />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-semibold text-fg">{prop.labelKo}</div>
-                      <div className="truncate text-[10px] text-fg-3">
+                      <div className="truncate text-xs text-fg-3">
                         {prop.zoneKo} · {prop.reaInspiration}
                       </div>
                     </div>

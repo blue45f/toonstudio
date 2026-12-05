@@ -78,14 +78,14 @@ export function StudioBg3dPostProcessVfxPanel({
           <Aperture className="size-4 text-accent" />
           <span>렌즈 VFX & 시네마틱 후가공 (PostFX)</span>
         </div>
-        <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[0.68rem] text-accent font-semibold">
+        <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-xs text-accent font-semibold">
           LUT: {config.colorGrading}
         </span>
       </div>
 
       {/* Color Grading Presets */}
       <div className="flex flex-col gap-1.5">
-        <span className="text-[0.68rem] font-medium text-fg-3">컬러 그레이딩 무드 (Color LUT)</span>
+        <span className="text-xs font-medium text-fg-3">컬러 그레이딩 무드 (Color LUT)</span>
         <div className="grid grid-cols-2 gap-1.5">
           {COLOR_GRADING_PRESETS.map((lut) => (
             <button
@@ -100,9 +100,9 @@ export function StudioBg3dPostProcessVfxPanel({
             >
               <div className="flex items-center gap-1">
                 <Palette className="size-3 text-accent" />
-                <span className="text-[0.72rem] leading-tight">{lut.name}</span>
+                <span className="text-xs leading-tight">{lut.name}</span>
               </div>
-              <span className="mt-0.5 text-[0.62rem] text-fg-3 line-clamp-1">{lut.description}</span>
+              <span className="mt-0.5 text-xs text-fg-3 line-clamp-1">{lut.description}</span>
             </button>
           ))}
         </div>
@@ -114,10 +114,10 @@ export function StudioBg3dPostProcessVfxPanel({
         data-testid="bg3d-webtoon-filter-section"
       >
         <div className="flex items-center justify-between">
-          <span className="text-[0.7rem] font-bold text-fg">
+          <span className="text-xs font-bold text-fg">
             실시간 웹툰 셀·잉크 필터 (7종)
           </span>
-          <span className="font-mono text-[0.64rem] text-accent">
+          <span className="font-mono text-xs text-accent">
             {activeWebtoonFilter.celSteps}단 셀 · 램프 {sampleCelRamp}
           </span>
         </div>
@@ -128,7 +128,7 @@ export function StudioBg3dPostProcessVfxPanel({
               type="button"
               data-testid={`bg3d-webtoon-filter-${preset.id}`}
               onClick={() => handleWebtoonFilterSelect(preset.id)}
-              className={`rounded border px-2 py-1 text-left text-[0.66rem] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+              className={`rounded border px-2 py-1 text-left text-xs transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
                 selectedWebtoonFilterId === preset.id
                   ? "border-accent bg-accent/10 font-bold text-accent"
                   : "border-line bg-raised/50 text-fg-2 hover:text-fg"
@@ -138,7 +138,7 @@ export function StudioBg3dPostProcessVfxPanel({
             </button>
           ))}
         </div>
-        <p className="text-[0.62rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           펜선 {activeWebtoonFilter.lineThicknessPx}px · CSS 필터:{" "}
           <code data-testid="bg3d-webtoon-filter-css" className="font-mono text-fg-2">
             {activeCssFilter}
@@ -151,12 +151,12 @@ export function StudioBg3dPostProcessVfxPanel({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 font-bold text-fg">
             <Aperture className="size-3.5 text-accent" />
-            <span className="text-[0.7rem]">카메라 피사계 심도 (DoF Bokeh)</span>
+            <span className="text-xs">카메라 피사계 심도 (DoF Bokeh)</span>
           </div>
           <button
             type="button"
             onClick={handleToggleDof}
-            className={`rounded px-2 py-0.5 font-mono text-[0.65rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+            className={`rounded px-2 py-0.5 font-mono text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
               config.dof.enabled
                 ? "bg-accent text-on-accent"
                 : "border border-line bg-raised text-fg-2 hover:text-fg"
@@ -169,7 +169,7 @@ export function StudioBg3dPostProcessVfxPanel({
         {config.dof.enabled && (
           <div className="flex flex-col gap-1.5 pt-1 border-t border-line/60">
             <div className="flex items-center justify-between">
-              <span className="text-[0.68rem] text-fg-2">초점 거리 (Focus Dist):</span>
+              <span className="text-xs text-fg-2">초점 거리 (Focus Dist):</span>
               <div className="flex items-center gap-2">
                 <input
                   type="range"
@@ -194,7 +194,7 @@ export function StudioBg3dPostProcessVfxPanel({
             </div>
 
             <div className="flex items-center justify-between">
-              <span className="text-[0.68rem] text-fg-2">조리개 수치 (Aperture):</span>
+              <span className="text-xs text-fg-2">조리개 수치 (Aperture):</span>
               <div className="flex items-center gap-1">
                 {[1.4, 2.8, 4.0, 8.0].map((f) => (
                   <button
@@ -205,7 +205,7 @@ export function StudioBg3dPostProcessVfxPanel({
                       setConfig(next);
                       onApplyPostProcessConfig?.(next);
                     }}
-                    className={`rounded px-1.5 py-0.5 font-mono text-[0.65rem] font-bold ${
+                    className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold ${
                       config.dof.fStop === f
                         ? "bg-accent text-on-accent"
                         : "border border-line bg-raised text-fg-2 hover:text-fg"
@@ -225,12 +225,12 @@ export function StudioBg3dPostProcessVfxPanel({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 font-bold text-fg">
             <Sun className="size-3.5 text-accent" />
-            <span className="text-[0.7rem]">발광 블룸 글로우 (Bloom Glow)</span>
+            <span className="text-xs">발광 블룸 글로우 (Bloom Glow)</span>
           </div>
           <button
             type="button"
             onClick={handleToggleBloom}
-            className={`rounded px-2 py-0.5 font-mono text-[0.65rem] font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
+            className={`rounded px-2 py-0.5 font-mono text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none ${
               config.bloom.enabled
                 ? "bg-accent text-on-accent"
                 : "border border-line bg-raised text-fg-2 hover:text-fg"
@@ -242,7 +242,7 @@ export function StudioBg3dPostProcessVfxPanel({
 
         {config.bloom.enabled && (
           <div className="flex items-center justify-between pt-1 border-t border-line/60">
-            <span className="text-[0.68rem] text-fg-2">글로우 강도:</span>
+            <span className="text-xs text-fg-2">글로우 강도:</span>
             <div className="flex items-center gap-2">
               <input
                 type="range"
@@ -271,7 +271,7 @@ export function StudioBg3dPostProcessVfxPanel({
       <button
         type="button"
         onClick={() => onApplyPostProcessConfig?.(config)}
-        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90"
+        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:bg-accent/90"
       >
         <SlidersHorizontal className="size-3.5" aria-hidden="true" />
         <span>3D 뷰포트에 렌즈 PostFX 적용</span>

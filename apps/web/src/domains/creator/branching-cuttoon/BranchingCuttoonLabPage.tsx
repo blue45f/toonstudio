@@ -176,11 +176,11 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
     <div data-branching-cuttoon-lab="true" className="min-h-[calc(100vh-4rem)] break-keep">
       <Container size="standard" className="py-7 sm:py-10">
         <header aria-labelledby="branching-cuttoon-title">
-          <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-accent">
             <FlaskConical size={14} aria-hidden="true" />
             {t("branchingCuttoon.page.eyebrow")}
           </p>
-          <h1 id="branching-cuttoon-title" className="mt-3 text-balance text-3xl font-black tracking-[-0.03em] text-fg sm:text-4xl">
+          <h1 id="branching-cuttoon-title" className="mt-3 text-balance text-3xl font-bold tracking-[-0.03em] text-fg sm:text-4xl">
             {t("branchingCuttoon.page.title")}
           </h1>
           <p className="mt-3 max-w-3xl text-base leading-7 text-fg-2">{t("branchingCuttoon.page.intro")}</p>

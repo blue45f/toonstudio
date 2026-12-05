@@ -167,13 +167,13 @@ export const ELEMENT_KO: Record<string, string> = {
   wood: "목(木)", fire: "화(火)", earth: "토(土)", metal: "금(金)", water: "수(水)",
 };
 
-// 오행 색상 매핑 (ToonStudio 디자인 토큰을 활용한 프리미엄 컬러 세트)
+// 오행 색상 매핑 (ToonStudio 시맨틱 디자인 토큰 세트)
 export const ELEMENT_COLORS: Record<string, { bg: string; text: string; dot: string }> = {
-  "목": { bg: "bg-emerald-500/10", text: "text-emerald-400", dot: "bg-emerald-500" },
-  "화": { bg: "bg-red-500/10", text: "text-red-400", dot: "bg-red-500" },
-  "토": { bg: "bg-amber-600/10", text: "text-amber-500", dot: "bg-amber-600" },
-  "금": { bg: "bg-slate-300/10", text: "text-slate-200", dot: "bg-slate-300" },
-  "수": { bg: "bg-sky-500/10", text: "text-sky-400", dot: "bg-sky-500" },
+  "목": { bg: "bg-good-soft", text: "text-good", dot: "bg-good" },
+  "화": { bg: "bg-bad-soft", text: "text-bad", dot: "bg-bad" },
+  "토": { bg: "bg-warning-soft", text: "text-warn", dot: "bg-warn" },
+  "금": { bg: "bg-raised", text: "text-fg-2", dot: "bg-fg-3" },
+  "수": { bg: "bg-info-soft", text: "text-cool", dot: "bg-cool" },
 };
 
 // KST 기준 오늘 날짜 문자열 — 이벤트 핸들러에서만 호출 (렌더 경로 아님)

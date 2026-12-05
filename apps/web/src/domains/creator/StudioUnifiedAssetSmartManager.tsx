@@ -79,12 +79,12 @@ export function StudioUnifiedAssetSmartManager({
         aria-expanded={open}
         aria-label="즐겨찾기 · 프로젝트 트레이 관리"
         className={cn(
-          "mt-1.5 flex min-h-11 w-full items-center justify-between rounded-lg border border-line bg-card px-2.5 text-[0.62rem] font-bold text-fg-2 hover:bg-raised",
+          "mt-1.5 flex min-h-11 w-full items-center justify-between rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised",
           SMART_LIBRARY_FOCUS,
         )}
       >
         <span>즐겨찾기 · 프로젝트 트레이 관리</span>
-        <span className="text-[0.54rem] text-fg-3">상위 {items.length}개</span>
+        <span className="text-xs text-fg-3">상위 {items.length}개</span>
       </button>
 
       {open ? (
@@ -93,7 +93,7 @@ export function StudioUnifiedAssetSmartManager({
             className="mt-1.5 flex flex-wrap items-center gap-1"
             aria-label="일괄 선별"
           >
-            <span className="text-[0.55rem] font-bold text-fg-2">
+            <span className="text-xs font-bold text-fg-2">
               {visibleSelectedIds.length}개 선택
             </span>
             {STUDIO_UNIFIED_ASSET_CURATION_PRESETS.map((preset) => (
@@ -103,7 +103,7 @@ export function StudioUnifiedAssetSmartManager({
                 disabled={visibleSelectedIds.length === 0}
                 onClick={() => onApplyCurationPreset(visibleSelectedIds, preset.id)}
                 className={cn(
-                  "min-h-9 rounded-lg border border-line bg-card px-2 text-[0.55rem] font-semibold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11",
+                  "min-h-9 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11",
                   SMART_LIBRARY_FOCUS,
                 )}
               >
@@ -115,14 +115,14 @@ export function StudioUnifiedAssetSmartManager({
               disabled={visibleSelectedIds.length === 0}
               onClick={() => setSelectedIds([])}
               className={cn(
-                "min-h-9 rounded-lg border border-line bg-card px-2 text-[0.55rem] font-semibold text-fg-3 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11",
+                "min-h-9 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-3 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11",
                 SMART_LIBRARY_FOCUS,
               )}
             >
               선택 해제
             </button>
           </div>
-          <p className="mt-1 text-[0.52rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             {STUDIO_UNIFIED_ASSET_BULK_ADJUSTMENT_PRESETS.length === 0
               ? r3c07StatusText("studio.panelStatus.r3c07.unifiedSmartManager.bulkAdjustUnsupported", "이미지 조정 프리셋 일괄 적용은 아직 지원하지 않아요. 조정은 소재를 삽입한 뒤 에디터에서 적용해 주세요.")
               : "이미지 조정 프리셋은 고른 소재에 한 번에 적용돼요."}
@@ -149,8 +149,8 @@ export function StudioUnifiedAssetSmartManager({
                       className="size-4 justify-self-center accent-[var(--accent)]"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-[0.6rem] font-bold text-fg">{item.title}</p>
-                      <p className="truncate text-[0.5rem] text-fg-3">
+                      <p className="truncate text-xs font-bold text-fg">{item.title}</p>
+                      <p className="truncate text-xs text-fg-3">
                         {STUDIO_UNIFIED_ASSET_FORMAT_LABELS[facet.format]} · {STUDIO_UNIFIED_ASSET_RIGHTS_LABELS[facet.rights]} · {STUDIO_UNIFIED_ASSET_EDITABILITY_LABELS[facet.editability]}
                       </p>
                     </div>
@@ -209,7 +209,7 @@ export function StudioUnifiedAssetSmartManager({
                           aria-pressed={flag === step}
                           aria-label={`${item.title} 플래그 ${STUDIO_UNIFIED_ASSET_FLAG_LABELS[step]}`}
                           className={cn(
-                            "min-h-9 rounded-lg border px-1.5 text-[0.52rem] font-semibold pointer-coarse:min-h-11",
+                            "min-h-9 rounded-lg border px-1.5 text-xs font-semibold pointer-coarse:min-h-11",
                             SMART_LIBRARY_FOCUS,
                             flag === step
                               ? "border-accent bg-accent-soft text-accent"
@@ -230,7 +230,7 @@ export function StudioUnifiedAssetSmartManager({
 
       {relatedAnchor && related.length > 0 ? (
         <div className="mt-1.5 rounded-lg border border-accent/25 bg-card p-2" aria-label={`${relatedAnchor.title} 연관 소재`}>
-          <p className="text-[0.56rem] font-bold text-accent">방금 쓴 소재와 잘 어울리는 항목</p>
+          <p className="text-xs font-bold text-accent">방금 쓴 소재와 잘 어울리는 항목</p>
           <div className="mt-1 flex gap-1 overflow-x-auto pb-1">
             {related.map((item) => (
               <button
@@ -238,7 +238,7 @@ export function StudioUnifiedAssetSmartManager({
                 type="button"
                 onClick={() => onUseItem(item)}
                 className={cn(
-                  "min-h-10 max-w-36 shrink-0 truncate rounded-lg border border-line bg-panel px-2 text-[0.56rem] font-semibold text-fg-2 hover:border-accent/50 hover:text-accent pointer-coarse:min-h-11",
+                  "min-h-10 max-w-36 shrink-0 truncate rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-accent pointer-coarse:min-h-11",
                   SMART_LIBRARY_FOCUS,
                 )}
               >

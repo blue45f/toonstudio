@@ -304,11 +304,11 @@ export function StudioBg3dSceneOutliner({
             장면 계층
           </h3>
           {variant === "dock" ? (
-            <p className="mt-1 truncate text-[0.66rem] text-fg-3">선택 · 숨김 · 잠금 · 복제</p>
+            <p className="mt-1 truncate text-xs text-fg-3">선택 · 숨김 · 잠금 · 복제</p>
           ) : null}
         </div>
         <div className="flex items-center gap-1">
-          <span className="whitespace-nowrap text-[0.68rem] text-fg-3">
+          <span className="whitespace-nowrap text-xs text-fg-3">
             {controller.filteredItems.length}/{controller.items.length}
           </span>
           {showCollapseAll ? (
@@ -495,7 +495,7 @@ export function StudioBg3dSceneOutliner({
                     >
                       {item.color ? (
                         <span
-                          className="inline-block size-2.5 shrink-0 rounded-sm border border-black/10"
+                          className="inline-block size-2.5 shrink-0 rounded-sm border border-scrim/10"
                           style={{ backgroundColor: item.color }}
                           aria-hidden
                         />
@@ -505,7 +505,7 @@ export function StudioBg3dSceneOutliner({
                       <span className="min-w-0">
                         <span className="block truncate font-semibold">{item.label}</span>
                         {tags && tags.length > 0 ? (
-                          <span className="block truncate text-[0.68rem] font-normal text-fg-3">
+                          <span className="block truncate text-xs font-normal text-fg-3">
                             <span className="sr-only">{t("studio.bg3dScene.row.tagsLabel", "태그")}: </span>
                             {tags.join(" · ")}
                           </span>

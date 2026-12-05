@@ -95,7 +95,7 @@ export interface StudioAdvancedRulerPanelProps {
   onVectorStrokesChange?: (next: DrawEl[]) => void;
 }
 const NOOP_PREVIEW = (): void => undefined;
-const SELECT_CLASS = "h-8 w-full rounded-md border border-line bg-card px-2 text-[0.68rem] text-fg outline-none focus:border-accent/60 disabled:opacity-45";
+const SELECT_CLASS = "h-8 w-full rounded-md border border-line bg-card px-2 text-xs text-fg outline-none focus:border-accent/60 disabled:opacity-45";
 
 function selectedRuler(document: StudioAdvancedRulerDocument): StudioAdvancedRuler | null {
   return document.rulers.find((ruler) => ruler.id === document.selectedRulerId) ?? null;
@@ -116,7 +116,7 @@ function CoordinatePair({
 }): ReactElement {
   return (
     <div className="space-y-1">
-      <p className="text-[0.65rem] font-semibold text-fg-3">{label}</p>
+      <p className="text-xs font-semibold text-fg-3">{label}</p>
       <div className="flex gap-1.5">
         <StudioCoordinateInput
           label="X"
@@ -165,9 +165,9 @@ export function StudioAdvancedRulerPanel({
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-fg-3">고급 자</p>
-          <p className="text-[0.58rem] text-fg-3">곡선, 어안, 평행선, 동심원, 방사선 가이드는 여러 개를 함께 보여 주지만 스냅은 하나에만 걸려요.</p>
+          <p className="text-xs text-fg-3">곡선, 어안, 평행선, 동심원, 방사선 가이드는 여러 개를 함께 보여 주지만 스냅은 하나에만 걸려요.</p>
         </div>
-        <span className="text-[0.6rem] tabular-nums text-fg-3">
+        <span className="text-xs tabular-nums text-fg-3">
           {document.rulers.length}/{STUDIO_ADVANCED_RULER_MAX_COUNT}
         </span>
       </div>
@@ -179,7 +179,7 @@ export function StudioAdvancedRulerPanel({
             type="button"
             disabled={disabled || atLimit}
             title={disabled ? disabledTitle : title}
-            className="flex min-h-9 items-center justify-center gap-1 rounded-md border border-line bg-card text-[0.66rem] font-semibold text-fg-2 hover:bg-raised disabled:opacity-45 pointer-coarse:min-h-11"
+            className="flex min-h-9 items-center justify-center gap-1 rounded-md border border-line bg-card text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45 pointer-coarse:min-h-11"
             onClick={() => onAdd(type)}
           >
             <Icon size={12} aria-hidden />
@@ -192,7 +192,7 @@ export function StudioAdvancedRulerPanel({
         <details className="rounded-lg border border-line/70 bg-card/60 px-2.5 py-1.5 [word-break:keep-all]">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             <span>특수 타원 · 평행곡선 · 벡터 자 변환</span>
-            <span className="tabular-nums text-[0.72rem] text-fg-3">확장</span>
+            <span className="tabular-nums text-xs text-fg-3">확장</span>
           </summary>
           <div className="grid grid-cols-2 gap-1.5 pt-1.5 pb-1">
             {onAddSpecialRuler && (
@@ -230,7 +230,7 @@ export function StudioAdvancedRulerPanel({
       )}
 
       {document.rulers.length === 0 ? (
-        <p className="rounded-md border border-dashed border-line px-2 py-3 text-center text-[0.63rem] leading-relaxed text-fg-3">
+        <p className="rounded-md border border-dashed border-line px-2 py-3 text-center text-xs leading-relaxed text-fg-3">
           의상 곡선, 차량 곡면, 초광각 배경을 따라 그릴 자를 추가해 보세요.
         </p>
       ) : (
@@ -247,7 +247,7 @@ export function StudioAdvancedRulerPanel({
                 <button
                   type="button"
                   aria-pressed={isSelected}
-                  className="min-w-0 flex-1 truncate text-left text-[0.66rem] font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="min-w-0 flex-1 truncate text-left text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   onClick={() => onSelect(ruler.id)}
                 >
                   {RULER_KIND_LABELS[ruler.type]} · {ruler.name}
@@ -289,7 +289,7 @@ export function StudioAdvancedRulerPanel({
 
       {selected ? (
         <div className="space-y-2 border-l border-line/50 py-1 pl-2">
-          <label className="block space-y-1 text-[0.65rem] font-semibold text-fg-3">
+          <label className="block space-y-1 text-xs font-semibold text-fg-3">
             적용 범위
             <select
               value={selected.scope.kind === "page" ? "page" : `group:${selected.scope.groupId}`}
@@ -327,7 +327,7 @@ export function StudioAdvancedRulerPanel({
 
           {selected.type === "curve" ? (
             <>
-              <label className="block space-y-1 text-[0.65rem] font-semibold text-fg-3">
+              <label className="block space-y-1 text-xs font-semibold text-fg-3">
                 평행선 방식
                 <select
                   value={selected.snapMode}
@@ -421,7 +421,7 @@ export function StudioAdvancedRulerPanel({
                 onCommit={(strength) => onPatch(selected.id, { strength })}
                 formatReadout={(value) => value.toFixed(2)}
               />
-              <label className="block space-y-1 text-[0.65rem] font-semibold text-fg-3">
+              <label className="block space-y-1 text-xs font-semibold text-fg-3">
                 가이드 계열
                 <select
                   value={selected.guideFamily}
@@ -436,7 +436,7 @@ export function StudioAdvancedRulerPanel({
                   <option value="spherical">구면형</option>
                 </select>
               </label>
-              <label className="block space-y-1 text-[0.65rem] font-semibold text-fg-3">
+              <label className="block space-y-1 text-xs font-semibold text-fg-3">
                 렌즈 밖 입력
                 <select
                   value={selected.outsidePolicy}
@@ -485,7 +485,7 @@ export function StudioAdvancedRulerPanel({
                 disabled={disabled}
                 onCommit={(originX, originY) => onPatch(selected.id, { originX, originY })}
               />
-              <p className="text-[0.58rem] leading-relaxed text-fg-3">
+              <p className="text-xs leading-relaxed text-fg-3">
                 획은 시작점을 지나는 같은 각도의 평행선에 스냅돼요. 가이드 간격은 보여 주기만 해요.
               </p>
             </>
@@ -511,7 +511,7 @@ export function StudioAdvancedRulerPanel({
                 onCommit={(guideSpacing) => onPatch(selected.id, { guideSpacing })}
                 formatReadout={(value) => `${Math.round(value)}px`}
               />
-              <p className="text-[0.58rem] leading-relaxed text-fg-3">
+              <p className="text-xs leading-relaxed text-fg-3">
                 획은 시작점을 지나고 중심이 같은 원에 스냅돼요. 가이드 간격은 보여 주기만 해요.
               </p>
             </>
@@ -526,7 +526,7 @@ export function StudioAdvancedRulerPanel({
                 disabled={disabled}
                 onCommit={(centerX, centerY) => onPatch(selected.id, { centerX, centerY })}
               />
-              <p className="text-[0.58rem] leading-relaxed text-fg-3">
+              <p className="text-xs leading-relaxed text-fg-3">
                 획은 중심에서 시작점을 지나는 방사선에 스냅되고, 중심 반대쪽으로는 넘어가지 않아요.
               </p>
             </>
@@ -537,7 +537,7 @@ export function StudioAdvancedRulerPanel({
       <details className="rounded-lg border border-line/70 bg-card/45 px-2.5 py-1.5 text-xs [word-break:keep-all]">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           <span>곡선 펜 · 벡터선 다듬기 도구</span>
-          <span className="tabular-nums text-[0.72rem] text-fg-3">
+          <span className="tabular-nums text-xs text-fg-3">
             {NODE_EDIT_VECTOR_SURGERY_TOOLS.length}종
           </span>
         </summary>
@@ -556,7 +556,7 @@ export function StudioAdvancedRulerPanel({
       >
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           <span>다점 투시·대칭·분할 스냅 · 효과선</span>
-          <span className="tabular-nums text-[0.72rem] text-fg-3">1·2·3·5점</span>
+          <span className="tabular-nums text-xs text-fg-3">1·2·3·5점</span>
         </summary>
         {proRulersOpened ? (
           <Suspense fallback={null}>

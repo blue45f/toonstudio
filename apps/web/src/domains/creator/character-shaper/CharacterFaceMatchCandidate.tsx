@@ -51,13 +51,13 @@ export function CharacterFaceMatchCandidate({ name, entry, rank, similarity, che
         ) : (
           <CharacterSlotPreview spec={entry.preview} selected={checked} className="h-full w-full" title={entry.label} />
         )}
-        <span className="absolute left-1 top-1 rounded-full border border-line/70 bg-panel/85 px-1.5 text-[0.6rem] font-bold text-fg-2">
+        <span className="absolute left-1 top-1 rounded-full border border-line/70 bg-panel/85 px-1.5 text-xs font-bold text-fg-2">
           {rank}위
         </span>
       </span>
       <span className="px-1.5 py-1">
-        <span className="block truncate text-[0.64rem] font-semibold text-fg">{entry.label}</span>
-        <span className="block text-[0.6rem] tabular-nums text-fg-3">일치 {similarity}%</span>
+        <span className="block truncate text-xs font-semibold text-fg">{entry.label}</span>
+        <span className="block text-xs tabular-nums text-fg-3">일치 {similarity}%</span>
       </span>
     </label>
   );

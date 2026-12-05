@@ -94,7 +94,7 @@ export function PlazaBoardBridgeStrip({ posts }: PlazaBoardBridgeStripProps) {
                 <p className="truncate text-xs font-semibold text-fg" data-user-content="true">
                   {item.title}
                 </p>
-                <p className="mt-0.5 truncate text-[11px] text-fg-2">
+                <p className="mt-0.5 truncate text-xs text-fg-2">
                   <span data-user-content="true">{item.author.name}</span>
                   {item.details.budgetMin ? (
                     <span className="ml-1.5 tabular-nums">

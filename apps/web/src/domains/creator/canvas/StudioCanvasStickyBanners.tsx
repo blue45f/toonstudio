@@ -179,7 +179,7 @@ export function renderStudioCanvasStickyBanners({
             "놓는 위치에 정확히 배치",
             "studio.canvas.dropPlaceHint"
           )}
-          <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.58rem] text-accent">
+          <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-xs text-accent">
             {localizeText(t, "복사", "studio.canvas.copyBadge")}
           </span>
         </div>

@@ -103,9 +103,9 @@ export function CreatorMonetizationNav({ current, className }: CreatorMonetizati
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm",
                 active
-                  ? "bg-accent text-white shadow-sm"
+                  ? "bg-accent text-on-accent shadow-sm"
                   : "text-fg-2 hover:bg-card hover:text-fg",
               )}
             >
@@ -115,14 +115,14 @@ export function CreatorMonetizationNav({ current, className }: CreatorMonetizati
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center gap-1 border-t border-line/60 pt-1.5 sm:border-t-0 sm:pt-0">
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-1.5 sm:border-t-0 sm:pt-0">
         {SECONDARY_ITEMS.map((item) => {
           const Icon = item.icon;
           return (
             <a
               key={item.href}
               href={item.href}
-              className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium text-fg-3 transition-colors hover:bg-card hover:text-fg"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:bg-card hover:text-fg"
             >
               <Icon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden />
               <span>{label(item)}</span>

@@ -52,7 +52,7 @@ export function MembershipPlanTable({ plans, formatter }: {
             </th>
             {plans.map((plan) => (
               <th key={plan.id} scope="col" className="min-w-[7.5rem] border-b border-line px-3 py-3 text-left align-top">
-                <span className="block text-xs font-black uppercase tracking-[0.12em] text-accent">{plan.label}</span>
+                <span className="block text-xs font-bold uppercase tracking-[0.12em] text-accent">{plan.label}</span>
                 <span className="mt-1 block text-xs font-normal leading-5 text-fg-3">{plan.description}</span>
               </th>
             ))}

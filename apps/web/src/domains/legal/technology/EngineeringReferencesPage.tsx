@@ -5,7 +5,7 @@ import {
   FileCode2,
   Search,
   ShieldCheck,
-  Sparkles,
+  Compass,
   TestTube2,
   Workflow,
 } from "lucide-react";
@@ -117,7 +117,7 @@ export function EngineeringReferencesPage() {
         aside={(
           <div className="rounded-3xl border border-warn/30 bg-warn/8 p-5">
             <ShieldCheck size={20} className="text-warn" aria-hidden="true" />
-            <p className="mt-3 text-sm font-black text-fg">{bi("비교는 영감이지 동등성 주장이 아닙니다.", "A comparison is inspiration, not a parity claim.")}</p>
+            <p className="mt-3 text-sm font-bold text-fg">{bi("비교는 영감이지 동등성 주장이 아닙니다.", "A comparison is inspiration, not a parity claim.")}</p>
             <p className="mt-2 text-xs leading-6 text-fg-2">
               {bi("기능 동등성은 실제 벤치마크, 파일 왕복과 사용자 흐름 검증이 있을 때만 따로 주장합니다.", "Feature parity is claimed separately only with benchmarks, file round trips and verified user journeys.")}
             </p>
@@ -180,7 +180,7 @@ export function EngineeringReferencesPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="eyebrow text-accent">USED · EVALUATED · INSPIRED · ALTERNATIVE</p>
-            <h2 id="reference-map-title" className="mt-3 text-2xl font-black tracking-tight text-fg sm:text-3xl">
+            <h2 id="reference-map-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {bi("기술과 제품, 자료의 참고 지도", "Technology, product and source-reference map")}
             </h2>
           </div>
@@ -194,13 +194,13 @@ export function EngineeringReferencesPage() {
             {references.map((reference) => (
               <article key={reference.id} id={reference.id} data-reference-card="true" className="scroll-mt-32 rounded-[2rem] border border-line/70 bg-panel/55 p-5 shadow-sm sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span className={cx("inline-flex min-h-7 items-center rounded-full border px-2.5 py-1 text-[0.66rem] font-bold", RELATION_STYLES[reference.relation])}>
+                  <span className={cx("inline-flex min-h-7 items-center rounded-full border px-2.5 py-1 text-xs font-bold", RELATION_STYLES[reference.relation])}>
                     {bi(ENGINEERING_REFERENCE_RELATION_META[reference.relation].label.ko, ENGINEERING_REFERENCE_RELATION_META[reference.relation].label.en)}
                   </span>
                   <EngineeringStatusBadge status={reference.status} />
                 </div>
-                <p className="mt-4 font-display text-[0.66rem] font-black uppercase tracking-[0.15em] text-fg-3">{bi(reference.category.ko, reference.category.en)}</p>
-                <h3 className="mt-2 text-xl font-black tracking-tight text-fg">{reference.title}</h3>
+                <p className="mt-4 font-display text-xs font-bold uppercase tracking-[0.15em] text-fg-3">{bi(reference.category.ko, reference.category.en)}</p>
+                <h3 className="mt-2 text-xl font-bold tracking-tight text-fg">{reference.title}</h3>
                 <p className="mt-2 text-sm leading-7 text-fg-2">{bi(reference.summary.ko, reference.summary.en)}</p>
                 {reference.linkNames?.length ? (
                   <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={bi("공식 링크", "Official links")}>
@@ -213,7 +213,7 @@ export function EngineeringReferencesPage() {
                             href={url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-[0.68rem] font-bold text-fg-2 transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-bold text-fg-2 transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                           >
                             {name}
                             <ExternalLink size={11} aria-hidden="true" className="shrink-0 opacity-70" />
@@ -225,16 +225,16 @@ export function EngineeringReferencesPage() {
                 ) : null}
                 <dl className="mt-4 grid gap-3 sm:grid-cols-2">
                   <div className="rounded-2xl border border-good/30 bg-good/8 p-4">
-                    <dt className="text-[0.66rem] font-black uppercase tracking-[0.13em] text-good">{bi("가져온 원칙", "Applied lesson")}</dt>
+                    <dt className="text-xs font-bold uppercase tracking-[0.13em] text-good">{bi("가져온 원칙", "Applied lesson")}</dt>
                     <dd className="mt-2 text-xs leading-6 text-fg-2">{bi(reference.applied.ko, reference.applied.en)}</dd>
                   </div>
                   <div className="rounded-2xl border border-warn/30 bg-warn/8 p-4">
-                    <dt className="text-[0.66rem] font-black uppercase tracking-[0.13em] text-warn">{bi("과장 방지", "Caution")}</dt>
+                    <dt className="text-xs font-bold uppercase tracking-[0.13em] text-warn">{bi("과장 방지", "Caution")}</dt>
                     <dd className="mt-2 text-xs leading-6 text-fg-2">{bi(reference.caution.ko, reference.caution.en)}</dd>
                   </div>
                 </dl>
                 <details className="group mt-4 rounded-2xl border border-line/70 bg-card/55 open:bg-card/75">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-xs font-black text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-xs font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
                     <span>{bi("저장소 근거", "Repository evidence")}</span>
                     <ArrowRight size={14} className="text-accent transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
                   </summary>
@@ -246,7 +246,7 @@ export function EngineeringReferencesPage() {
                           <Icon size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
                           <span className="min-w-0">
                             <span className="block text-xs font-bold text-fg">{bi(item.label.ko, item.label.en)}</span>
-                            <code className="eng-code mt-1 block max-w-full break-all rounded-lg px-2 py-1 font-mono text-[0.66rem]">{item.path}</code>
+                            <code className="eng-code mt-1 block max-w-full break-all rounded-lg px-2 py-1 font-mono text-xs">{item.path}</code>
                           </span>
                         </li>
                       );
@@ -280,7 +280,7 @@ export function EngineeringReferencesPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="eyebrow text-accent">REFERENCE PRODUCTS · ADOPTION BOUNDARIES</p>
-            <h2 id="reference-products-title" className="mt-3 text-balance text-2xl font-black tracking-tight text-fg sm:text-3xl">
+            <h2 id="reference-products-title" className="mt-3 text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {bi("참고한 제품과 실제로 채택한 패턴, 채택하지 않은 이유", "Reference products, applied patterns and why others were not adopted")}
             </h2>
           </div>
@@ -295,24 +295,24 @@ export function EngineeringReferencesPage() {
               <article key={product.id} className="flex flex-col rounded-[1.75rem] border border-line/70 bg-panel/60 p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-4">
                   <span className="grid size-10 place-items-center rounded-2xl border border-line bg-card text-accent">
-                    <Sparkles size={18} aria-hidden="true" />
+                    <Compass size={18} aria-hidden="true" />
                   </span>
-                  <span className="rounded-full border border-line bg-card px-3 py-1.5 text-[0.66rem] font-black text-fg-2" title={bi(role.description.ko, role.description.en)}>
+                  <span className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold text-fg-2" title={bi(role.description.ko, role.description.en)}>
                     {bi(role.label.ko, role.label.en)}
                   </span>
                 </div>
-                <h3 className="mt-4 text-lg font-black text-fg">{product.name}</h3>
+                <h3 className="mt-4 text-lg font-bold text-fg">{product.name}</h3>
                 <dl className="mt-3 flex-1 space-y-3 text-xs leading-6">
                   <div>
-                    <dt className="font-black text-accent">{bi("참고한 점", "Lesson")}</dt>
+                    <dt className="font-bold text-accent">{bi("참고한 점", "Lesson")}</dt>
                     <dd className="mt-1 text-fg-2">{bi(product.lesson.ko, product.lesson.en)}</dd>
                   </div>
                   <div>
-                    <dt className="font-black text-good">{bi("적용", "Applied")}</dt>
+                    <dt className="font-bold text-good">{bi("적용", "Applied")}</dt>
                     <dd className="mt-1 text-fg-2">{bi(product.applied.ko, product.applied.en)}</dd>
                   </div>
                   <div>
-                    <dt className="font-black text-warn">{bi("경계", "Boundary")}</dt>
+                    <dt className="font-bold text-warn">{bi("경계", "Boundary")}</dt>
                     <dd className="mt-1 text-fg-2">{bi(product.boundary.ko, product.boundary.en)}</dd>
                   </div>
                 </dl>

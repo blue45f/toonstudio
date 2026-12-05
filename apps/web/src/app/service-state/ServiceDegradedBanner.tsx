@@ -232,7 +232,7 @@ function ServiceWarmupNotice({ immersive }: { readonly immersive: boolean }) {
       data-service-degraded-banner="warming"
       data-service-status-placement={immersive ? "floating" : "page-inline"}
       data-service-status-dot={immersive ? undefined : "true"}
-      className={immersive ? WARMUP_CHIP_CLASS : "mx-auto flex w-full max-w-[var(--site-content-max,82.5rem)] min-w-0 items-center justify-end gap-1.5 px-[var(--site-page-gutter,1rem)] pt-1.5 text-[11.5px] text-fg-2"}
+      className={immersive ? WARMUP_CHIP_CLASS : "mx-auto flex w-full max-w-[var(--site-content-max,82.5rem)] min-w-0 items-center justify-end gap-1.5 px-[var(--site-page-gutter,1rem)] pt-1.5 text-xs text-fg-2"}
     >
       <span
         aria-hidden="true"

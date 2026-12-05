@@ -53,7 +53,7 @@ export function StudioBg3dGpuDiagnostics({ diagnostics }: {
           측정 취소
         </button>
       ) : null}
-      <p id={descriptionId} className="mt-2 text-[0.7rem] leading-relaxed text-fg-3">
+      <p id={descriptionId} className="mt-2 text-xs leading-relaxed text-fg-3">
         화면 렌더 제출 1회의 GPU 패스 합계예요. 전체 프레임 시간이나 안정 상태 평균이 아니며,
         첫 측정에는 준비 비용이 포함될 수 있어요. CPU 제출 시간은 별도로 표시해요.
       </p>

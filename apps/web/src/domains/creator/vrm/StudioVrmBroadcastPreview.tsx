@@ -61,7 +61,7 @@ export function StudioVrmBroadcastPreviewPanel({
         </span>
         <div className="min-w-0">
           <h3 id={titleId} className="text-sm font-bold text-fg">방송 미리보기</h3>
-          <p id={authorityId} className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+          <p id={authorityId} className="mt-1 text-xs leading-relaxed text-fg-3">
             현재 VRM 장면을 고정 크로마 배경에서 확인해요. 녹화·송출 연결은 만들지 않으며,
             카메라와 배경 선택을 프로젝트, OPFS, Undo 기록에 저장하지 않아요.
           </p>
@@ -69,7 +69,7 @@ export function StudioVrmBroadcastPreviewPanel({
       </header>
 
       <div className="mt-3" role="group" aria-label="방송 미리보기 배경">
-        <p className="mb-1.5 text-[0.65rem] font-bold uppercase text-fg-3">검증된 배경</p>
+        <p className="mb-1.5 text-xs font-bold uppercase text-fg-3">검증된 배경</p>
         <div className="grid grid-cols-3 gap-2">
           {STUDIO_VRM_BROADCAST_BACKGROUNDS.map((background) => {
             const selected = background.id === backgroundId;
@@ -81,7 +81,7 @@ export function StudioVrmBroadcastPreviewPanel({
                 aria-pressed={selected}
                 disabled={Boolean(disabledReason)}
                 className={cx(
-                  "min-h-11 rounded-lg border px-2 py-2 text-[0.66rem] font-bold transition-colors",
+                  "min-h-11 rounded-lg border px-2 py-2 text-xs font-bold transition-colors",
                   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   "disabled:cursor-not-allowed disabled:opacity-45",
                   selected
@@ -92,7 +92,7 @@ export function StudioVrmBroadcastPreviewPanel({
               >
                 <span
                   aria-hidden
-                  className="mx-auto mb-1 block size-4 rounded-sm border border-white/25 shadow-sm"
+                  className="mx-auto mb-1 block size-4 rounded-sm border border-on-scrim/25 shadow-sm"
                   style={{ backgroundColor: background.hex }}
                 />
                 {background.label}
@@ -105,7 +105,7 @@ export function StudioVrmBroadcastPreviewPanel({
       <p
         id={statusId}
         className={cx(
-          "mt-3 text-[0.68rem] leading-relaxed",
+          "mt-3 text-xs leading-relaxed",
           error ? "text-bad" : disabledReason ? "text-warn" : "text-fg-3",
         )}
         role={error ? "alert" : "status"}
@@ -149,8 +149,8 @@ export function StudioVrmBroadcastPreviewOverlay({
       className="pointer-events-none absolute inset-0 z-40"
       data-studio-vrm-broadcast-overlay="true"
     >
-      <div className="pointer-events-auto absolute right-3 top-3 flex items-center gap-2 rounded-lg border border-white/30 bg-black/75 p-2 text-white shadow-xl backdrop-blur sm:right-4 sm:top-4">
-        <span className="hidden items-center gap-1.5 px-1 text-[0.68rem] font-semibold sm:flex">
+      <div className="pointer-events-auto absolute right-3 top-3 flex items-center gap-2 rounded-lg border border-on-scrim/30 bg-scrim/75 p-2 text-on-scrim shadow-xl backdrop-blur sm:right-4 sm:top-4">
+        <span className="hidden items-center gap-1.5 px-1 text-xs font-semibold sm:flex">
           <ShieldCheck size={14} aria-hidden />
           {receipt.background.label} · 세션 전용
         </span>
@@ -159,7 +159,7 @@ export function StudioVrmBroadcastPreviewOverlay({
           type="button"
           aria-label="방송 미리보기 종료"
           aria-keyshortcuts="Escape"
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-white/35 bg-white/10 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-on-scrim/35 bg-on-scrim/10 px-3 py-2 text-xs font-bold text-on-scrim transition-colors hover:bg-on-scrim/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           onClick={onExit}
         >
           <LogOut size={15} aria-hidden />
@@ -167,7 +167,7 @@ export function StudioVrmBroadcastPreviewOverlay({
         </button>
       </div>
       <p
-        className="absolute bottom-3 left-3 rounded-md border border-white/25 bg-black/70 px-2.5 py-1.5 text-[0.65rem] font-medium text-white/90 backdrop-blur sm:bottom-4 sm:left-4"
+        className="absolute bottom-3 left-3 rounded-md border border-on-scrim/25 bg-scrim/70 px-2.5 py-1.5 text-xs font-medium text-on-scrim/90 backdrop-blur sm:bottom-4 sm:left-4"
         role="status"
         aria-live="polite"
       >

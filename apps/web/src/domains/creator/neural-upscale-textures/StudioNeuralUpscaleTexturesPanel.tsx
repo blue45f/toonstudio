@@ -108,7 +108,7 @@ function MetricTile(props: MetricTileProps): ReactElement {
   const { label, value, testId, toneClass = "text-fg" } = props;
   return (
     <div className="rounded-lg border border-line bg-raised p-2.5">
-      <div className="text-[11px] text-fg-3">{label}</div>
+      <div className="text-xs text-fg-3">{label}</div>
       <div data-testid={testId} className={`mt-0.5 text-sm font-bold tabular-nums ${toneClass}`}>
         {value}
       </div>
@@ -323,7 +323,7 @@ export function StudioNeuralUpscaleTexturesPanel(
     >
       <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Cpu className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("Wave 40C · CPU 합성 샘플 · 절차적 텍스처", "Wave 40C · CPU Synthetic Samples · Procedural Textures")}</span>
           </div>
@@ -561,7 +561,7 @@ export function StudioNeuralUpscaleTexturesPanel(
                     <Code2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                     <span>{pick("미연결 WGSL 참고 코드 · 텍스트 검사", "Unconnected WGSL Reference · Text Check")}</span>
                   </span>
-                  <span className="text-[11px] text-good tabular-nums">
+                  <span className="text-xs text-good tabular-nums">
                     {wgslValidation.valid
                       ? pick(`${wgslValidation.entryPoints.length}개 선언 · 컴파일 미검증`, `${wgslValidation.entryPoints.length} declarations · Not compiled`)
                       : pick("오류", "Error")}
@@ -570,7 +570,7 @@ export function StudioNeuralUpscaleTexturesPanel(
                 {showWgslSource && (
                   <pre
                     data-testid="wgsl-source-preview"
-                    className="max-h-48 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg-2"
+                    className="max-h-48 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-fg-2"
                   >
                     {WEBGPU_EDGE_UPSCALE_WGSL.trim()}
                   </pre>
@@ -596,7 +596,7 @@ export function StudioNeuralUpscaleTexturesPanel(
                   className={`${isSelected ? BTN_ACTIVE : BTN_OUTLINE} flex-col gap-0.5 py-2`}
                 >
                   <span>{isEn ? mat.labelEn : mat.labelKo}</span>
-                  <span className="text-[10px] font-medium text-fg-3">{isEn ? mat.categoryEn : mat.categoryKo}</span>
+                  <span className="text-xs font-medium text-fg-3">{isEn ? mat.categoryEn : mat.categoryKo}</span>
                 </button>
               );
             })}
@@ -662,7 +662,7 @@ export function StudioNeuralUpscaleTexturesPanel(
                       aria-label={aria}
                       className="mx-auto block aspect-square w-full max-w-[84px] rounded border border-line"
                     />
-                    <div className="text-[11px] font-semibold text-fg-2">{caption}</div>
+                    <div className="text-xs font-semibold text-fg-2">{caption}</div>
                   </div>
                 ))}
               </div>

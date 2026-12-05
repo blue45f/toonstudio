@@ -90,7 +90,7 @@ export function CharacterShaperMobileSheet({ state, onStateChange, title, header
           onClick={() => onStateChange(collapsed ? "half" : "collapsed")}
           className={cn(
             // 펼치기/접기는 글자 수가 달라 폭이 흔들린다. 고정 폭으로 헤더가 안정된다.
-            "inline-flex min-h-11 w-16 shrink-0 items-center justify-center rounded-lg px-2 text-[0.68rem] font-semibold text-fg-3 hover:bg-raised hover:text-fg",
+            "inline-flex min-h-11 w-16 shrink-0 items-center justify-center rounded-lg px-2 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg",
             "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
           )}
         >

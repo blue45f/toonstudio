@@ -221,7 +221,7 @@ export function CreatorCommunityPublicationPanel({
       >
         <Archive size={14} className="text-accent" />
         작품 공개·포트폴리오 관리
-        <span className="ml-auto hidden text-[0.7rem] text-fg-3 sm:inline">
+        <span className="ml-auto hidden text-xs text-fg-3 sm:inline">
           {CREATOR_COMMUNITY_KIND_LABEL[metadata.kind]} · {CREATOR_COMMUNITY_PROVENANCE_LABEL[metadata.provenance]}
           {metadata.portfolio ? " · 포트폴리오" : ""}
         </span>
@@ -301,7 +301,7 @@ export function CreatorCommunityPublicationPanel({
               독자 다운로드 허용
             </label>
           </div>
-          <p className="text-[0.7rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             가상 전시관에는 이 항목을 고른 공개 작품만 걸려요. 저장만 한 초안이나 비공개 원본은 보이지 않고, 이 항목을 골라도 작품이 공개되지는 않아요.
           </p>
 
@@ -407,7 +407,7 @@ export function CreatorCommunityPublicationPanel({
               {metadataIssues.map((issue) => (
                 <p
                   key={issue.code}
-                  className="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[0.72rem] leading-relaxed text-fg-2"
+                  className="rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2"
                 >
                   <strong className="mr-1 text-warn">확인</strong>
                   {issue.message}
@@ -428,7 +428,7 @@ export function CreatorCommunityPublicationPanel({
                 ? t("studio.panelStatus.communityPublication.saving", "저장 중…")
                 : "작품 정보 저장"}
             </button>
-            <span className="text-[0.7rem] text-fg-3">
+            <span className="text-xs text-fg-3">
               저장한다고 공개되지는 않아요. 공개 범위는 기존 게시 설정에서만 바꿀 수 있어요.
             </span>
           </div>
@@ -444,7 +444,7 @@ export function CreatorCommunityPublicationPanel({
               <Globe2 size={14} className="text-cool" />
               <div>
                 <h3 className="text-xs font-semibold text-fg">외부 연재·게시 이력</h3>
-                <p className="mt-0.5 text-[0.7rem] text-fg-3">
+                <p className="mt-0.5 text-xs text-fg-3">
                   어느 플랫폼에 어떤 릴리스를 올렸는지 기록해요.
                 </p>
               </div>
@@ -479,7 +479,7 @@ export function CreatorCommunityPublicationPanel({
               </button>
             </div>
             {!latestReleaseId && (
-              <p className="mt-2 text-[0.7rem] text-fg-3">
+              <p className="mt-2 text-xs text-fg-3">
                 외부 게시 주소를 기록하려면 먼저 현재 저장본의 릴리스를 생성해 주세요.
               </p>
             )}
@@ -504,7 +504,7 @@ export function CreatorCommunityPublicationPanel({
                     >
                       {item.externalUrl}
                     </a>
-                    <span className="text-[0.65rem] text-fg-3">{item.status}</span>
+                    <span className="text-xs text-fg-3">{item.status}</span>
                     {item.status !== "removed" && (
                       <button
                         type="button"
@@ -628,7 +628,7 @@ export function CreatorWorkReportControl({
         </div>
       )}
       {message && !open && (
-        <span className="absolute right-0 top-full z-10 mt-1 w-64 rounded-lg border border-line bg-panel px-2.5 py-2 text-[0.7rem] text-fg-2 shadow-lg">
+        <span className="absolute right-0 top-full z-10 mt-1 w-64 rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg-2 shadow-lg">
           {message}
         </span>
       )}

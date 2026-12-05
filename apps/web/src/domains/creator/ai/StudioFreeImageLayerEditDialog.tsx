@@ -41,7 +41,7 @@ type Translate = ReturnType<typeof useT>;
 const BUTTON = "min-h-11 rounded-lg border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 const PRIMARY = cn(BUTTON, "border-accent bg-accent text-on-accent hover:opacity-90");
 const SECONDARY = cn(BUTTON, "border-line bg-card text-fg hover:bg-raised");
-const NOTE = "text-[0.7rem] leading-relaxed text-fg-3";
+const NOTE = "text-xs leading-relaxed text-fg-3";
 
 function formatValues(values: Readonly<Record<string, number>> | undefined): Readonly<Record<string, string>> {
   return Object.fromEntries(Object.entries(values ?? {}).map(([name, value]) => [name, value.toLocaleString()]));
@@ -134,7 +134,7 @@ export function StudioFreeImageLayerEditDialog({ model, initialMode, onClose }: 
       : t("studio.freeImageLayerEdit.remove.ai", "AI로 지우기");
 
   return createPortal(
-    <div className={cn("fixed inset-0 flex items-center justify-center bg-black/55 p-3", STUDIO_Z_CLASS.modal)}>
+    <div className={cn("fixed inset-0 flex items-center justify-center bg-scrim/55 p-3", STUDIO_Z_CLASS.modal)}>
       <section
         ref={dialogRef}
         role="dialog"

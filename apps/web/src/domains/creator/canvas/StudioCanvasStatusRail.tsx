@@ -483,8 +483,8 @@ export function StudioCanvasStatusRail({
             </span>
             <span className="shrink-0">내부 편집</span>
           </span>
-          <span className="ml-auto shrink-0 text-[0.68rem] font-medium text-fg-3">
-            <kbd className="mr-1 rounded border border-line bg-panel px-1.5 py-0.5 font-sans text-[0.62rem] font-bold text-fg-2">
+          <span className="ml-auto shrink-0 text-xs font-medium text-fg-3">
+            <kbd className="mr-1 rounded border border-line bg-panel px-1.5 py-0.5 font-sans text-xs font-bold text-fg-2">
               Esc
             </kbd>
             로 그룹 전체 선택
@@ -504,7 +504,7 @@ export function StudioCanvasStatusRail({
           <span className="flex shrink-0 items-center gap-1.5 font-semibold text-accent">
             <span>{selectionCount}개 선택</span>
             {selectionGroupName ? (
-              <span className="max-w-28 truncate rounded-full bg-accent/12 px-2 py-0.5 text-[0.64rem] text-accent">
+              <span className="max-w-28 truncate rounded-full bg-accent/12 px-2 py-0.5 text-xs text-accent">
                 {selectionGroupName}
               </span>
             ) : null}
@@ -568,7 +568,7 @@ export function StudioCanvasStatusRail({
                 )}
                 <span>{selectionLockState === "locked" ? "잠금 해제" : "잠금"}</span>
                 {selectionLockState === "mixed" ? (
-                  <span className="rounded bg-warning-soft px-1 text-[0.58rem] text-warning">
+                  <span className="rounded bg-warning-soft px-1 text-xs text-warning">
                     혼합
                   </span>
                 ) : null}
@@ -664,7 +664,7 @@ export function StudioCanvasStatusRail({
                     unavailableReason={alignmentSelectionDisabledReason ?? undefined}
                     icon={typeof content === "string" ? undefined : content}
                     className={typeof content === "string"
-                      ? "cursor-pointer rounded px-1.5 py-0.5 text-[0.66rem] font-bold text-fg-3 hover:bg-raised hover:text-fg"
+                      ? "cursor-pointer rounded px-1.5 py-0.5 text-xs font-bold text-fg-3 hover:bg-raised hover:text-fg"
                       : "cursor-pointer rounded p-1 text-fg-3 hover:bg-raised hover:text-fg"}
                   >
                     {typeof content === "string" ? content : null}
@@ -702,7 +702,7 @@ export function StudioCanvasStatusRail({
         <div
           data-studio-selection-command-reserve="true"
           aria-hidden="true"
-          className="flex h-full min-w-0 items-center gap-2 overflow-hidden rounded-xl border border-line/45 px-2.5 py-1.5 text-[0.7rem] text-fg-3"
+          className="flex h-full min-w-0 items-center gap-2 overflow-hidden rounded-xl border border-line/45 px-2.5 py-1.5 text-xs text-fg-3"
         >
           <span className="size-1.5 shrink-0 rounded-full bg-line" />
           <span className="truncate">

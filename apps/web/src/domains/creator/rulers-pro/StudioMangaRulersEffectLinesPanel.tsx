@@ -2,7 +2,7 @@
  * 절차적 만화 효과선(집중선·스피드선·유선·폭발선) 생성기 및
  * 다점 투시·대칭·분할 0ms 자석 스냅 통합 작업 패널.
  */
-import { Magnet, RefreshCw, Sparkles, Wand2 } from "lucide-react";
+import { Magnet, RefreshCw, Compass, Wand2 } from "lucide-react";
 import { useState } from "react";
 
 import { StudioRulersSnapTab } from "./StudioRulersSnapTab";
@@ -268,7 +268,7 @@ export function StudioMangaRulersEffectLinesPanel({
                   setEffectKind(option.id);
                   setActivePresetId(null);
                 }}
-                className={`${studioSegmentChipClass(effectKind === option.id)} min-h-9 justify-center px-1 text-[0.66rem] pointer-coarse:min-h-11`}
+                className={`${studioSegmentChipClass(effectKind === option.id)} min-h-9 justify-center px-1 text-xs pointer-coarse:min-h-11`}
               >
                 {option.label}
               </button>
@@ -284,7 +284,7 @@ export function StudioMangaRulersEffectLinesPanel({
                 title={preset.description}
                 aria-pressed={activePresetId === preset.id}
                 onClick={() => applyPreset(preset.id)}
-                className={`${studioSegmentChipClass(activePresetId === preset.id)} min-h-9 truncate px-2 text-[0.65rem] pointer-coarse:min-h-11`}
+                className={`${studioSegmentChipClass(activePresetId === preset.id)} min-h-9 truncate px-2 text-xs pointer-coarse:min-h-11`}
               >
                 {preset.label}
               </button>
@@ -359,7 +359,7 @@ export function StudioMangaRulersEffectLinesPanel({
                   disabled={disabled}
                   aria-pressed={taperMode === opt.id}
                   onClick={() => setTaperMode(opt.id)}
-                  className={`${studioSegmentChipClass(taperMode === opt.id)} min-h-8 justify-center px-1 text-[0.62rem] pointer-coarse:min-h-11`}
+                  className={`${studioSegmentChipClass(taperMode === opt.id)} min-h-8 justify-center px-1 text-xs pointer-coarse:min-h-11`}
                 >
                   {opt.label}
                 </button>
@@ -373,7 +373,7 @@ export function StudioMangaRulersEffectLinesPanel({
               disabled={disabled}
               aria-pressed={clipToCut}
               onClick={() => setClipToCut((prev) => !prev)}
-              className={`${studioSegmentChipClass(clipToCut)} min-h-9 px-2 text-[0.65rem] pointer-coarse:min-h-11`}
+              className={`${studioSegmentChipClass(clipToCut)} min-h-9 px-2 text-xs pointer-coarse:min-h-11`}
             >
               컷 프레임 클리핑 {clipToCut ? "켜짐" : "꺼짐"}
             </button>
@@ -383,7 +383,7 @@ export function StudioMangaRulersEffectLinesPanel({
                 disabled={disabled}
                 aria-pressed={dashEnabled}
                 onClick={() => setDashEnabled((prev) => !prev)}
-                className={`${studioSegmentChipClass(dashEnabled)} min-h-9 px-2 text-[0.65rem] pointer-coarse:min-h-11`}
+                className={`${studioSegmentChipClass(dashEnabled)} min-h-9 px-2 text-xs pointer-coarse:min-h-11`}
               >
                 파선 {dashEnabled ? "켜짐" : "꺼짐"}
               </button>
@@ -392,7 +392,7 @@ export function StudioMangaRulersEffectLinesPanel({
               type="button"
               disabled={disabled}
               onClick={() => setSeed((prev) => ((prev * 1664525 + 1013904223) >>> 0) % 999999 + 1)}
-              className="inline-flex min-h-9 items-center gap-1 rounded-md border border-line bg-card px-2 text-[0.65rem] font-semibold text-fg-2 transition-[background-color,border-color,color] duration-150 hover:bg-raised disabled:opacity-45 motion-reduce:transition-none pointer-coarse:min-h-11"
+              className="inline-flex min-h-9 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color] duration-150 hover:bg-raised disabled:opacity-45 motion-reduce:transition-none pointer-coarse:min-h-11"
             >
               <RefreshCw size={11} aria-hidden />
               시드 #{seed}
@@ -420,7 +420,7 @@ export function StudioMangaRulersEffectLinesPanel({
             <path d={effectResult.combinedSvgPath} fill="currentColor" fillOpacity={0.92} />
           </svg>
 
-          <div className="flex items-center justify-between gap-2 text-[0.64rem] tabular-nums text-fg-3">
+          <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-fg-3">
             <span>
               스트립 {effectResult.stats.stripCount}개 · 정점 {effectResult.stats.vertexCount}개
             </span>
@@ -434,7 +434,7 @@ export function StudioMangaRulersEffectLinesPanel({
               onClick={handleApplyToElement}
               className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-md border border-accent/50 bg-accent/12 px-2.5 text-xs font-semibold text-accent transition-[background-color,border-color] duration-150 hover:bg-accent/20 disabled:opacity-45 motion-reduce:transition-none pointer-coarse:min-h-11"
             >
-              <Sparkles size={13} aria-hidden />
+              <Compass size={13} aria-hidden />
               선택 효과선에 설정 반영
             </button>
           ) : null}

@@ -51,7 +51,7 @@ export function StudioProjectOpenRecoveryActions({
       data-studio-project-open-recovery={failureKind}
       className="mt-1.5 flex w-full flex-col gap-2 border-t border-bad/25 pt-1.5 text-fg"
     >
-      <p className="text-[11px] font-medium leading-relaxed text-fg-2">
+      <p className="text-xs font-medium leading-relaxed text-fg-2">
         {guidance}
       </p>
       <div className="flex flex-wrap items-center gap-1.5">

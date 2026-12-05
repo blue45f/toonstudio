@@ -221,7 +221,7 @@ return (
               size: "sm",
               variant: "outline",
               className: cn(
-                "h-7 gap-1 px-2 text-[11px] text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
+                "h-7 gap-1 px-2 text-xs text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               ),
@@ -241,7 +241,7 @@ return (
       {actionError ? (
         <p
           role="alert"
-          className="rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-2 text-[0.7rem] leading-relaxed text-danger"
+          className="rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-2 text-xs leading-relaxed text-danger"
         >
           {actionError}
         </p>
@@ -281,7 +281,7 @@ return (
             className={buttonClass({
               size: "sm",
               variant: "solid",
-              className: cn("h-7 px-2.5 text-[11px]", STUDIO_FOCUS_RING),
+              className: cn("h-7 px-2.5 text-xs", STUDIO_FOCUS_RING),
             })}
           >
             보기 저장
@@ -377,7 +377,7 @@ return (
                         <span className="truncate text-[12px] font-semibold text-fg">{comp.name}</span>
                         {isActive ? <StudioContextPill tone="accent">사용 중</StudioContextPill> : null}
                       </span>
-                      <span className="mt-0.5 text-[10px] text-fg-3">
+                      <span className="mt-0.5 text-xs text-fg-3">
                         보이는 레이어 {visibleCount} / {totalCount}개
                       </span>
                     </span>
@@ -439,7 +439,7 @@ return (
 
       {effectiveComps.length > 0 && onBatchExportPlan ? (
         <div className="flex items-center justify-between border-t border-line/60 pt-2">
-          <span className="text-[11px] text-fg-3">저장한 보기 {effectiveComps.length}개</span>
+          <span className="text-xs text-fg-3">저장한 보기 {effectiveComps.length}개</span>
           <button
             type="button"
             onClick={handleBatchExport}
@@ -447,7 +447,7 @@ return (
               size: "sm",
               variant: "outline",
               className: cn(
-                "h-7 gap-1.5 px-2 text-[11px] text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
+                "h-7 gap-1.5 px-2 text-xs text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               ),

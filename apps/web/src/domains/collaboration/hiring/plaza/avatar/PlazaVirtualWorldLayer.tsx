@@ -140,7 +140,7 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
               event.stopPropagation();
               onInteractLandmark(landmark.id);
             }}
-            className="group absolute left-0 top-0 inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-accent/65 bg-raised/95 px-3 py-1 text-[11px] font-semibold text-fg shadow-[var(--elevation-1)] transition-transform duration-150 hover:scale-[1.04] hover:border-accent motion-reduce:transition-none"
+            className="group absolute left-0 top-0 inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-accent/65 bg-raised/95 px-3 py-1 text-xs font-semibold text-fg shadow-[var(--elevation-1)] transition-transform duration-150 hover:scale-[1.04] hover:border-accent motion-reduce:transition-none"
             style={{ transform: `translate(${Math.round(px - 58)}px, ${Math.round(py - 22)}px)` }}
           >
             <LandmarkAmbientSvg id={landmark.id} />
@@ -167,14 +167,14 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
               <span
                 data-plaza-speech-bubble="peer"
                 data-user-content="true"
-                className="mb-1 max-w-44 truncate rounded-xl border border-accent bg-raised px-2.5 py-1 text-[11px] font-medium text-fg shadow-[var(--elevation-1)]"
+                className="mb-1 max-w-44 truncate rounded-xl border border-accent bg-raised px-2.5 py-1 text-xs font-medium text-fg shadow-[var(--elevation-1)]"
               >
                 {bubble.text}
               </span>
             ) : peer.headline ? (
               <span
                 data-user-content="true"
-                className="mb-0.5 max-w-36 truncate rounded-md border border-line-strong bg-canvas/95 px-1.5 py-0.5 text-[10px] font-medium text-fg-2"
+                className="mb-0.5 max-w-36 truncate rounded-md border border-line-strong bg-canvas/95 px-1.5 py-0.5 text-xs font-medium text-fg-2"
               >
                 {peer.headline}
               </span>
@@ -189,7 +189,7 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
             />
             <span
               data-user-content="true"
-              className="mt-0.5 max-w-24 truncate rounded bg-canvas/90 px-1.5 text-[11px] font-medium text-fg"
+              className="mt-0.5 max-w-24 truncate rounded bg-canvas/90 px-1.5 text-xs font-medium text-fg"
             >
               {peer.name}
             </span>

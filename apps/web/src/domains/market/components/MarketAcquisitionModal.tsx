@@ -3,7 +3,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
-  Sparkles,
+  Compass,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -334,12 +334,12 @@ export function MarketAcquisitionModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="market-acquire-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/65 p-4 backdrop-blur-sm"
     >
       <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-line bg-card shadow-2xl animate-hud-in duration-200">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="market-acquire-title" className="flex items-center gap-2 text-base font-bold text-fg">
-            <Sparkles className="size-4 text-accent" aria-hidden="true" />
+            <Compass className="size-4 text-accent" aria-hidden="true" />
             <span>내 소재에 추가</span>
           </h2>
           <button
@@ -358,20 +358,20 @@ export function MarketAcquisitionModal({
               <kind.icon className="size-6" aria-hidden="true" />
             </div>
             <div className="min-w-0 flex-1">
-              <span className="inline-flex rounded bg-accent/20 px-1.5 py-0.5 text-[0.62rem] font-bold text-accent">
+              <span className="inline-flex rounded bg-accent/20 px-1.5 py-0.5 text-xs font-bold text-accent">
                 {kind.label}
               </span>
               <h3 className="truncate text-sm font-bold leading-snug text-fg">{activeRecord.name}</h3>
-              <p className="text-[0.68rem] text-fg-3">
+              <p className="text-xs text-fg-3">
                 제작자: {activeRecord.publisher.name} · 설치 대상 v{activeRecord.resourceVersion}
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-xl border border-line bg-panel/60 p-3 text-[0.7rem] leading-relaxed text-fg-2">
-            <span className="flex size-5 items-center justify-center rounded-full bg-accent text-[0.62rem] font-bold text-on-accent">1</span>
+          <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-xl border border-line bg-panel/60 p-3 text-xs leading-relaxed text-fg-2">
+            <span className="flex size-5 items-center justify-center rounded-full bg-accent text-xs font-bold text-on-accent">1</span>
             <span>서버에서 같은 패키지의 현재 공개 릴리스와 제작자·종류·안정 식별자를 확인해요.</span>
-            <span className="flex size-5 items-center justify-center rounded-full bg-raised text-[0.62rem] font-bold text-fg">2</span>
+            <span className="flex size-5 items-center justify-center rounded-full bg-raised text-xs font-bold text-fg">2</span>
             <span>현재 릴리스를 내 계정에 보관하면 곧바로 Studio로 이동해 그 정확한 버전을 설치·적용해요. 별도의 설치 단계는 없어요.</span>
           </div>
 
@@ -388,7 +388,7 @@ export function MarketAcquisitionModal({
                       : "무료"}
               </span>
             </div>
-            <p className="text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="text-xs leading-relaxed text-fg-3">
               {quote?.policyNotice ?? "운영 정책과 사용권 조건을 함께 확인해 주세요. 상업 이용·수정·출처 표기 범위는 리소스별 라이선스를 따라요."}
             </p>
             <div className="border-t border-good/20 pt-2 text-xs text-fg-2">
@@ -396,9 +396,9 @@ export function MarketAcquisitionModal({
                 <CheckCircle2 className="size-3.5" aria-hidden="true" />
                 <span>{license.label}</span>
               </p>
-              <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">{license.summary}</p>
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">{license.summary}</p>
               {activeRecord.attributionText ? (
-                <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                <p className="mt-1 text-xs leading-relaxed text-fg-3">
                   출처 표기: {activeRecord.attributionText}
                 </p>
               ) : null}
@@ -437,7 +437,7 @@ export function MarketAcquisitionModal({
               onChange={(event) => setAgreed(event.target.checked)}
               className="mt-0.5 rounded border-line text-accent focus:ring-accent"
             />
-            <span className="text-[0.72rem] leading-relaxed">
+            <span className="text-xs leading-relaxed">
               표시된 라이선스와 출처 조건을 확인했어요. 이 소재를 내 계정에 보관하고, 받는 즉시 Studio에 설치·적용하겠어요.
             </span>
           </label>

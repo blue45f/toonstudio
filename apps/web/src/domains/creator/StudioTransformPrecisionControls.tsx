@@ -123,7 +123,7 @@ export function StudioTransformPrecisionControls({
           className={buttonClass({
             size: "sm",
             variant: "quiet",
-            className: cn("h-9 min-w-9 px-2 text-[0.6875rem] pointer-coarse:h-11", scaleStrokeWidth && "bg-accent-soft/60 text-accent"),
+            className: cn("h-9 min-w-9 px-2 text-xs pointer-coarse:h-11", scaleStrokeWidth && "bg-accent-soft/60 text-accent"),
           })}
         >
           선 굵기

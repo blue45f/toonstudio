@@ -8,7 +8,7 @@
  * - 붙여 넣은 키는 입력란에 남기지 않는다(가린 표기로만 보여 주고, 등록 후 메모리에서 지운다).
  * - 유료 서비스 키는 비용 청구를 확인해야 등록되고, 확인하면 자동 경로에서도 그 키를 먼저 쓴다.
  */
-import { CheckCircle2, CircleAlert, ExternalLink, KeyRound, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { CheckCircle2, CircleAlert, ExternalLink, KeyRound, Plus, Compass, Trash2, X } from "lucide-react";
 import { useId, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useInRouterContext } from "react-router-dom";
 
@@ -91,7 +91,7 @@ function costBadge(kind: "paid" | "free" | "unverified") {
       ? "border-good/35 bg-good/10 text-good"
       : "border-line bg-panel text-fg-3";
   return (
-    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[0.6875rem] font-bold ${tone}`}>
+    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold ${tone}`}>
       {kind === "paid" ? "유료" : kind === "free" ? "무료" : "확인 필요"}
     </span>
   );
@@ -347,7 +347,7 @@ export function AiQuickKeyPanel({ poolStatus, poolCheckFailed = false, onOpenAdv
         <h3 id={`${idBase}-flow-title`} className="font-bold">지금 AI는 이렇게 동작해요</h3>
         <ol className="mt-3 grid gap-2 sm:grid-cols-2" aria-labelledby={`${idBase}-flow-title`}>
           <li className="flex items-start gap-3 rounded-xl border border-line bg-card/60 p-3" data-ai-flow-step="my-keys">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-sm font-black text-accent">1</span>
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent/10 text-sm font-bold text-accent">1</span>
             <span className="min-w-0">
               <strong className="block text-sm">내 키</strong>
               <span className="mt-0.5 block text-xs leading-5 text-fg-3">
@@ -365,7 +365,7 @@ export function AiQuickKeyPanel({ poolStatus, poolCheckFailed = false, onOpenAdv
           </li>
           <li className="flex items-start gap-3 rounded-xl border border-line bg-card/60 p-3" data-ai-flow-step="toonstudio-ai">
             <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-good/10 text-good" aria-hidden>
-              <Sparkles size={15} />
+              <Compass size={15} />
             </span>
             <span className="min-w-0">
               <strong className="block text-sm">ToonStudio AI <span className="font-semibold text-good">· 키·비용 없이</span></strong>

@@ -161,7 +161,7 @@ export function TensionCutDetail({ cut, cuts, segments }: TensionCutDetailProps)
             <span className="ml-1.5 font-normal text-fg-2">{cut.summary}</span>
           )}
         </h4>
-        <p className="font-mono text-2xl font-black leading-none text-accent">
+        <p className="font-mono text-2xl font-bold leading-none text-accent">
           <span className="sr-only">{bi("긴장도", "Tension")} </span>
           {cut.tension.toFixed(2)}
         </p>
@@ -170,7 +170,7 @@ export function TensionCutDetail({ cut, cuts, segments }: TensionCutDetailProps)
         <div className="h-full rounded bg-accent" style={{ width: `${cut.tension * 100}%` }} />
       </div>
 
-      <dl className="grid grid-cols-1 gap-1.5 text-[0.68rem] sm:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-3">
         {rows.map((row) => (
           <div key={row.id} className="rounded-lg border border-line bg-card p-2">
             <dt className="text-fg-3">{row.label}</dt>
@@ -195,7 +195,7 @@ export function TensionCutDetail({ cut, cuts, segments }: TensionCutDetailProps)
         ))}
       </dl>
       {missing ? (
-        <p className="text-[0.62rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           {bi(
             "알 수 없는 근거는 0이나 중립값으로 채우지 않고 합에서 빼요. 남은 근거의 비중을 다시 맞춰 계산해요.",
             "Unknown bases are not filled with zero or a neutral value; they are dropped, and the remaining weights are renormalised.",
@@ -204,7 +204,7 @@ export function TensionCutDetail({ cut, cuts, segments }: TensionCutDetailProps)
       ) : null}
 
       {covering.length > 0 ? (
-        <ul className="flex flex-col gap-1 text-[0.68rem]">
+        <ul className="flex flex-col gap-1 text-xs">
           {covering.map((segment) => (
             <li
               key={`${segment.kind}-${segment.reason}-${segment.startIndex}`}
@@ -243,14 +243,14 @@ export function TensionSegmentList({ cuts, segments, onSelect }: TensionSegmentL
       className={cn(CARD_CLASS, "flex flex-col gap-2")}
     >
       <h4 className="text-[0.75rem] font-bold text-fg">{bi("후보 구간", "Candidate segments")}</h4>
-      <p className="text-[0.62rem] text-fg-3">
+      <p className="text-xs text-fg-3">
         {bi(
           "판정이 아니라 훑어볼 곳이에요. 일상 장면의 느슨함이나 반전의 급전개는 의도일 수 있어요.",
           "These are places to look, not verdicts. A relaxed everyday scene or a sudden twist may be intentional.",
         )}
       </p>
       {segments.length === 0 ? (
-        <p className="text-[0.68rem] text-fg-2">
+        <p className="text-xs text-fg-2">
           {bi("기준에 걸린 후보 구간이 없어요.", "No candidate segment crossed the thresholds.")}
         </p>
       ) : (
@@ -261,7 +261,7 @@ export function TensionSegmentList({ cuts, segments, onSelect }: TensionSegmentL
                 type="button"
                 onClick={() => onSelect(segment.startIndex)}
                 className={cn(
-                  "flex w-full flex-col items-start gap-0.5 rounded-lg border border-line bg-card p-2 text-left text-[0.68rem] hover:bg-raised",
+                  "flex w-full flex-col items-start gap-0.5 rounded-lg border border-line bg-card p-2 text-left text-xs hover:bg-raised",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   STUDIO_TOUCH_TARGET,
@@ -308,8 +308,8 @@ export function TensionTable({ cuts, selectedIndex }: TensionTableProps) {
         {bi("표로 보기 (곡선의 텍스트 대안)", "View as a table (text alternative to the curve)")}
       </DisclosureSummary>
       <ScrollRegion captionId={captionId} className="mt-2">
-        <table className="w-full min-w-[34rem] border-collapse text-left text-[0.68rem]">
-          <caption id={captionId} className="pb-1 text-left text-[0.62rem] text-fg-3">
+        <table className="w-full min-w-[34rem] border-collapse text-left text-xs">
+          <caption id={captionId} className="pb-1 text-left text-xs text-fg-3">
             {bi("컷별 긴장도와 계산 근거", "Per-cut tension and the basis it was computed from")}
           </caption>
           <thead>
@@ -371,7 +371,7 @@ export function TensionMethodNotes() {
       <DisclosureSummary>
         {bi("계산 방법과 한계 (모두 휴리스틱)", "How it is computed, and its limits (all heuristics)")}
       </DisclosureSummary>
-      <div className="mt-2 flex flex-col gap-3 text-[0.68rem] text-fg-2">
+      <div className="mt-2 flex flex-col gap-3 text-xs text-fg-2">
         <p className="rounded-lg border border-warn/35 bg-warn/10 p-2 text-warn">
           {bi(
             "아래 계수와 임계값은 이 저장소가 정한 값이에요. 공식 가이드, 독자 실험, 논문으로 검증하지 않았고, 긴장도는 독자 반응을 예측하지 않는 상대 지표예요. 출처가 있는 값은 표에서 따로 표시해요.",
@@ -381,7 +381,7 @@ export function TensionMethodNotes() {
 
         <div className="flex flex-col gap-1">
           <p className="font-bold text-fg">{bi("계산식", "Formula")}</p>
-          <p className="font-mono text-[0.65rem] leading-relaxed text-fg-2">
+          <p className="font-mono text-xs leading-relaxed text-fg-2">
             {formatI18nTemplate(
               bi(
                 "체류 시간(초) = (이전 컷과의 여백 + 컷 높이) ÷ {speed}px/s + 말풍선 수 × {bubble}초",
@@ -390,7 +390,7 @@ export function TensionMethodNotes() {
               { speed: dwell.speedPxPerSec, bubble: dwell.dialogueSec },
             )}
           </p>
-          <p className="font-mono text-[0.65rem] leading-relaxed text-fg-2">
+          <p className="font-mono text-xs leading-relaxed text-fg-2">
             {formatI18nTemplate(
               bi(
                 "템포 = 1 − ({dwell} − {fast}) ÷ ({slow} − {fast}), 0~1 로 자름",
@@ -399,7 +399,7 @@ export function TensionMethodNotes() {
               { dwell: bi("체류 시간", "dwell"), fast: dwell.fastSec, slow: dwell.slowSec },
             )}
           </p>
-          <p className="font-mono text-[0.65rem] leading-relaxed text-fg-2">
+          <p className="font-mono text-xs leading-relaxed text-fg-2">
             {formatI18nTemplate(
               bi(
                 "긴장도 = (감정 × {e} + 샷 × {s} + 템포 × {t}) ÷ 아는 근거의 비중 합",
@@ -412,13 +412,13 @@ export function TensionMethodNotes() {
 
         <div className="flex flex-col gap-1">
           <p className="font-bold text-fg">{bi("감정 점수", "Emotion scores")}</p>
-          <p className="font-mono text-[0.65rem] text-fg-2">
+          <p className="font-mono text-xs text-fg-2">
             {CUT_EMOTION_ORDER.map(
               (emotion) => `${t(CUT_EMOTION_LABELS[emotion])} ${TENSION_EMOTION_WEIGHT[emotion].toFixed(2)}`,
             ).join(" · ")}
           </p>
           <p className="font-bold text-fg">{bi("샷 크기 점수", "Shot-size scores")}</p>
-          <p className="font-mono text-[0.65rem] text-fg-2">
+          <p className="font-mono text-xs text-fg-2">
             {CUT_SHOT_SCALE_ORDER.map(
               (shot) => `${t(CUT_SHOT_SCALE_LABELS[shot])} ${TENSION_SHOT_WEIGHT[shot].toFixed(2)}`,
             ).join(" · ")}
@@ -427,7 +427,7 @@ export function TensionMethodNotes() {
 
         <ScrollRegion captionId={captionId}>
           <table className="w-full min-w-[26rem] border-collapse text-left">
-            <caption id={captionId} className="pb-1 text-left text-[0.62rem] text-fg-3">
+            <caption id={captionId} className="pb-1 text-left text-xs text-fg-3">
               {bi("계수와 임계값, 그리고 출처", "Coefficients, thresholds and where each comes from")}
             </caption>
             <thead>

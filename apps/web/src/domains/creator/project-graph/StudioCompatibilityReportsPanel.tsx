@@ -108,10 +108,10 @@ export function StudioCompatibilityReportsPanel({
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">
             IMPORT COMPATIBILITY
           </p>
-          <h2 id="studio-compatibility-title" className="mt-2 text-2xl font-black tracking-tight text-fg">
+          <h2 id="studio-compatibility-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {copyLocale === "ko" ? "PSD·PNG·CLIP 원본과 변환 손실" : "PSD, PNG and CLIP source fidelity"}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -149,7 +149,7 @@ export function StudioCompatibilityReportsPanel({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={cn(
-                      "inline-flex size-8 items-center justify-center rounded-lg border text-sm font-black",
+                      "inline-flex size-8 items-center justify-center rounded-lg border text-sm font-bold",
                       GRADE_STYLES[report.grade],
                     )}>
                       {report.grade}
@@ -157,28 +157,28 @@ export function StudioCompatibilityReportsPanel({
                     <span className="truncate text-sm font-bold text-fg">
                       {report.source.sourceFileName}
                     </span>
-                    <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-bold uppercase text-fg-3">
+                    <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-bold uppercase text-fg-3">
                       {report.source.sourceFormat}
                     </span>
                     {approved ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[0.62rem] font-bold text-success">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-xs font-bold text-success">
                         <ShieldCheck size={12} aria-hidden="true" />
                         {copyLocale === "ko" ? "손실 승인됨" : "Losses approved"}
                       </span>
                     ) : blocked ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-1 text-[0.62rem] font-bold text-warn">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-1 text-xs font-bold text-warn">
                         <AlertTriangle size={12} aria-hidden="true" />
                         {copyLocale === "ko" ? "승인 전 변환 금지" : "Blocked until approval"}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[0.62rem] font-bold text-success">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-xs font-bold text-success">
                         <CheckCircle2 size={12} aria-hidden="true" />
                         {copyLocale === "ko" ? "편집 보존" : "Edit-preserving"}
                       </span>
                     )}
                   </div>
                   <p className="mt-2 text-xs text-fg-2">{reportSummary(report, copyLocale)}</p>
-                  <p className="mt-1 break-all text-[0.68rem] text-fg-3">
+                  <p className="mt-1 break-all text-xs text-fg-3">
                     SHA-256 {report.source.sourceHash}
                   </p>
                   {report.items.length > 0 ? (

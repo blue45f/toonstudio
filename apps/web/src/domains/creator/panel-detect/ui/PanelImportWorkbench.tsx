@@ -67,7 +67,7 @@ export function PanelImportWorkbench({ mode, onClose, environment }: PanelImport
     <PanelImportEnvironmentContext.Provider value={env}>
       <div className="grid gap-4" data-panel-workbench={mode}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-black text-fg">
+          <p className="text-sm font-bold text-fg">
             {mode === "reflow" ? t("panelImport.mode.reflow.title") : t("panelImport.mode.cards.title")}
           </p>
           <div className="flex flex-wrap items-center gap-2">

@@ -5,7 +5,7 @@ import { fortuneCharacterDirection } from "./fortune-character-direction";
 import "./fortune-character.css";
 import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Compass } from "lucide-react";
 import type { FortuneReading } from "@toonstudio/core/fortune";
 import { TarotCardFace } from "./TarotCardFace";
 import { fortuneSceneTheme, fortuneStoryScenes } from "./fortune-cinematic-model";
@@ -42,7 +42,7 @@ export function FortuneStoryReader({ reading, cast, onCastChange }: { reading: F
     if (Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx < 0 ? 1 : -1);
   };
   return <section className="fo-story-reader" data-theme={theme} data-still={still || !canAnimate} data-large-text={largeText} aria-label={`${reading.title} 웹툰 리더`}>
-    <div className="fo-story-top"><span>오늘의 이야기</span><button type="button" aria-pressed={still} onClick={() => setStill(!still)}><Sparkles size={14} />컷 전환 효과 {still ? "켜기" : "끄기"}</button></div>
+    <div className="fo-story-top"><span>오늘의 이야기</span><button type="button" aria-pressed={still} onClick={() => setStill(!still)}><Compass size={14} />컷 전환 효과 {still ? "켜기" : "끄기"}</button></div>
     <div className="fo-cast-controls"><ComicCastPicker value={actor} onChange={chooseCast} /><div className="fo-cast-options"><button type="button" className="fo-button" aria-pressed={reaction} onClick={() => setReaction(!reaction)}>캐릭터 리액션 {reaction ? "끄기" : "켜기"}</button><button type="button" className="fo-button" aria-pressed={largeText} onClick={() => setLargeText(!largeText)}>말풍선 글자 {largeText ? "기본 크기" : "크게"}</button></div><p>캐릭터의 말투와 연출만 바뀌며, 계산 결과는 같아요.</p></div>
     <p className="fo-story-status" role="status">{position + 1} / {scenes.length} 컷 · {scene.title}</p>
     <div className="fo-story-scene" key={`${position}-${actor}`} onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { start.current = null; }}>

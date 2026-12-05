@@ -274,7 +274,7 @@ export function ProductionBatchScheduleSuite() {
             padding: "0.32rem 0.7rem",
             fontSize: "0.78rem",
             borderRadius: "8px",
-            border: "1px solid #4f46e5",
+            border: "1px solid var(--spectrum-pigment-3d, #2563eb)",
             background: "#eef2ff",
             color: "#312e81",
             fontWeight: 600,
@@ -385,7 +385,7 @@ export function ProductionBatchScheduleSuite() {
               style={{ width: "3.5rem", fontSize: "0.75rem", padding: "0.15rem 0.3rem" }}
             />
           </label>
-          <span data-testid="batch-episode-preview-readout" style={{ fontSize: "0.74rem", color: "#334155" }}>
+          <span data-testid="batch-episode-preview-readout" style={{ fontSize: "0.75rem", color: "#334155" }}>
             생성 예정: <strong>{batchPreview.createdNumbers.join(", ") || "없음"}화</strong> (기존 번호 자동 건너뜀:{" "}
             {batchPreview.skippedNumbers.join(", ") || "없음"})
           </span>
@@ -449,7 +449,7 @@ export function ProductionBatchScheduleSuite() {
                 onClick={() => setQuickAddKind(slotMode.id)}
                 style={{
                   padding: "0.18rem 0.45rem",
-                  fontSize: "0.73rem",
+                  fontSize: "0.75rem",
                   borderRadius: "4px",
                   border: "1px solid #94a3b8",
                   background: quickAddKind === slotMode.id ? "#334155" : "#ffffff",
@@ -489,7 +489,7 @@ export function ProductionBatchScheduleSuite() {
                 onClick={() => handleDeleteEpisode(ep.episodeId)}
                 style={{
                   padding: "0.15rem 0.45rem",
-                  fontSize: "0.72rem",
+                  fontSize: "0.75rem",
                   borderRadius: "4px",
                   border: "1px solid #ef4444",
                   color: "#b91c1c",
@@ -522,7 +522,7 @@ export function ProductionBatchScheduleSuite() {
               data-testid="deadline-cascade-mode-select"
               value={cascadeMode}
               onChange={(e) => setCascadeMode(e.target.value as DeadlineShiftCascadeMode)}
-              style={{ fontSize: "0.74rem", padding: "0.18rem 0.35rem" }}
+              style={{ fontSize: "0.75rem", padding: "0.18rem 0.35rem" }}
             >
               <option value="cascade">일괄 수정 (후속 회차 동일 공정 데드라인 연쇄 이동)</option>
               <option value="single">해당 일정만 수정 (단일 이동)</option>
@@ -534,7 +534,7 @@ export function ProductionBatchScheduleSuite() {
               type="button"
               data-testid="batch-generate-deadlines-inline-btn"
               onClick={handleApplyBatchDeadlines}
-              style={{ padding: "0.2rem 0.55rem", fontSize: "0.74rem", borderRadius: "6px", border: "1px solid #0284c7" }}
+              style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #0284c7" }}
             >
               주기 데드라인 일괄 생성·갱신
             </button>
@@ -542,7 +542,7 @@ export function ProductionBatchScheduleSuite() {
               type="button"
               data-testid="batch-delete-coloring-deadlines-btn"
               onClick={handleBatchDeleteDeadlines}
-              style={{ padding: "0.2rem 0.55rem", fontSize: "0.74rem", borderRadius: "6px", border: "1px solid #dc2626", color: "#b91c1c" }}
+              style={{ padding: "0.2rem 0.55rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #dc2626", color: "#b91c1c" }}
             >
               채색 공정 데드라인 일괄 삭제
             </button>
@@ -562,7 +562,7 @@ export function ProductionBatchScheduleSuite() {
                 borderRadius: "6px",
                 border: "1px solid #cbd5e1",
                 background: "#ffffff",
-                fontSize: "0.73rem",
+                fontSize: "0.75rem",
               }}
             >
               <span>
@@ -572,7 +572,7 @@ export function ProductionBatchScheduleSuite() {
                 type="button"
                 data-testid={`shift-deadline-plus2-${item.id}`}
                 onClick={() => handleShiftDeadline(item.id, 2)}
-                style={{ padding: "0.1rem 0.3rem", fontSize: "0.7rem", borderRadius: "4px", border: "1px solid #94a3b8" }}
+                style={{ padding: "0.1rem 0.3rem", fontSize: "0.75rem", borderRadius: "4px", border: "1px solid #94a3b8" }}
               >
                 +2일
               </button>
@@ -674,8 +674,8 @@ export function ProductionBatchScheduleSuite() {
                 padding: "0.3rem 0.7rem",
                 fontSize: "0.78rem",
                 borderRadius: "6px",
-                border: "1px solid #4f46e5",
-                background: "#4f46e5",
+                border: "1px solid var(--spectrum-pigment-3d, #2563eb)",
+                background: "var(--spectrum-pigment-3d, #2563eb)",
                 color: "#ffffff",
               }}
             >

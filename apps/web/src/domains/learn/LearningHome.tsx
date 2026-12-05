@@ -229,7 +229,12 @@ export function LearningHome() {
 
   return (
     <PageIntro variant="chapter" className="learn-page learn-home-page" lang="ko">
-      <a className="learn-skip-link" href={`#${LEARN_TAB_PREFIX}`}>학습 영역으로 건너뛰기</a>
+      <a
+        className="learn-skip-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50"
+        href={`#${LEARN_TAB_PREFIX}`}
+      >
+        학습 영역으로 건너뛰기
+      </a>
       {store.warning && <p className="learn-caution" role="status">{store.warning}</p>}
 
       <header className="learn-classroom-heading">

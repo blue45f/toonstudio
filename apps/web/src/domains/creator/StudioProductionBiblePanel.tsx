@@ -213,7 +213,7 @@ function TextField({
           className={CONTROL_CLASS}
         />
       )}
-      {hint && <span className="mt-1 block text-[0.65rem] leading-relaxed text-fg-3">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs leading-relaxed text-fg-3">{hint}</span>}
     </label>
   );
 }
@@ -286,7 +286,7 @@ function LinkField({
         onChange={(event) => onChange(parseListInput(event.target.value))}
         className={`${CONTROL_CLASS} resize-y font-mono text-xs`}
       />
-      <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">
         이름이 바뀌어도 연결이 끊기지 않게 표시 이름 대신 바뀌지 않는 ID를 저장해요.
       </p>
       {options.length > 0 ? (
@@ -299,7 +299,7 @@ function LinkField({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => toggle(option.id)}
-                className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border px-2.5 text-left text-[0.68rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border px-2.5 text-left text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   selected
                     ? "border-accent/50 bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -308,7 +308,7 @@ function LinkField({
                 {selected ? <Check size={12} aria-hidden /> : <Link2 size={12} aria-hidden />}
                 <span className="min-w-0">
                   <span className="block truncate">{option.label}</span>
-                  <span className="block truncate font-mono text-[0.58rem] font-normal text-fg-3">
+                  <span className="block truncate font-mono text-xs font-normal text-fg-3">
                     {option.id}
                   </span>
                 </span>
@@ -317,7 +317,7 @@ function LinkField({
           })}
         </div>
       ) : (
-        <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">{emptyHint}</p>
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">{emptyHint}</p>
       )}
     </div>
   );
@@ -538,7 +538,7 @@ export function StudioProductionBiblePanelSurface({
             </h2>
             <span
               data-studio-production-bible-local-only="true"
-              className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-[0.62rem] font-semibold ${persistenceStatus.tone}`}
+              className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-xs font-semibold ${persistenceStatus.tone}`}
             >
               <Database size={11} aria-hidden />
               {persistenceStatus.label}
@@ -552,7 +552,7 @@ export function StudioProductionBiblePanelSurface({
                 : "항목마다 공개 범위와 스포일러 회차를 정해, 작품 페이지에 붙는 공식 설정 위키를 만들어요."}
           </p>
         </div>
-        <span className="hidden rounded-full border border-line bg-card px-2.5 py-1 text-[0.68rem] tabular-nums text-fg-3 sm:inline-flex">
+        <span className="hidden rounded-full border border-line bg-card px-2.5 py-1 text-xs tabular-nums text-fg-3 sm:inline-flex">
           {view === "reference"
             ? `${bible.entries.length}/${STUDIO_PRODUCTION_BIBLE_MAX_ENTRIES}`
             : view === "promise-payoff"
@@ -613,8 +613,8 @@ export function StudioProductionBiblePanelSurface({
           >
             <Icon size={13} aria-hidden />
             {label}
-            <span className={`rounded px-1.5 py-0.5 text-[0.6rem] tabular-nums ${
-              view === id ? "bg-black/15 text-on-accent" : "bg-raised text-fg-3"
+            <span className={`rounded px-1.5 py-0.5 text-xs tabular-nums ${
+              view === id ? "bg-scrim/15 text-on-accent" : "bg-raised text-fg-3"
             }`}>
               {id === "reference"
                 ? bible.entries.length
@@ -681,7 +681,7 @@ export function StudioProductionBiblePanelSurface({
                   role="tab"
                   aria-selected={filter === id}
                   onClick={() => setFilter(id)}
-                  className={`min-h-11 shrink-0 rounded-lg border px-3 text-[0.68rem] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     filter === id
                       ? "border-accent bg-accent text-on-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -719,7 +719,7 @@ export function StudioProductionBiblePanelSurface({
                   <p className="mt-2 text-xs font-semibold text-fg-2">
                     {bible.entries.length === 0 ? frozenStatus3Text("studio.frozenStatus3.bible.emptyFirst", "첫 항목을 추가하세요") : frozenStatus3Text("studio.frozenStatus3.bible.emptyNoMatch", "조건에 맞는 항목이 없어요")}
                   </p>
-                  <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3">
                     장면은 장소와 소품을 잇는 중심이 돼요.
                   </p>
                 </div>
@@ -758,14 +758,14 @@ export function StudioProductionBiblePanelSurface({
                           <span className="block truncate text-xs font-semibold text-fg">
                             {entry.name || `이름 없는 ${meta.label}`}
                           </span>
-                          <span className="mt-0.5 block truncate font-mono text-[0.6rem] text-fg-3">
+                          <span className="mt-0.5 block truncate font-mono text-xs text-fg-3">
                             {entry.id}
                           </span>
                         </span>
                         {issueCount > 0 && (
                           <span
                             aria-label={`끊긴 연결 ${issueCount}개`}
-                            className="inline-flex shrink-0 items-center gap-0.5 text-[0.62rem] font-semibold text-warn"
+                            className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-warn"
                           >
                             <AlertTriangle size={11} aria-hidden />
                             {issueCount}
@@ -839,16 +839,16 @@ export function StudioProductionBiblePanelSurface({
                     <h3 className="truncate text-base font-bold text-fg">
                       {selectedEntry.name || `이름 없는 ${kindLabel(selectedEntry.kind)}`}
                     </h3>
-                    <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] font-semibold text-fg-3">
+                    <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
                       {kindLabel(selectedEntry.kind)}
                     </span>
                     {selectedIssues.length > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-warn/35 bg-warn/10 px-2 py-0.5 text-[0.65rem] font-semibold text-warn">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-warn/35 bg-warn/10 px-2 py-0.5 text-xs font-semibold text-warn">
                         <AlertTriangle size={11} aria-hidden /> 끊긴 연결 {selectedIssues.length}
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 break-all font-mono text-[0.65rem] text-fg-3">
+                  <p className="mt-1 break-all font-mono text-xs text-fg-3">
                     안정 ID · {selectedEntry.id}
                   </p>
                 </div>
@@ -881,7 +881,7 @@ export function StudioProductionBiblePanelSurface({
                     {selectedIssues.map((issue) => (
                       <li
                         key={`${issue.field}:${issue.referenceId}`}
-                        className="text-[0.68rem] leading-relaxed text-fg-2"
+                        className="text-xs leading-relaxed text-fg-2"
                       >
                         {resolveStudioProductionBibleIssue(issue)}
                       </li>
@@ -895,7 +895,7 @@ export function StudioProductionBiblePanelSurface({
                   <h4 id="production-bible-identity" className="text-xs font-bold text-fg">
                     정체성과 검색
                   </h4>
-                  <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3">
                     표시 이름은 바꿀 수 있지만, 연결에는 위의 바뀌지 않는 ID를 써요.
                   </p>
                 </div>
@@ -930,7 +930,7 @@ export function StudioProductionBiblePanelSurface({
                   <h4 id="production-bible-visual" className="text-xs font-bold text-fg">
                     시각 일관성
                   </h4>
-                  <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3">
                     생성 프롬프트와 작화 체크리스트가 함께 쓸 빛, 색, 형태 기준이에요.
                   </p>
                 </div>
@@ -963,7 +963,7 @@ export function StudioProductionBiblePanelSurface({
                   <h4 id="production-bible-links" className="text-xs font-bold text-fg">
                     연결과 참고 소재
                   </h4>
-                  <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3">
                     캐릭터 바이블과 소재 라이브러리는 외부 ID로 연결하고, 원본 데이터는 복제하지 않아요.
                   </p>
                 </div>

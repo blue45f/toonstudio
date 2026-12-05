@@ -25,9 +25,9 @@ import { cn } from "@/shared/lib/utils";
 // 공용 라벨 + 슬라이더 한 줄. 우측 readout은 항상 같은 폭으로 정렬한다(-100..100 수용).
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-8 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 // 톤 영역(그림자/중간톤/하이라이트) 정의 — 표시 순서·한글 라벨.
 const TONE_SECTIONS: { tone: "shadows" | "midtones" | "highlights"; label: string }[] = [
@@ -68,7 +68,7 @@ export function StudioColorBalancePanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">컬러 밸런스 (Color Balance)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">컬러 밸런스 (Color Balance)</p>
         <button
           type="button"
           onClick={onReset}
@@ -113,7 +113,7 @@ export function StudioColorBalancePanel({
             className="size-4 cursor-pointer accent-accent"
           />
         </label>
-        <p id={keepBrightnessHintId} className="text-[0.6rem] text-fg-3">
+        <p id={keepBrightnessHintId} className="text-xs text-fg-3">
           {keepBrightnessHint}
         </p>
       </div>
@@ -121,7 +121,7 @@ export function StudioColorBalancePanel({
       {/* 그림자/중간톤/하이라이트 톤 영역별 R·G·B 슬라이더 — 범위는 COLOR_BALANCE_RANGE에서. */}
       {TONE_SECTIONS.map(({ tone, label }) => (
         <div key={tone} className="space-y-1.5">
-          <p className="text-[0.66rem] font-semibold text-fg-2">{label}</p>
+          <p className="text-xs font-semibold text-fg-2">{label}</p>
           {CHANNEL_ROWS.map(({ channel, label: channelLabel }) => {
             const current = value[tone][channel] ?? 0;
             return (

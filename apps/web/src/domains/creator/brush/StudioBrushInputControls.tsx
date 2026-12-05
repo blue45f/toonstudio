@@ -40,7 +40,7 @@ export function StudioBrushInputControls({
         <span>
           <span className="block font-medium">마우스·터치 속도 필압</span>
           {touch ? (
-            <span className="block text-[0.62rem] leading-relaxed text-fg-3">
+            <span className="block text-xs leading-relaxed text-fg-3">
               스타일러스 필압이 없을 때 CSS 화면 속도로 굵기를 보완
             </span>
           ) : null}
@@ -54,7 +54,7 @@ export function StudioBrushInputControls({
       </label>
 
       {useVelocityPressure ? (
-        <label className={cx("flex items-center justify-between gap-2 text-fg-3", touch ? "text-[0.7rem]" : "text-xs")}>
+        <label className={cx("flex items-center justify-between gap-2 text-fg-3", touch ? "text-xs" : "text-xs")}>
           <span>속도 감도</span>
           <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
             <input
@@ -80,7 +80,7 @@ export function StudioBrushInputControls({
       />
 
       <div className={cx("space-y-1.5", touch ? "pt-0.5" : "")}>
-        <label className={cx("flex items-center justify-between gap-2 text-fg-3", touch ? "text-[0.7rem]" : "text-xs")}>
+        <label className={cx("flex items-center justify-between gap-2 text-fg-3", touch ? "text-xs" : "text-xs")}>
           <span className="font-medium text-fg-2">최소 굵기</span>
           <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
             <input
@@ -96,7 +96,7 @@ export function StudioBrushInputControls({
             <span className="w-9 text-right tabular-nums">{Math.round(pressureMinSize * 100)}%</span>
           </span>
         </label>
-        <p className={cx("leading-relaxed text-fg-3", touch ? "text-[0.62rem]" : "text-[0.65rem]")}>
+        <p className={cx("leading-relaxed text-fg-3", touch ? "text-xs" : "text-xs")}>
           필압 0에서도 남는 굵기 비율이에요. 0%면 아주 약한 필압은 거의 안 그려지고, CSP의 Size Min과 같은 역할이에요.
         </p>
         <div className="flex flex-wrap gap-1">
@@ -105,7 +105,7 @@ export function StudioBrushInputControls({
               key={value}
               type="button"
               className={cx(
-                "rounded-md border px-2 py-1 text-[0.65rem] tabular-nums transition-colors",
+                "rounded-md border px-2 py-1 text-xs tabular-nums transition-colors",
                 Math.abs(pressureMinSize - value) < 0.001
                   ? "border-accent/50 bg-accent-soft text-accent"
                   : "border-line bg-card/50 text-fg-3 hover:bg-card"

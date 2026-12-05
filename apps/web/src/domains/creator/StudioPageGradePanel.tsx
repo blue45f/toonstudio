@@ -54,7 +54,7 @@ export function StudioPageGradePanel({
       <StudioColorProofLauncher />
       {/* 헤더 + 초기화(기본값일 땐 비활성) */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">페이지 색보정 (전체 톤)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">페이지 색보정 (전체 톤)</p>
         <button
           type="button"
           onClick={onReset}
@@ -100,7 +100,7 @@ export function StudioPageGradePanel({
                   onChange={(e) => onPatch({ [key]: Number(e.target.value) } as Partial<PageGrade>)}
                   className="w-24 accent-accent cursor-pointer"
                 />
-                <span className="w-9 text-right text-[10px] tabular-nums text-fg-3">{format(value)}</span>
+                <span className="w-9 text-right text-xs tabular-nums text-fg-3">{format(value)}</span>
               </span>
             </label>
           );

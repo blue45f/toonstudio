@@ -547,7 +547,7 @@ export function StudioPublicationControls({
               )}
             </div>
             <div className="p-3">
-              <p className="flex items-center gap-1 text-[0.68rem] uppercase tracking-wide text-fg-3">
+              <p className="flex items-center gap-1 text-xs uppercase tracking-wide text-fg-3">
                 <Search size={11} /> toonstudio.cloud
               </p>
               <p className="mt-1 line-clamp-1 text-sm font-semibold text-fg">

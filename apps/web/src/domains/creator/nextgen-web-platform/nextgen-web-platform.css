@@ -6,7 +6,7 @@
 
 .nextgen-hub {
   --nextgen-spectrum-1: oklch(0.74 0.16 205);
-  --nextgen-spectrum-2: oklch(0.71 0.19 286);
+  --nextgen-spectrum-2: oklch(0.71 0.19 245);
   --nextgen-spectrum-3: oklch(0.76 0.17 38);
   --nextgen-spectrum-4: oklch(0.79 0.16 154);
   --nextgen-spectrum-5: oklch(0.83 0.16 84);
@@ -227,7 +227,7 @@
   border: 1px solid transparent;
   background: transparent;
   color: var(--color-fg-2);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
   word-break: keep-all;
   transition:

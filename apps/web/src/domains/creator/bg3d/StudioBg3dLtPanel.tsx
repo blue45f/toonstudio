@@ -33,7 +33,7 @@ type LtEditorSection = "line" | "tone";
 
 interface StudioBg3dLtPanelContext {
   readonly ScanLine: typeof import("lucide-react").ScanLine;
-  readonly WandSparkles: typeof import("lucide-react").WandSparkles;
+  readonly SlidersVertical: typeof import("lucide-react").SlidersVertical;
   readonly magicLayerEnabled: boolean;
   readonly setMagicLayerEnabled: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   readonly magicLayerUnavailableReason: string | null;
@@ -89,7 +89,7 @@ interface StudioBg3dLtPanelContext {
 }
 
 interface StudioBg3dMagicLayerControlProps {
-  readonly WandSparkles: typeof import("lucide-react").WandSparkles;
+  readonly SlidersVertical: typeof import("lucide-react").SlidersVertical;
   readonly enabled: boolean;
   readonly unavailableReason: string | null;
   readonly selectionName: string | null;
@@ -98,7 +98,7 @@ interface StudioBg3dMagicLayerControlProps {
 }
 
 export function StudioBg3dMagicLayerControl({
-  WandSparkles,
+  SlidersVertical,
   enabled,
   unavailableReason,
   selectionName,
@@ -159,7 +159,7 @@ export function StudioBg3dMagicLayerControl({
               enabled || (!unavailable && !busy) ? "text-fg" : "text-fg-2",
             )}
           >
-            <WandSparkles
+            <SlidersVertical
               size={14}
               className={cx(
                 "shrink-0",
@@ -204,7 +204,7 @@ export function StudioBg3dLtPanel({
 }: StudioBg3dLtPanelProps) {
   const {
     ScanLine,
-    WandSparkles,
+    SlidersVertical,
     magicLayerEnabled,
     setMagicLayerEnabled,
     magicLayerUnavailableReason,
@@ -276,7 +276,7 @@ export function StudioBg3dLtPanel({
                 </p>
 
                 <StudioBg3dMagicLayerControl
-                  WandSparkles={WandSparkles}
+                  SlidersVertical={SlidersVertical}
                   enabled={magicLayerEnabled}
                   unavailableReason={magicLayerUnavailableReason}
                   selectionName={magicLayerSelectionName}

@@ -19,7 +19,7 @@ export function StudioBg3dAssetRightsSummary({ view, id }: { readonly view: Stud
       id={id}
       title={summary}
       className={cx(
-        "mt-1 line-clamp-2 block text-[0.62rem] font-semibold leading-snug",
+        "mt-1 line-clamp-2 block text-xs font-semibold leading-snug",
         view.state.license === "unknown" ? UNCONFIRMED_TEXT : "text-fg-2",
       )}
     >
@@ -45,7 +45,7 @@ export function StudioBg3dAssetRightsDetails({ view, id, labelledBy }: StudioBg3
       aria-labelledby={labelledBy}
       className="border-t border-line/80 bg-panel/45 px-2.5 py-2"
     >
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 text-[0.66rem] leading-snug">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 text-xs leading-snug">
         {describeStudioBg3dAssetRightsRows(view).map((row) => (
           <Fragment key={row.key}>
             <dt className="font-bold text-fg-2">{row.label}</dt>

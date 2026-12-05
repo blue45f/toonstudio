@@ -55,7 +55,7 @@ function CutCell({ result }: { readonly result: CutSignalResult }) {
       {result.signals.length > 0 ? (
         <ul className="mt-1.5 grid gap-0.5">
           {result.signals.map((signal) => (
-            <li key={signal.ruleId} className="text-[0.6875rem] leading-4 text-fg-2">
+            <li key={signal.ruleId} className="text-xs leading-4 text-fg-2">
               <span className="font-semibold">{bt(cutSignalRule(signal.ruleId).label.ko, cutSignalRule(signal.ruleId).label.en)}</span>
               {" — "}
               {bt(signal.detail.ko, signal.detail.en)}
@@ -63,7 +63,7 @@ function CutCell({ result }: { readonly result: CutSignalResult }) {
           ))}
         </ul>
       ) : (
-        <p className="mt-1.5 text-[0.6875rem] leading-4 text-fg-3">{lightLabel}</p>
+        <p className="mt-1.5 text-xs leading-4 text-fg-3">{lightLabel}</p>
       )}
     </li>
   );
@@ -156,7 +156,7 @@ export function CutSignalLightsPanel({
       )}
       <fieldset className="mt-4 rounded-xl border border-line bg-panel p-3">
         <legend className="px-1 text-xs font-semibold text-fg">{bt("신호 규칙", "Signal rules")}</legend>
-        <p className="text-[0.6875rem] leading-4 text-fg-3">
+        <p className="text-xs leading-4 text-fg-3">
           {bt("끄면 그 규칙은 어떤 컷에서도 신호를 켜지 않아요.", "Turn a rule off and it stops lighting signals on every cut.")}
         </p>
         <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
@@ -179,7 +179,7 @@ export function CutSignalLightsPanel({
                       <span className="ml-1.5 font-normal text-fg-3">{bt(`${count}컷`, `${count} cuts`)}</span>
                     ) : null}
                   </span>
-                  <span className="block text-[0.6875rem] leading-4 text-fg-3">{bt(rule.description.ko, rule.description.en)}</span>
+                  <span className="block text-xs leading-4 text-fg-3">{bt(rule.description.ko, rule.description.en)}</span>
                 </label>
               </li>
             );

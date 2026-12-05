@@ -121,7 +121,7 @@ function BrushTraySelectionAlert({
       data-testid="studio-brush-tray-error-alert"
       data-error-kind={issue.kind}
       data-blocked-nodes={blockedSummary || undefined}
-      className="mt-1 flex w-full flex-wrap items-center justify-between gap-1.5 rounded-xl border border-danger/45 bg-danger/10 px-2.5 py-1.5 text-[0.62rem] leading-snug text-fg"
+      className="mt-1 flex w-full flex-wrap items-center justify-between gap-1.5 rounded-xl border border-danger/45 bg-danger/10 px-2.5 py-1.5 text-xs leading-snug text-fg"
     >
       <span className="flex min-w-0 flex-1 items-start gap-1">
         <AlertCircle size={12} className="mt-0.5 shrink-0 text-danger" aria-hidden />
@@ -139,7 +139,7 @@ function BrushTraySelectionAlert({
           }}
           onClick={onRetry}
           className={cn(
-            "flex min-h-7 items-center gap-1 rounded-lg border border-line-strong bg-card px-2 py-0.5 text-[0.6rem] font-semibold text-fg hover:bg-raised",
+            "flex min-h-7 items-center gap-1 rounded-lg border border-line-strong bg-card px-2 py-0.5 text-xs font-semibold text-fg hover:bg-raised",
             STUDIO_FOCUS_RING,
           )}
         >
@@ -157,7 +157,7 @@ function BrushTraySelectionAlert({
           }}
           onClick={onDismiss}
           className={cn(
-            "flex min-h-7 items-center rounded-lg px-1.5 py-0.5 text-[0.6rem] font-medium text-fg-2 hover:bg-raised hover:text-fg",
+            "flex min-h-7 items-center rounded-lg px-1.5 py-0.5 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg",
             STUDIO_FOCUS_RING,
           )}
         >
@@ -602,7 +602,7 @@ export function StudioBrushTray({
                   data-studio-brush-engine-chip={engineLane?.lane}
                   title={`엔진: ${engineLaneLabel}`}
                   className={cn(
-                    "absolute bottom-0.5 left-0.5 max-w-[2.4rem] truncate rounded px-0.5 text-[0.42rem] font-black leading-tight",
+                    "absolute bottom-0.5 left-0.5 max-w-[2.4rem] truncate rounded px-0.5 text-xs font-bold leading-tight",
                     active
                       ? "bg-on-accent/20 text-on-accent"
                       : "bg-accent/20 text-accent"
@@ -639,7 +639,7 @@ export function StudioBrushTray({
         title={`전체 ${STUDIO_BRUSH_LISTED_CATALOG_COUNTS.paint}종 검색, 분류, 즐겨찾기, 기본값 다시 적용`}
         data-studio-open-brush-library="true"
         className={cn(
-          "flex h-11 shrink-0 items-center gap-1 rounded-xl border border-line/70 bg-card/80 px-2 text-[0.62rem] font-bold text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
+          "flex h-11 shrink-0 items-center gap-1 rounded-xl border border-line/70 bg-card/80 px-2 text-xs font-bold text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",
           STUDIO_EASE,
           STUDIO_FOCUS_RING
         )}

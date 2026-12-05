@@ -68,11 +68,11 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl">
-            <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] text-[#7a4b21] uppercase">
+            <p className="flex items-center gap-2 text-xs font-bold tracking-[0.18em] text-[#7a4b21] uppercase">
               <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
               {tr("실전 정리 · 발표 자료", "Field guide · Seminar material")}
             </p>
-            <h2 className="mt-3 text-3xl font-black tracking-[-0.03em] text-[#191b1f]">
+            <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-[#191b1f]">
               {tr("무료로 AI 토큰을 쓰는 방법", "How to use AI tokens for free")}
             </h2>
             <p className="mt-3 text-sm leading-6 text-[#5d6470]">
@@ -82,14 +82,14 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
               )}
             </p>
           </div>
-          <p className="rounded-full border border-[#e2e5ea] bg-white px-3 py-1.5 text-xs font-semibold text-[#555c68]">
+          <p className="rounded-full border border-[#e2e5ea] bg-card px-3 py-1.5 text-xs font-semibold text-[#555c68]">
             {tr("공식 페이지 확인일", "Verified on official pages")}:{" "}
             {FREE_AI_TOKEN_GUIDE_VERIFIED_ON}
           </p>
         </div>
 
         {!hasAnyContent && normalizedQuery ? (
-          <p className="mt-8 rounded-2xl border border-dashed border-[#d7dce4] bg-white px-4 py-5 text-sm text-[#697180]">
+          <p className="mt-8 rounded-2xl border border-dashed border-[#d7dce4] bg-card px-4 py-5 text-sm text-[#697180]">
             {tr(
               "검색어와 맞는 무료 AI 방법이 없습니다.",
               "No free AI method matches your search.",
@@ -99,7 +99,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
 
         {visibleCategories.map(({ category, methods }) => (
           <div className="mt-12" key={category.id}>
-            <h3 className="text-xl font-black tracking-[-0.02em] text-[#24272c]">
+            <h3 className="text-xl font-bold tracking-[-0.02em] text-[#24272c]">
               {pickLocalized(category.title)}
             </h3>
             <p className="mt-1.5 max-w-3xl text-sm leading-6 text-[#5d6470]">
@@ -112,7 +112,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
                   : undefined;
                 return (
                   <article
-                    className="flex flex-col rounded-[1.25rem] border border-[#e2e5ea] bg-white p-5"
+                    className="flex flex-col rounded-[1.25rem] border border-[#e2e5ea] bg-card p-5"
                     key={method.id}
                   >
                     <div className="flex flex-wrap items-center gap-2">
@@ -120,7 +120,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
                         {pickLocalized(method.name)}
                       </h4>
                       {method.badge ? (
-                        <span className="rounded-full bg-[#fdf0ec] px-2 py-0.5 text-[11px] font-bold text-[#a33d1f]">
+                        <span className="rounded-full bg-[#fdf0ec] px-2 py-0.5 text-xs font-bold text-[#a33d1f]">
                           {pickLocalized(method.badge)}
                         </span>
                       ) : null}
@@ -174,7 +174,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
 
         {routes.length > 0 ? (
           <div className="mt-14">
-            <h3 className="text-xl font-black tracking-[-0.02em] text-[#24272c]">
+            <h3 className="text-xl font-bold tracking-[-0.02em] text-[#24272c]">
               {tr("툰스튜디오는 이렇게 씁니다", "How ToonStudio actually does it")}
             </h3>
             <p className="mt-1.5 max-w-3xl text-sm leading-6 text-[#5d6470]">
@@ -186,7 +186,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               {routes.map((route) => (
                 <article
-                  className="rounded-[1.25rem] border border-[#e2e5ea] bg-white p-5"
+                  className="rounded-[1.25rem] border border-[#e2e5ea] bg-card p-5"
                   key={route.id}
                 >
                   <h4 className="text-base font-bold text-[#24272c]">
@@ -198,7 +198,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
                   <ul className="mt-3 space-y-1">
                     {route.evidence.map((path) => (
                       <li key={path}>
-                        <code className="rounded bg-[#f2ede6] px-1.5 py-0.5 text-[11px] font-semibold break-all text-[#7a4b21]">
+                        <code className="rounded bg-[#f2ede6] px-1.5 py-0.5 text-xs font-semibold break-all text-[#7a4b21]">
                           {path}
                         </code>
                       </li>
@@ -212,7 +212,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
 
         {cautions.length > 0 ? (
           <div className="mt-14 rounded-[1.25rem] border border-[#f0ddc8] bg-[#fffaf3] p-5 sm:p-6">
-            <h3 className="flex items-center gap-2 text-lg font-black tracking-[-0.02em] text-[#7a3c10]">
+            <h3 className="flex items-center gap-2 text-lg font-bold tracking-[-0.02em] text-[#7a3c10]">
               <ShieldAlert aria-hidden="true" className="h-5 w-5" />
               {tr("쓰기 전에 확인할 것", "Check before you rely on it")}
             </h3>

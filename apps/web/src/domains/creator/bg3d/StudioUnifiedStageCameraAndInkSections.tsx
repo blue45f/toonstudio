@@ -1,5 +1,5 @@
 "use no memo";
-import { Eye, EyeOff, Film, MessageSquarePlus, PenTool, Sparkles, SunMedium, Wand2 } from "lucide-react";
+import { Eye, EyeOff, Film, MessageSquarePlus, PenTool, Compass, SunMedium, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { CHARACTER_CAMERA_FOCAL_PRESETS } from "../character-shaper/character-camera-optics-metrics";
@@ -144,7 +144,7 @@ export function StudioUnifiedStageShotSection({
             <Film size={13} className="text-accent" aria-hidden />
             {bt("원클릭 만화 컷 구도 감독", "1-Click Comic Panel Staging")}
           </h3>
-          <span className="text-[10px] font-semibold text-accent">{bt("카메라+시선 연동", "Cam + Gaze")}</span>
+          <span className="text-xs font-semibold text-accent">{bt("카메라+시선 연동", "Cam + Gaze")}</span>
         </div>
 
         <div className="grid grid-cols-2 gap-1.5">
@@ -165,7 +165,7 @@ export function StudioUnifiedStageShotSection({
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                 )}
               >
-                <span className="text-[10px] font-semibold text-accent">{beat.badgeKo}</span>
+                <span className="text-xs font-semibold text-accent">{beat.badgeKo}</span>
                 <span className="text-xs font-semibold">{bt(beat.labelKo, beat.labelEn)}</span>
               </button>
             );
@@ -203,7 +203,7 @@ export function StudioUnifiedStageShotSection({
           </h3>
           <span
             data-testid="unified-lens-equivalent-readout"
-            className="text-[11px] font-semibold tabular-nums text-fg-2"
+            className="text-xs font-semibold tabular-nums text-fg-2"
           >
             ~{equivalentFocalMm}mm · {currentFov.toFixed(0)}° · ×{foreshorteningPlan.depthExaggerationRatio.toFixed(2)}
           </span>
@@ -224,7 +224,7 @@ export function StudioUnifiedStageShotSection({
                   h.updateCameraLens?.((prev) => ({ ...prev, fovDegrees: focal.fovDeg }));
                 }}
                 className={cn(
-                  "min-h-8 rounded-md border px-1 text-[11px] font-semibold tabular-nums transition-colors",
+                  "min-h-8 rounded-md border px-1 text-xs font-semibold tabular-nums transition-colors",
                   active
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -281,8 +281,8 @@ export function StudioUnifiedStageShotSection({
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                 )}
               >
-                <span className="text-[10px] font-semibold text-accent">{preset.badgeKo}</span>
-                <span className="text-[11px] font-semibold">{preset.labelKo}</span>
+                <span className="text-xs font-semibold text-accent">{preset.badgeKo}</span>
+                <span className="text-xs font-semibold">{preset.labelKo}</span>
               </button>
             );
           })}
@@ -334,7 +334,7 @@ export function StudioUnifiedStageShotSection({
             type="button"
             disabled={busy}
             onClick={() => h.captureCurrentShot?.()}
-            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-accent/50 bg-accent-soft px-2.5 text-[11px] font-semibold text-accent hover:bg-accent hover:text-on-accent"
+            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-accent/50 bg-accent-soft px-2.5 text-xs font-semibold text-accent hover:bg-accent hover:text-on-accent"
           >
             {bt("+ 현재 구도 저장", "+ Save Shot")}
           </button>
@@ -359,7 +359,7 @@ export function StudioUnifiedStageShotSection({
                 key={shot.id}
                 type="button"
                 onClick={() => h.applySavedShot?.(shot.id)}
-                className="min-h-8 rounded-md border border-line bg-card px-2.5 text-[11px] font-semibold tabular-nums text-fg-2 hover:border-accent hover:text-accent"
+                className="min-h-8 rounded-md border border-line bg-card px-2.5 text-xs font-semibold tabular-nums text-fg-2 hover:border-accent hover:text-accent"
               >
                 {shot.name || `${bt("저장 컷", "Shot")} #${idx + 1}`}
               </button>
@@ -396,7 +396,7 @@ export function StudioUnifiedStageShotSection({
                 )}
               >
                 <span className="text-xs font-bold">{bt(preset.labelKo, preset.labelEn)}</span>
-                <span className="text-[10px] text-fg-3">{bt(preset.weather.badgeKo, preset.weather.badgeEn)}</span>
+                <span className="text-xs text-fg-3">{bt(preset.weather.badgeKo, preset.weather.badgeEn)}</span>
               </button>
             );
           })}
@@ -484,7 +484,7 @@ export function StudioUnifiedStageInkSection({
     <div className="divide-y divide-line">
       <section className="px-3.5 py-3.5" aria-labelledby="unified-stage-ink-style-heading">
         <div className="mb-2 flex items-center gap-1.5">
-          <Sparkles size={14} className="text-accent" aria-hidden />
+          <Compass size={14} className="text-accent" aria-hidden />
           <h3 id="unified-stage-ink-style-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
             {bt("원고 컷 작화 출력 스타일", "Manuscript Output Style")}
           </h3>
@@ -558,7 +558,7 @@ export function StudioUnifiedStageInkSection({
                 widthPx: focalCoupling.recommendedWidthPx,
               })
             }
-            className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-[11px] font-semibold tabular-nums text-fg-2 transition-colors hover:border-accent/55 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
+            className="mt-2 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold tabular-nums text-fg-2 transition-colors hover:border-accent/55 hover:bg-raised hover:text-fg disabled:opacity-45 [word-break:keep-all]"
           >
             <Wand2 size={12} className="text-accent" aria-hidden />
             {bt(focalCoupling.summaryKo, focalCoupling.summaryEn)}
@@ -585,7 +585,7 @@ export function StudioUnifiedStageInkSection({
             <MessageSquarePlus size={13} className="text-accent" aria-hidden />
             {bt("만화 감정 기호 · 말풍선 가이드", "Comic Symbols & Balloon Anchors")}
           </h3>
-          <span className="text-[10px] text-fg-3">{bt("얼굴 가림 방지", "Face-safe")}</span>
+          <span className="text-xs text-fg-3">{bt("얼굴 가림 방지", "Face-safe")}</span>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -615,7 +615,7 @@ export function StudioUnifiedStageInkSection({
         {projectedOverlays.length > 0 ? (
           <div
             data-testid="unified-comic-balloon-readout"
-            className="mt-2.5 space-y-1 text-[11px] tabular-nums text-fg-3"
+            className="mt-2.5 space-y-1 text-xs tabular-nums text-fg-3"
           >
             {projectedOverlays.slice(0, 2).map((ov, index) => (
               <p key={ov.actorId}>

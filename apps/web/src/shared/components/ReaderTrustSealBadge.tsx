@@ -133,7 +133,7 @@ export function ReaderTrustSealBadge({
       <span
         data-testid="reader-trust-seal-pill"
         className={cn(
-          "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.65rem] font-bold",
+          "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-bold",
           verified
             ? "border-good/30 bg-good/10 text-good"
             : "border-warn/30 bg-warn/10 text-warn",
@@ -163,7 +163,7 @@ export function ReaderTrustSealBadge({
           )}
           <span>{label}</span>
         </span>
-        <span className="rounded bg-raised px-2 py-0.5 font-mono text-[0.6rem] text-fg-3">
+        <span className="rounded bg-raised px-2 py-0.5 font-mono text-xs text-fg-3">
           {seal.verifiedStagesCount}/{seal.totalStagesCount} · {seal.sealDigestHash}
         </span>
       </summary>
@@ -172,13 +172,13 @@ export function ReaderTrustSealBadge({
         <p
           role="alert"
           data-testid="reader-trust-seal-revocation-alert"
-          className="mt-2 rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-1.5 text-[0.64rem] font-bold text-warn"
+          className="mt-2 rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-1.5 text-xs font-bold text-warn"
         >
           {describeInactiveSeal(liveStatus)}
         </p>
       ) : null}
       {showFacts ? (
-        <ul data-testid="reader-trust-seal-facts" className="mt-2.5 flex flex-wrap gap-1.5 text-[0.65rem] text-fg-2">
+        <ul data-testid="reader-trust-seal-facts" className="mt-2.5 flex flex-wrap gap-1.5 text-xs text-fg-2">
           <li className="inline-flex items-center gap-1 rounded-md border border-line bg-raised px-2 py-1">
             {seal.commercialAssetsCleared ? (
               <>

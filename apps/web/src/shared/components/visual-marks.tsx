@@ -20,8 +20,8 @@ const platformSizes: Record<MarkSize, string> = {
 const platformText: Record<MarkSize, string> = {
   dot: "text-[0]",
   xs: "text-[0.48rem]",
-  sm: "text-[0.58rem]",
-  md: "text-[0.72rem]",
+  sm: "text-xs",
+  md: "text-xs",
   lg: "text-[0.82rem]",
 };
 
@@ -142,7 +142,7 @@ function PlatformSymbol({
 
   if (size === "xs") {
     return (
-      <span className="relative font-display font-bold leading-none" style={markStyle({ color: "var(--mark-fg)" })}>
+      <span aria-hidden="true" className="relative font-display font-bold leading-none" style={markStyle({ color: "var(--mark-fg)" })}>
         {mark.glyph}
       </span>
     );
@@ -151,10 +151,11 @@ function PlatformSymbol({
   switch (mark.pattern) {
     case "webtoon":
       return (
-        <span className="relative grid h-[58%] w-[74%] place-items-center rounded-[0.28rem] bg-[var(--mark-plate)]">
+        <span aria-hidden="true" className="relative grid h-[58%] w-[74%] place-items-center rounded-[0.28rem] bg-[var(--mark-plate)]">
           <span className="absolute -bottom-[18%] left-[18%] h-[28%] w-[24%] rotate-[-28deg] rounded-[0.08rem] bg-[var(--mark-plate)]" />
           <span
-            className="relative font-display font-black leading-none"
+            aria-hidden="true"
+            className="relative font-display font-bold leading-none"
             style={markStyle({ color: "var(--mark-plate-text)", fontSize: detailed ? "0.38em" : "0.68em" })}
           >
             {detailed ? "WEBTOON" : "W"}
@@ -163,9 +164,10 @@ function PlatformSymbol({
       );
     case "series":
       return (
-        <span className="relative grid h-[58%] w-[76%] place-items-center rounded-[0.22rem] bg-[var(--mark-plate)]">
+        <span aria-hidden="true" className="relative grid h-[58%] w-[76%] place-items-center rounded-[0.22rem] bg-[var(--mark-plate)]">
           <span
-            className="relative font-display font-black leading-none"
+            aria-hidden="true"
+            className="relative font-display font-bold leading-none"
             style={markStyle({ color: "var(--mark-plate-text)", fontSize: detailed ? "0.42em" : "0.72em" })}
           >
             {detailed ? "series" : "S"}
@@ -174,22 +176,23 @@ function PlatformSymbol({
       );
     case "page":
       return (
-        <span className="relative grid h-[70%] w-[64%] place-items-center rounded-[0.26rem] bg-[var(--mark-plate)]">
-          <span className="font-display text-[0.9em] font-black leading-none text-[var(--mark-plate-text)]">P</span>
+        <span aria-hidden="true" className="relative grid h-[70%] w-[64%] place-items-center rounded-[0.26rem] bg-[var(--mark-plate)]">
+          <span aria-hidden="true" className="font-display text-[0.9em] font-bold leading-none text-[var(--mark-plate-text)]">P</span>
           <span className="absolute right-0 top-0 h-[30%] w-[34%] rounded-bl-[0.18rem] bg-[var(--mark-fold)]" />
         </span>
       );
     case "k-webtoon":
       return (
-        <span className="relative grid h-[70%] w-[76%] place-items-center rounded-[0.2rem]">
+        <span aria-hidden="true" className="relative grid h-[70%] w-[76%] place-items-center rounded-[0.2rem]">
           <span
-            className="font-display font-black leading-none"
+            aria-hidden="true"
+            className="font-display font-bold leading-none"
             style={markStyle({ color: "var(--mark-fg)", fontSize: detailed ? "0.44em" : "0.82em" })}
           >
             {detailed ? "KAKAO" : "K"}
           </span>
           {detailed ? (
-            <span className="absolute bottom-[12%] font-display text-[0.22em] font-bold tracking-[0.08em] text-[var(--mark-fg)]">
+            <span aria-hidden="true" className="absolute bottom-[12%] font-display text-[0.22em] font-bold tracking-[0.08em] text-[var(--mark-fg)]">
               WEBTOON
             </span>
           ) : null}
@@ -222,7 +225,7 @@ function PlatformSymbol({
       );
     case "novelpia":
       return (
-        <span className="relative font-display text-[0.98em] font-black leading-none text-[var(--mark-fg)]">
+        <span aria-hidden="true" className="relative font-display text-[0.98em] font-bold leading-none text-[var(--mark-fg)]">
           N
           <span className="absolute -right-[34%] -top-[24%] size-1.5 rotate-45 rounded-[1px] bg-[var(--mark-fg)]" />
         </span>
@@ -237,7 +240,7 @@ function PlatformSymbol({
       );
     case "bomtoon":
       return (
-        <span className="relative grid h-[68%] w-[68%] place-items-center rounded-full border-2 border-[var(--mark-fg)] font-display text-[0.68em] font-black leading-none text-[var(--mark-fg)]">
+        <span aria-hidden="true" className="relative grid h-[68%] w-[68%] place-items-center rounded-full border-2 border-[var(--mark-fg)] font-display text-[0.68em] font-bold leading-none text-[var(--mark-fg)]">
           B
           <span className="absolute -right-[8%] top-[8%] size-[26%] rounded-full bg-[var(--mark-fg)]" />
         </span>
@@ -252,14 +255,14 @@ function PlatformSymbol({
       );
     case "postype":
       return (
-        <span className="relative grid h-[68%] w-[64%] place-items-center rounded-md border-2 border-[var(--mark-fg)] font-display text-[0.72em] font-black leading-none text-[var(--mark-fg)]">
+        <span aria-hidden="true" className="relative grid h-[68%] w-[64%] place-items-center rounded-md border-2 border-[var(--mark-fg)] font-display text-[0.72em] font-bold leading-none text-[var(--mark-fg)]">
           P
           <span className="absolute bottom-[12%] right-[8%] h-[14%] w-[48%] -rotate-45 rounded-full bg-[var(--mark-fg)]" />
         </span>
       );
     case "mrblue":
       return (
-        <span className="relative grid h-[68%] w-[68%] place-items-center rounded-full border-2 border-[var(--mark-fg)] font-display text-[0.68em] font-black leading-none text-[var(--mark-fg)]">
+        <span aria-hidden="true" className="relative grid h-[68%] w-[68%] place-items-center rounded-full border-2 border-[var(--mark-fg)] font-display text-[0.68em] font-bold leading-none text-[var(--mark-fg)]">
           B
           <span className="absolute bottom-[12%] h-[18%] w-[70%] rounded-full bg-[var(--mark-fg)] opacity-65" />
         </span>
@@ -272,7 +275,7 @@ function PlatformSymbol({
       );
     case "toomics":
       return (
-        <span className="relative grid h-[70%] w-[68%] place-items-center font-display text-[0.9em] font-black leading-none text-[var(--mark-fg)]">
+        <span aria-hidden="true" className="relative grid h-[70%] w-[68%] place-items-center font-display text-[0.9em] font-bold leading-none text-[var(--mark-fg)]">
           T
           <span className="absolute bottom-[2%] h-[18%] w-[76%] rounded-full bg-[var(--mark-fg)] opacity-72" />
         </span>
@@ -288,27 +291,27 @@ function PlatformSymbol({
       );
     case "onestory":
       return (
-        <span className="relative grid h-[68%] w-[68%] place-items-center rounded-full border-2 border-[var(--mark-fg)] font-display text-[0.62em] font-black text-[var(--mark-fg)]">
+        <span aria-hidden="true" className="relative grid h-[68%] w-[68%] place-items-center rounded-full border-2 border-[var(--mark-fg)] font-display text-[0.62em] font-bold text-[var(--mark-fg)]">
           1
           <span className="absolute -right-[8%] bottom-[8%] h-[30%] w-[28%] rounded-full bg-[var(--mark-fg)]" />
         </span>
       );
     case "kyobo":
       return (
-        <span className="relative grid h-[68%] w-[68%] place-items-center font-display text-[0.86em] font-black leading-none text-[var(--mark-fg)]">
+        <span aria-hidden="true" className="relative grid h-[68%] w-[68%] place-items-center font-display text-[0.86em] font-bold leading-none text-[var(--mark-fg)]">
           K
           <span className="absolute right-0 top-[8%] h-[34%] w-[44%] rounded-full bg-[var(--mark-fg)] opacity-65" />
         </span>
       );
     case "yes24":
       return (
-        <span className="relative font-display text-[0.72em] font-black leading-none text-[var(--mark-fg)]">
+        <span aria-hidden="true" className="relative font-display text-[0.72em] font-bold leading-none text-[var(--mark-fg)]">
           24
           <span className="absolute -left-[18%] -top-[18%] size-1 rounded-full bg-[var(--mark-fg)]" />
         </span>
       );
     default:
-      return <span className="relative font-display font-bold text-[var(--mark-fg)]">{mark.glyph}</span>;
+      return <span aria-hidden="true" className="relative font-display font-bold text-[var(--mark-fg)]">{mark.glyph}</span>;
   }
 }
 
@@ -348,7 +351,7 @@ export function PlatformMark({
         "--mark-fold": `color-mix(in oklch, ${baseColor} 52%, oklch(0.95 0.01 85))`,
       } as CSSProperties}
       title={title ?? platform.name}
-      aria-hidden
+      aria-hidden="true"
     >
       <span
         className="absolute inset-x-0 top-0 h-1/2 opacity-45"
@@ -385,7 +388,7 @@ export function CollectionIcon({
       )}
       style={{ background: option.gradient }}
       title={option.label}
-      aria-hidden
+      aria-hidden="true"
     >
       <span className="absolute inset-0 bg-[radial-gradient(circle_at_25%_0%,oklch(1_0_0/0.24),transparent_54%)]" />
       <Icon size={iconSize} strokeWidth={2} className="relative drop-shadow-[0_1px_4px_oklch(0.1_0.02_70/0.45)]" />

@@ -12,7 +12,7 @@ import {
   Layers,
   Play,
   ShieldAlert,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useCallback, useMemo, useState, type ReactElement } from "react";
 
@@ -302,12 +302,12 @@ export function StudioVisualIntegrityOraclePanel({
             <article className="space-y-1.5 rounded-lg border border-line bg-card p-3" data-testid="visual-oracle-ssim-card">
               <div className="flex items-center justify-between text-xs text-fg-2">
                 <span className="font-semibold text-fg">{pick("① SSIM (구조 유사도)", "1. SSIM (Structural)")}</span>
-                <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               </div>
               <div className="text-lg font-bold text-fg tabular-nums" data-testid="visual-oracle-ssim-value">
                 {focusedAudit.ssim.score.toFixed(4)}
               </div>
-              <div className="text-[11px] text-fg-2 tabular-nums">
+              <div className="text-xs text-fg-2 tabular-nums">
                 {`L ${focusedAudit.ssim.luminance.toFixed(3)} · C ${focusedAudit.ssim.contrast.toFixed(3)} · S ${focusedAudit.ssim.structure.toFixed(3)}`}
               </div>
             </article>
@@ -320,7 +320,7 @@ export function StudioVisualIntegrityOraclePanel({
               <div className="text-lg font-bold text-fg tabular-nums" data-testid="visual-oracle-deltae-value">
                 {focusedAudit.ciede2000.meanDeltaE.toFixed(2)}
               </div>
-              <div className="text-[11px] text-fg-2 tabular-nums">
+              <div className="text-xs text-fg-2 tabular-nums">
                 {`p95 ${focusedAudit.ciede2000.p95DeltaE.toFixed(2)} · max ${focusedAudit.ciede2000.maxDeltaE.toFixed(2)}`}
               </div>
             </article>
@@ -333,7 +333,7 @@ export function StudioVisualIntegrityOraclePanel({
               <div className="text-lg font-bold text-fg tabular-nums" data-testid="visual-oracle-psnr-value">
                 {formatPsnr(focusedAudit.psnr.psnrDb, isEn)}
               </div>
-              <div className="text-[11px] text-fg-2 tabular-nums">
+              <div className="text-xs text-fg-2 tabular-nums">
                 {`RMSE ${focusedAudit.psnr.rmse.toFixed(2)} · maxAbs ${focusedAudit.psnr.maxAbsDiff}`}
               </div>
             </article>
@@ -351,7 +351,7 @@ export function StudioVisualIntegrityOraclePanel({
                   ? pick(`탐지 (${focusedAudit.alphaHalo.haloPixelCount}px)`, `Detected (${focusedAudit.alphaHalo.haloPixelCount}px)`)
                   : pick("결함 없음 (0px)", "Clean (0px)")}
               </div>
-              <div className="text-[11px] text-fg-2 tabular-nums">
+              <div className="text-xs text-fg-2 tabular-nums">
                 {pick(
                   `경계 ${focusedAudit.alphaHalo.edgePixelCount}px · 함몰 ${focusedAudit.alphaHalo.maxLuminanceDip.toFixed(1)}`,
                   `Edge ${focusedAudit.alphaHalo.edgePixelCount}px · Dip ${focusedAudit.alphaHalo.maxLuminanceDip.toFixed(1)}`,
@@ -435,7 +435,7 @@ export function StudioVisualIntegrityOraclePanel({
                   )}
 
                   {focusedAudit.reasons.length > 0 ? (
-                    <ul className="space-y-1 pt-1 text-[11px] text-fg-2">
+                    <ul className="space-y-1 pt-1 text-xs text-fg-2">
                       {focusedAudit.reasons.slice(0, 3).map((reason) => (
                         <li key={`${reason.metric}-${reason.severity}`}>
                           {`· ${isEn ? reason.messageEn : reason.messageKo}`}
@@ -473,11 +473,11 @@ export function StudioVisualIntegrityOraclePanel({
                     >
                       <div className="flex w-full items-center justify-between gap-1">
                         <span className="truncate font-semibold text-fg">{isEn ? entry.labelEn : entry.labelKo}</span>
-                        <span className={`text-[10px] font-bold uppercase ${statusTextClass(entry.status)}`}>
+                        <span className={`text-xs font-bold uppercase ${statusTextClass(entry.status)}`}>
                           {entry.status}
                         </span>
                       </div>
-                      <span className="text-[10px] text-fg-2 tabular-nums">
+                      <span className="text-xs text-fg-2 tabular-nums">
                         {`SSIM ${entry.audit.ssim.score.toFixed(3)} · ΔE ${entry.audit.ciede2000.meanDeltaE.toFixed(1)}`}
                       </span>
                     </button>

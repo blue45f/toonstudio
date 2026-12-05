@@ -25,7 +25,7 @@ import {
   Paintbrush,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Compass,
   TriangleAlert,
   X,
 } from "lucide-react";
@@ -542,15 +542,15 @@ export function StudioLayerLiftDialog({
               <h2 id={titleId} className="truncate text-sm font-bold tracking-tight text-fg">
                 컷 레이어 복원
               </h2>
-              <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-[0.6rem] font-bold text-accent">
+              <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
                 로컬 Beta
               </span>
             </div>
-            <p id={descriptionId} className="mt-0.5 truncate text-[0.7rem] leading-relaxed text-fg-3">
+            <p id={descriptionId} className="mt-0.5 truncate text-xs leading-relaxed text-fg-3">
               {sourceName} · 원본을 보존하고 배경·전경 레이어를 만들어요.
             </p>
           </div>
-          <div className="hidden shrink-0 items-center gap-1.5 text-[0.66rem] text-fg-3 sm:flex">
+          <div className="hidden shrink-0 items-center gap-1.5 text-xs text-fg-3 sm:flex">
             <span className={phase === "analyzing" ? "font-bold text-accent" : undefined}>분석</span>
             <span aria-hidden>·</span>
             <span className={phase === "review" ? "font-bold text-accent" : undefined}>보정</span>
@@ -590,7 +590,7 @@ export function StudioLayerLiftDialog({
                     disabled={disabled}
                     onClick={() => setView(entry.id)}
                     className={cn(
-                      "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-[0.7rem] font-semibold",
+                      "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold",
                       selected
                         ? "border-accent/55 bg-accent-soft text-fg"
                         : "border-transparent text-fg-3 hover:border-line hover:bg-raised hover:text-fg",
@@ -694,7 +694,7 @@ export function StudioLayerLiftDialog({
                       <Eraser size={14} aria-hidden /> 전경에서 제외
                     </button>
                   </div>
-                  <label className="ml-auto flex min-h-11 min-w-[11rem] items-center gap-2 text-[0.7rem] text-fg-2">
+                  <label className="ml-auto flex min-h-11 min-w-[11rem] items-center gap-2 text-xs text-fg-2">
                     <span className="shrink-0">크기</span>
                     <input
                       type="range"
@@ -710,7 +710,7 @@ export function StudioLayerLiftDialog({
                     <span className="w-10 text-right tabular-nums text-fg-3">{correctionRadius}px</span>
                   </label>
                 </div>
-                <p id="studio-layer-lift-correction-help" className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+                <p id="studio-layer-lift-correction-help" className="mt-1 text-xs leading-relaxed text-fg-3">
                   주황색은 전경으로 유지될 영역이에요. 빠르게 그어도 획 사이가 끊기지 않으며, 포인터를 놓을 때 한 번만 다시 합성해요.
                 </p>
               </div>
@@ -758,7 +758,7 @@ export function StudioLayerLiftDialog({
                           ? `${CONFIDENCE_LABELS[preview.confidenceBand]} · ${percent(preview.confidenceScore)}`
                           : frozenStatus5Text("studio.frozenStatus5.liftLayer.readyShort", "분석 준비")}
                 </p>
-                <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-2">
+                <p className="mt-0.5 text-xs leading-relaxed text-fg-2">
                   {phase === "error"
                     ? error ?? frozenStatus5Text("studio.frozenStatus5.liftLayer.retryAfterCheck", "이미지와 모델 상태를 확인한 뒤 다시 분석해 주세요.")
                     : progressLabel ?? "이미지 픽셀은 추론 서버에 업로드하지 않아요."}
@@ -771,7 +771,7 @@ export function StudioLayerLiftDialog({
                 <h3 id={`${id}-subject-title`} className="text-xs font-bold text-fg">
                   피사체 종류
                 </h3>
-                <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
+                <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                   분리할 대상에 맞는 로컬 모델을 골라요.
                 </p>
                 <div role="group" aria-label="피사체 종류" className="mt-2 flex gap-1.5">
@@ -791,7 +791,7 @@ export function StudioLayerLiftDialog({
                           subjectKind: kind,
                         })}
                         className={cn(
-                          "inline-flex min-h-9 flex-1 items-center justify-center rounded-lg border px-2 text-[0.7rem] font-bold disabled:opacity-45",
+                          "inline-flex min-h-9 flex-1 items-center justify-center rounded-lg border px-2 text-xs font-bold disabled:opacity-45",
                           STUDIO_EASE,
                           STUDIO_FOCUS_RING,
                           selected
@@ -805,7 +805,7 @@ export function StudioLayerLiftDialog({
                   })}
                 </div>
                 {generalSubject ? (
-                  <p className="mt-2 text-[0.66rem] leading-relaxed text-fg-3">
+                  <p className="mt-2 text-xs leading-relaxed text-fg-3">
                     일반 피사체는 기기에서 도는 범용 모델(U-2-Netp)로 사물, 동물, 소품 같은
                     두드러진 피사체를 찾아요. 처음 실행할 때 모델을 내려받아요.
                   </p>
@@ -819,13 +819,13 @@ export function StudioLayerLiftDialog({
                   <h3 id={`${id}-boundary-title`} className="text-xs font-bold text-fg">
                     자동 경계
                   </h3>
-                  <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
+                  <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                     값을 바꾼 뒤 미리보기를 갱신해요.
                   </p>
                 </div>
-                <Sparkles size={16} className="shrink-0 text-accent" aria-hidden />
+                <Compass size={16} className="shrink-0 text-accent" aria-hidden />
               </div>
-              <label className="mt-3 block text-[0.7rem] font-semibold text-fg-2">
+              <label className="mt-3 block text-xs font-semibold text-fg-2">
                 <span className="flex items-center justify-between gap-2">
                   전경 임계값
                   <span className="tabular-nums text-fg-3">{percent(options.threshold)}</span>
@@ -845,7 +845,7 @@ export function StudioLayerLiftDialog({
                   className="mt-1 h-11 w-full cursor-pointer accent-accent"
                 />
               </label>
-              <label className="mt-2 block text-[0.7rem] font-semibold text-fg-2">
+              <label className="mt-2 block text-xs font-semibold text-fg-2">
                 <span className="flex items-center justify-between gap-2">
                   경계 부드러움
                   <span className="tabular-nums text-fg-3">{percent(options.feather)}</span>
@@ -890,7 +890,7 @@ export function StudioLayerLiftDialog({
                 <h3 id={`${id}-result-title`} className="text-xs font-bold text-fg">
                   생성될 레이어
                 </h3>
-                <ol className="mt-2 space-y-1.5 text-[0.7rem]" aria-label="적용될 레이어 순서">
+                <ol className="mt-2 space-y-1.5 text-xs" aria-label="적용될 레이어 순서">
                   {[
                     ["원본 백업", "숨김 · 잠금"],
                     ["분리 배경", preview.backgroundRepairQuality === "good" ? "자동 복원" : "경계 검토 필요"],
@@ -901,7 +901,7 @@ export function StudioLayerLiftDialog({
                         {index + 1}
                       </span>
                       <span className="min-w-0 flex-1 truncate font-semibold text-fg-2">{label}</span>
-                      <span className="shrink-0 text-[0.62rem] text-fg-3">{detail}</span>
+                      <span className="shrink-0 text-xs text-fg-3">{detail}</span>
                     </li>
                   ))}
                 </ol>
@@ -911,7 +911,7 @@ export function StudioLayerLiftDialog({
                       <li
                         key={diagnostic.id}
                         className={cn(
-                          "flex items-start gap-2 rounded-lg px-2.5 py-2 text-[0.66rem] leading-relaxed",
+                          "flex items-start gap-2 rounded-lg px-2.5 py-2 text-xs leading-relaxed",
                           diagnostic.tone === "warning"
                             ? "bg-warn/10 text-warn"
                             : "bg-raised/70 text-fg-3",
@@ -930,7 +930,7 @@ export function StudioLayerLiftDialog({
               </section>
             ) : null}
 
-            <div className="mt-4 flex items-start gap-2 border-t border-line pt-4 text-[0.66rem] leading-relaxed text-fg-3">
+            <div className="mt-4 flex items-start gap-2 border-t border-line pt-4 text-xs leading-relaxed text-fg-3">
               <Image size={14} className="mt-0.5 shrink-0" aria-hidden />
               <p>
                 {generalSubject
@@ -945,7 +945,7 @@ export function StudioLayerLiftDialog({
                 id={mutationLockId}
                 role="status"
                 aria-live="polite"
-                className="mt-3 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-[0.68rem] leading-relaxed text-warn"
+                className="mt-3 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-warn"
               >
                 {mutationLockReason ?? frozenStatus5Text("studio.frozenStatus5.liftLayer.mutationLockedFallback", "현재 문서 상태에서는 결과를 적용할 수 없어요.")}
               </p>
@@ -982,7 +982,7 @@ export function StudioLayerLiftDialog({
               {phase === "applying" ? "레이어를 적용하는 중…" : "원본을 보존하고 레이어로 적용"}
             </button>
           </div>
-          <p className="mt-1.5 text-center text-[0.62rem] text-fg-3">
+          <p className="mt-1.5 text-center text-xs text-fg-3">
             적용 결과는 실행 취소 한 번으로 되돌릴 수 있어요.
           </p>
         </footer>

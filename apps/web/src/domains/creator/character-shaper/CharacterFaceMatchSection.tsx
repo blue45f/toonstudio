@@ -6,7 +6,7 @@
  * 모든 계산은 기기 안에서 하고 이미지와 표식점을 보관하지 않는다. 신원은 다루지 않는다.
  * 이 파일은 서랍이 참고 이미지를 받은 뒤에만 지연 로드된다.
  */
-import { LoaderCircle, ScanFace, Sparkles, TriangleAlert } from "lucide-react";
+import { LoaderCircle, ScanFace, Compass, TriangleAlert } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -42,12 +42,12 @@ const INDEX = faceMatchIndex as CharacterFaceMatchIndex;
 type Style = keyof typeof FACE_MATCH_STYLE_LABELS;
 
 const BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.72rem] font-semibold text-fg-2",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
   "transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
 const PRIMARY_BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/60 bg-accent px-3 text-[0.72rem] font-semibold text-on-accent",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/60 bg-accent px-3 text-xs font-semibold text-on-accent",
   "transition-colors hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
@@ -197,24 +197,24 @@ export function CharacterFaceMatchSection({ file, binding }: CharacterFaceMatchS
       data-character-face-match={phase.kind}
       className="rounded-2xl border border-line bg-card/60 p-3"
     >
-      <h3 id={headingId} className="flex items-center gap-1.5 text-[0.74rem] font-bold text-fg">
+      <h3 id={headingId} className="flex items-center gap-1.5 text-xs font-bold text-fg">
         <ScanFace size={14} aria-hidden />
         얼굴 파츠 추천
       </h3>
-      <p className="mt-1 text-[0.64rem] leading-relaxed text-fg-3">
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">
         사진이나 웹툰 그림 속 얼굴 비율을 기기 안에서 재서 얼굴형 · 눈 · 코 · 입 후보를 3개씩 골라요. 누구인지는 알아보지 않고,
         이미지와 측정 점은 저장하지 않아요. 얼굴 분석 모델은 처음 한 번 내려받아요.
       </p>
 
       {phase.kind === "idle" ? (
         <button type="button" className={cn(PRIMARY_BUTTON, "mt-2 w-full")} onClick={() => void analyze()}>
-          <Sparkles size={14} aria-hidden />
+          <Compass size={14} aria-hidden />
           이 이미지로 얼굴 파츠 추천받기
         </button>
       ) : null}
 
       {phase.kind === "detecting" ? (
-        <p className="mt-2 inline-flex items-center gap-1.5 text-[0.66rem] font-semibold text-accent">
+        <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
           <LoaderCircle size={12} aria-hidden className="animate-spin motion-reduce:animate-none" />
           얼굴을 찾는 중
         </p>
@@ -222,7 +222,7 @@ export function CharacterFaceMatchSection({ file, binding }: CharacterFaceMatchS
 
       {phase.kind === "manual" ? (
         <div className="mt-2 space-y-2">
-          <p className="flex items-start gap-1.5 rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-2 text-[0.66rem] leading-relaxed text-fg-2">
+          <p className="flex items-start gap-1.5 rounded-lg border border-warn/40 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed text-fg-2">
             <TriangleAlert size={13} aria-hidden className="mt-0.5 shrink-0 text-warn" />
             {MANUAL_MESSAGES[phase.reason]}
           </p>
@@ -243,11 +243,11 @@ export function CharacterFaceMatchSection({ file, binding }: CharacterFaceMatchS
       {phase.kind === "results" && selections ? (
         <div className="mt-2 space-y-2">
           <StyleChoice style={style} onChange={changeStyle} />
-          <p className="text-[0.64rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             {phase.report.analysis.source === "manual" ? "직접 찍은 점" : "자동으로 찾은 점"} · 전체 신뢰도 {faceMatchConfidenceLabel(phase.report.analysis.overall)}
           </p>
           {phase.report.analysis.notes.map((note) => (
-            <p key={note} className="text-[0.64rem] leading-relaxed text-warn">{note}</p>
+            <p key={note} className="text-xs leading-relaxed text-warn">{note}</p>
           ))}
           {phase.report.categories.map((category) => (
             <CategoryChoice
@@ -273,7 +273,7 @@ export function CharacterFaceMatchSection({ file, binding }: CharacterFaceMatchS
               다시 분석
             </button>
           </div>
-          {applied ? <p className="text-[0.64rem] leading-relaxed text-fg-2">{applied}</p> : null}
+          {applied ? <p className="text-xs leading-relaxed text-fg-2">{applied}</p> : null}
         </div>
       ) : null}
 
@@ -289,12 +289,12 @@ function StyleChoice({ style, onChange }: { readonly style: Style; readonly onCh
   return (
     <fieldset className="flex flex-wrap items-center gap-1.5">
       <legend className="sr-only">참고 이미지 종류</legend>
-      <span aria-hidden className="text-[0.64rem] font-semibold text-fg-2">이미지 종류</span>
+      <span aria-hidden className="text-xs font-semibold text-fg-2">이미지 종류</span>
       {(Object.keys(FACE_MATCH_STYLE_LABELS) as Style[]).map((value) => (
         <label
           key={value}
           className={cn(
-            "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[0.66rem] font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent",
+            "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent",
             style === value ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2",
           )}
         >
@@ -321,13 +321,13 @@ function CategoryChoice({
   const uncertain = category.status !== "ranked";
   return (
     <fieldset data-character-face-match-category={category.category} className="rounded-xl border border-line bg-card px-2.5 py-2">
-      <legend className="px-1 text-[0.7rem] font-bold text-fg">
+      <legend className="px-1 text-xs font-bold text-fg">
         {category.label}
-        <span className="ml-1.5 rounded-full border border-line px-1.5 py-0.5 text-[0.6rem] font-semibold text-fg-3">
+        <span className="ml-1.5 rounded-full border border-line px-1.5 py-0.5 text-xs font-semibold text-fg-3">
           신뢰도 {faceMatchConfidenceLabel(category.confidence)}
         </span>
       </legend>
-      <p className="text-[0.62rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {category.status === "unmeasured"
           ? "이 범주는 지금 점으로 잴 수 없어요. 자동 분석이 되는 정면 이미지가 필요해요."
           : `측정: ${category.reasons.join(" · ")}`}
@@ -354,7 +354,7 @@ function CategoryChoice({
           })}
         </div>
       ) : null}
-      <label className="mt-1.5 inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-[0.64rem] font-semibold text-fg-2">
+      <label className="mt-1.5 inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-semibold text-fg-2">
         <input type="radio" name={name} checked={selected === null} onChange={() => onSelect(null)} className="accent-[var(--color-accent)]" />
         {category.label}은(는) 그대로 두기
       </label>

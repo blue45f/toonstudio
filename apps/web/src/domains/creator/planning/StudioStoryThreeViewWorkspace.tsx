@@ -7,7 +7,7 @@ import {
   GitBranch,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useEffect, useId, type KeyboardEvent } from "react";
 
@@ -186,7 +186,7 @@ export function StudioStoryThreeViewWorkspace({
               );
             })}
           </div>
-          <span className="rounded-md border border-line bg-raised px-2 py-1 text-[0.7rem] font-medium text-fg-2 tabular-nums">
+          <span className="rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium text-fg-2 tabular-nums">
             Shift+Space 순환
           </span>
         </div>
@@ -290,11 +290,11 @@ export function StudioStoryThreeViewWorkspace({
                     )}
                   >
                     <div className="flex w-full items-center justify-between gap-1">
-                      <span className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.65rem] font-semibold text-fg-2 tabular-nums">
+                      <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
                         {STORY_NODE_PREFIX_LABELS_KO[node.id.prefix]} · {node.id.code}
                       </span>
                       {drift?.isStale ? (
-                        <span className="rounded border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-[0.65rem] font-semibold text-warn">
+                        <span className="rounded border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-xs font-semibold text-warn">
                           컷 수정됨
                         </span>
                       ) : null}
@@ -308,7 +308,7 @@ export function StudioStoryThreeViewWorkspace({
                             style={{ width: `${readiness.percent}%` }}
                           />
                         </div>
-                        <span className="text-[0.65rem] font-semibold text-fg-2 tabular-nums">
+                        <span className="text-xs font-semibold text-fg-2 tabular-nums">
                           {readiness.label}
                         </span>
                       </div>
@@ -359,19 +359,19 @@ export function StudioStoryThreeViewWorkspace({
                         className="size-2 shrink-0 rounded-full bg-cool"
                       />
                     ) : null}
-                    <span className="shrink-0 text-[0.68rem] text-fg-3 tabular-nums">
+                    <span className="shrink-0 text-xs text-fg-3 tabular-nums">
                       {node.id.code}
                     </span>
                     <span className="truncate">{node.title}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     {drift?.isStale ? (
-                      <span className="rounded bg-warn/15 px-1.5 py-0.5 text-[0.65rem] font-semibold text-warn">
+                      <span className="rounded bg-warn/15 px-1.5 py-0.5 text-xs font-semibold text-warn">
                         컷 수정됨
                       </span>
                     ) : null}
                     {readiness ? (
-                      <span className="rounded bg-raised px-1.5 py-0.5 text-[0.65rem] font-semibold text-fg-2 tabular-nums">
+                      <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
                         {readiness.label}
                       </span>
                     ) : null}
@@ -386,7 +386,7 @@ export function StudioStoryThreeViewWorkspace({
               <>
                 <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
                   <div>
-                    <p className="text-[0.7rem] font-semibold text-fg-3 tabular-nums">
+                    <p className="text-xs font-semibold text-fg-3 tabular-nums">
                       {STORY_NODE_PREFIX_LABELS_KO[selectedNode.id.prefix]} · {selectedNode.id.code}
                     </p>
                     <h3 className="text-base font-bold text-fg">{selectedNode.title}</h3>
@@ -445,7 +445,7 @@ export function StudioStoryThreeViewWorkspace({
                     {selectedSlots.openQuestions.length > 0 ? (
                       <div className="flex flex-col gap-2 rounded-xl border border-cool/35 bg-cool/10 p-3">
                         <div className="flex items-center gap-1.5 text-xs font-semibold text-cool">
-                          <Sparkles className="size-4 shrink-0" aria-hidden="true" />
+                          <Compass className="size-4 shrink-0" aria-hidden="true" />
                           <span>미정 항목 선택 카드</span>
                         </div>
                         {selectedSlots.openQuestions.map((question) => (
@@ -473,7 +473,7 @@ export function StudioStoryThreeViewWorkspace({
                                   >
                                     <span>{option}</span>
                                     {recommended ? (
-                                      <span className="rounded bg-accent px-1.5 py-0.5 text-[0.62rem] font-bold text-on-accent">
+                                      <span className="rounded bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent">
                                         AI 추천
                                       </span>
                                     ) : null}
@@ -519,7 +519,7 @@ export function StudioStoryThreeViewWorkspace({
                                   onClick={() =>
                                     onToggleSlotVisibility(selectedNode.key, meta.key)
                                   }
-                                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-raised px-2 text-[0.7rem] text-fg-2 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+                                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-raised px-2 text-xs text-fg-2 hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
                                 >
                                   {isHidden ? (
                                     <Eye className="size-3.5" aria-hidden="true" />
@@ -542,7 +542,7 @@ export function StudioStoryThreeViewWorkspace({
                                 className="min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
                               />
                             ) : (
-                              <p className="text-[0.7rem] text-fg-3">
+                              <p className="text-xs text-fg-3">
                                 이 컷에서는 필요 없는 칸으로 숨겨 두었어요.
                               </p>
                             )}
@@ -585,7 +585,7 @@ export function StudioStoryThreeViewWorkspace({
                     onClick={() => onSelectNode(node.key)}
                     className="inline-flex min-h-11 items-center gap-2 text-left text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
                   >
-                    <span className="rounded border border-line bg-card px-2 py-0.5 text-[0.7rem] font-semibold text-fg-2 tabular-nums">
+                    <span className="rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
                       {STORY_NODE_PREFIX_LABELS_KO[node.id.prefix]} · {node.id.code}
                     </span>
                     <span>{node.title}</span>

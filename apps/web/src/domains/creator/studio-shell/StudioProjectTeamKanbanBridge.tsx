@@ -124,26 +124,26 @@ const STATUS_META: Readonly<
   todo: {
     ko: "대기",
     en: "Waiting",
-    pillClass: "border-line-strong/80 bg-panel text-fg-2",
-    ringClass: "border-line-strong/70",
+    pillClass: "bg-panel text-fg-2",
+    ringClass: "",
   },
   in_progress: {
     ko: "진행 중",
     en: "In progress",
-    pillClass: "border-cool/45 bg-cool/15 text-cool",
-    ringClass: "border-cool/50",
+    pillClass: "bg-cool/15 text-cool",
+    ringClass: "ring-1 ring-inset ring-cool/45",
   },
   review_requested: {
     ko: "검수 요청",
     en: "Review requested",
-    pillClass: "border-warn/45 bg-warn/15 text-warn",
-    ringClass: "border-warn/55",
+    pillClass: "bg-warn/15 text-warn",
+    ringClass: "ring-1 ring-inset ring-warn/50",
   },
   approved: {
     ko: "승인 완료",
     en: "Approved",
-    pillClass: "border-good/45 bg-good/15 text-good",
-    ringClass: "border-good/55",
+    pillClass: "bg-good/15 text-good",
+    ringClass: "ring-1 ring-inset ring-good/50",
   },
 };
 
@@ -274,7 +274,7 @@ export function StudioProjectTeamKanbanBridge({
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 font-display text-[11px] font-bold tracking-wide text-accent">
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 font-display text-xs font-bold tracking-wide text-accent">
                 <Kanban size={12} aria-hidden="true" />
                 {bt("회차 제작 진행", "Episode progress")}
               </span>
@@ -306,7 +306,7 @@ export function StudioProjectTeamKanbanBridge({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href={`/production/projects/${encodedId}/production`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/45 bg-accent px-3.5 text-xs font-bold text-on-accent transition-colors duration-150 hover:bg-accent/90 active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent px-3.5 text-xs font-bold text-on-accent transition-colors duration-150 hover:bg-accent/90 active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"
             >
               <Kanban size={14} aria-hidden="true" />
               {bt("회차 진행 보기", "View episode progress")}
@@ -314,14 +314,14 @@ export function StudioProjectTeamKanbanBridge({
             </Link>
             <Link
               href={`/production/projects/${encodedId}/handoff`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong/75 bg-card/90 px-3.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:border-accent/55 hover:text-fg active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-card/90 px-3.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"
             >
               <GitBranch size={14} aria-hidden="true" />
               {bt("작업 전달 기록", "Handoff history")}
             </Link>
             <Link
               href={`/production/projects/${encodedId}/rights`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong/75 bg-card/90 px-3.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:border-accent/55 hover:text-fg active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-card/90 px-3.5 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg active:scale-[0.97] motion-reduce:transform-none motion-reduce:transition-none"
             >
               <ShieldCheck size={14} aria-hidden="true" />
               {bt("소재 이용 조건", "Asset usage terms")}
@@ -333,7 +333,7 @@ export function StudioProjectTeamKanbanBridge({
           <p
             role="status"
             data-testid="studio-kanban-live-status"
-            className="flex items-center gap-2 rounded-xl border border-good/35 bg-good/10 px-3 py-2 text-xs font-semibold text-good break-keep"
+            className="flex items-center gap-2 rounded-xl bg-good/12 px-3 py-2 text-xs font-semibold text-good break-keep"
           >
             <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
             <span>{lastAnnouncement}</span>
@@ -359,7 +359,7 @@ export function StudioProjectTeamKanbanBridge({
                 data-kanban-status={record.status}
                 data-testid={`studio-kanban-stage-card-${step.id}`}
                 className={cn(
-                  "relative flex min-w-[216px] shrink-0 snap-start flex-col justify-between gap-2.5 overflow-hidden rounded-2xl border bg-card/90 p-3 text-left transition-[transform,border-color,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-raised/70 motion-reduce:transform-none motion-reduce:transition-none lg:min-w-0",
+                  "relative flex min-w-[216px] shrink-0 snap-start flex-col justify-between gap-2.5 overflow-hidden rounded-2xl bg-card/95 p-3 text-left transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-raised/70 motion-reduce:transform-none motion-reduce:transition-none lg:min-w-0",
                   statusMeta.ringClass,
                 )}
               >
@@ -372,13 +372,13 @@ export function StudioProjectTeamKanbanBridge({
                 {/* 상단 단계 링크 + 현재 상태 배지 */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="font-mono text-[10px] font-bold tracking-wider text-fg-3">
+                    <span className="font-mono text-xs font-bold tracking-wider text-fg-3">
                       {step.stepCode}
                     </span>
                     <span
                       data-testid={`studio-kanban-stage-status-badge-${step.id}`}
                       className={cn(
-                        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold",
+                        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold",
                         statusMeta.pillClass,
                       )}
                     >
@@ -402,7 +402,7 @@ export function StudioProjectTeamKanbanBridge({
                       <span className="block truncate text-xs font-extrabold text-fg group-hover:text-accent">
                         {stageLabel}
                       </span>
-                      <span className="block truncate text-[11px] leading-4 text-fg-2">
+                      <span className="block truncate text-xs leading-4 text-fg-2">
                         {bt(step.roleKo, step.roleEn)}
                       </span>
                     </span>
@@ -411,7 +411,7 @@ export function StudioProjectTeamKanbanBridge({
 
                 {/* 상태 전환 & 담당자 지정 컨트롤 */}
                 <div className="space-y-2 border-t border-line/60 pt-2.5">
-                  <label className="block text-[11px] font-semibold text-fg-3">
+                  <label className="block text-xs font-semibold text-fg-3">
                     <span className="sr-only">{bt(`${step.ko} 진행 상태`, `${step.en} status`)}</span>
                     <select
                       aria-label={bt(`${step.ko} 진행 상태`, `${step.en} status`)}
@@ -471,10 +471,10 @@ export function StudioProjectTeamKanbanBridge({
                     data-testid={`studio-kanban-handoff-btn-${step.id}`}
                     onClick={() => handleHandoff(step.id)}
                     className={cn(
-                      "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none",
+                      "inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-bold transition-colors duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none",
                       record.status === "approved"
-                        ? "border-good/40 bg-good/12 text-good hover:bg-good/20"
-                        : "border-accent/45 bg-accent-soft text-accent hover:bg-accent hover:text-on-accent",
+                        ? "bg-good/12 text-good hover:bg-good/20"
+                        : "bg-accent-soft text-accent hover:bg-accent hover:text-on-accent",
                     )}
                   >
                     <Send size={12} aria-hidden="true" />
@@ -501,7 +501,7 @@ export function StudioProjectTeamKanbanBridge({
                 <GitBranch size={13} className="text-accent" aria-hidden="true" />
                 {bt("최근 공정 인계 기록", "Recent stage handoffs")}
               </span>
-              <span className="text-[11px] tabular-nums text-fg-3">
+              <span className="text-xs tabular-nums text-fg-3">
                 {bt(`총 ${board.handoffs.length}건`, `${board.handoffs.length} total`)}
               </span>
             </div>
@@ -531,12 +531,12 @@ export function StudioProjectTeamKanbanBridge({
                         ) : null}
                       </p>
                       {entry.memo ? (
-                        <p className="text-[11px] text-fg-2 break-keep">{entry.memo}</p>
+                        <p className="text-xs text-fg-2 break-keep">{entry.memo}</p>
                       ) : null}
                     </div>
                     <time
                       dateTime={entry.handedOffAt}
-                      className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums text-fg-3"
+                      className="inline-flex shrink-0 items-center gap-1 font-mono text-xs tabular-nums text-fg-3"
                     >
                       <Clock3 size={11} aria-hidden="true" />
                       {formatHandoffTime(entry.handedOffAt)}

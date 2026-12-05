@@ -10,7 +10,7 @@ import {
   Printer,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Wifi,
   WifiOff,
 } from "lucide-react";
@@ -139,14 +139,14 @@ export function LocalizationSixStageTab({
 
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-xl border border-line bg-card px-3 py-2 text-center">
-            <span className="block text-[0.68rem] font-semibold text-fg-3 [word-break:keep-all]">현지화 준비도</span>
-            <strong className="mt-0.5 block text-lg font-black text-fg tabular-nums">
+            <span className="block text-xs font-semibold text-fg-3 [word-break:keep-all]">현지화 준비도</span>
+            <strong className="mt-0.5 block text-lg font-bold text-fg tabular-nums">
               {pipelineResult.readinessScore}점
             </strong>
           </div>
           <div className="rounded-xl border border-line bg-card px-3 py-2 text-center">
-            <span className="block text-[0.68rem] font-semibold text-fg-3 [word-break:keep-all]">용어집 준수율</span>
-            <strong className="mt-0.5 block text-lg font-black text-success tabular-nums">
+            <span className="block text-xs font-semibold text-fg-3 [word-break:keep-all]">용어집 준수율</span>
+            <strong className="mt-0.5 block text-lg font-bold text-success tabular-nums">
               {pipelineResult.glossaryComplianceRate}%
             </strong>
           </div>
@@ -158,8 +158,8 @@ export function LocalizationSixStageTab({
         {pipelineResult.stages.map((stage) => (
           <div key={stage.stageId} className="rounded-xl border border-line bg-card p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-black text-fg [word-break:keep-all]">{stage.titleKo}</span>
-              <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[0.65rem] font-bold [word-break:keep-all]", badgeTone(stage.status))}>
+              <span className="text-xs font-bold text-fg [word-break:keep-all]">{stage.titleKo}</span>
+              <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold [word-break:keep-all]", badgeTone(stage.status))}>
                 {stage.status === "passed" ? "통과" : stage.status === "warning" ? "확인" : "차단"}
               </span>
             </div>
@@ -170,7 +170,7 @@ export function LocalizationSixStageTab({
 
       {/* 식자 결과 목록 */}
       <div className="space-y-2">
-        <h4 className="flex items-center gap-1.5 text-xs font-black text-fg [word-break:keep-all]">
+        <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
           <Globe className="size-3.5 text-accent" aria-hidden="true" />
           말풍선·효과음 자동 식자 결과 (<span className="tabular-nums">{pipelineResult.items.length}</span>건)
         </h4>
@@ -178,10 +178,10 @@ export function LocalizationSixStageTab({
           {pipelineResult.items.map((item) => (
             <article key={item.region.id} className="rounded-xl border border-line bg-card p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[0.7rem] font-bold text-accent tabular-nums">
+                <span className="text-xs font-bold text-accent tabular-nums">
                   #{item.region.readingOrder} · 컷 {item.region.cutNumber} ({item.region.kind})
                 </span>
-                <span className={cn("rounded-full border px-2 py-0.5 text-[0.65rem] font-bold tabular-nums", badgeTone(item.fit.overflow ? "fail" : "pass"))}>
+                <span className={cn("rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums", badgeTone(item.fit.overflow ? "fail" : "pass"))}>
                   {item.fit.fontSizePx}px · {item.fit.lineCount}줄
                 </span>
               </div>
@@ -189,7 +189,7 @@ export function LocalizationSixStageTab({
               <p className="mt-1 text-sm font-bold text-fg [word-break:keep-all]">
                 {item.sfxVector ? `SFX 벡터: ${item.sfxVector.localizedSfx} (${item.sfxVector.warpCurve})` : item.translation.translatedText}
               </p>
-              <p className="mt-1.5 text-[0.7rem] text-fg-3 tabular-nums [word-break:keep-all]">
+              <p className="mt-1.5 text-xs text-fg-3 tabular-nums [word-break:keep-all]">
                 클린업: {item.cleanupMask.strategy} (여백 {item.cleanupMask.dilationPx}px · 과금 0원) · {item.fit.recommendationKo}
               </p>
             </article>
@@ -199,11 +199,11 @@ export function LocalizationSixStageTab({
 
       {/* 국가별 QA 결과 */}
       <div className="rounded-xl border border-line bg-card p-3">
-        <h4 className="text-xs font-black text-fg [word-break:keep-all]">국가별 검열·읽기 방향 QA 점검</h4>
+        <h4 className="text-xs font-bold text-fg [word-break:keep-all]">국가별 검열·읽기 방향 QA 점검</h4>
         <ul className="mt-2 space-y-1.5 text-xs text-fg-2">
           {pipelineResult.qaFindings.map((finding) => (
             <li key={finding.code} className="flex items-start gap-2 [word-break:keep-all]">
-              <span className={cn("mt-0.5 shrink-0 rounded-full border px-1.5 py-0.5 text-[0.62rem] font-bold", badgeTone(finding.severity))}>
+              <span className={cn("mt-0.5 shrink-0 rounded-full border px-1.5 py-0.5 text-xs font-bold", badgeTone(finding.severity))}>
                 {finding.severity === "pass" ? "통과" : finding.severity === "warning" ? "주의" : "오류"}
               </span>
               <span>
@@ -218,7 +218,7 @@ export function LocalizationSixStageTab({
       <details className="rounded-xl border border-line bg-card p-3">
         <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-bold text-fg [word-break:keep-all]">
           <span>고유명사 용어집(Glossary) 강제 잠금 관리 ({glossary.length}개 등록)</span>
-          <span className="text-[0.7rem] text-fg-3">펼쳐서 추가</span>
+          <span className="text-xs text-fg-3">펼쳐서 추가</span>
         </summary>
         <div className="mt-3 space-y-2 border-t border-line pt-3">
           <div className="flex flex-wrap gap-1.5">
@@ -230,11 +230,11 @@ export function LocalizationSixStageTab({
           </div>
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
             <div>
-              <label htmlFor="loc-pro-gloss-src" className="block text-[0.7rem] font-bold text-fg-3">원문 고유명사</label>
+              <label htmlFor="loc-pro-gloss-src" className="block text-xs font-bold text-fg-3">원문 고유명사</label>
               <input id="loc-pro-gloss-src" value={newSourceTerm} onChange={(e) => onChangeNewSourceTerm(e.target.value)} placeholder="예: 마탑" className={cn(INPUT_BASE, "mt-1")} />
             </div>
             <div>
-              <label htmlFor="loc-pro-gloss-dst" className="block text-[0.7rem] font-bold text-fg-3">고정 번역어 ({LOCALIZATION_LANGUAGE_SPECS[targetLang].labelKo})</label>
+              <label htmlFor="loc-pro-gloss-dst" className="block text-xs font-bold text-fg-3">고정 번역어 ({LOCALIZATION_LANGUAGE_SPECS[targetLang].labelKo})</label>
               <input id="loc-pro-gloss-dst" value={newTargetTerm} onChange={(e) => onChangeNewTargetTerm(e.target.value)} placeholder="예: Magic Tower" className={cn(INPUT_BASE, "mt-1")} />
             </div>
             <div className="flex items-end">
@@ -291,11 +291,11 @@ export function JapanPrintExportTab({
       {/* 좌측: 일본 세로쓰기 + 루비 후리가나 + 세로 중 가로 */}
       <section className="space-y-3 rounded-2xl border border-line bg-card p-4" aria-label="일본 세로쓰기 조판기">
         <div className="flex items-center justify-between gap-2">
-          <h4 className="flex items-center gap-1.5 text-sm font-black text-fg [word-break:keep-all]">
+          <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
             <BookOpen className="size-4 text-accent" aria-hidden="true" />
             일본 세로쓰기(縦書き) · 루비 후리가나
           </h4>
-          <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-[0.7rem] font-bold text-fg-2 tabular-nums">
+          <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-bold text-fg-2 tabular-nums">
             루비 {tategaki.rubyCount} · 세로중가로 {tategaki.tcyCount} · {tategaki.estimatedColumns}열
           </span>
         </div>
@@ -338,7 +338,7 @@ export function JapanPrintExportTab({
               return (
                 <ruby key={`ruby-${idx}`}>
                   {token.base}
-                  <rt className="text-[0.6em] text-fg-2">{token.rt}</rt>
+                  <rt className="text-xs text-fg-2">{token.rt}</rt>
                 </ruby>
               );
             }
@@ -360,18 +360,18 @@ export function JapanPrintExportTab({
       {/* 우측: CMYK 3mm 도련 + 재단선 + ICC + 300 DPI PDF/X-1a 프리플라이트 */}
       <section className="space-y-3 rounded-2xl border border-line bg-card p-4" aria-label="단행본 인쇄 CMYK PDF/X-1a 검수">
         <div className="flex items-center justify-between gap-2">
-          <h4 className="flex items-center gap-1.5 text-sm font-black text-fg [word-break:keep-all]">
+          <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
             <Printer className="size-4 text-accent" aria-hidden="true" />
             단행본 CMYK · PDF/X-1a 프리플라이트
           </h4>
-          <span className={cn("rounded-full border px-2.5 py-0.5 text-[0.7rem] font-bold [word-break:keep-all]", badgeTone(printPkg.passed ? "pass" : "fail"))}>
+          <span className={cn("rounded-full border px-2.5 py-0.5 text-xs font-bold [word-break:keep-all]", badgeTone(printPkg.passed ? "pass" : "fail"))}>
             {printPkg.passed ? "인쇄 출고 가능" : `보완 필요 ${printPkg.blockingCount}건`}
           </span>
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2">
           <div>
-            <label htmlFor="loc-pro-trim" className="block text-[0.7rem] font-bold text-fg-2">단행본 판형</label>
+            <label htmlFor="loc-pro-trim" className="block text-xs font-bold text-fg-2">단행본 판형</label>
             <select id="loc-pro-trim" value={trimPresetId} onChange={(e) => onChangeTrimPresetId(e.target.value as PrintTrimPresetId)} className={cn(INPUT_BASE, "mt-1")}>
               {Object.values(PRINT_TRIM_PRESETS).map((preset) => (
                 <option key={preset.id} value={preset.id}>{preset.labelKo}</option>
@@ -379,7 +379,7 @@ export function JapanPrintExportTab({
             </select>
           </div>
           <div>
-            <label htmlFor="loc-pro-icc" className="block text-[0.7rem] font-bold text-fg-2">ICC 색 프로파일</label>
+            <label htmlFor="loc-pro-icc" className="block text-xs font-bold text-fg-2">ICC 색 프로파일</label>
             <select id="loc-pro-icc" value={iccProfileId} onChange={(e) => onChangeIccProfileId(e.target.value as PrintIccProfileId)} className={cn(INPUT_BASE, "mt-1")}>
               {Object.values(PRINT_ICC_PROFILES).map((icc) => (
                 <option key={icc.id} value={icc.id}>{icc.id} (잉크 ≤ {icc.maxTacPercent}%)</option>
@@ -387,26 +387,26 @@ export function JapanPrintExportTab({
             </select>
           </div>
           <div>
-            <label htmlFor="loc-pro-bleed" className="block text-[0.7rem] font-bold text-fg-2">도련 여백 (mm)</label>
+            <label htmlFor="loc-pro-bleed" className="block text-xs font-bold text-fg-2">도련 여백 (mm)</label>
             <input id="loc-pro-bleed" type="number" min={0} max={10} step={0.5} value={bleedMm} onChange={(e) => onChangeBleedMm(Number(e.target.value))} className={cn(INPUT_BASE, "mt-1 tabular-nums")} />
           </div>
           <div>
-            <label htmlFor="loc-pro-dpi" className="block text-[0.7rem] font-bold text-fg-2">출력 해상도 (DPI)</label>
+            <label htmlFor="loc-pro-dpi" className="block text-xs font-bold text-fg-2">출력 해상도 (DPI)</label>
             <input id="loc-pro-dpi" type="number" min={72} max={600} step={50} value={dpi} onChange={(e) => onChangeDpi(Number(e.target.value))} className={cn(INPUT_BASE, "mt-1 tabular-nums")} />
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
           <div className="rounded-xl border border-line bg-panel p-2">
-            <span className="block text-[0.65rem] text-fg-3">도련 포함 크기</span>
+            <span className="block text-xs text-fg-3">도련 포함 크기</span>
             <strong className="text-fg">{printPkg.bleedBoxMm.width}×{printPkg.bleedBoxMm.height}mm</strong>
           </div>
           <div className="rounded-xl border border-line bg-panel p-2">
-            <span className="block text-[0.65rem] text-fg-3">인쇄 픽셀 ({printPkg.dpi} DPI)</span>
+            <span className="block text-xs text-fg-3">인쇄 픽셀 ({printPkg.dpi} DPI)</span>
             <strong className="text-fg">{printPkg.pixelSizeAtDpi.widthPx}×{printPkg.pixelSizeAtDpi.heightPx}</strong>
           </div>
           <div className="rounded-xl border border-line bg-panel p-2">
-            <span className="block text-[0.65rem] text-fg-3">책등 · 재단선</span>
+            <span className="block text-xs text-fg-3">책등 · 재단선</span>
             <strong className="text-fg">{printPkg.spineWidthMm}mm · {printPkg.cropMarks.length}선</strong>
           </div>
         </div>
@@ -417,7 +417,7 @@ export function JapanPrintExportTab({
               <span className="text-fg-2 [word-break:keep-all]">
                 <strong className="text-fg">{check.labelKo}</strong> · {check.detailKo}
               </span>
-              <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[0.62rem] font-bold", badgeTone(check.status))}>
+              <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold", badgeTone(check.status))}>
                 {check.status === "pass" ? "적합" : "부적합"}
               </span>
             </li>
@@ -427,7 +427,7 @@ export function JapanPrintExportTab({
         <details className="rounded-xl border border-line bg-panel p-2.5 text-xs">
           <summary className="flex min-h-11 cursor-pointer items-center justify-between font-bold text-fg [word-break:keep-all]">
             <span>PDF/X-1a:2001 메타데이터 · CMYK 잉크 총량(TAC) 상세</span>
-            <span className="text-[0.68rem] text-fg-3 tabular-nums">TAC {sampleCmyk.tacPercent}%</span>
+            <span className="text-xs text-fg-3 tabular-nums">TAC {sampleCmyk.tacPercent}%</span>
           </summary>
           <p className="mt-2 text-fg-2 tabular-nums">
             규격: {printPkg.pdfxVersion} ({printPkg.isoStandard}) · 색공간: {printPkg.colorSpace} · 제본: {printPkg.bindingDirection}
@@ -461,7 +461,7 @@ export function NovelTo3dBlockingTab({
     <div className="space-y-4">
       <div className="rounded-2xl border border-line bg-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="loc-pro-novel-input" className="flex items-center gap-1.5 text-sm font-black text-fg [word-break:keep-all]">
+          <label htmlFor="loc-pro-novel-input" className="flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
             <Film className="size-4 text-accent" aria-hidden="true" />
             한국어 웹소설·대본 원문 입력 (ManyFast 3D 자동 컷 블로킹)
           </label>
@@ -489,14 +489,14 @@ export function NovelTo3dBlockingTab({
         {blockingSheet.cuts.map((cut) => (
           <article key={cut.cutNumber} className="rounded-2xl border border-line bg-card p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-black text-accent tabular-nums">
+              <span className="text-xs font-bold text-accent tabular-nums">
                 CUT #{cut.cutNumber} · {cut.cameraShot} ({cut.cameraAngle} · {cut.focalLengthMm}mm)
               </span>
-              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.68rem] font-bold text-fg-2 [word-break:keep-all]">
+              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-bold text-fg-2 [word-break:keep-all]">
                 {cut.emotionCue}
               </span>
             </div>
-            <p className="mt-1 text-[0.7rem] font-semibold text-fg-3 [word-break:keep-all]">
+            <p className="mt-1 text-xs font-semibold text-fg-3 [word-break:keep-all]">
               3D 배경: {cut.backgroundSet.nameKo} ({cut.backgroundSet.timeOfDay} · {cut.backgroundSet.lightingPreset})
             </p>
             {cut.dialogueText ? (
@@ -507,7 +507,7 @@ export function NovelTo3dBlockingTab({
               <p className="mt-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">{cut.actionNote}</p>
             )}
             {cut.characters.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[0.68rem] tabular-nums text-fg-3">
+              <div className="mt-2 flex flex-wrap gap-1.5 text-xs tabular-nums text-fg-3">
                 {cut.characters.map((ch) => (
                   <span key={`${cut.cutNumber}-${ch.characterId}`} className="rounded-lg border border-line bg-panel px-2 py-0.5">
                     {ch.name} ({ch.position.x}m, y={ch.position.y}, z={ch.position.z}m · {ch.yawDeg}°) · 시드 {ch.seed}
@@ -585,11 +585,11 @@ export function LocalAiCollabSyncTab({
       {/* 섹션 A: 과금 0원 로컬 ComfyUI + BYOK 브리지 */}
       <section className="space-y-3 rounded-2xl border border-line bg-card p-4" aria-label="로컬 ComfyUI 및 BYOK 브리지">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="flex items-center gap-1.5 text-sm font-black text-fg [word-break:keep-all]">
+          <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
             <Cpu className="size-4 text-accent" aria-hidden="true" />
             과금 0원 로컬 ComfyUI (127.0.0.1:8188) · BYOK 브리지
           </h4>
-          <span className="inline-flex items-center gap-1 rounded-full border border-success/35 bg-success-soft/15 px-2.5 py-0.5 text-[0.7rem] font-bold text-success [word-break:keep-all]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-success/35 bg-success-soft/15 px-2.5 py-0.5 text-xs font-bold text-success [word-break:keep-all]">
             <ShieldCheck className="size-3.5" aria-hidden="true" />
             외부 유료 자동 호출 0건 보장
           </span>
@@ -597,7 +597,7 @@ export function LocalAiCollabSyncTab({
 
         <div className="grid gap-3 md:grid-cols-3">
           <div>
-            <label htmlFor="loc-pro-comfy-mode" className="block text-[0.7rem] font-bold text-fg-2">ControlNet 제어 방식</label>
+            <label htmlFor="loc-pro-comfy-mode" className="block text-xs font-bold text-fg-2">ControlNet 제어 방식</label>
             <select id="loc-pro-comfy-mode" value={comfyMode} onChange={(e) => onChangeComfyMode(e.target.value as ComfyUiControlNetMode)} className={cn(INPUT_BASE, "mt-1")}>
               {COMFYUI_CONTROLNET_MODES.map((m) => (
                 <option key={m} value={m}>{CONTROLNET_PRESETS[m].labelKo}</option>
@@ -605,7 +605,7 @@ export function LocalAiCollabSyncTab({
             </select>
           </div>
           <div>
-            <label htmlFor="loc-pro-byok-provider" className="block text-[0.7rem] font-bold text-fg-2">실행 백엔드 (BYOK 정책)</label>
+            <label htmlFor="loc-pro-byok-provider" className="block text-xs font-bold text-fg-2">실행 백엔드 (BYOK 정책)</label>
             <select id="loc-pro-byok-provider" value={byokProvider} onChange={(e) => onChangeByokProvider(e.target.value as ByokProviderId)} className={cn(INPUT_BASE, "mt-1")}>
               {BYOK_PROVIDER_IDS.map((p) => (
                 <option key={p} value={p}>{p === "local-comfyui" ? "로컬 ComfyUI (127.0.0.1:8188 · 0원)" : `${p} (자동 유료 호출 차단)`}</option>
@@ -613,19 +613,19 @@ export function LocalAiCollabSyncTab({
             </select>
           </div>
           <div className="rounded-xl border border-line bg-panel px-3 py-2 text-xs">
-            <span className="block text-[0.68rem] text-fg-3">캐릭터 DNA 시드 잠금</span>
+            <span className="block text-xs text-fg-3">캐릭터 DNA 시드 잠금</span>
             <strong className="block text-fg tabular-nums">{activeDna.name} · #{activeDna.seed}</strong>
           </div>
         </div>
 
         <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
           <div>
-            <label htmlFor="loc-pro-comfy-prompt" className="block text-[0.7rem] font-bold text-fg-2">컷 생성 프롬프트</label>
+            <label htmlFor="loc-pro-comfy-prompt" className="block text-xs font-bold text-fg-2">컷 생성 프롬프트</label>
             <input id="loc-pro-comfy-prompt" value={comfyPrompt} onChange={(e) => onChangeComfyPrompt(e.target.value)} className={cn(INPUT_BASE, "mt-1")} />
           </div>
           <div className="flex items-end">
             <button type="button" disabled={comfyBusy} onClick={onRunComfyDryRun} className={BTN_PRIMARY}>
-              <Sparkles className="size-3.5" aria-hidden="true" />
+              <Compass className="size-3.5" aria-hidden="true" />
               {comfyBusy ? "확인 중..." : "로컬 연결 / Dry-Run 실행"}
             </button>
           </div>
@@ -640,7 +640,7 @@ export function LocalAiCollabSyncTab({
                 <span>생성된 ComfyUI ControlNet 워크플로 JSON ({comfyResult.workflow.nodeCount}노드 · 예상 VRAM {comfyResult.workflow.estimatedVramGb}GB)</span>
                 <span className="tabular-nums">외부 과금 {comfyResult.externalPaidAutoCallsCount}건</span>
               </summary>
-              <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-line bg-card p-2 text-[0.68rem] text-fg-2">
+              <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-line bg-card p-2 text-xs text-fg-2">
                 {JSON.stringify(comfyResult.workflow.prompt, null, 2)}
               </pre>
             </details>
@@ -653,7 +653,7 @@ export function LocalAiCollabSyncTab({
         <section className="space-y-3 rounded-2xl border border-line bg-card p-4" aria-label={t(OFFLINE_SYNC_COPY.title)}>
           <p className="text-xs text-fg-2">{t(OFFLINE_SYNC_COPY.session)}</p>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="flex items-center gap-1.5 text-sm font-black text-fg [word-break:keep-all]">
+            <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
               {syncSnapshot.networkStatus === "offline" ? <WifiOff className="size-4 text-warning" aria-hidden="true" /> : <Wifi className="size-4 text-success" aria-hidden="true" />}
               {t(OFFLINE_SYNC_COPY.title)}
             </h4>
@@ -674,15 +674,15 @@ export function LocalAiCollabSyncTab({
 
           <div className="grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
             <div className="rounded-xl border border-line bg-panel p-2">
-              <span className="block text-[0.65rem] text-fg-3">대기 큐</span>
+              <span className="block text-xs text-fg-3">대기 큐</span>
               <strong className="text-fg">{pendingCount}건</strong>
             </div>
             <div className="rounded-xl border border-line bg-panel p-2">
-              <span className="block text-[0.65rem] text-fg-3">{t(OFFLINE_SYNC_COPY.reflected)}</span>
+              <span className="block text-xs text-fg-3">{t(OFFLINE_SYNC_COPY.reflected)}</span>
               <strong className="text-success">{syncSnapshot.syncedOpCount}건</strong>
             </div>
             <div className="rounded-xl border border-line bg-panel p-2">
-              <span className="block text-[0.65rem] text-fg-3">스토리지</span>
+              <span className="block text-xs text-fg-3">스토리지</span>
               <strong className="text-fg">{syncSnapshot.storageBackend}</strong>
             </div>
           </div>
@@ -704,11 +704,11 @@ export function LocalAiCollabSyncTab({
 
         <section className="space-y-3 rounded-2xl border border-line bg-card p-4" aria-label="가상 스튜디오 근접 원고 합평 테이블">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="flex items-center gap-1.5 text-sm font-black text-fg [word-break:keep-all]">
+            <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
               <MapPin className="size-4 text-accent" aria-hidden="true" />
               가상 스튜디오 근접 합평 테이블
             </h4>
-            <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-[0.7rem] font-bold text-fg-2 tabular-nums">
+            <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-bold text-fg-2 tabular-nums">
               테이블 결합 {proximityEval.joinedTableIds.length}명 · 음성 {proximityEval.activeVoicePairCount}쌍
             </span>
           </div>
@@ -723,7 +723,7 @@ export function LocalAiCollabSyncTab({
                     <span className="tabular-nums text-fg-3">({p.x}m, {p.y}m)</span>
                   </span>
                   {joined ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-success/35 bg-success-soft/15 px-2 py-0.5 text-[0.65rem] font-bold text-success">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-success/35 bg-success-soft/15 px-2 py-0.5 text-xs font-bold text-success">
                       <CheckCircle2 className="size-3" aria-hidden="true" /> 합평 결합
                     </span>
                   ) : (
@@ -754,7 +754,7 @@ export function LocalAiCollabSyncTab({
           <details className="rounded-xl border border-line bg-panel p-2.5 text-xs">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between font-bold text-fg [word-break:keep-all]">
               <span>공동 컷 코멘트 핀 ({reviewTable.commentPins.length}건)</span>
-              <span className="text-[0.68rem] text-fg-3">펼쳐서 관리</span>
+              <span className="text-xs text-fg-3">펼쳐서 관리</span>
             </summary>
             <div className="mt-2 space-y-1.5 border-t border-line pt-2">
               {reviewTable.commentPins.map((pin) => (

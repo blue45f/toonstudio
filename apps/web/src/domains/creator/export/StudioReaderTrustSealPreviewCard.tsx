@@ -282,7 +282,7 @@ export function StudioReaderTrustSealPreviewCard({
         </div>
         <span
           data-testid="reader-trust-seal-preview-status"
-          className="inline-flex items-center gap-1 rounded bg-warn/10 px-2 py-0.5 text-[0.62rem] font-bold text-warn"
+          className="inline-flex items-center gap-1 rounded bg-warn/10 px-2 py-0.5 text-xs font-bold text-warn"
         >
           {statusLabel}
         </span>
@@ -290,14 +290,14 @@ export function StudioReaderTrustSealPreviewCard({
 
       <p
         data-testid="reader-trust-seal-preview-note"
-        className="text-[0.64rem] leading-relaxed text-fg-2 [word-break:keep-all]"
+        className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
       >
         {t("studio.trustSealPreview.note", "샘플 회차·참여자·현지화 트랙·성우 계약으로 계산한 예시예요. 사람 감수와 성우 동의는 실제 체크 상태와 상관없이 '확인됨'으로 넣은 예시 값이에요. 독자 페이지에는 운영자가 발급한 인증만 보여요.")}
       </p>
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-line bg-raised/60 p-2.5">
         <div className="flex flex-col gap-1">
-          <span className="text-[0.6rem] font-semibold text-fg-3">
+          <span className="text-xs font-semibold text-fg-3">
             {t("studio.trustSealPreview.badgeCaption", "독자에게 보일 모양(예시)")}
           </span>
           <ReaderTrustSealBadge
@@ -307,7 +307,7 @@ export function StudioReaderTrustSealPreviewCard({
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.64rem] font-semibold text-fg-2">
+          <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2">
             <input
               type="checkbox"
               checked={compactPreview}
@@ -316,7 +316,7 @@ export function StudioReaderTrustSealPreviewCard({
             />
             <span>{t("studio.trustSealPreview.compactToggle", "카드용 컴팩트 배지 보기")}</span>
           </label>
-          <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.64rem] font-semibold text-fg-2">
+          <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2">
             <input
               type="checkbox"
               checked={simulateFontRevocation}
@@ -334,7 +334,7 @@ export function StudioReaderTrustSealPreviewCard({
               data-testid="one-click-reissue-seal-btn"
               onClick={handleSimulatedReissue}
               className={cn(
-                "inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[0.64rem] font-bold text-fg hover:bg-raised",
+                "inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg hover:bg-raised",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 STUDIO_TOUCH_TARGET,
@@ -351,19 +351,19 @@ export function StudioReaderTrustSealPreviewCard({
         <p
           role="status"
           data-testid="reader-trust-seal-reissued-banner"
-          className="rounded-lg border border-line bg-raised px-2.5 py-1.5 text-[0.64rem] font-bold text-fg-2"
+          className="rounded-lg border border-line bg-raised px-2.5 py-1.5 text-xs font-bold text-fg-2"
         >
           {t("studio.trustSealPreview.reissuedBanner", { label: reissuedRecord.remediationProof.replacementAssetLabel, from: reissuedRecord.supersedesSealDigestHash, to: reissuedRecord.reissuanceChainHash }, "재발급 시뮬레이션 완료 ({label}) · 이전 {from} → {to}")}
         </p>
       ) : null}
 
       <div className="flex flex-col gap-1">
-        <span className="text-[0.6rem] font-semibold text-fg-3">
+        <span className="text-xs font-semibold text-fg-3">
           {t("studio.trustSealPreview.derivativeCaption", "파생 IP 승계 판정(예시)")}
         </span>
         <ul
           data-testid="derivative-ip-clearance-list"
-          className="flex flex-wrap gap-1.5 text-[0.62rem] font-semibold"
+          className="flex flex-wrap gap-1.5 text-xs font-semibold"
         >
           {derivativeManifest.items.map((item) => {
             const medium = t(DERIVATIVE_MEDIUM_LABEL_KEYS[item.medium], DERIVATIVE_IP_MEDIUM_LABELS[item.medium]);
@@ -384,7 +384,7 @@ export function StudioReaderTrustSealPreviewCard({
         </ul>
       </div>
 
-      <p className="border-t border-line/60 pt-2 font-mono text-[0.6rem] text-fg-3 [overflow-wrap:anywhere]">
+      <p className="border-t border-line/60 pt-2 font-mono text-xs text-fg-3 [overflow-wrap:anywhere]">
         {t("studio.trustSealPreview.hashes", { seal: activeSeal.sealDigestHash, derivative: derivativeManifest.derivativeChainHash }, "예시 해시 · 배지 {seal} · 파생 {derivative}")}
       </p>
     </section>

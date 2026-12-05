@@ -19,7 +19,7 @@ export function GenreChip({
       data-tone="genre"
       className={cx(
         "inline-flex items-center rounded-full border font-medium transition-colors duration-150 ease-out-expo",
-        size === "sm" ? "px-2 py-0.5 text-[0.7rem]" : "px-2.5 py-1 text-xs",
+        size === "sm" ? "px-2 py-0.5 text-xs" : "px-2.5 py-1 text-xs",
         className
       )}
       style={{
@@ -66,10 +66,10 @@ export function TagChip({
         "inline-flex items-center justify-center rounded-full border font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out-expo motion-reduce:transition-none",
         compact
           ? size === "sm"
-            ? "px-2 py-0.5 text-[0.7rem]"
+            ? "px-2 py-0.5 text-xs"
             : "px-2.5 py-1 text-xs"
           : size === "sm"
-            ? "min-h-11 px-3 py-1 text-[0.7rem]"
+            ? "min-h-11 px-3 py-1 text-xs"
             : "min-h-11 px-3.5 py-1 text-xs",
         active
           ? "border-accent/60 bg-accent-soft text-accent"
@@ -110,7 +110,7 @@ export function Badge({
       data-slot="badge"
       data-tone={tone}
       className={cx(
-        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.7rem] font-medium leading-none",
+        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium leading-none",
         tones[tone],
         className
       )}

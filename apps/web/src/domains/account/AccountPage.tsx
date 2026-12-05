@@ -25,6 +25,7 @@ import {
   SignInPrompt,
 } from "./AccountPageSubSections";
 import { CreatorRoleProfileEditor } from "./CreatorRoleProfileEditor";
+import { buildAccountProfileSnapshotCsv } from "./account-csv";
 import {
   captureProfileDraftScope,
   changedProfileFields,
@@ -72,35 +73,6 @@ const TABS: { id: Tab; labelKey: string }[] = [
 
 function isTab(value: string | null): value is Tab {
   return value === "posts" || value === "activity" || value === "profile";
-}
-
-function escapeCsvCell(value: string | number | boolean): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildAccountProfileSnapshotCsv(input: {
-  readonly userId: string;
-  readonly name: string;
-  readonly bio: string;
-  readonly roleProfile: CreatorRoleProfile;
-}): string {
-  const header = ["항목", "값"];
-  const rows: Array<readonly [string, string]> = [
-    ["user_id", input.userId],
-    ["public_url", `/u/${encodeURIComponent(input.userId)}`],
-    ["name", input.name],
-    ["bio", input.bio],
-    ["primary_role", input.roleProfile.primaryRole ?? ""],
-    ["secondary_roles", input.roleProfile.secondaryRoles.join(" / ")],
-    ["specialties", input.roleProfile.specialties.join(" / ")],
-    ["collaboration_status", input.roleProfile.collaborationStatus ?? ""],
-  ];
-  return `\uFEFF${[
-    header.map(escapeCsvCell).join(","),
-    ...rows.map((r) => r.map(escapeCsvCell).join(",")),
-  ].join("\r\n")}`;
 }
 
 function ProfileTab({ userId }: { userId: string }) {
@@ -383,7 +355,7 @@ function ProfileTab({ userId }: { userId: string }) {
               className="w-full resize-none rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm text-fg outline-none transition-colors focus:border-accent/70 focus-visible:ring-2 focus-visible:ring-accent/40"
               placeholder={t("account.profile.bioPlaceholder")}
             />
-            <p className="numeral mt-1 text-right text-[0.7rem] text-fg-3">
+            <p className="numeral mt-1 text-right text-xs text-fg-3">
               {t("account.profile.bioLength").replace("{length}", String(bio.length))}
             </p>
           </div>

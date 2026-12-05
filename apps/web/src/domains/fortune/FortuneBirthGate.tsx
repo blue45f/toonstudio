@@ -110,14 +110,14 @@ export function FortuneBirthGate({ kind, birthDate, birthTime, onBirthDateChange
             <div className="flex flex-col items-center gap-1.5">
               <span
                 className={cn(
-                  "flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-extrabold",
+                  "flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold",
                   i === 0 ? "bg-accent text-on-accent shadow" : "border border-line bg-card/40 text-fg-3"
                 )}
                 aria-hidden="true"
               >
                 {s.n}
               </span>
-              <span className="whitespace-nowrap text-[10px] font-semibold text-fg-2">{tx(s.ko)}</span>
+              <span className="whitespace-nowrap text-xs font-semibold text-fg-2">{tx(s.ko)}</span>
             </div>
             {i < STEPS.length - 1 && (
               <svg viewBox="0 0 24 12" className="mx-1 h-3 w-6 text-fg-3" aria-hidden="true">
@@ -129,10 +129,10 @@ export function FortuneBirthGate({ kind, birthDate, birthTime, onBirthDateChange
       </ol>
 
       {/* 핵심 액션: 생년월일 입력 — 입력 즉시 결과가 뜬다 */}
-      <div className="rounded-2xl border border-line/50 bg-card/15 p-4 text-left">
+      <div className="rounded-2xl bg-raised/65 p-4 text-left">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1">
-            <label htmlFor={dateId} className="text-[11px] font-semibold text-fg-2">
+            <label htmlFor={dateId} className="text-xs font-semibold text-fg-2">
               {tx("생년월일 (양력)")} <span className="text-accent">*</span>
             </label>
             <input
@@ -144,7 +144,7 @@ export function FortuneBirthGate({ kind, birthDate, birthTime, onBirthDateChange
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor={timeId} className="text-[11px] font-semibold text-fg-2">{tx("태어난 시간 (선택)")}</label>
+            <label htmlFor={timeId} className="text-xs font-semibold text-fg-2">{tx("태어난 시간 (선택)")}</label>
             <input
               id={timeId}
               type="time"
@@ -154,7 +154,7 @@ export function FortuneBirthGate({ kind, birthDate, birthTime, onBirthDateChange
             />
           </div>
         </div>
-        <p className="mt-3 text-center text-[11px] text-fg-3">
+        <p className="mt-3 text-center text-xs text-fg-3">
           {tx("생년월일을 입력하면 결과가 바로 펼쳐져요 · 같은 날짜에는 항상 같은 결과")}
         </p>
       </div>

@@ -20,12 +20,12 @@ export function StudioCatalogPreviewDialog({ title, onClose, preview, children, 
   useStudioModalSheet({ rootRef, dialogRef, activeKey: "catalog-preview", onDismiss: onClose,
     resolveInitialFocus: (dialog) => dialog.querySelector<HTMLButtonElement>("[data-preview-close]") });
   if (typeof document === "undefined") return null;
-  return createPortal(<div ref={rootRef} className="fixed inset-0 z-[300] grid place-items-center bg-black/50 p-2 sm:p-4"
+  return createPortal(<div ref={rootRef} className="fixed inset-0 z-[300] grid place-items-center bg-scrim/50 p-2 sm:p-4"
     data-studio-catalog-preview-root="true">
     <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1}
       className="flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-2xl">
       <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-2">
-        <div className="min-w-0 flex-1"><p className="text-[0.65rem] font-medium text-fg-3">소재 상세 · 적용 전 확인</p><h2 id={headingId} className="break-words text-base font-semibold text-fg">{title}</h2></div>
+        <div className="min-w-0 flex-1"><p className="text-xs font-medium text-fg-3">소재 상세 · 적용 전 확인</p><h2 id={headingId} className="break-words text-base font-semibold text-fg">{title}</h2></div>
         <button type="button" data-preview-close aria-label="상세 미리보기 닫기" onClick={onClose} className={`${STUDIO_CATALOG_CONTROL} w-11 shrink-0`}><X size={18} className="mx-auto" aria-hidden /></button>
       </header>
       <div className="min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-4">

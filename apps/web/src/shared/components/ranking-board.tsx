@@ -369,7 +369,7 @@ export function RankingBoard({
       <div className="grid gap-3 lg:grid-cols-[1fr_auto] lg:items-start">
         <div className="grid min-w-0 gap-2 sm:flex sm:flex-wrap">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex h-8 items-center rounded-full border border-accent/35 bg-accent-soft px-3 text-[0.7rem] font-semibold text-accent">
+            <span className="inline-flex h-8 items-center rounded-full border border-accent/35 bg-accent-soft px-3 text-xs font-semibold text-accent">
               장르·운영 조건
             </span>
           </div>
@@ -598,12 +598,12 @@ export function RankingBoard({
             <div className="min-w-0">
               <p className="text-sm font-medium text-fg [word-break:keep-all]">{axisDetail.desc}</p>
               <p className="mt-0.5 font-mono text-xs leading-relaxed text-fg-3">
-                <span className="eyebrow mr-1.5 text-[0.6rem] text-accent">산식</span>
+                <span className="eyebrow mr-1.5 text-xs text-accent">산식</span>
                 {axisDetail.formula}
               </p>
               <Link
                 href="/guide"
-                className="mt-1 inline-flex min-h-11 items-center gap-1 text-[0.72rem] font-medium text-accent hover:underline"
+                className="mt-1 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline"
               >
                 산정 방식 자세히 보기
                 <ArrowUpRight size={12} />
@@ -637,7 +637,7 @@ export function RankingBoard({
                   </span>
                   <span className="min-w-0 leading-tight">
                     <span>{a.label}</span>
-                    <span className="mt-0.5 hidden truncate text-[0.72rem] font-normal text-fg-3 sm:block">
+                    <span className="mt-0.5 hidden truncate text-xs font-normal text-fg-3 sm:block">
                       {a.desc}
                     </span>
                   </span>

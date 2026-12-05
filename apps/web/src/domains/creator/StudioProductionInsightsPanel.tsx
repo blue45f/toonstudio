@@ -139,7 +139,7 @@ function CoverageRow({ label, value, detail, barClassName }: CoverageRowProps) {
           style={{ width: `${boundedValue}%` }}
         />
       </div>
-      <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">{detail}</p>
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">{detail}</p>
     </div>
   );
 }
@@ -248,7 +248,7 @@ export function StudioProductionInsightsPanel({
               >
                 프로덕션 인사이트
               </h2>
-              <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] font-semibold text-fg-3">
+              <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
                 로컬 계산
               </span>
             </div>
@@ -285,7 +285,7 @@ export function StudioProductionInsightsPanel({
                 <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
                   페이지에 컷, 대사, 내레이션이나 소재를 추가하면 제작량과 검토 범위가 여기에 자동으로 나타나요.
                 </p>
-                <p className="mt-2 text-[0.68rem] leading-relaxed text-fg-3">
+                <p className="mt-2 text-xs leading-relaxed text-fg-3">
                   읽기 시간은 독자를 추적한 값이 아니라, 공백을 뺀 분당 300자와 컷당 2초를 더한 편집용 추정치예요.
                 </p>
               </div>
@@ -308,18 +308,18 @@ export function StudioProductionInsightsPanel({
                     </h3>
                     <p className="mt-0.5 text-xs text-fg-3">페이지부터 읽기 흐름까지, 지금 저장 구조를 찍어 둔 스냅샷이에요.</p>
                   </div>
-                  <span className="text-[0.68rem] text-fg-3">공백 제외 텍스트 기준</span>
+                  <span className="text-xs text-fg-3">공백 제외 텍스트 기준</span>
                 </div>
 
                 <dl className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-card/40 sm:grid sm:grid-cols-5 sm:divide-x sm:divide-y-0">
                   <div className="flex items-center gap-3 px-3 py-3 sm:block sm:px-3.5 sm:py-3.5">
                     <FileStack size={16} className="shrink-0 text-accent sm:mb-3" aria-hidden />
                     <div className="min-w-0">
-                      <dt className="text-[0.68rem] font-semibold text-fg-3">페이지</dt>
+                      <dt className="text-xs font-semibold text-fg-3">페이지</dt>
                       <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">
                         {formatCount(insights.pages.totalCount)}
                       </dd>
-                      <dd className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+                      <dd className="mt-1 text-xs leading-relaxed text-fg-3">
                         내용 있음 {formatCount(insights.pages.withFramesCount)} · 빈 페이지 {formatCount(insights.pages.emptyCount)}
                       </dd>
                     </div>
@@ -327,11 +327,11 @@ export function StudioProductionInsightsPanel({
                   <div className="flex items-center gap-3 px-3 py-3 sm:block sm:px-3.5 sm:py-3.5">
                     <BarChart3 size={16} className="shrink-0 text-cool sm:mb-3" aria-hidden />
                     <div className="min-w-0">
-                      <dt className="text-[0.68rem] font-semibold text-fg-3">컷</dt>
+                      <dt className="text-xs font-semibold text-fg-3">컷</dt>
                       <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">
                         {formatCount(insights.frames.totalCount)}
                       </dd>
-                      <dd className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+                      <dd className="mt-1 text-xs leading-relaxed text-fg-3">
                         페이지당 평균 {decimalFormatter.format(insights.frames.averagePerPage)}컷
                       </dd>
                     </div>
@@ -339,11 +339,11 @@ export function StudioProductionInsightsPanel({
                   <div className="flex items-center gap-3 px-3 py-3 sm:block sm:px-3.5 sm:py-3.5">
                     <MessageCircle size={16} className="shrink-0 text-good sm:mb-3" aria-hidden />
                     <div className="min-w-0">
-                      <dt className="text-[0.68rem] font-semibold text-fg-3">대사</dt>
+                      <dt className="text-xs font-semibold text-fg-3">대사</dt>
                       <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">
                         {formatCount(insights.text.dialogue.textCount)}
                       </dd>
-                      <dd className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+                      <dd className="mt-1 text-xs leading-relaxed text-fg-3">
                         {formatCount(insights.text.dialogue.characterCount)}자
                       </dd>
                     </div>
@@ -351,11 +351,11 @@ export function StudioProductionInsightsPanel({
                   <div className="flex items-center gap-3 px-3 py-3 sm:block sm:px-3.5 sm:py-3.5">
                     <Quote size={16} className="shrink-0 text-warn sm:mb-3" aria-hidden />
                     <div className="min-w-0">
-                      <dt className="text-[0.68rem] font-semibold text-fg-3">내레이션</dt>
+                      <dt className="text-xs font-semibold text-fg-3">내레이션</dt>
                       <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">
                         {formatCount(insights.text.narration.textCount)}
                       </dd>
-                      <dd className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+                      <dd className="mt-1 text-xs leading-relaxed text-fg-3">
                         {formatCount(insights.text.narration.characterCount)}자
                       </dd>
                     </div>
@@ -363,17 +363,17 @@ export function StudioProductionInsightsPanel({
                   <div className="flex items-center gap-3 px-3 py-3 sm:block sm:px-3.5 sm:py-3.5">
                     <Clock3 size={16} className="shrink-0 text-accent sm:mb-3" aria-hidden />
                     <div className="min-w-0">
-                      <dt className="text-[0.68rem] font-semibold text-fg-3">읽기 시간 추정</dt>
+                      <dt className="text-xs font-semibold text-fg-3">읽기 시간 추정</dt>
                       <dd className="mt-0.5 font-display text-xl font-bold tabular-nums text-fg">
                         {formatReadingTime(insights)}
                       </dd>
-                      <dd className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+                      <dd className="mt-1 text-xs leading-relaxed text-fg-3">
                         편집용 휴리스틱 · 행동 분석 아님
                       </dd>
                     </div>
                   </div>
                 </dl>
-                <p className="mt-2 text-[0.68rem] leading-relaxed text-fg-3">
+                <p className="mt-2 text-xs leading-relaxed text-fg-3">
                   읽기 시간 계산: 공백 제외 {formatCount(insights.text.total.characterCount)}자 ÷ {formatCount(insights.readingTime.visibleCharactersPerMinute)}자/분 + {formatCount(insights.frames.totalCount)}컷 × {formatCount(insights.readingTime.secondsPerFrame)}초.
                 </p>
               </section>
@@ -388,7 +388,7 @@ export function StudioProductionInsightsPanel({
                     </h3>
                     <p className="mt-0.5 text-xs text-fg-3">상태 추적과 편집 잠금이 전체 페이지에 얼마나 적용됐는지 보여 줘요.</p>
                   </div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-1 text-[0.68rem] font-semibold text-fg-2">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2">
                     <LockKeyhole size={11} aria-hidden /> 잠금 {formatCount(insights.review.lockedPageCount)}
                   </span>
                 </div>
@@ -426,11 +426,11 @@ export function StudioProductionInsightsPanel({
                         </div>
                       ))}
                     </dl>
-                    <p className="mt-3 border-t border-line pt-2 text-[0.68rem] leading-relaxed text-fg-3">
+                    <p className="mt-3 border-t border-line pt-2 text-xs leading-relaxed text-fg-3">
                       상태 추적 {formatCount(reviewTrackedCount)}/{formatCount(insights.pages.totalCount)} · 승인 후 잠금 {formatCount(insights.review.approvedAndLockedPageCount)} · 승인됐지만 잠금 해제 {formatCount(insights.review.approvedUnlockedPageCount)}
                     </p>
                     {insights.review.approvedUnlockedPageCount > 0 && (
-                      <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-[0.68rem] leading-relaxed text-warn">
+                      <p className="mt-2 flex items-start gap-1.5 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-xs leading-relaxed text-warn">
                         <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />
                         승인된 페이지 {formatCount(insights.review.approvedUnlockedPageCount)}개가 잠겨 있지 않아요. 실수로 고칠 위험이 없는지 확인하세요.
                       </p>
@@ -522,7 +522,7 @@ export function StudioProductionInsightsPanel({
                         <dd className="font-display tabular-nums text-fg">{formatCount(insights.assets.aiGeneratedAndEditedCount)}</dd>
                       </div>
                     </dl>
-                    <p className="mt-3 text-[0.68rem] leading-relaxed text-fg-3">
+                    <p className="mt-3 text-xs leading-relaxed text-fg-3">
                       생성과 편집 수치는 서로 겹칠 수 있어요. 표시가 없는 소재를 AI를 안 쓴 것으로 추정하지 않고, 분명히 기록된 값만 반영해요.
                     </p>
                   </div>
@@ -544,15 +544,15 @@ export function StudioProductionInsightsPanel({
                     <p className="mt-0.5 text-xs text-fg-3">해결과 제외 상태를 나눠 지금 조치할 항목만 보여 줘요.</p>
                   </div>
                   {insights.issues.blockingCount > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-bad/40 bg-bad/10 px-2 py-1 text-[0.68rem] font-semibold text-bad">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-bad/40 bg-bad/10 px-2 py-1 text-xs font-semibold text-bad">
                       <AlertTriangle size={11} aria-hidden /> 차단 {formatCount(insights.issues.blockingCount)}
                     </span>
                   ) : insights.issues.actionableCount > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2 py-1 text-[0.68rem] font-semibold text-warn">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-2 py-1 text-xs font-semibold text-warn">
                       <AlertTriangle size={11} aria-hidden /> 조치 필요 {formatCount(insights.issues.actionableCount)}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good/10 px-2 py-1 text-[0.68rem] font-semibold text-good">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good/10 px-2 py-1 text-xs font-semibold text-good">
                       <CheckCircle2 size={11} aria-hidden /> 열린 조치 없음
                     </span>
                   )}
@@ -567,7 +567,7 @@ export function StudioProductionInsightsPanel({
                     ["제외", insights.issues.suppressedCount],
                   ].map(([label, value]) => (
                     <div key={label} className="min-w-[6.5rem] flex-1 px-3 py-1">
-                      <dt className="text-[0.68rem] text-fg-3">{label}</dt>
+                      <dt className="text-xs text-fg-3">{label}</dt>
                       <dd className="mt-0.5 font-display text-lg font-bold tabular-nums text-fg">
                         {formatCount(value as number)}
                       </dd>
@@ -578,7 +578,7 @@ export function StudioProductionInsightsPanel({
                 <div className="mt-3 overflow-hidden rounded-xl border border-line">
                   <table className="w-full table-fixed text-left text-xs">
                     <caption className="sr-only">심각도별 전체, 조치 필요, 해결, 제외 이슈 수</caption>
-                    <thead className="bg-raised/70 text-[0.68rem] text-fg-3">
+                    <thead className="bg-raised/70 text-xs text-fg-3">
                       <tr>
                         <th scope="col" className="w-[28%] px-3 py-2 font-semibold">심각도</th>
                         <th scope="col" className="px-1 py-2 text-right font-semibold">전체</th>
@@ -605,7 +605,7 @@ export function StudioProductionInsightsPanel({
                 </div>
 
                 {(insights.issues.unclassifiedCount > 0 || unresolvedIssueCount > insights.issues.actionableCount) && (
-                  <p className="mt-2 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mt-2 text-xs leading-relaxed text-fg-3">
                     분류되지 않은 이슈 {formatCount(insights.issues.unclassifiedCount)}개 · 조치 대상에서 명시적으로 제외된 열린 이슈 {formatCount(insights.issues.suppressedCount)}개. 분류되지 않은 이슈는 자동으로 차단하지 않아요.
                   </p>
                 )}
@@ -625,7 +625,7 @@ export function StudioProductionInsightsPanel({
                   <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden />
                   <div className="min-w-0">
                     <p className="text-xs font-semibold">일부 입력을 안전하게 정리해서 계산했어요</p>
-                    <ul className="mt-1.5 space-y-1 text-[0.68rem] leading-relaxed">
+                    <ul className="mt-1.5 space-y-1 text-xs leading-relaxed">
                       {insights.normalization.malformedEntryCount > 0 && (
                         <li>형식이 맞지 않는 항목 {formatCount(insights.normalization.malformedEntryCount)}개는 무시했어요.</li>
                       )}
@@ -636,7 +636,7 @@ export function StudioProductionInsightsPanel({
                     {insights.normalization.limitedAreas.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1" aria-label="입력 제한이 적용된 영역">
                         {insights.normalization.limitedAreas.map((area) => (
-                          <span key={area} className="rounded-full border border-warn/35 bg-panel/50 px-2 py-0.5 text-[0.65rem] font-semibold">
+                          <span key={area} className="rounded-full border border-warn/35 bg-panel/50 px-2 py-0.5 text-xs font-semibold">
                             {LIMITED_AREA_LABELS[area]}
                           </span>
                         ))}
@@ -659,7 +659,7 @@ export function StudioProductionInsightsPanel({
             <ShieldCheck size={16} className="mt-0.5 shrink-0 text-cool" aria-hidden />
             <div className="min-w-0">
               <p className="text-xs font-semibold text-fg-2">로컬 문서 구조만 써요</p>
-              <p className="mt-0.5 max-w-[75ch] text-[0.68rem] leading-relaxed text-fg-3">
+              <p className="mt-0.5 max-w-[75ch] text-xs leading-relaxed text-fg-3">
                 이 화면은 페이지, 컷, 텍스트, 소재, 검토, 이슈 구조를 집계한 편집 보조 정보예요. 독자 행동, 조회나 완독 성과, 원격 분석이나 텔레메트리 데이터는 모으지도 보여 주지도 않아요.
               </p>
             </div>

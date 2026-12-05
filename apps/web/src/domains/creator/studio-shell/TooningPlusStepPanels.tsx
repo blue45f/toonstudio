@@ -10,7 +10,7 @@ import {
   Plus,
   RefreshCw,
   Send,
-  Sparkles,
+  Compass,
   Trash2,
   Users,
 } from "lucide-react";
@@ -373,7 +373,7 @@ export function TooningStep2Studio3dPanel({
                   onClick={onOpen3dWorkspace}
                   className="tp-primary-btn min-h-11"
                 >
-                  <Sparkles size={14} aria-hidden="true" />
+                  <Compass size={14} aria-hidden="true" />
                   <span>{ko ? "3D 포즈·배경 스테이지로 바로 열기" : "Open in 3D Pose & Stage"}</span>
                 </button>
               ) : null}

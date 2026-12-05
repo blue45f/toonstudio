@@ -128,11 +128,11 @@ export function MarketplaceAssetQualityMatrix({
           </p>
         </div>
         <div className="min-w-28 rounded-xl border border-line bg-card px-3 py-2 text-right">
-          <span className="block text-[10px] uppercase tracking-wider text-fg-3">필수 계획</span>
+          <span className="block text-xs uppercase tracking-wider text-fg-3">필수 계획</span>
           <strong className="text-xl tabular-nums text-fg">{completion}%</strong>
           <span
             data-testid="market-asset-preflight-readiness"
-            className="mt-0.5 block text-[10px] font-bold text-accent"
+            className="mt-0.5 block text-xs font-bold text-accent"
           >
             {completion === 100 ? "ACON3D·BOOTH 출고 기준 충족" : `필수 ${requiredSelected}/${required.length} 점검`}
           </span>
@@ -155,13 +155,13 @@ export function MarketplaceAssetQualityMatrix({
             >
               <span className="flex items-center justify-between gap-2">
                 <strong className="text-sm text-fg">{scenario.label}</strong>
-                <span className={`rounded-full px-2 py-0.5 text-[9px] font-semibold ${
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                   scenario.required ? "bg-warning/15 text-fg" : "bg-raised text-fg-2"
                 }`}>
                   {scenario.required ? "필수" : "권장"}
                 </span>
               </span>
-              <span className="mt-2 block text-[11px] leading-4 text-fg-2">
+              <span className="mt-2 block text-xs leading-4 text-fg-2">
                 {scenario.description}
               </span>
             </button>

@@ -163,7 +163,7 @@ export function ProductionTaskBriefEnergyVoiceBar(
             )}
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${
+            className={`rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
               report.ambiguousTermCount > 0 ? "bg-warn/15 text-warn" : "bg-raised text-fg-2"
             }`}
           >
@@ -243,7 +243,7 @@ export function ProductionTaskBriefEnergyVoiceBar(
             </button>
           </div>
 
-          <p className="text-[11px] text-fg-2" data-testid="task-brief-donow-summary">
+          <p className="text-xs text-fg-2" data-testid="task-brief-donow-summary">
             {report.doNowSummary}
           </p>
 
@@ -285,7 +285,7 @@ export function ProductionTaskBriefEnergyVoiceBar(
               </button>
             </div>
             <p className="font-semibold text-fg">{report.consensusVerdict}</p>
-            <p className="text-[11px] font-medium text-warn">{report.decisionFlipThreshold}</p>
+            <p className="text-xs font-medium text-warn">{report.decisionFlipThreshold}</p>
           </div>
 
           <div className="rounded-lg border border-line bg-raised/60 p-2.5 space-y-2">
@@ -312,7 +312,7 @@ export function ProductionTaskBriefEnergyVoiceBar(
                   );
                 })}
               </div>
-              <span className="text-[11px] text-fg-3">{report.voiceCard.registerLabel}</span>
+              <span className="text-xs text-fg-3">{report.voiceCard.registerLabel}</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -353,7 +353,7 @@ export function ProductionTaskBriefEnergyVoiceBar(
             </div>
 
             {feedback ? (
-              <p role="status" className="inline-flex items-center gap-1 text-[11px] font-medium text-good">
+              <p role="status" className="inline-flex items-center gap-1 text-xs font-medium text-good">
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
                 <span>{feedback}</span>
               </p>

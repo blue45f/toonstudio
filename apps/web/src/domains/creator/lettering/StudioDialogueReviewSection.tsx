@@ -58,7 +58,7 @@ export type StudioDialogueReviewSectionProps = {
 
 const statusBadgeClass = (status: DialogueReviewStatus | null, untranslated: boolean) =>
   cx(
-    "shrink-0 rounded-full border px-1.5 py-px text-[0.56rem] font-semibold",
+    "shrink-0 rounded-full border px-1.5 py-px text-xs font-semibold",
     untranslated
       ? "border-line bg-card text-fg-4"
       : status === "approved"
@@ -70,7 +70,7 @@ const statusBadgeClass = (status: DialogueReviewStatus | null, untranslated: boo
 
 const statusButtonClass = (active: boolean) =>
   cx(
-    "inline-flex items-center gap-0.5 rounded-lg border px-1.5 py-1 text-[0.6rem] font-semibold transition-colors",
+    "inline-flex items-center gap-0.5 rounded-lg border px-1.5 py-1 text-xs font-semibold transition-colors",
     active
       ? "border-accent/40 bg-accent-soft text-accent"
       : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -138,7 +138,7 @@ export function StudioDialogueReviewSection({
   if (reviewLocale === null) {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        <p className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-[0.66rem] leading-relaxed text-fg-4">
+        <p className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-xs leading-relaxed text-fg-4">
           {t("studio.brushCanvasStatus.lettering.reviewNoTranslationYet", "아직 적용된 번역이 없어요. 먼저 번역을 생성해 적용하면 여기서 원문과 나란히 검수할 수 있어요.")}
         </p>
       </div>
@@ -158,14 +158,14 @@ export function StudioDialogueReviewSection({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="space-y-1.5 border-b border-line/60 px-3 py-2">
         <div className="flex items-center gap-1.5">
-          <label className="text-[0.66rem] font-medium text-fg-3" htmlFor="dialogue-review-locale">
+          <label className="text-xs font-medium text-fg-3" htmlFor="dialogue-review-locale">
             검수 언어
           </label>
           <select
             id="dialogue-review-locale"
             value={reviewLocale}
             onChange={(e) => setSelectedLocale(e.target.value)}
-            className="rounded-lg border border-line bg-card px-1.5 py-1 text-[0.66rem] text-fg outline-none focus:border-accent/50"
+            className="rounded-lg border border-line bg-card px-1.5 py-1 text-xs text-fg outline-none focus:border-accent/50"
           >
             {availableLocales.map((code) => (
               <option key={code} value={code}>
@@ -174,20 +174,20 @@ export function StudioDialogueReviewSection({
             ))}
           </select>
         </div>
-        <p className="text-[0.62rem] leading-relaxed text-fg-3" role="status">
+        <p className="text-xs leading-relaxed text-fg-3" role="status">
           번역 {summary.translated}/{summary.total} · 승인 {summary.approved} · 수정 필요{" "}
           {summary.needsEdit} · 미검수 {summary.unreviewed} · 미번역 {summary.untranslated}
           {glossaryRules.length > 0 && conflictRowCount > 0 ? (
             <span className="font-semibold text-warn"> · 용어집 위반 {conflictRowCount}행</span>
           ) : null}
         </p>
-        <p className="text-[0.58rem] leading-relaxed text-fg-4">
+        <p className="text-xs leading-relaxed text-fg-4">
           번역문을 고치면 그 대사의 검수 상태는 미검수로 돌아가요.
         </p>
         {koMtpeAudit && (koMtpeAudit.improvableRowCount > 0 || koMtpeAudit.lockViolationRowCount > 0) ? (
           <div
             data-testid="dialogue-review-ko-mtpe-banner"
-            className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5 text-[0.6rem]"
+            className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5 text-xs"
           >
             <span className="text-fg-2">
               한국어 후편집(MTPE): 교열 제안 {koMtpeAudit.improvableRowCount}행
@@ -219,14 +219,14 @@ export function StudioDialogueReviewSection({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2.5">
         {rows.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-[0.66rem] leading-relaxed text-fg-4">
+          <p className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-xs leading-relaxed text-fg-4">
             {t("studio.brushCanvasStatus.lettering.reviewEmpty", "검수할 말풍선·텍스트가 없어요.")}
           </p>
         ) : (
           <div className="space-y-2.5">
             {groups.map((group) => (
               <section key={group.pageId} aria-label={`${group.pageIndex + 1}페이지 검수`}>
-                <p className="mb-1 text-[0.62rem] font-semibold uppercase tracking-wide text-fg-3">
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-3">
                   {group.pageIndex + 1}페이지
                 </p>
                 <ul className="space-y-1.5">
@@ -240,7 +240,7 @@ export function StudioDialogueReviewSection({
                     return (
                       <li key={row.id} className="rounded-lg border border-line bg-card/45 p-1.5">
                         <div className="mb-1 flex min-w-0 items-start gap-1.5">
-                          <p className="min-w-0 flex-1 text-[0.64rem] leading-snug text-fg-3">
+                          <p className="min-w-0 flex-1 text-xs leading-snug text-fg-3">
                             {row.sourceText === null ? (
                               <span className="italic text-fg-4">원문 미기록</span>
                             ) : (
@@ -277,14 +277,14 @@ export function StudioDialogueReviewSection({
                           rows={Math.min(4, Math.max(1, shownText.split("\n").length))}
                           placeholder={untranslated ? t("studio.brushCanvasStatus.lettering.reviewNoTranslationPlaceholder", "번역이 없어요. 직접 입력해 저장할 수 있어요") : undefined}
                           aria-label={`${group.pageIndex + 1}페이지 대사 번역`}
-                          className="w-full resize-y rounded-lg border border-line bg-card px-2 py-1 text-[0.7rem] leading-snug text-fg outline-none transition-colors placeholder:text-fg-4 focus:border-accent/50 disabled:opacity-60"
+                          className="w-full resize-y rounded-lg border border-line bg-card px-2 py-1 text-xs leading-snug text-fg outline-none transition-colors placeholder:text-fg-4 focus:border-accent/50 disabled:opacity-60"
                         />
                         {conflicts.length > 0 ? (
                           <ul className="mt-1 space-y-0.5">
                             {conflicts.map((conflict, index) => (
                               <li
                                 key={`${conflict.kind}-${conflict.sourceTerm}-${index}`}
-                                className="flex items-start gap-1 text-[0.6rem] leading-snug text-warn"
+                                className="flex items-start gap-1 text-xs leading-snug text-warn"
                               >
                                 <TriangleAlert size={10} className="mt-px shrink-0" aria-hidden />
                                 <span>용어집: {conflict.message}</span>
@@ -295,7 +295,7 @@ export function StudioDialogueReviewSection({
                         {rowMtpe && rowMtpe.missingSourceLocks.length > 0 ? (
                           <p
                             data-testid={`dialogue-review-lock-warning-${row.id}`}
-                            className="mt-1 flex items-start gap-1 text-[0.6rem] font-semibold leading-snug text-bad"
+                            className="mt-1 flex items-start gap-1 text-xs font-semibold leading-snug text-bad"
                           >
                             <TriangleAlert size={10} className="mt-px shrink-0" aria-hidden />
                             <span>원문 LOCK 누락: {rowMtpe.missingSourceLocks.join(", ")}</span>
@@ -310,14 +310,14 @@ export function StudioDialogueReviewSection({
                                   onTextChange(row.pageId, row.id, reviewLocale, draftText);
                                   setDraft(row.id, null);
                                 }}
-                                className="inline-flex items-center gap-0.5 rounded-lg bg-accent px-1.5 py-1 text-[0.6rem] font-semibold text-on-accent transition-opacity hover:opacity-90"
+                                className="inline-flex items-center gap-0.5 rounded-lg bg-accent px-1.5 py-1 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90"
                               >
                                 <Check size={10} aria-hidden /> 저장
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setDraft(row.id, null)}
-                                className="inline-flex items-center gap-0.5 rounded-lg border border-line bg-card px-1.5 py-1 text-[0.6rem] font-semibold text-fg-2 transition-colors hover:bg-raised"
+                                className="inline-flex items-center gap-0.5 rounded-lg border border-line bg-card px-1.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised"
                               >
                                 <X size={10} aria-hidden /> 편집 취소
                               </button>

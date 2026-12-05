@@ -229,7 +229,7 @@ export function StudioAiAssistHub({
               <Clapperboard size={15} aria-hidden />
             </span>
             <span className="min-w-0">
-              <strong className="block text-xs font-black text-fg [word-break:keep-all]">회차 AI 프로덕션</strong>
+              <strong className="block text-xs font-bold text-fg [word-break:keep-all]">회차 AI 프로덕션</strong>
               <span className="mt-0.5 block text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                 대본 → 연속성 잠금 → 생성 묶음 → 품질 QA
               </span>

@@ -116,14 +116,14 @@ export function StudioInspectorSection({
       >
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate">{heading}</span>
-          <span className="shrink-0 rounded-full border border-line bg-card px-1.5 py-px text-[0.56rem] font-semibold text-fg-3">
+          <span className="shrink-0 rounded-full border border-line bg-card px-1.5 py-px text-xs font-semibold text-fg-3">
             세부
           </span>
           {activeCount > 0 && !open ? (
             <>
               <span
                 aria-hidden
-                className="shrink-0 rounded-full bg-accent/15 px-1.5 py-px text-[0.6rem] font-bold tabular-nums text-accent"
+                className="shrink-0 rounded-full bg-accent/15 px-1.5 py-px text-xs font-bold tabular-nums text-accent"
                 title={`${activeCount}개 설정이 켜져 있어요.`}
               >
                 {activeCount}

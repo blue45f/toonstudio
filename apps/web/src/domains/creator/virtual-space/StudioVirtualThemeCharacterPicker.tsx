@@ -1,4 +1,4 @@
-import { Check, Search, Sparkles } from "lucide-react";
+import { Check, Search, Compass } from "lucide-react";
 import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -88,7 +88,7 @@ export function StudioVirtualThemeCharacterPicker({ artStyle, spaceTheme, stageK
       {includeAuto && filter === "all" && !term ? <button type="button" className="studio-vspace-character-picker__item" data-auto="true"
         aria-pressed={avatarIndex === STUDIO_VIRTUAL_SPACE_AUTO_AVATAR} aria-label={bt("자동 캐릭터 선택", "Select automatic character")}
         onClick={() => onSelect(STUDIO_VIRTUAL_SPACE_AUTO_AVATAR)}>
-        <span className="studio-vspace-character-picker__preview"><Sparkles size={22} aria-hidden /></span>
+        <span className="studio-vspace-character-picker__preview"><Compass size={22} aria-hidden /></span>
         <strong>{bt("자동", "Auto")}</strong>
       </button> : null}
       {shown.map(({ skin, index }) => {

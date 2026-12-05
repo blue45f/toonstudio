@@ -1,4 +1,4 @@
-import { ArrowRight, Sparkles, X } from "lucide-react";
+import { ArrowRight, Compass, X } from "lucide-react";
 import { motion } from "motion/react";
 
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
@@ -50,19 +50,19 @@ export function FortuneCharacterPickerSection({
         <div className="mx-auto mb-8 max-w-3xl rounded-2xl border border-line bg-panel/30 p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-fg-3">
-              <Sparkles className="h-3.5 w-3.5 text-accent" /> {tx("최근 본 운세")}
+              <Compass className="h-3.5 w-3.5 text-accent" /> {tx("최근 본 운세")}
             </h2>
-            <button onClick={onClearHistory} className="text-[11px] text-fg-3 hover:text-fg">{tx("전체 지우기")}</button>
+            <button onClick={onClearHistory} className="text-xs text-fg-3 hover:text-fg">{tx("전체 지우기")}</button>
           </div>
           <div className="rail flex gap-2.5 overflow-x-auto pb-1">
             {history.map((h) => (
-              <div key={h.id} className="group relative shrink-0">
+              <div key={h.id} className="group flex shrink-0 items-center rounded-xl bg-raised/70 transition-colors hover:bg-raised">
                 <button
                   type="button"
                   onClick={() => onRestoreFortune(h)}
-                  className="flex min-w-[150px] items-center gap-2.5 rounded-xl border border-line bg-card/50 p-2.5 pr-7 text-left transition-colors hover:border-line-strong hover:bg-raised"
+                  className="flex min-w-[140px] items-center gap-2.5 rounded-l-xl p-2.5 text-left"
                 >
-                  <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-line/50">
+                  <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-panel">
                     {h.characterAvatar ? (
                       <img src={resolveAssetUrl(h.characterAvatar)} alt="" className="h-full w-full object-cover" />
                     ) : null}
@@ -76,9 +76,9 @@ export function FortuneCharacterPickerSection({
                   type="button"
                   onClick={() => onRemoveFromHistory(h.id)}
                   aria-label={tx("이 운세 기록 삭제")}
-                  className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full text-fg-3 opacity-0 transition-opacity hover:bg-raised hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
+                  className="mr-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-full text-fg-3 transition-colors hover:bg-panel hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <X className="h-3 w-3" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               </div>
             ))}
@@ -86,7 +86,7 @@ export function FortuneCharacterPickerSection({
         </div>
       )}
 
-      <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-wider text-accent">
+      <p className="mb-2 text-center text-xs font-bold uppercase tracking-wider text-accent">
         {tx("2단계 · 캐릭터로 더 자세히 보기")}
       </p>
       <h2 id="fortune-character-picker" className="mb-6 scroll-mt-6 text-center text-lg font-bold text-fg-2">
@@ -118,7 +118,7 @@ export function FortuneCharacterPickerSection({
             className="group relative text-left w-full block cursor-pointer overflow-hidden rounded-2xl border border-line bg-card/65 p-4 hover:border-line-strong hover:bg-raised"
           >
             {/* 캐릭터 아바타 이미지 (없을 경우 텍스트 fallback) */}
-            <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-gradient-to-br from-accent-soft to-panel/80 flex items-center justify-center border border-line/40">
+            <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-scrim flex items-center justify-center">
               {char.avatarUrl ? (
                 <img
                   src={resolveAssetUrl(char.avatarUrl)}
@@ -126,16 +126,16 @@ export function FortuneCharacterPickerSection({
                   className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               ) : (
-                <span className="font-display text-4xl font-extrabold text-accent/60 group-hover:scale-105 transition-transform duration-300">
+                <span className="font-display text-4xl font-extrabold text-on-scrim/70 group-hover:scale-105 transition-transform duration-300">
                   {char.name[0]}
                 </span>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-[oklch(0.13_0.012_70/0.85)] via-transparent to-transparent opacity-80" />
+              <div className="absolute inset-0 bg-gradient-to-t from-scrim/90 via-scrim/30 to-transparent" />
               <div className="absolute bottom-3 left-3 text-left z-10">
-                <span className="text-[10px] uppercase tracking-wider text-accent font-semibold block">
+                <span className="text-xs uppercase tracking-wider text-on-scrim/80 font-semibold block">
                   {char.origin}
                 </span>
-                <span className="text-base font-bold text-fg">
+                <span className="text-base font-bold text-on-scrim">
                   {char.name}
                 </span>
               </div>

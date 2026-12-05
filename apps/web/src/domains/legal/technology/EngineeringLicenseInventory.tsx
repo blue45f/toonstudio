@@ -81,7 +81,7 @@ export function EngineeringLicenseInventory() {
   return (
     <section className="mt-16" aria-labelledby="library-inventory-title">
       <p className="eyebrow text-accent">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicenseInventory", "en", "LIBRARY INVENTORY")}</p>
-      <h2 id="library-inventory-title" className="mt-3 text-2xl font-black tracking-tight text-fg sm:text-3xl">
+      <h2 id="library-inventory-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
         {bi("실제로 설치해 쓰는 라이브러리와 라이선스", "The libraries actually installed, and their licenses")}
       </h2>
       <p className="mt-4 max-w-3xl text-sm leading-7 text-fg-2">
@@ -92,7 +92,7 @@ export function EngineeringLicenseInventory() {
       </p>
 
       <div className="mt-7 rounded-[1.75rem] border border-accent/25 bg-accent-soft/25 p-6">
-        <h3 className="flex items-center gap-2 text-lg font-black text-fg">
+        <h3 className="flex items-center gap-2 text-lg font-bold text-fg">
           <AlertTriangle size={18} className="text-accent" aria-hidden="true" />
           {bi("조건을 따로 확인하는 라이브러리", "Libraries whose terms need separate review")}
         </h3>
@@ -104,9 +104,9 @@ export function EngineeringLicenseInventory() {
             <li key={library.name} className="rounded-2xl border border-line/70 bg-card/80 p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <LibraryName library={library} className="font-mono text-sm font-bold text-fg" />
-                <span className="rounded-full border border-line bg-panel px-2.5 py-1 font-display text-[0.64rem] font-bold text-fg-2">{library.license}</span>
+                <span className="rounded-full border border-line bg-panel px-2.5 py-1 font-display text-xs font-bold text-fg-2">{library.license}</span>
                 {library.flag ? (
-                  <span className="rounded-full border border-accent/40 bg-accent-soft px-2.5 py-1 font-display text-[0.64rem] font-bold text-accent">
+                  <span className="rounded-full border border-accent/40 bg-accent-soft px-2.5 py-1 font-display text-xs font-bold text-accent">
                     {bi(FLAG_LABELS[library.flag].ko, FLAG_LABELS[library.flag].en)}
                   </span>
                 ) : null}
@@ -121,7 +121,7 @@ export function EngineeringLicenseInventory() {
       </div>
 
       <div className="mt-10 max-w-xl">
-        <label htmlFor="engineering-library-search" className="text-xs font-black text-fg">
+        <label htmlFor="engineering-library-search" className="text-xs font-bold text-fg">
           {bi("라이브러리·라이선스 검색", "Search libraries and licenses")}
         </label>
         <div className="relative mt-2">
@@ -135,7 +135,7 @@ export function EngineeringLicenseInventory() {
             className="min-h-11 w-full rounded-2xl border border-line bg-card py-2 pl-10 pr-4 text-sm text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40"
           />
         </div>
-        <p className="mt-2 text-[0.72rem] text-fg-3" role="status">
+        <p className="mt-2 text-xs text-fg-3" role="status">
           {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 라이브러리", "{value0} of {value1} libraries")), { value0: visibleLibraries.length, value1: LIBRARIES.length })}
         </p>
       </div>
@@ -145,9 +145,9 @@ export function EngineeringLicenseInventory() {
         if (rows.length === 0) return null;
         return (
           <div key={surface.id} className="mt-8">
-            <h3 className="text-base font-black text-fg">{bi(surface.title.ko, surface.title.en)}</h3>
+            <h3 className="text-base font-bold text-fg">{bi(surface.title.ko, surface.title.en)}</h3>
             <div className="mt-3 overflow-hidden rounded-[1.75rem] border border-line/70 bg-panel/55">
-              <div className="hidden grid-cols-[1.2fr_0.9fr_1.5fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-[0.64rem] font-black uppercase tracking-[0.12em] text-fg-3 lg:grid">
+              <div className="hidden grid-cols-[1.2fr_0.9fr_1.5fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold uppercase tracking-[0.12em] text-fg-3 lg:grid">
                 <span>{bi("라이브러리", "Library")}</span>
                 <span>{bi("라이선스", "License")}</span>
                 <span>{bi("쓰이는 자리", "Where it is used")}</span>
@@ -156,13 +156,13 @@ export function EngineeringLicenseInventory() {
                 <article key={library.name} className="grid gap-3 border-b border-line/70 px-5 py-4 last:border-b-0 sm:px-6 lg:grid-cols-[1.2fr_0.9fr_1.5fr] lg:gap-5">
                   <div>
                     <LibraryName library={library} className="font-mono text-[0.82rem] font-bold text-fg" />
-                    <p className="mt-0.5 font-mono text-[0.68rem] text-fg-3">{library.version}</p>
+                    <p className="mt-0.5 font-mono text-xs text-fg-3">{library.version}</p>
                   </div>
                   <div>
                     <span className="inline-flex items-center gap-2 text-xs font-bold text-fg-2">
                       {library.license}
                       {library.flag ? (
-                        <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 font-display text-[0.6rem] font-bold text-accent">
+                        <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 font-display text-xs font-bold text-accent">
                           {bi(FLAG_LABELS[library.flag].ko, FLAG_LABELS[library.flag].en)}
                         </span>
                       ) : null}
@@ -177,7 +177,7 @@ export function EngineeringLicenseInventory() {
       })}
       {visibleLibraries.length === 0 ? (
         <div className="mt-8 rounded-[1.75rem] border border-line/70 bg-panel/55 px-6 py-10 text-center">
-          <p className="text-sm font-black text-fg">{bi("검색과 일치하는 라이브러리가 없습니다.", "No library matches the search.")}</p>
+          <p className="text-sm font-bold text-fg">{bi("검색과 일치하는 라이브러리가 없습니다.", "No library matches the search.")}</p>
           <button
             type="button"
             onClick={() => setQuery("")}
@@ -189,12 +189,12 @@ export function EngineeringLicenseInventory() {
       ) : null}
 
       <div className="mt-12">
-        <h3 className="text-base font-black text-fg">{bi("브라우저에서 실행하는 AI 모델 자산", "AI model assets running in the browser")}</h3>
+        <h3 className="text-base font-bold text-fg">{bi("브라우저에서 실행하는 AI 모델 자산", "AI model assets running in the browser")}</h3>
         <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
           {bi("모델별 배포 라이선스와 학습 출처를 구분해 기록합니다. 아래 표는 현재 포함된 자산의 상태이며, 고지 파일이나 SHA-256 일치가 상용 이용 허가를 뜻하지 않습니다. Tag2Pix는 비상업·재배포 제한, Paprika는 원본 조건 충돌이 있습니다. Face Paint는 저장소의 MIT 체크포인트를 사용하며 학습 출처의 추가 검토가 남아 있습니다. 말풍선 글자 검출기는 Apache-2.0 표기 파생본이지만 학습 데이터·기반 체크포인트가 공개되지 않아 학습 출처를 추가 검토합니다. 파일 해시는 세션 전에 검사합니다.", "Distribution licenses and training provenance are recorded per model. This table records currently included assets; a notice file or matching SHA-256 does not grant commercial permission. Tag2Pix has non-commercial and redistribution restrictions, and Paprika has conflicting upstream terms. Face Paint uses the repository's MIT checkpoint, with further training-provenance review remaining. The balloon text detector is a derivative of an Apache-2.0-tagged model, but its training data and base checkpoint are undisclosed, so its training provenance is under additional review. File hashes are checked before a session opens.")}
         </p>
         <div className="mt-4 overflow-hidden rounded-[1.75rem] border border-line/70 bg-panel/55">
-          <div className="hidden grid-cols-[1.2fr_0.7fr_0.5fr_1.4fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-[0.64rem] font-black uppercase tracking-[0.12em] text-fg-3 lg:grid">
+          <div className="hidden grid-cols-[1.2fr_0.7fr_0.5fr_1.4fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold uppercase tracking-[0.12em] text-fg-3 lg:grid">
             <span>{bi("모델 파일", "Model file")}</span>
             <span>{bi("라이선스", "License")}</span>
             <span>{bi("크기", "Size")}</span>
@@ -208,7 +208,7 @@ export function EngineeringLicenseInventory() {
                 {model.rightsStatus === "restricted" ? <p className="mt-1">{bi("이용·재배포 제한", "Use and redistribution restrictions")}</p> : null}
                 {model.rightsStatus === "unverified" ? <p className="mt-1">{bi("권리 확인 대기", "Rights verification pending")}</p> : null}
               </div>
-              <p className="font-mono text-[0.72rem] text-fg-3">{formatMegabytes(model.bytes)}</p>
+              <p className="font-mono text-xs text-fg-3">{formatMegabytes(model.bytes)}</p>
               <div>
                 <p className="text-xs leading-6 text-fg-2">{bi(model.role.ko, model.role.en)}</p>
                 {model.note ? <p className="mt-1 text-xs leading-6 text-fg-3">{bi(model.note.ko, model.note.en)}</p> : null}

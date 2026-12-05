@@ -115,7 +115,7 @@ export function StudioCharmPicker({
   ];
 
   const chipClass = (active: boolean) => cn(
-    "inline-flex min-h-8 shrink-0 items-center rounded-full border px-2.5 text-[0.7rem] font-semibold pointer-coarse:min-h-11 max-lg:min-h-11",
+    "inline-flex min-h-8 shrink-0 items-center rounded-full border px-2.5 text-xs font-semibold pointer-coarse:min-h-11 max-lg:min-h-11",
     STUDIO_EASE,
     STUDIO_FOCUS_RING,
     "motion-reduce:transition-none",
@@ -185,7 +185,7 @@ export function StudioCharmPicker({
         ))}
       </div>
 
-      <p role="status" aria-live="polite" className="text-[0.7rem] text-fg-3">
+      <p role="status" aria-live="polite" className="text-xs text-fg-3">
         {biFill(
           "{found}개 · 고정 {pinned}/{capacity}",
           "{found} found · {pinned}/{capacity} pinned",
@@ -294,16 +294,16 @@ export function StudioCharmPicker({
                   )}
                 >
                   <span className="block h-12 w-full"><StudioCharmPreview descriptor={descriptor} /></span>
-                  <span className="line-clamp-2 min-h-[1.6rem] w-full break-all text-[0.64rem] leading-tight text-fg-2">
+                  <span className="line-clamp-2 min-h-[1.6rem] w-full break-all text-xs leading-tight text-fg-2">
                     {descriptor.label}
                   </span>
                   {isPinned ? (
-                    <span aria-hidden="true" className="absolute right-1 top-1 rounded-full bg-accent px-1 text-[0.55rem] font-bold text-on-accent">
+                    <span aria-hidden="true" className="absolute right-1 top-1 rounded-full bg-accent px-1 text-xs font-bold text-on-accent">
                       {bi("고정", "Pinned")}
                     </span>
                   ) : null}
                   {descriptor.rights.aiGenerated ? (
-                    <span aria-hidden="true" className="absolute left-1 top-1 rounded border border-line bg-panel px-0.5 text-[0.5rem] font-bold text-fg-2">AI</span>
+                    <span aria-hidden="true" className="absolute left-1 top-1 rounded border border-line bg-panel px-0.5 text-xs font-bold text-fg-2">AI</span>
                   ) : null}
                 </button>
                 <span id={rightsIdOf(descriptor.id)} className="sr-only">{descriptor.rights.summary}</span>
@@ -327,12 +327,12 @@ export function StudioCharmPicker({
       <p
         aria-hidden="true"
         data-studio-charm-rights=""
-        className="min-h-[3.25rem] shrink-0 rounded-lg border border-line bg-card px-2 py-1.5 text-[0.7rem] leading-snug text-fg-2"
+        className="min-h-[3.25rem] shrink-0 rounded-lg border border-line bg-card px-2 py-1.5 text-xs leading-snug text-fg-2"
       >
         {detail ? (
           <>
             <strong className="font-semibold text-fg">{detail.label}</strong>
-            {detail.rights.aiGenerated ? <span className="ml-1 rounded border border-line bg-panel px-1 text-[0.6rem] font-bold">{bi("AI 생성", "AI-generated")}</span> : null}
+            {detail.rights.aiGenerated ? <span className="ml-1 rounded border border-line bg-panel px-1 text-xs font-bold">{bi("AI 생성", "AI-generated")}</span> : null}
             <span className="block">{detail.rights.summary}</span>
           </>
         ) : (

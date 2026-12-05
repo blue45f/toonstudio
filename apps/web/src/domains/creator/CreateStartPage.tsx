@@ -93,7 +93,7 @@ function RecentWorkThumbnail({ project }: { readonly project: StudioProjectLibra
 const CHOICE_CARD_CLASS =
   "ink-frame group flex h-full scroll-my-24 flex-col rounded-[14px] border border-line bg-panel p-5 transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none sm:p-5";
 const CHOICE_ICON_CLASS =
-  "flex size-9 items-center justify-center rounded-lg border border-line bg-card text-fg-2";
+  "flex size-9 items-center justify-center rounded-lg bg-raised/80 text-fg-2";
 
 /**
  * "다른 시작 방법"의 빈 원고 카드. 홈·시작 카드의 "바로 그리기"와 같은 일(새 웹툰 원고를 마법사 없이 열기)을 한다.
@@ -183,7 +183,7 @@ export function CreateStartPage() {
     return `/create?${next.toString()}${hash}`;
   };
   const recentWorkError = recentError ? (
-    <div className="rounded-xl border border-line bg-panel p-4">
+    <div className="rounded-xl bg-raised/65 p-4">
       <p role="alert" className="text-sm font-semibold text-fg">{bt("최근 작업을 확인하지 못했어요.", "We couldn't check your recent work.")}</p>
       <p className="mt-2 text-sm leading-6 text-fg-2">{bt("브라우저의 저장소 접근을 확인한 뒤 다시 시도해 주세요. 저장된 작품은 변경하지 않았어요.", "Check this browser's storage access, then retry. Your saved work has not been changed.")}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -193,7 +193,7 @@ export function CreateStartPage() {
     </div>
   ) : null;
 
-  const renderStoryPipelineSection = (spacingClass: string) => (
+  const renderStoryPipelineSection = (spacingClass: string, nested = false) => (
     <section
       aria-label={bt("제작 순서", "Production steps")}
       data-testid="create-rea-story-pipeline"
@@ -208,7 +208,11 @@ export function CreateStartPage() {
         <Link
           href="/studio/ai-lab"
           style={{ minHeight: "48px" }}
-          className="ink-arrow inline-flex min-h-11 scroll-my-24 items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 py-2 text-xs font-medium text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className={
+            nested
+              ? "ink-arrow inline-flex min-h-11 scroll-my-24 items-center gap-1.5 rounded-lg bg-raised/75 px-3.5 py-2 text-xs font-medium text-fg transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              : "ink-arrow inline-flex min-h-11 scroll-my-24 items-center gap-1.5 rounded-lg border border-line bg-card px-3.5 py-2 text-xs font-medium text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          }
         >
           <span>{bt("AI 창작 도우미 열기", "Open AI Creative Helper")}</span>
           <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
@@ -224,7 +228,11 @@ export function CreateStartPage() {
             <Link
               key={mode.id}
               href={mode.targetHref}
-              className="ink-frame ink-arrow flex min-h-11 flex-col justify-between overflow-hidden rounded-[14px] border border-line bg-panel text-left transition-colors hover:border-line-strong hover:bg-raised"
+              className={
+                nested
+                  ? "ink-arrow flex min-h-11 flex-col justify-between overflow-hidden rounded-[14px] bg-raised/65 text-left transition-colors hover:bg-raised"
+                  : "ink-frame ink-arrow flex min-h-11 flex-col justify-between overflow-hidden rounded-[14px] border border-line bg-panel text-left transition-colors hover:border-line-strong hover:bg-raised"
+              }
             >
               <div>
                 <div className="p-4 pb-0">
@@ -472,7 +480,7 @@ export function CreateStartPage() {
             </summary>
             <div className="space-y-6 border-t border-line p-4 sm:p-5">
               <GuidedGenreStarterCards className="mt-0" />
-              {renderStoryPipelineSection("mt-0")}
+              {renderStoryPipelineSection("mt-0", true)}
             </div>
           </details>
 
@@ -542,7 +550,7 @@ export function CreateStartPage() {
               <Link
                 href={storyTopicHref(topicId)}
                 style={{ minHeight: "48px" }}
-                className="inline-flex min-h-11 scroll-my-24 items-center rounded-lg border border-line bg-card px-3.5 py-2 text-sm font-medium text-fg break-words [overflow-wrap:anywhere] transition-colors hover:border-accent/60 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-11 scroll-my-24 items-center rounded-lg bg-raised/70 px-3.5 py-2 text-sm font-medium text-fg break-words [overflow-wrap:anywhere] transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 {bt(MY_STORY_TOPIC_TITLES[topicId].ko, MY_STORY_TOPIC_TITLES[topicId].en)}
               </Link>

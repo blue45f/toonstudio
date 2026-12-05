@@ -100,7 +100,7 @@ export function StudioBg3dLengthField({
 
   return (
     <div className={cx("grid gap-1", className)}>
-      <label htmlFor={fieldId} className="block text-[0.65rem] font-semibold text-fg-3">
+      <label htmlFor={fieldId} className="block text-xs font-semibold text-fg-3">
         {label}
       </label>
       <div className="flex gap-1.5">
@@ -147,17 +147,17 @@ export function StudioBg3dLengthField({
         ) : null}
       </div>
       {hint ? (
-        <p id={hintId} className="text-[0.62rem] leading-relaxed text-fg-3">
+        <p id={hintId} className="text-xs leading-relaxed text-fg-3">
           {hint}
         </p>
       ) : null}
       {preview ? (
-        <p id={previewId} data-testid="bg3d-length-preview" className="text-[0.62rem] font-semibold tabular-nums text-fg-2">
+        <p id={previewId} data-testid="bg3d-length-preview" className="text-xs font-semibold tabular-nums text-fg-2">
           {preview}
         </p>
       ) : null}
       {visibleError ? (
-        <p id={errorId} role="alert" className="text-[0.64rem] font-semibold leading-relaxed text-bad">
+        <p id={errorId} role="alert" className="text-xs font-semibold leading-relaxed text-bad">
           {visibleError}
         </p>
       ) : null}

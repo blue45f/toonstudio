@@ -54,12 +54,12 @@ export function TitleOst({ title, original }: { title: Title; original?: Title }
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span className="truncate font-bold text-fg">{t.song}</span>
-                    <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-[0.6rem] font-semibold text-fg-3">
+                    <span className="shrink-0 rounded-full border border-line px-1.5 py-0.5 text-xs font-semibold text-fg-3">
                       {OST_KIND_LABEL[t.kind]}
                     </span>
                   </span>
                   <span className="mt-0.5 block truncate text-[0.8rem] text-fg-2">{t.artist}</span>
-                  <span className="mt-0.5 block text-[0.68rem] text-fg-3">
+                  <span className="mt-0.5 block text-xs text-fg-3">
                     {t.context} · <span className="tnum">{t.year}</span>
                   </span>
                 </span>
@@ -73,7 +73,7 @@ export function TitleOst({ title, original }: { title: Title; original?: Title }
           );
         })}
       </ul>
-      <p className="mt-3 text-[0.7rem] leading-relaxed text-fg-3">
+      <p className="mt-3 text-xs leading-relaxed text-fg-3">
         음원·영상의 저작권은 각 권리자에게 있어요. 툰스튜디오는 음원을 저장하거나 재생하지 않으며, 공식
         플랫폼으로 연결만 해요.
       </p>
@@ -87,7 +87,7 @@ function PlatformLink({ href, label }: { href: string; label: string }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center justify-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-[0.72rem] font-medium text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg"
+      className="inline-flex items-center justify-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:bg-raised hover:text-fg"
     >
       {label}
       <ExternalLink size={11} className="text-fg-3" />

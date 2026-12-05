@@ -171,7 +171,7 @@ html[data-theme="dark"] .creator-experience .clp {
 .creator-experience .clp-paces small {
   margin-top: 2px;
   color: var(--ce-muted);
-  font-size: 0.67rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   word-break: keep-all;
 }
@@ -233,7 +233,7 @@ html[data-theme="dark"] .creator-experience .clp {
   gap: 7px;
   align-items: center;
   color: var(--clp-dark-muted);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 760;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -278,7 +278,7 @@ html[data-theme="dark"] .creator-experience .clp {
   border-radius: 11px;
   color: #e7eee8;
   background: rgba(255, 255, 255, 0.045);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.55;
   word-break: keep-all;
 }
@@ -287,7 +287,7 @@ html[data-theme="dark"] .creator-experience .clp {
   flex: none;
   color: var(--ce-lime);
   font-family: var(--font-display, sans-serif);
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
@@ -314,7 +314,7 @@ html[data-theme="dark"] .creator-experience .clp {
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 720;
   text-decoration: none;
 }
@@ -337,7 +337,7 @@ html[data-theme="dark"] .creator-experience .clp {
   align-items: flex-start;
   margin-top: 15px;
   color: var(--clp-dark-muted);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   line-height: 1.55;
 }
 
@@ -365,7 +365,7 @@ html[data-theme="dark"] .creator-experience .clp {
   gap: 7px;
   align-items: center;
   color: var(--ce-accent-strong);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.11em;
 }
@@ -423,7 +423,7 @@ html[data-theme="dark"] .creator-experience .clp {
   margin-top: 3px;
   overflow: hidden;
   color: var(--ce-muted);
-  font-size: 0.64rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
@@ -434,7 +434,7 @@ html[data-theme="dark"] .creator-experience .clp {
   gap: 5px;
   align-items: center;
   color: var(--ce-muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -442,7 +442,7 @@ html[data-theme="dark"] .creator-experience .clp {
 .creator-experience .clp-install > p {
   margin-top: 14px;
   color: var(--ce-muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   line-height: 1.7;
   word-break: keep-all;
 }
@@ -456,7 +456,7 @@ html[data-theme="dark"] .creator-experience .clp {
   background: transparent;
   cursor: pointer;
   font: inherit;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -478,7 +478,7 @@ html[data-theme="dark"] .creator-experience .clp {
   border-radius: 999px;
   color: var(--ce-muted);
   background: var(--ce-paper);
-  font-size: 0.61rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -513,7 +513,7 @@ html[data-theme="dark"] .creator-experience .clp-statuses .is-ready {
   background: var(--ce-ink);
   cursor: pointer;
   font: inherit;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 760;
 }
 
@@ -537,7 +537,7 @@ html[data-theme="dark"] .creator-experience .clp-statuses .is-ready {
   border-radius: 11px;
   color: var(--ce-muted);
   background: color-mix(in srgb, var(--ce-accent-soft) 42%, var(--ce-paper));
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.55;
 }
 

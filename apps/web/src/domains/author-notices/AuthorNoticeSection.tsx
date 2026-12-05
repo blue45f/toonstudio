@@ -84,12 +84,12 @@ function NoticeArticle({
     <article className="rounded-2xl border border-line bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${NOTICE_KIND_BADGE_CLASS[notice.kind]}`}
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${NOTICE_KIND_BADGE_CLASS[notice.kind]}`}
         >
           {kindLabel}
         </span>
         {notice.scope.kind === "work" && (
-          <span className="inline-flex items-center rounded-full bg-panel px-2 py-0.5 text-[11px] font-medium text-fg-3">
+          <span className="inline-flex items-center rounded-full bg-panel px-2 py-0.5 text-xs font-medium text-fg-3">
             {notice.scope.workTitle}
           </span>
         )}

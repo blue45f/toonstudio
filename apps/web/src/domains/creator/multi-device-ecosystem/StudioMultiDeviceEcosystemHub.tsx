@@ -9,7 +9,7 @@
 
 import "./multi-device-ecosystem.css";
 
-import { Hand, Layers, Radio, Sparkles } from "lucide-react";
+import { Hand, Layers, Radio, Compass } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 
 import {
@@ -227,7 +227,7 @@ export function StudioMultiDeviceEcosystemHub({
       <header className="mde-header">
         <div>
           <p className="mde-kicker">
-            <Sparkles className="size-3.5" aria-hidden="true" />
+            <Compass className="size-3.5" aria-hidden="true" />
             MULTI-DEVICE ECOSYSTEM · 10-FORM-FACTOR &amp; NEXT-GEN I/O
           </p>
           <h2 className="mde-title">멀티 디바이스 · 주변기기 라이브 체험 허브</h2>
@@ -365,7 +365,7 @@ export function StudioMultiDeviceEcosystemHub({
                   {item.status === "ready" ? "준비" : item.status === "opt-in" ? "옵트인" : "폴백"}
                 </span>
               </div>
-              <p className="text-[0.7rem] text-fg-3">{item.detailKo}</p>
+              <p className="text-xs text-fg-3">{item.detailKo}</p>
             </div>
           ))}
         </div>

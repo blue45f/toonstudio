@@ -465,7 +465,7 @@ export function StudioAdjustmentLayerInspector({
                     {layer.clipToBelow ? <CornerDownRight className="size-3.5 shrink-0 text-accent" aria-hidden="true" /> : null}
                     <span className="truncate">{layer.name}</span>
                   </span>
-                  <span className="text-[0.6875rem] tabular-nums text-fg-2">
+                  <span className="text-xs tabular-nums text-fg-2">
                     {resolveAdjustmentLabel(layer.adjustment)} · {Math.round(layer.opacity * 100)}%
                   </span>
                 </button>
@@ -512,7 +512,7 @@ export function StudioAdjustmentLayerInspector({
 
           <div className="grid grid-cols-2 gap-1.5">
             <label className="flex flex-col gap-1 rounded-lg border border-line/70 bg-raised px-2 py-1.5">
-              <span className="text-[0.6875rem] text-fg-2">합성 모드</span>
+              <span className="text-xs text-fg-2">합성 모드</span>
               <select
                 disabled={disabled}
                 aria-label="조정 레이어 합성 모드"
@@ -547,7 +547,7 @@ export function StudioAdjustmentLayerInspector({
       ) : null}
 
       <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-card px-2.5 py-2">
-        <p role="status" aria-live="polite" className="text-[0.6875rem] tabular-nums text-fg-2">
+        <p role="status" aria-live="polite" className="text-xs tabular-nums text-fg-2">
           PSD 비파괴 유지 {psdBundle.stats.exportedCount}/{psdBundle.stats.total}
           {psdBundle.stats.oklabResampledCount > 0 ? ` · OKLab 보정 ${psdBundle.stats.oklabResampledCount}` : ""}
         </p>

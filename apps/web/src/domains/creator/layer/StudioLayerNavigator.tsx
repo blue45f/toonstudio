@@ -205,7 +205,7 @@ export type FocusTarget =
     };
 
 const compactControl = cn(
-  "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border border-line bg-card px-2 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
+  "inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
   coarseTarget,
   focusRing
 );
@@ -1295,11 +1295,11 @@ export function StudioLayerNavigator({
               <h3 className="whitespace-nowrap text-xs font-bold tracking-tight text-fg">
                 레이어 {stats.total.toLocaleString("ko-KR")}
               </h3>
-              <span id={resultStatusId} role="status" aria-live="polite" className="whitespace-nowrap rounded-full bg-raised px-1.5 py-0.5 text-[0.62rem] font-semibold tabular-nums text-fg-3">
+              <span id={resultStatusId} role="status" aria-live="polite" className="whitespace-nowrap rounded-full bg-raised px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3">
                 결과 {results.length.toLocaleString("ko-KR")}{selectionCount > 0 ? ` · 선택 ${selectionCount.toLocaleString("ko-KR")}` : ""}
               </span>
             </div>
-            <p className="truncate text-[0.68rem] text-fg-3 lg:text-[0.58rem]">
+            <p className="truncate text-xs text-fg-3 lg:text-xs">
               표시 {stats.visible.toLocaleString("ko-KR")} · 숨김 {stats.hidden.toLocaleString("ko-KR")} · 잠금 {stats.locked.toLocaleString("ko-KR")}
               {outsideSelectionCount > 0 ? ` · 선택 ${outsideSelectionCount.toLocaleString("ko-KR")}개는 필터 밖` : ""}
             </p>
@@ -1344,7 +1344,7 @@ export function StudioLayerNavigator({
               selectionOwnership.blocksLocalEdit ? "true" : "false"
             }
             className={cn(
-              "mt-2 truncate rounded-md border px-2 py-1 text-[0.62rem] font-semibold",
+              "mt-2 truncate rounded-md border px-2 py-1 text-xs font-semibold",
               selectionOwnership.blocksLocalEdit
                 ? "border-bad/35 bg-bad/10 text-bad"
                 : "border-good/30 bg-good/10 text-good"
@@ -1422,7 +1422,7 @@ export function StudioLayerNavigator({
             <SlidersHorizontal size={13} />
             필터
             {activeFilterCount > 0 ? (
-              <span className="rounded-full bg-accent px-1.5 py-0.5 text-[0.55rem] text-on-accent">
+              <span className="rounded-full bg-accent px-1.5 py-0.5 text-xs text-on-accent">
                 {activeFilterCount}
               </span>
             ) : null}
@@ -1431,40 +1431,40 @@ export function StudioLayerNavigator({
 
         {filterActive ? (
           <div className="mt-1.5 flex max-w-full items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <span className="shrink-0 text-[0.58rem] font-semibold text-accent">
+            <span className="shrink-0 text-xs font-semibold text-accent">
               {results.length}/{stats.total}
             </span>
-            {query ? <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[0.58rem] text-fg-2">“{query}”</span> : null}
-            {filters.kind !== "all" ? <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[0.58rem]">{STUDIO_LAYER_KIND_LABELS[filters.kind]}</span> : null}
+            {query ? <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs text-fg-2">“{query}”</span> : null}
+            {filters.kind !== "all" ? <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">{STUDIO_LAYER_KIND_LABELS[filters.kind]}</span> : null}
             {filters.visibility !== "all" ? (
-              <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[0.58rem]">
+              <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">
                 {filters.visibility === "visible" ? "표시만" : "숨김만"}
               </span>
             ) : null}
             {filters.lock !== "all" ? (
-              <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[0.58rem]">
+              <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">
                 {filters.lock === "locked" ? "잠김만" : "잠금 해제만"}
               </span>
             ) : null}
             {filters.role !== "all" ? (
-              <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[0.58rem]">
+              <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">
                 {filters.role === "unassigned" ? "역할 없음" : STUDIO_LAYER_ROLE_LABELS[filters.role]}
               </span>
             ) : null}
             {filters.color !== "all" ? (
-              <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[0.58rem]">
+              <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">
                 {filters.color === "none" ? "색 없음" : STUDIO_LAYER_COLOR_LABELS[filters.color]}
               </span>
             ) : null}
             {filters.flags.map((flag) => (
-              <span key={flag} className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[0.58rem]">
+              <span key={flag} className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs">
                 {STUDIO_LAYER_FLAG_LABELS[flag]}
               </span>
             ))}
             <button
               type="button"
               onClick={resetFilters}
-              className={cn("ml-auto shrink-0 rounded px-1.5 py-1 text-[0.68rem] font-semibold text-fg-3 hover:bg-raised hover:text-fg lg:text-[0.58rem]", coarseTarget, focusRing)}
+              className={cn("ml-auto shrink-0 rounded px-1.5 py-1 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg lg:text-xs", coarseTarget, focusRing)}
             >
               모두 지우기
             </button>
@@ -1474,7 +1474,7 @@ export function StudioLayerNavigator({
           id={dragHelpId}
           data-studio-layer-help={filterActive ? "active" : "idle" /* 끌기 중엔 'idle' 유지: 좁은 화면에서 안내가 나타나 목록이 손가락 아래로 밀리지 않게 */}
           className={cn(
-            "mt-1.5 flex min-h-5 items-center gap-1 text-[0.58rem] leading-relaxed",
+            "mt-1.5 flex min-h-5 items-center gap-1 text-xs leading-relaxed",
             filterActive ? "text-warning" : draggingLabel ? "text-accent" : "text-fg-3"
           )}
         >
@@ -1486,14 +1486,14 @@ export function StudioLayerNavigator({
                 ? `${draggingLabel} 이동 중 · 위·아래 선은 순서, 레이어 중앙은 클리핑`
                 : <StudioLayerReorderIdleHint />}
           </span>
-          <kbd className="shrink-0 rounded border border-line bg-card px-1 py-0.5 font-mono text-[0.52rem] [@media(pointer:coarse)]:hidden">
+          <kbd className="shrink-0 rounded border border-line bg-card px-1 py-0.5 font-mono text-xs [@media(pointer:coarse)]:hidden">
             ⌘[ / ⌘]
           </kbd>
         </p>
         <p aria-live="polite" aria-atomic="true" className="sr-only">
           {dragAnnouncement}
         </p>
-        <p data-studio-layer-keyboard-help="true" className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+        <p data-studio-layer-keyboard-help="true" className="mt-1 text-xs leading-relaxed text-fg-3">
           Shift+↑↓로 범위 선택 · 이름을 입력해 레이어로 이동
         </p>
       </div>
@@ -1590,7 +1590,7 @@ export function StudioLayerNavigator({
             data-studio-layer-render-window="true"
             className="sticky bottom-0 mt-1 rounded-lg border border-line bg-panel/95 p-2 shadow-lg backdrop-blur"
           >
-            <p className="text-[0.65rem] leading-relaxed text-fg-3">
+            <p className="text-xs leading-relaxed text-fg-3">
               장시간 작업 보호 · {renderWindow.renderedRowCount.toLocaleString("ko-KR")}/
               {renderWindow.availableRowCount.toLocaleString("ko-KR")}개 행 표시
               {hiddenSelectedItemCount > 0
@@ -1621,7 +1621,7 @@ export function StudioLayerNavigator({
               ) : (
                 <span
                   data-studio-layer-render-cap="true"
-                  className="text-[0.58rem] font-semibold text-warning"
+                  className="text-xs font-semibold text-warning"
                 >
                   안정성 상한 {STUDIO_LAYER_NAVIGATOR_MAX_RENDER_LIMIT.toLocaleString("ko-KR")}개 · 검색으로 전체 문서 탐색
                 </span>
@@ -1636,7 +1636,7 @@ export function StudioLayerNavigator({
                   기본 범위로 접기
                 </button>
               ) : null}
-              <span className="text-[0.58rem] text-fg-3">검색·필터는 전체 문서에 적용돼요</span>
+              <span className="text-xs text-fg-3">검색·필터는 전체 문서에 적용돼요</span>
             </div>
           </div>
         ) : null}
@@ -1663,7 +1663,7 @@ export function StudioLayerNavigator({
               <p className="truncate text-xs font-bold text-fg">
                 {actionTarget.kind === "batch" ? `선택 ${batchSelectedIds.length}개` : activeItem?.label ?? activeGroup?.name}
               </p>
-              <p className="text-[0.68rem] text-fg-3 lg:text-[0.6rem]">
+              <p className="text-xs text-fg-3 lg:text-xs">
                 {actionTarget.kind === "batch"
                   ? outsideSelectionCount > 0
                     ? `현재 결과만 적용 · 필터 밖 ${outsideSelectionCount}개 제외`
@@ -1689,11 +1689,11 @@ export function StudioLayerNavigator({
           {actionTarget.kind === "batch" ? (
             <div className="mt-2 grid grid-cols-2 gap-1.5">
               {outsideSelectionCount > 0 ? (
-                <p className="col-span-2 rounded-md border border-warning/35 bg-warning-soft/20 px-2 py-2 text-[0.68rem] leading-relaxed text-warning">
+                <p className="col-span-2 rounded-md border border-warning/35 bg-warning-soft/20 px-2 py-2 text-xs leading-relaxed text-warning">
                   화면에 보이는 선택 {batchSelectedIds.length}개에만 적용해요. 필터 밖 선택 {outsideSelectionCount}개는 변경하거나 삭제하지 않아요.
                 </p>
               ) : null}
-              <label className="col-span-2 text-[0.68rem] font-semibold text-fg-3">
+              <label className="col-span-2 text-xs font-semibold text-fg-3">
                 그룹
                 <select
                   value={commonSelectedGroup ?? ""}
@@ -1708,7 +1708,7 @@ export function StudioLayerNavigator({
                   {availableGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
                 </select>
               </label>
-              <label className="text-[0.68rem] font-semibold text-fg-3">
+              <label className="text-xs font-semibold text-fg-3">
                 작업 역할
                 <select
                   value={commonSelectedRole ?? ""}
@@ -1722,7 +1722,7 @@ export function StudioLayerNavigator({
                   {STUDIO_LAYER_ROLES.map((role) => <option key={role} value={role}>{STUDIO_LAYER_ROLE_LABELS[role]}</option>)}
                 </select>
               </label>
-              <label className="text-[0.68rem] font-semibold text-fg-3">
+              <label className="text-xs font-semibold text-fg-3">
                 색 라벨
                 <select
                   value={commonSelectedColor ?? ""}
@@ -1789,7 +1789,7 @@ export function StudioLayerNavigator({
                 <Grid2X2 size={13} /> {flattenVisibleFallbackNote ? "표시 묶기" : "표시 병합"}
               </button>
               {batchMergeFallbackNote || flattenVisibleFallbackNote ? (
-                <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-[0.6rem] leading-relaxed text-warning">
+                <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
                   {batchMergeFallbackNote ?? flattenVisibleFallbackNote}
                 </p>
               ) : null}
@@ -1911,12 +1911,12 @@ export function StudioLayerNavigator({
               />
 
               {filterActive ? (
-                <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-[0.6rem] leading-relaxed text-warning">
+                <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
                   필터된 목록에서는 보이지 않는 레이어와 순서가 섞이지 않도록 재정렬을 잠가요.
                 </p>
               ) : null}
 
-              <label className="col-span-2 text-[0.62rem] font-semibold text-fg-3">
+              <label className="col-span-2 text-xs font-semibold text-fg-3">
                 그룹
                 <select
                   value={availableGroups.some((group) => group.id === activeItem.groupId) ? activeItem.groupId : ""}
@@ -1929,7 +1929,7 @@ export function StudioLayerNavigator({
                   {availableGroups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
                 </select>
               </label>
-              <label className="text-[0.62rem] font-semibold text-fg-3">
+              <label className="text-xs font-semibold text-fg-3">
                 <span className="inline-flex items-center gap-1"><Tags size={11} /> 작업 역할</span>
                 <select
                   value={activeItem.role ?? ""}
@@ -1941,7 +1941,7 @@ export function StudioLayerNavigator({
                   {STUDIO_LAYER_ROLES.map((role) => <option key={role} value={role}>{STUDIO_LAYER_ROLE_LABELS[role]}</option>)}
                 </select>
               </label>
-              <label className="text-[0.62rem] font-semibold text-fg-3">
+              <label className="text-xs font-semibold text-fg-3">
                 <span className="inline-flex items-center gap-1"><Palette size={11} /> 색 라벨</span>
                 <select
                   value={activeItem.color ?? ""}
@@ -1990,7 +1990,7 @@ export function StudioLayerNavigator({
                 {flattenVisibleFallbackNote ? "표시 묶기" : "표시 병합"}
               </button>
               {activeItemMergeDownFallbackNote || flattenVisibleFallbackNote ? (
-                <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-[0.6rem] leading-relaxed text-warning">
+                <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
                   {activeItemMergeDownFallbackNote ?? flattenVisibleFallbackNote}
                 </p>
               ) : null}
@@ -2049,7 +2049,7 @@ export function StudioLayerNavigator({
                 <ArrowDown size={13} /> 그룹 뒤로
               </button>
               {filterActive ? (
-                <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-[0.6rem] leading-relaxed text-warning">
+                <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-xs leading-relaxed text-warning">
                   필터된 목록에서는 그룹 밖 레이어와 순서가 섞이지 않도록 그룹 이동을 잠가요.
                 </p>
               ) : null}

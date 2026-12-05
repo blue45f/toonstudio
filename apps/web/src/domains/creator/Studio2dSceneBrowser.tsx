@@ -48,18 +48,18 @@ function SceneCard({ scene, disabled, onPick, onPreview }: {
       className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
       <img key={imageKey} ref={imageRef} src={source} alt={title} loading="lazy" decoding="async"
         className="h-full w-full object-contain" />
-      {isRecommendedStudio2dScene(scene) && <span className="absolute left-1.5 top-1.5 rounded bg-card px-1.5 py-0.5 text-[0.65rem] font-semibold text-accent">검수 추천</span>}
+      {isRecommendedStudio2dScene(scene) && <span className="absolute left-1.5 top-1.5 rounded bg-card px-1.5 py-0.5 text-xs font-semibold text-accent">검수 추천</span>}
     </button>
     <div className="space-y-1.5 p-2">
-      <p className="line-clamp-2 min-h-8 text-[0.7rem] font-semibold leading-4 text-fg" title={title}>{title}</p>
-      <p className="text-[0.64rem] text-fg-3">{studio2dResolutionLabel(scene)}</p>
-      {asset && <p className="text-[0.64rem] text-fg-3">{asset.environment} · {asset.timeOfDay}{asset.provenance.licenseStatus === "cc0-verified" ? " · CC0" : asset.provenance.licenseStatus === "first-party-generated" ? " · Studio 생성" : ""}</p>}
-      {asset && (asset.containsPeople || asset.containsText) && <p className="text-[0.64rem] leading-relaxed text-fg-3">
+      <p className="line-clamp-2 min-h-8 text-xs font-semibold leading-4 text-fg" title={title}>{title}</p>
+      <p className="text-xs text-fg-3">{studio2dResolutionLabel(scene)}</p>
+      {asset && <p className="text-xs text-fg-3">{asset.environment} · {asset.timeOfDay}{asset.provenance.licenseStatus === "cc0-verified" ? " · CC0" : asset.provenance.licenseStatus === "first-party-generated" ? " · Studio 생성" : ""}</p>}
+      {asset && (asset.containsPeople || asset.containsText) && <p className="text-xs leading-relaxed text-fg-3">
         {[asset.containsPeople ? "인물 포함" : null, asset.containsText ? "문자 형태 포함" : null].filter(Boolean).join(" · ")}
       </p>}
-      {asset && !isLargeStudio2dAsset(asset) && <p className="text-[0.64rem] text-fg-3">소형 컷용 · 확대 주의</p>}
-      {state.reason === "timeout" && <p className="text-[0.64rem] text-bad">{panelStatusText("studio.panelStatus.sceneBrowser.imageDelayed", "연결이 지연됐어요. 다시 불러와 주세요.")}</p>}
-      {status === "mismatch" && <p className="text-[0.64rem] text-bad">원본 크기가 검수 기록과 달라요.</p>}
+      {asset && !isLargeStudio2dAsset(asset) && <p className="text-xs text-fg-3">소형 컷용 · 확대 주의</p>}
+      {state.reason === "timeout" && <p className="text-xs text-bad">{panelStatusText("studio.panelStatus.sceneBrowser.imageDelayed", "연결이 지연됐어요. 다시 불러와 주세요.")}</p>}
+      {status === "mismatch" && <p className="text-xs text-bad">원본 크기가 검수 기록과 달라요.</p>}
       {(status === "error" || status === "mismatch") ? <button type="button" className="w-full rounded-lg border border-bad/40 px-1 py-1.5 text-xs text-bad"
         onClick={retry}>{panelStatusText("studio.panelStatus.sceneBrowser.imageReload", "이미지 다시 불러오기")}</button>
         : <button type="button" aria-label={`${title} 삽입`} disabled={disabled || status !== "ready"}
@@ -100,7 +100,7 @@ export function Studio2dSceneBrowser({ groups, query, onQueryChange, genre, onGe
   return <div className="min-w-0 space-y-3" data-studio-2d-browser="true">
     <div className="rounded-xl border border-line bg-card p-3">
       <p className="text-xs font-bold text-fg">2D 장면 라이브러리</p>
-      <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">이미지를 누르면 크게 미리 보고, 삽입 버튼을 누르면 지금 고른 패널 범위에 놓여요.</p>
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">이미지를 누르면 크게 미리 보고, 삽입 버튼을 누르면 지금 고른 패널 범위에 놓여요.</p>
     </div>
     <div className="relative">
       <label htmlFor={`${id}-search`} className="sr-only">배경 이름·장소·분위기 검색</label>
@@ -112,25 +112,25 @@ export function Studio2dSceneBrowser({ groups, query, onQueryChange, genre, onGe
     </div>
     <div className="flex flex-wrap gap-1.5" aria-label="빠른 배경 검색">
       {["학교", "실내", "밤", "비", "판타지", "로맨스"].map((tag) => <button type="button" key={tag} onClick={() => onQueryChange(tag)}
-        className="rounded-full border border-line px-2 py-1 text-[0.68rem] text-fg-3 hover:border-accent">{tag}</button>)}
+        className="rounded-full border border-line px-2 py-1 text-xs text-fg-3 hover:border-accent">{tag}</button>)}
     </div>
     <div className="grid grid-cols-2 gap-2">
-      <div className="flex min-w-0 flex-col gap-1 text-[0.66rem] text-fg-3"><label htmlFor={`${id}-genre`}>장르</label>
+      <div className="flex min-w-0 flex-col gap-1 text-xs text-fg-3"><label htmlFor={`${id}-genre`}>장르</label>
         <select id={`${id}-genre`} className={field} value={activeGenre} onChange={(event) => onGenreChange(event.target.value)}>
           <option value="all">전체 장르</option>{genres.map((item) => <option key={item} value={item}>{item}</option>)}
         </select>
       </div>
-      <div className="flex min-w-0 flex-col gap-1 text-[0.66rem] text-fg-3"><label htmlFor={`${id}-quality`}>소재 구분</label>
+      <div className="flex min-w-0 flex-col gap-1 text-xs text-fg-3"><label htmlFor={`${id}-quality`}>소재 구분</label>
         <select id={`${id}-quality`} className={field} value={quality} onChange={(event) => setQuality(event.target.value as Studio2dQualityFilter)}>
           <option value="all">모든 소재</option><option value="recommended">검수 추천</option><option value="large">큰 원본만</option><option value="raster">이미지</option><option value="vector">벡터</option>
         </select>
       </div>
-      <div className="flex min-w-0 flex-col gap-1 text-[0.66rem] text-fg-3"><label htmlFor={`${id}-orientation`}>원본 비율</label>
+      <div className="flex min-w-0 flex-col gap-1 text-xs text-fg-3"><label htmlFor={`${id}-orientation`}>원본 비율</label>
         <select id={`${id}-orientation`} className={field} value={orientation} onChange={(event) => setOrientation(event.target.value as Studio2dOrientation)}>
           <option value="all">모든 비율</option><option value="landscape">가로형</option><option value="portrait">세로형</option><option value="square">정사각형</option>
         </select>
       </div>
-      <div className="flex min-w-0 flex-col gap-1 text-[0.66rem] text-fg-3"><label htmlFor={`${id}-sort`}>정렬</label>
+      <div className="flex min-w-0 flex-col gap-1 text-xs text-fg-3"><label htmlFor={`${id}-sort`}>정렬</label>
         <select id={`${id}-sort`} className={field} value={sort} onChange={(event) => setSort(event.target.value as Studio2dSort)}>
           <option value="recommended">검수 추천 우선</option><option value="resolution">원본 큰 순</option><option value="name">이름순</option>
         </select>

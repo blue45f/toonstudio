@@ -32,7 +32,7 @@ export function StudioMannequinEngineStatusBadge({
       data-testid="studio-poser-engine-status"
       data-engine-state={state}
       className={cn(
-        "inline-flex min-h-6 shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold [word-break:keep-all]",
+        "inline-flex min-h-6 shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all]",
         state === "ready"
           ? "border-good/35 bg-good/10 text-good"
           : state === "error"

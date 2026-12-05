@@ -204,7 +204,7 @@ export function ProductionNotionContentCalendarSuite() {
             <CalendarRange className="size-4" aria-hidden="true" />
             Notion Content Calendar &amp; Rollup Database
           </div>
-          <h3 className="mt-1 text-xl font-black text-fg">
+          <h3 className="mt-1 text-xl font-bold text-fg">
             콘텐츠 캘린더 · 플랫폼 제출 &amp; 어시스턴트 정산 롤업 뷰
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
@@ -252,28 +252,28 @@ export function ProductionNotionContentCalendarSuite() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-line bg-panel p-3.5">
-          <p className="text-[0.6875rem] font-bold text-fg-3">전체 회차 정산 총액 (SUM)</p>
-          <p className="mt-1 text-xl font-black text-fg">{formatKrw(grandTotalSettlement)}</p>
-          <p className="mt-0.5 text-[0.6875rem] text-fg-2">총 {records.length}개 회차 · 어시스턴트 {assistantRollups.length}명</p>
+          <p className="text-xs font-bold text-fg-3">전체 회차 정산 총액 (SUM)</p>
+          <p className="mt-1 text-xl font-bold text-fg">{formatKrw(grandTotalSettlement)}</p>
+          <p className="mt-0.5 text-xs text-fg-2">총 {records.length}개 회차 · 어시스턴트 {assistantRollups.length}명</p>
         </div>
         <div className="rounded-2xl border border-warn/35 bg-warn/10 p-3.5">
-          <p className="text-[0.6875rem] font-bold text-fg-3">미정산·이체 예정 잔액</p>
-          <p className="mt-1 text-xl font-black text-warn">{formatKrw(grandUnpaidSettlement)}</p>
-          <p className="mt-0.5 text-[0.6875rem] text-fg-2">마감 검수 후 이체 대기 금액</p>
+          <p className="text-xs font-bold text-fg-3">미정산·이체 예정 잔액</p>
+          <p className="mt-1 text-xl font-bold text-warn">{formatKrw(grandUnpaidSettlement)}</p>
+          <p className="mt-0.5 text-xs text-fg-2">마감 검수 후 이체 대기 금액</p>
         </div>
         <div className="rounded-2xl border border-good/35 bg-good/10 p-3.5">
-          <p className="text-[0.6875rem] font-bold text-fg-3">플랫폼 제출·발행 완료</p>
-          <p className="mt-1 text-xl font-black text-good">
+          <p className="text-xs font-bold text-fg-3">플랫폼 제출·발행 완료</p>
+          <p className="mt-1 text-xl font-bold text-good">
             {records.filter((r) => r.platformSubmissionStatus === "submitted" || r.platformSubmissionStatus === "published").length}/{records.length}화
           </p>
-          <p className="mt-0.5 text-[0.6875rem] text-fg-2">정기 연재 세이브 원고 기준</p>
+          <p className="mt-0.5 text-xs text-fg-2">정기 연재 세이브 원고 기준</p>
         </div>
         <div className="rounded-2xl border border-line bg-panel p-3.5">
-          <p className="text-[0.6875rem] font-bold text-fg-3">평균 컷당 외주 제작비</p>
-          <p className="mt-1 text-xl font-black text-fg">
+          <p className="text-xs font-bold text-fg-3">평균 컷당 외주 제작비</p>
+          <p className="mt-1 text-xl font-bold text-fg">
             {formatKrw(records.reduce((acc, r) => acc + r.cutCount, 0) > 0 ? grandTotalSettlement / records.reduce((acc, r) => acc + r.cutCount, 0) : 0)}
           </p>
-          <p className="mt-0.5 text-[0.6875rem] text-fg-2">선화, 채색, 배경 롤업 합산 단가</p>
+          <p className="mt-0.5 text-xs text-fg-2">선화, 채색, 배경 롤업 합산 단가</p>
         </div>
       </div>
 
@@ -366,7 +366,7 @@ export function ProductionNotionContentCalendarSuite() {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setGalleryConfig((prev) => toggleGalleryVisibleProperty(prev, prop))}
-                    className={cn("rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold", active ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-3")}
+                    className={cn("rounded-full border px-2 py-0.5 text-xs font-semibold", active ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-3")}
                   >
                     {PROPERTY_LABELS[prop]}
                   </button>
@@ -383,8 +383,8 @@ export function ProductionNotionContentCalendarSuite() {
                   {galleryConfig.coverFormat !== "none" ? (
                     <div className={cn("flex flex-col justify-between border-b border-line p-3.5", record.coverThemeTone === "emerald" ? "bg-good/15" : record.coverThemeTone === "amber" ? "bg-warn/15" : "bg-accent-soft")}>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-md bg-card/90 px-2 py-0.5 text-[0.6875rem] font-black text-fg">{record.coverBadgeText}</span>
-                        <span className="text-[0.6875rem] font-semibold text-fg-2">{record.platformName}</span>
+                        <span className="rounded-md bg-card/90 px-2 py-0.5 text-xs font-bold text-fg">{record.coverBadgeText}</span>
+                        <span className="text-xs font-semibold text-fg-2">{record.platformName}</span>
                       </div>
                       <p className="mt-2 text-xs text-fg-2">
                         {galleryConfig.coverFormat === "page-synopsis" ? record.synopsisSummary : `비율 ${galleryConfig.coverAspect} · 대표 썸네일 프리뷰`}
@@ -394,7 +394,7 @@ export function ProductionNotionContentCalendarSuite() {
 
                   <div className="flex flex-1 flex-col justify-between p-4 space-y-3">
                     <div>
-                      <h4 className="text-base font-black text-fg">{record.title}</h4>
+                      <h4 className="text-base font-bold text-fg">{record.title}</h4>
                       <p className="mt-1 text-xs leading-5 text-fg-2">{record.synopsisSummary}</p>
                     </div>
                     <dl className="space-y-1.5 border-t border-line pt-3 text-xs">
@@ -422,14 +422,14 @@ export function ProductionNotionContentCalendarSuite() {
                         <div className="flex items-center justify-between"><dt className="text-fg-3">원고 분량</dt><dd className="font-semibold text-fg">{record.cutCount}컷 (컷당 평균 {formatKrw(rollup.costPerCutKrw)})</dd></div>
                       ) : null}
                       {galleryConfig.visibleProperties.includes("settlementTotal") ? (
-                        <div className="flex items-center justify-between"><dt className="text-fg-3">어시스턴트 정산 롤업</dt><dd className="font-black text-accent">{formatKrw(rollup.totalSettlementKrw)}</dd></div>
+                        <div className="flex items-center justify-between"><dt className="text-fg-3">어시스턴트 정산 롤업</dt><dd className="font-bold text-accent">{formatKrw(rollup.totalSettlementKrw)}</dd></div>
                       ) : null}
                       {galleryConfig.visibleProperties.includes("assistants") ? (
                         <div className="pt-1">
                           <dt className="text-fg-3 mb-1">투입 어시스턴트 내역</dt>
                           <dd className="space-y-1">
                             {record.assistantSettlements.map((line) => (
-                              <div key={line.id} className="flex items-center justify-between rounded-lg bg-card px-2 py-1 text-[0.6875rem]">
+                              <div key={line.id} className="flex items-center justify-between rounded-lg bg-card px-2 py-1 text-xs">
                                 <span className="truncate font-semibold text-fg">{line.assistantName}</span>
                                 <span className="font-bold text-fg-2">{formatKrw(computeAssistantLineItemAmountKrw(line))} · {ASSISTANT_PAYMENT_STATUS_LABELS[line.paymentStatus]}</span>
                               </div>
@@ -471,8 +471,8 @@ export function ProductionNotionContentCalendarSuite() {
                   {timelineConfig.showTableAlongside ? (
                     <div className="border-b border-line pb-2 lg:border-b-0 lg:border-r lg:pb-0 lg:pr-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-black text-fg">{record.title}</span>
-                        <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.6875rem] font-bold text-fg-2">
+                        <span className="text-sm font-bold text-fg">{record.title}</span>
+                        <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-2">
                           {PLATFORM_SUBMISSION_STATUS_LABELS[record.platformSubmissionStatus]}
                         </span>
                       </div>
@@ -485,7 +485,7 @@ export function ProductionNotionContentCalendarSuite() {
                       <div className="flex items-center justify-between text-xs font-semibold text-fg">
                         <span>{timelineConfig.separateStartAndEndDates ? `${record.startDateIso} → ${record.deadlineDateIso}` : `마감일: ${record.deadlineDateIso}`}</span>
                         {timelineConfig.showDependencyArrows && record.dependencyEpisodeIds.length > 0 ? (
-                          <span className="inline-flex items-center gap-1 text-[0.6875rem] text-accent">
+                          <span className="inline-flex items-center gap-1 text-xs text-accent">
                             <GitBranch className="size-3" aria-hidden="true" />선행: {record.dependencyEpisodeIds.join(", ")}
                           </span>
                         ) : null}
@@ -524,7 +524,7 @@ export function ProductionNotionContentCalendarSuite() {
                 const rollup = computeEpisodeSettlementRollup(record);
                 return (
                   <tr key={record.episodeId}>
-                    <td className="p-3 font-black text-fg">{record.title}</td>
+                    <td className="p-3 font-bold text-fg">{record.title}</td>
                     <td className="p-3 font-semibold text-fg">{record.deadlineDateIso}</td>
                     <td className="p-3">
                       <span className="rounded-full border border-line bg-card px-2 py-0.5 font-bold">{PLATFORM_SUBMISSION_STATUS_LABELS[record.platformSubmissionStatus]}</span>
@@ -538,7 +538,7 @@ export function ProductionNotionContentCalendarSuite() {
                             aria-label={`${line.assistantName} ${record.episodeId} 정산 상태`}
                             value={line.paymentStatus}
                             onChange={(e) => handlePaymentStatusChange(record.episodeId, line.id, e.target.value as AssistantPaymentStatus)}
-                            className="rounded border border-line bg-panel px-1.5 py-0.5 text-[0.6875rem] font-semibold"
+                            className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold"
                           >
                             <option value="unpaid">미정산</option>
                             <option value="scheduled">이체 예정</option>
@@ -547,7 +547,7 @@ export function ProductionNotionContentCalendarSuite() {
                         </div>
                       ))}
                     </td>
-                    <td className="p-3 text-right font-black text-accent">{formatKrw(rollup.totalSettlementKrw)}</td>
+                    <td className="p-3 text-right font-bold text-accent">{formatKrw(rollup.totalSettlementKrw)}</td>
                   </tr>
                 );
               })}
@@ -558,7 +558,7 @@ export function ProductionNotionContentCalendarSuite() {
 
       <div className="grid gap-4 border-t border-line pt-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="rounded-2xl border border-line bg-panel p-4">
-          <div className="flex items-center gap-2 text-xs font-black text-fg">
+          <div className="flex items-center gap-2 text-xs font-bold text-fg">
             <Users className="size-4 text-accent" aria-hidden="true" />
             고용 어시스턴트별 누적 정산 롤업 (Group by Assistant)
           </div>
@@ -566,14 +566,14 @@ export function ProductionNotionContentCalendarSuite() {
             {assistantRollups.map((person) => (
               <div key={person.assistantId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3 text-xs">
                 <div>
-                  <p className="font-black text-fg">
+                  <p className="font-bold text-fg">
                     {person.assistantName} <span className="font-semibold text-fg-3">· {ASSISTANT_WORK_ROLE_LABELS[person.primaryRole]}</span>
                   </p>
-                  <p className="mt-0.5 text-[0.6875rem] text-fg-2">참여 {person.episodeCount}개 회차 · 누적 {person.totalCutsAssigned}컷/장</p>
+                  <p className="mt-0.5 text-xs text-fg-2">참여 {person.episodeCount}개 회차 · 누적 {person.totalCutsAssigned}컷/장</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-black text-fg">{formatKrw(person.totalAmountKrw)}</p>
-                  <p className="text-[0.6875rem] text-fg-2">
+                  <p className="font-bold text-fg">{formatKrw(person.totalAmountKrw)}</p>
+                  <p className="text-xs text-fg-2">
                     지급 완료 {formatKrw(person.paidAmountKrw)} · <span className="font-bold text-warn">미정산 {formatKrw(person.unpaidAmountKrw)}</span>
                   </p>
                 </div>
@@ -583,7 +583,7 @@ export function ProductionNotionContentCalendarSuite() {
         </div>
 
         <div className="rounded-2xl border border-line bg-panel p-4">
-          <div className="flex items-center gap-2 text-xs font-black text-fg">
+          <div className="flex items-center gap-2 text-xs font-bold text-fg">
             <Coins className="size-4 text-accent" aria-hidden="true" />
             어시스턴트 회차 정산 항목 빠른 등록
           </div>

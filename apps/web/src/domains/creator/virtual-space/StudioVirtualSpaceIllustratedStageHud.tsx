@@ -296,7 +296,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
               <span className="flex items-center gap-1 truncate text-xs font-bold text-fg">
                 <span className="truncate">{activeTheme.titleKo}</span>
               </span>
-              <span className="truncate text-[11px] text-fg-2">
+              <span className="truncate text-xs text-fg-2">
                 {activePersona.nameKo.split(" (")[0]} · 보행 {selection.walkDirection.toUpperCase()}
               </span>
             </div>
@@ -362,7 +362,7 @@ export function StudioVirtualSpaceIllustratedStageHud() {
 
         {/* 다중 표정·액션 & 2D 특수효과(VFX) 즉시 발동 바 */}
         <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap border-t border-line/70 pt-1 [scrollbar-width:none]">
-          <span className="mr-1 shrink-0 text-[11px] font-semibold text-accent">표정·VFX:</span>
+          <span className="mr-1 shrink-0 text-xs font-semibold text-accent">표정·VFX:</span>
           {(
             [
               ["stride-draw", "스케치보행", 0x38bdf8],

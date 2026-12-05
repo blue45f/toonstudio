@@ -165,12 +165,12 @@ export function WorkspaceCafeHubPanel({
 
   return (
     <section
-      className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-panel p-4 text-fg [overflow-wrap:break-word] [word-break:keep-all] sm:p-5"
+      className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-panel p-4 text-fg shadow-[inset_0_2px_0_var(--spectrum-pigment-collab)] [overflow-wrap:break-word] [word-break:keep-all] sm:p-5"
       aria-label="작품·팀·스튜디오·프로젝트별 카페 허브"
     >
       <header className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2">
-          <Coffee className="size-4 shrink-0 text-fg-2" strokeWidth={1.5} aria-hidden="true" />
+          <Coffee className="size-4 shrink-0 text-pigment-collab" strokeWidth={1.5} aria-hidden="true" />
           <h3 className="text-sm font-medium leading-[1.4] tracking-[-0.01em] text-fg">
             작품 · 팀 · 스튜디오 · 프로젝트 카페 허브
           </h3>
@@ -199,7 +199,7 @@ export function WorkspaceCafeHubPanel({
         </div>
       </header>
 
-      <div className="rounded-lg border border-line bg-card p-3.5 sm:p-4">
+      <div className="rounded-xl bg-raised/65 p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <h4 className="flex items-center gap-1.5 text-sm font-medium leading-[1.45] text-fg">
@@ -347,7 +347,7 @@ export function WorkspaceCafeHubPanel({
           {visiblePosts.map((post) => {
             const postComments = commentsByPost[post.id] ?? [];
             return (
-              <li key={post.id} className="rounded-lg border border-line bg-card p-3.5 text-xs">
+              <li key={post.id} className="rounded-xl bg-raised/65 p-3.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium leading-[1.45] text-fg">{post.title}</span>
                   <span className="text-fg-3">{CAFE_CHANNEL_LABELS[post.channel]}</span>

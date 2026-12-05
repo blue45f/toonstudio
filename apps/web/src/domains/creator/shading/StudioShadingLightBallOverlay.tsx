@@ -5,7 +5,7 @@
  * 키보드 화살표 조작으로 방위각·고도각·구면/방향광 모델·림라이트 강도를 실시간 바인딩한다.
  * 모든 시각 표현은 DESIGN.md 시맨틱 토큰과 OKLCH 색 공간만 사용한다.
  */
-import { Compass, GripHorizontal, Move, Sparkles, Sun, X } from "lucide-react";
+import { Compass, GripHorizontal, Move, Layers, Sun, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -615,7 +615,7 @@ export function StudioShadingLightBallOverlay({
         </div>
 
         {/* 실시간 각도·방향 요약 */}
-        <div className="flex w-full items-center justify-between gap-2 rounded-lg border border-line/70 bg-panel/70 px-2.5 py-1.5 text-[0.72rem]">
+        <div className="flex w-full items-center justify-between gap-2 rounded-lg border border-line/70 bg-panel/70 px-2.5 py-1.5 text-xs">
           <span className="font-semibold text-fg-2">{directionLabel}</span>
           <span className="tabular-nums text-fg-3">
             방위 {azimuthDeg}° · 고도 {elevationDeg}°
@@ -624,10 +624,10 @@ export function StudioShadingLightBallOverlay({
       </div>
 
       {/* 림라이트 강도 실시간 바인딩 슬라이더 (44px 터치 높이) */}
-      <label className="flex flex-col gap-1 text-[0.72rem] text-fg-2">
+      <label className="flex flex-col gap-1 text-xs text-fg-2">
         <span className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 font-medium">
-            <Sparkles size={12} className="text-accent" aria-hidden />
+            <Layers size={12} className="text-accent" aria-hidden />
             <span>림라이트 강도</span>
           </span>
           <span className="font-semibold tabular-nums text-fg">{rimLightStrength}%</span>
@@ -645,7 +645,7 @@ export function StudioShadingLightBallOverlay({
         />
       </label>
 
-      <p className="text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         구를 드래그하거나 방향키(←→ 방위, ↑↓ 고도{modelToggle ? ", M 전환" : ""}, [/] 림라이트)로 광원을 바로 조절할 수 있어요.
       </p>
     </div>

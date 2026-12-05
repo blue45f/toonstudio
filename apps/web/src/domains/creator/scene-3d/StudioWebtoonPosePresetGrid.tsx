@@ -13,7 +13,7 @@
  * 호출자가 `onApplyPreset`으로 주입하므로 이 컴포넌트는 렌더링에만 집중한다.
  */
 
-import { Download, MousePointerClick, Pin, Search, Sparkles, Upload, X } from "lucide-react";
+import { Download, MousePointerClick, Pin, Search, Compass, Upload, X } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
@@ -216,10 +216,10 @@ function PresetCard({
         className="flex w-full flex-col rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
       >
         <StudioWebtoonPoseSilhouette preset={preset} />
-        <span className="mt-1 block truncate text-[0.7rem] font-bold text-fg" title={preset.name}>
+        <span className="mt-1 block truncate text-xs font-bold text-fg" title={preset.name}>
           {shortName}
         </span>
-        <span className="block text-[0.62rem] text-fg-3">
+        <span className="block text-xs text-fg-3">
           {CATEGORY_LABELS[preset.category]} · {figureLabel(preset.figures)}
         </span>
       </button>
@@ -316,7 +316,7 @@ export function StudioWebtoonPoseFavoritesShare({
       <button
         type="button"
         onClick={handleExportShare}
-        className={buttonClass({ size: "sm", variant: "quiet", className: "gap-1 text-[0.7rem]" })}
+        className={buttonClass({ size: "sm", variant: "quiet", className: "gap-1 text-xs" })}
         title={`${ariaPrefix}: 팀과 나눌 JSON 파일로 내보내기`}
         aria-label={`${ariaPrefix} 내보내기`}
       >
@@ -325,7 +325,7 @@ export function StudioWebtoonPoseFavoritesShare({
       <button
         type="button"
         onClick={() => importInputRef.current?.click()}
-        className={buttonClass({ size: "sm", variant: "quiet", className: "gap-1 text-[0.7rem]" })}
+        className={buttonClass({ size: "sm", variant: "quiet", className: "gap-1 text-xs" })}
         title="팀원과 공유받은 포즈 프리셋 JSON 가져오기"
         aria-label={`${ariaPrefix} 가져오기`}
       >
@@ -410,7 +410,7 @@ export function StudioWebtoonPosePresetGrid({
       />
 
       {shareMessage ? (
-        <p role="status" aria-live="polite" className="rounded-lg border border-line bg-card/60 px-2 py-1.5 text-[0.68rem] text-fg-2">
+        <p role="status" aria-live="polite" className="rounded-lg border border-line bg-card/60 px-2 py-1.5 text-xs text-fg-2">
           {shareMessage}
         </p>
       ) : null}
@@ -418,7 +418,7 @@ export function StudioWebtoonPosePresetGrid({
       {/* 한 줄 목적 설명: 처음 보는 사용자도 10초 안에 이해한다. 좁은 패널에서 머리글 버튼과
           설명이 한 줄을 다투지 않도록 설명은 머리글 아래 전체 폭에 둔다. 실루엣은 실제 관절 각도로 그린다.
           영문 병기는 두지 않는다 — 언어 전환은 앱 번역 계층의 일이다. */}
-      <p className="flex items-start gap-1.5 text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="flex items-start gap-1.5 text-xs leading-relaxed text-fg-3">
         <MousePointerClick size={13} aria-hidden className="mt-0.5 shrink-0 text-accent" />
         <span>포즈 카드를 클릭하면 3D 캐릭터에 바로 적용돼요.</span>
       </p>
@@ -440,7 +440,7 @@ export function StudioWebtoonPosePresetGrid({
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="성별 필터">
-          <span className="mr-1 text-[0.66rem] font-semibold text-fg-3">성별</span>
+          <span className="mr-1 text-xs font-semibold text-fg-3">성별</span>
           {WEBTOON_POSE_GENDER_META.map((meta) => (
             <StudioToggleChip
               key={meta.id}
@@ -452,7 +452,7 @@ export function StudioWebtoonPosePresetGrid({
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="인원수 필터">
-          <span className="mr-1 text-[0.66rem] font-semibold text-fg-3">인원</span>
+          <span className="mr-1 text-xs font-semibold text-fg-3">인원</span>
           {WEBTOON_POSE_FIGURE_META.map((meta) => (
             <StudioToggleChip
               key={String(meta.id)}
@@ -471,7 +471,7 @@ export function StudioWebtoonPosePresetGrid({
             onChange={(event) => setQuery(event.target.value.slice(0, 200))}
             placeholder="포즈 검색 (예: 검, 포옹, 카페)"
             aria-label="포즈 프리셋 검색"
-            className="w-full rounded-lg border border-line bg-card py-1 pl-7 pr-7 text-[0.7rem] placeholder:text-fg-3 outline-none transition-colors focus:border-accent pointer-coarse:min-h-11 pointer-coarse:pr-11"
+            className="w-full rounded-lg border border-line bg-card py-1 pl-7 pr-7 text-xs placeholder:text-fg-3 outline-none transition-colors focus:border-accent pointer-coarse:min-h-11 pointer-coarse:pr-11"
           />
           {query ? (
             <button
@@ -489,7 +489,7 @@ export function StudioWebtoonPosePresetGrid({
       {/* 최근 사용 */}
       {isDefaultFilter && recentPresets.length > 0 ? (
         <section aria-label="최근 사용한 포즈">
-          <h4 className="mb-1.5 text-[0.68rem] font-bold text-fg-2">최근 사용</h4>
+          <h4 className="mb-1.5 text-xs font-bold text-fg-2">최근 사용</h4>
           <div className="flex flex-wrap gap-1">
             {recentPresets.map((preset) => (
               <button
@@ -498,7 +498,7 @@ export function StudioWebtoonPosePresetGrid({
                 disabled={applyDisabled}
                 onClick={() => handleApply(preset.id)}
                 title={`${preset.name}. 클릭하면 바로 적용돼요.`}
-                className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-accent/40 bg-accent-soft/30 px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-accent-soft/60 disabled:opacity-50 pointer-coarse:min-h-11"
+                className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-accent/40 bg-accent-soft/30 px-2.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-accent-soft/60 disabled:opacity-50 pointer-coarse:min-h-11"
               >
                 <span className="truncate">{displayName(preset.name)}</span>
               </button>
@@ -510,7 +510,7 @@ export function StudioWebtoonPosePresetGrid({
       {/* 즐겨찾기 */}
       {isDefaultFilter && favoritePresets.length > 0 ? (
         <section aria-label="즐겨찾기 포즈">
-          <h4 className="mb-1.5 flex items-center gap-1 text-[0.68rem] font-bold text-fg-2">
+          <h4 className="mb-1.5 flex items-center gap-1 text-xs font-bold text-fg-2">
             <Pin size={11} aria-hidden className="text-accent" /> 즐겨찾기
           </h4>
           <div className="grid grid-cols-2 gap-1.5 min-[420px]:grid-cols-3">
@@ -530,13 +530,13 @@ export function StudioWebtoonPosePresetGrid({
 
       {/* 전체 그리드 */}
       <section aria-label="포즈 프리셋 목록">
-        <h4 className="mb-1.5 flex items-center gap-1 text-[0.68rem] font-bold text-fg-2">
-          <Sparkles size={11} aria-hidden className="text-accent" />
+        <h4 className="mb-1.5 flex items-center gap-1 text-xs font-bold text-fg-2">
+          <Compass size={11} aria-hidden className="text-accent" />
           전체 프리셋
           <span className="font-semibold text-fg-3">({filtered.length}개)</span>
         </h4>
         {filtered.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line/60 bg-card/30 px-3 py-5 text-center text-[0.7rem] text-fg-3">
+          <p className="rounded-xl border border-dashed border-line/60 bg-card/30 px-3 py-5 text-center text-xs text-fg-3">
             {t("studio.scene3dStatus.posePresetGrid.noMatchingPoses", "조건에 맞는 포즈가 없어요. 필터나 검색어를 바꿔 보세요.")}
           </p>
         ) : (

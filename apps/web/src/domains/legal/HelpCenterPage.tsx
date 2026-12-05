@@ -477,7 +477,7 @@ export function HelpCenterPage() {
                   className="group flex min-h-11 w-full flex-col justify-between rounded-2xl border border-line bg-card/80 p-4 transition-colors motion-reduce:transition-none hover:border-accent/55 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [word-break:keep-all]"
                 >
                   <div>
-                    <span className="inline-flex items-center rounded-full bg-accent-soft px-2 py-0.5 font-mono text-[0.6875rem] font-bold tabular-nums text-accent">
+                    <span className="inline-flex items-center rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-accent">
                       {stage.stepNumber}
                     </span>
                     <strong className="mt-2 block text-sm font-bold text-fg group-hover:text-accent">

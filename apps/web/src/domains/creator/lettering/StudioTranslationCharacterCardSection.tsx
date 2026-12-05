@@ -76,7 +76,7 @@ export function StudioTranslationCardContextNote({ cardCount, stats }: StudioTra
             "지정한 화자의 인물 카드를 찾지 못해 이번 번역 요청에 쓰이지 않아요.",
             "The assigned speakers' cards were not found, so they are not used in this request.",
           );
-  return <p className="text-center text-[0.62rem] leading-relaxed text-fg-3">{message}</p>;
+  return <p className="text-center text-xs leading-relaxed text-fg-3">{message}</p>;
 }
 
 export interface StudioTranslationCharacterCardSectionProps {
@@ -158,7 +158,7 @@ export function StudioTranslationCharacterCardSection({
         aria-controls={`${baseId}-body`}
         onClick={() => setOpen((value) => !value)}
         className={cx(
-          "flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-[0.68rem] font-semibold text-fg",
+          "flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-fg",
           "transition-colors hover:bg-raised",
           STUDIO_FOCUS_RING,
           STUDIO_TOUCH_TARGET,
@@ -168,7 +168,7 @@ export function StudioTranslationCharacterCardSection({
         <Users size={13} className="text-accent" aria-hidden />
         <span className="min-w-0 flex-1">{summaryText}</span>
         {error ? (
-          <span className="rounded-full border border-bad/35 bg-bad/10 px-1.5 py-0.5 text-[0.58rem] font-bold text-bad">
+          <span className="rounded-full border border-bad/35 bg-bad/10 px-1.5 py-0.5 text-xs font-bold text-bad">
             {bi("저장 문제", "Storage problem")}
           </span>
         ) : null}
@@ -176,7 +176,7 @@ export function StudioTranslationCharacterCardSection({
 
       {open ? (
         <div id={`${baseId}-body`} className="space-y-3 border-t border-line/60 px-2 py-2.5">
-          <p className="text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             {bi(
               "스토리 바이블의 캐릭터 시트에서 이름·말투를 읽어 오고(수정하지 않아요), 번역에만 필요한 호칭·존대·금지어/고정어는 여기에 따로 저장해요. 시트에 없는 값은 비워 두고 ‘미입력’으로 표시해요.",
               "Names and speech styles are read from the story bible's character sheets (never modified). Address terms, speech levels and banned/fixed terms are stored here, only for translation. Anything missing from the sheet stays blank and is marked 'Not set'.",
@@ -218,7 +218,7 @@ export function StudioTranslationCharacterCardSection({
           ) : null}
 
           {sheetStatus === "error" ? (
-            <p role="note" className="rounded-lg border border-warn/35 bg-warn/10 px-2 py-1.5 text-[0.62rem] leading-relaxed text-warn">
+            <p role="note" className="rounded-lg border border-warn/35 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn">
               {bi("스토리 바이블을 읽지 못해 시트 값 없이 보여 드려요.", "The story bible could not be read, so sheet values are not shown.")}
             </p>
           ) : null}
@@ -320,7 +320,7 @@ export function StudioTranslationCharacterCardSection({
             </button>
           </form>
           {atCardLimit ? (
-            <p id={`${baseId}-limit`} role="note" className="text-[0.62rem] leading-relaxed text-warn">
+            <p id={`${baseId}-limit`} role="note" className="text-xs leading-relaxed text-warn">
               {limitMessage}
             </p>
           ) : null}

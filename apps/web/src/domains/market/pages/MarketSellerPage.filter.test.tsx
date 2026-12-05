@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,10 +8,8 @@ import { useAssetPointsStore } from "@/domains/account/public/asset-points";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { createSellerListing } from "../models/market-seller-listings";
-import {
-  MarketSellerPage,
-  buildSellerListingsCsv,
-} from "./MarketSellerPage";
+import { buildSellerListingsCsv } from "../models/market-seller-listings-csv";
+import { MarketSellerPage } from "./MarketSellerPage";
 
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
   getAuthUserId: () => "seller-filter-1",
@@ -74,15 +72,16 @@ describe("MarketSellerPage listing search/kind filters & CSV export", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("수채화 구름 브러시")).toBeTruthy();
-    expect(screen.getByText("고딕 성당 팔레트")).toBeTruthy();
+    const listingsSection = within(screen.getByRole("region", { name: "판매자 리스팅" }));
+    expect(listingsSection.getByText("수채화 구름 브러시")).toBeTruthy();
+    expect(listingsSection.getByText("고딕 성당 팔레트")).toBeTruthy();
 
     fireEvent.change(screen.getByTestId("seller-listings-kind"), {
       target: { value: "palette" },
     });
     expect(screen.getByTestId("seller-filter-url").textContent).toContain("listingKind=palette");
-    expect(screen.queryByText("수채화 구름 브러시")).toBeNull();
-    expect(screen.getByText("고딕 성당 팔레트")).toBeTruthy();
+    expect(listingsSection.queryByText("수채화 구름 브러시")).toBeNull();
+    expect(listingsSection.getByText("고딕 성당 팔레트")).toBeTruthy();
 
     const csv = buildSellerListingsCsv([first.listing, second.listing], true);
     expect(csv.startsWith("\uFEFF")).toBe(true);

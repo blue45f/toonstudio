@@ -64,7 +64,7 @@ function MissingProjectView({
         <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent">
           {seriesKit ? <Palette size={21} aria-hidden="true" /> : <ShieldCheck size={21} aria-hidden="true" />}
         </span>
-        <h2 className="mt-4 text-xl font-black text-fg">
+        <h2 className="mt-4 text-xl font-bold text-fg">
           {seriesKit
             ? bt("프로젝트에서 Series Kit를 열어 주세요", "Open Series Kit from a project")
             : bt("확인할 프로젝트를 먼저 선택해 주세요", "Choose a project to check")}

@@ -137,7 +137,7 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
               })}
             >
               <span>{selected.type === "bubble" ? "대사 편집" : "글자 편집"}</span>
-              <span className="text-[0.6875rem] font-semibold opacity-80">내용 수정</span>
+              <span className="text-xs font-semibold opacity-80">내용 수정</span>
             </button>
           ) : null}
           {inspectorContentMode === "selection" && matchingSourceId ? (

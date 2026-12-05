@@ -780,7 +780,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
           <table className="w-full min-w-[1050px] text-left text-sm">
             <caption className="sr-only">{t("admin.members.title")}</caption>
             <thead>
-              <tr className="border-b border-line text-[0.7rem] uppercase tracking-wide text-fg-3">
+              <tr className="border-b border-line text-xs uppercase tracking-wide text-fg-3">
                 <th scope="col" className="w-12 px-4 py-3 font-medium">
                   <span className="sr-only">{copy.members.selectPage}</span>
                 </th>
@@ -835,19 +835,19 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                         {member.name ?? "—"}
                         <span className="ml-2"><AdminMemberTestAccountBadge value={member.isTestAccount} /></span>
                         {isSelf ? (
-                          <span className="ml-1.5 text-[0.65rem] text-fg-3">
+                          <span className="ml-1.5 text-xs text-fg-3">
                             {t("admin.members.selfTag")}
                           </span>
                         ) : null}
                       </p>
-                      <p className="mt-0.5 max-w-xs truncate text-[0.7rem] text-fg-3">
+                      <p className="mt-0.5 max-w-xs truncate text-xs text-fg-3">
                         {member.email ?? member.id}
                       </p>
                     </td>
                     <td className="px-4 py-3 align-top">
                       <span
                         className={cn(
-                          "rounded-full px-2 py-0.5 text-[0.68rem] font-medium",
+                          "rounded-full px-2 py-0.5 text-xs font-medium",
                           STATUS_TONE[member.status],
                         )}
                       >
@@ -856,7 +856,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                       {member.suspensionReason &&
                       member.status === "suspended" ? (
                         <p
-                          className="mt-1 max-w-[12rem] truncate text-[0.65rem] text-fg-3"
+                          className="mt-1 max-w-[12rem] truncate text-xs text-fg-3"
                           title={member.suspensionReason}
                         >
                           {member.suspensionReason}
@@ -866,7 +866,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                     <td className="px-4 py-3 align-top">
                       <span
                         className={cn(
-                          "rounded-full px-2 py-0.5 text-[0.68rem] font-medium",
+                          "rounded-full px-2 py-0.5 text-xs font-medium",
                           ROLE_TONE[member.role],
                         )}
                       >
@@ -886,7 +886,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                         <button
                           type="button"
                           onClick={() => void openDetails(member)}
-                          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2 text-[0.68rem] text-fg-2 transition-colors hover:border-accent/45 hover:text-accent"
+                          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2 text-xs text-fg-2 transition-colors hover:border-accent/45 hover:text-accent"
                         >
                           <Eye size={11} />
                           {copy.members.details}
@@ -906,7 +906,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                               role: event.target.value as MemberRole,
                             })
                           }
-                          className="min-h-9 rounded-lg border border-line bg-card px-2 text-[0.68rem] text-fg outline-none focus:border-accent/50 disabled:cursor-not-allowed disabled:opacity-45"
+                          className="min-h-9 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus:border-accent/50 disabled:cursor-not-allowed disabled:opacity-45"
                         >
                           {roles.map((role) => (
                             <option key={role.value} value={role.value}>
@@ -926,7 +926,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                               })
                             }
                             disabled={!canManageMembers || actionBusy || refreshing || isSelf}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2 text-[0.68rem] text-fg-2 transition-colors hover:border-good/45 hover:text-good disabled:opacity-45"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2 text-xs text-fg-2 transition-colors hover:border-good/45 hover:text-good disabled:opacity-45"
                           >
                             <RotateCcw size={11} />
                             {t("admin.members.restore")}
@@ -942,7 +942,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                               })
                             }
                             disabled={!canManageMembers || actionBusy || refreshing || isSelf || member.status === "deleted" || member.status === "merged"}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2 text-[0.68rem] text-fg-2 transition-colors hover:border-warn/45 hover:text-warn disabled:opacity-45"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-2 text-xs text-fg-2 transition-colors hover:border-warn/45 hover:text-warn disabled:opacity-45"
                           >
                             <Ban size={11} />
                             {t("admin.members.suspend")}
@@ -953,7 +953,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                           type="button"
                           onClick={() => openAction({ kind: "delete", member })}
                           disabled={!canManageMembers || actionBusy || refreshing || isSelf || member.status === "deleted" || member.status === "merged"}
-                          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-bad/30 px-2 text-[0.68rem] text-bad transition-colors hover:bg-bad/10 disabled:opacity-45"
+                          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-bad/30 px-2 text-xs text-bad transition-colors hover:bg-bad/10 disabled:opacity-45"
                         >
                           <Trash2 size={11} />
                           {t("admin.members.delete")}
@@ -1074,7 +1074,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
               placeholder={copy.members.actionReasonOptional}
               className="w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2 text-sm outline-none focus:border-accent/60"
             />
-            <span className="text-right text-[0.68rem] text-fg-3">
+            <span className="text-right text-xs text-fg-3">
               {actionReason.length}/300
             </span>
           </label>

@@ -294,7 +294,7 @@ export function WebtoonAssistantOutsourcingSuite() {
                 id="applicant-pen-name-error"
                 role="alert"
                 data-testid="applicant-pen-name-error"
-                className="text-[11px] text-danger"
+                className="text-xs text-danger"
               >
                 지원서 제목 생성을 위해 활동필명을 입력해 주세요.
               </span>

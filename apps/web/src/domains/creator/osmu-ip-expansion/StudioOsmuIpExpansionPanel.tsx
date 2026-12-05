@@ -1,6 +1,6 @@
 import "./osmu-ip-expansion.css";
 
-import { BookOpen, Clapperboard, Film, Sparkles } from "lucide-react";
+import { BookOpen, Clapperboard, Film, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { AnimationXSheetParallaxTabView } from "./OsmuAnimationTabView";
@@ -138,8 +138,8 @@ export function StudioOsmuIpExpansionPanel({
       <div className="osmu-header">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="flex items-center gap-2 text-base font-black text-fg">
-              <Sparkles className="size-4 text-accent" aria-hidden="true" />
+            <h3 className="flex items-center gap-2 text-base font-bold text-fg">
+              <Compass className="size-4 text-accent" aria-hidden="true" />
               {bt(
                 "OSMU IP 확장 관제실 — 웹소설 · 웹드라마(OTT) · 애니메이션 24fps",
                 "OSMU IP Expansion — Webnovel · OTT Drama · 24fps Animation",
@@ -161,27 +161,27 @@ export function StudioOsmuIpExpansionPanel({
 
       <dl className="osmu-kpi-grid">
         <div className="osmu-kpi-card">
-          <dt className="text-[0.6875rem] text-fg-3">{bt("웹소설 1화 분량", "Webnovel 1-Ep Length")}</dt>
-          <dd className="osmu-num mt-1 text-base font-black text-fg" data-testid="osmu-kpi-novel-chars">
+          <dt className="text-xs text-fg-3">{bt("웹소설 1화 분량", "Webnovel 1-Ep Length")}</dt>
+          <dd className="osmu-num mt-1 text-base font-bold text-fg" data-testid="osmu-kpi-novel-chars">
             {novelResult.charCountWithSpaces.toLocaleString("ko-KR")}자
           </dd>
         </div>
         <div className="osmu-kpi-card">
-          <dt className="text-[0.6875rem] text-fg-3">{bt("콘티 역추출 배분", "Reverse Conti Cuts")}</dt>
-          <dd className="osmu-num mt-1 text-base font-black text-fg" data-testid="osmu-kpi-reverse-cuts">
+          <dt className="text-xs text-fg-3">{bt("콘티 역추출 배분", "Reverse Conti Cuts")}</dt>
+          <dd className="osmu-num mt-1 text-base font-bold text-fg" data-testid="osmu-kpi-reverse-cuts">
             {reverseOutline.scenes.length}씬 · {reverseOutline.totalAllocatedCuts}컷
           </dd>
         </div>
         <div className="osmu-kpi-card">
-          <dt className="text-[0.6875rem] text-fg-3">{bt("영상화 편성 · 예산", "Drama Format & Budget")}</dt>
-          <dd className="osmu-num mt-1 text-base font-black text-fg" data-testid="osmu-kpi-drama-budget">
+          <dt className="text-xs text-fg-3">{bt("영상화 편성 · 예산", "Drama Format & Budget")}</dt>
+          <dd className="osmu-num mt-1 text-base font-bold text-fg" data-testid="osmu-kpi-drama-budget">
             {dramaPitch.onePageProposal.episodeCount}부작 ·{" "}
             {dramaPitch.budgetSummary.totalSeasonMillionKrw.toLocaleString("ko-KR")}백만 원
           </dd>
         </div>
         <div className="osmu-kpi-card">
-          <dt className="text-[0.6875rem] text-fg-3">{bt("애니 24fps 총 러닝타임", "Animation 24fps Runtime")}</dt>
-          <dd className="osmu-num mt-1 text-base font-black text-fg" data-testid="osmu-kpi-anime-runtime">
+          <dt className="text-xs text-fg-3">{bt("애니 24fps 총 러닝타임", "Animation 24fps Runtime")}</dt>
+          <dd className="osmu-num mt-1 text-base font-bold text-fg" data-testid="osmu-kpi-anime-runtime">
             {animationPacket.totalFrames}f ({animationPacket.formattedTimecode})
           </dd>
         </div>

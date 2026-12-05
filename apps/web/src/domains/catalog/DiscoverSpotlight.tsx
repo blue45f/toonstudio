@@ -46,7 +46,7 @@ function PosterFallback({
       >
         <EditorialCoverMotif genres={title.genres} className="absolute inset-0 size-full text-fg/15" />
         <span className="relative block h-1 w-full rounded-full bg-accent/65" />
-        <span className="relative line-clamp-2 break-keep text-left font-display text-[10px] font-bold leading-tight text-fg">
+        <span className="relative line-clamp-2 break-keep text-left font-display text-xs font-bold leading-tight text-fg">
           {title.title}
         </span>
       </span>

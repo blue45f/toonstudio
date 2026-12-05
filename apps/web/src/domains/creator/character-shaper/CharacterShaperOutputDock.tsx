@@ -66,7 +66,7 @@ const PSD_PROGRESS_LABELS: Readonly<Record<string, string>> = {
 };
 
 const BUTTON = cn(
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.74rem] font-semibold text-fg-2",
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
   "transition-colors duration-150 hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
@@ -80,7 +80,7 @@ const ICON_BUTTON = cn(
 const ACTIVE_BUTTON = "border-accent/60 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent";
 
 const PRIMARY_BUTTON = cn(
-  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-accent/60 bg-accent px-3 text-[0.74rem] font-semibold text-on-accent",
+  "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-accent/60 bg-accent px-3 text-xs font-semibold text-on-accent",
   "transition-colors duration-150 hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
@@ -525,7 +525,7 @@ export function CharacterShaperOutputDock({
   );
 
   const backgroundColorField = transparent ? null : (
-    <label className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-card px-2 text-[0.7rem] font-semibold text-fg-2">
+    <label className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2">
       배경색
       <input
         type="color"
@@ -572,7 +572,7 @@ export function CharacterShaperOutputDock({
   const exportSettings = (
     <div className="min-w-0 space-y-1">
     {onFramingChange ? <CharacterShaperFramingControls value={framing} onChange={onFramingChange} disabled={exportBlocked} /> : null}
-    <div role="group" aria-label="파일 내보내기 설정" className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pb-1.5 text-[0.7rem] font-semibold text-fg-2">
+    <div role="group" aria-label="파일 내보내기 설정" className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pb-1.5 text-xs font-semibold text-fg-2">
       <span className="shrink-0">파일 긴 변</span>
       <select aria-label="파일 내보내기 해상도" value={exportEdge} disabled={exportBlocked}
         onChange={(event) => setExportEdge(Number(event.currentTarget.value) as CharacterExportEdge)}
@@ -582,7 +582,7 @@ export function CharacterShaperOutputDock({
       <span data-character-export-size-help="true" className={cn("min-w-0 text-fg-3", compact && "basis-full")}>{framing.aspect === "viewport" ? "화면 비율 유지" : "가이드 안쪽을 잘라 저장"} · PSD 최대 2048 px</span>
       <button type="button" className={BUTTON} disabled={exportBlocked} onClick={() => runExport("sheet4")} title="현재 방향을 기준으로 90°씩 회전 · 동일 축척 · 방향별 768×1024 · 체커보드 배경">4방향 설정화</button>
       <button type="button" className={BUTTON} disabled={exportBlocked} onClick={() => runExport("sheet8")} title="현재 방향을 기준으로 45°씩 회전 · 동일 축척 · 방향별 768×1024 · 체커보드 배경">8방향 설정화</button>
-      <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 text-[0.7rem] font-semibold text-fg-2">
+      <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 text-xs font-semibold text-fg-2">
         <input
           type="checkbox"
           aria-label="머리카락 그룹 분리 (선 · 음영 · 밑색)"
@@ -595,7 +595,7 @@ export function CharacterShaperOutputDock({
         머리카락 그룹 분리 (선 · 음영 · 밑색)
       </label>
     </div>
-    {framing.aspect !== "viewport" ? <p className="text-[0.65rem] text-fg-3">{fileTarget
+    {framing.aspect !== "viewport" ? <p className="text-xs text-fg-3">{fileTarget
       ? "가이드는 파일에 포함되지 않아요."
       : "가이드는 파일에 포함되지 않아요. 캔버스에 추가는 현재 화면 전체를 사용해요."}</p> : null}
     </div>
@@ -724,7 +724,7 @@ export function CharacterShaperOutputDock({
             aria-live="polite"
             title={notice?.detail}
             className={cn(
-              "min-w-0 flex-1 truncate text-[0.68rem] font-semibold leading-relaxed",
+              "min-w-0 flex-1 truncate text-xs font-semibold leading-relaxed",
               notice?.tone === "bad" ? "text-bad" : notice?.tone === "good" ? "text-good" : "text-fg-3",
             )}
           >

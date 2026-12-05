@@ -17,7 +17,7 @@ export function SiteOstTrackSelect({ tracks, activeTrack, korean, onSelect }: Pr
           {tracks.map((track) => <option key={track.id} value={track.id}>{track.title} · {track.vocalMode === "vocal" ? (korean ? "보컬" : "Vocal") : (korean ? "연주" : "Instrumental")} · {Math.floor(track.durationMs / 60_000)}:{String(Math.floor(track.durationMs / 1_000) % 60).padStart(2, "0")}</option>)}
         </select>
       </label>
-      <p className="text-[0.6875rem] text-fg-3">{korean ? "직접 선택하면 페이지 자동 전환이 꺼져요. 재생 버튼으로 시작하세요." : "Selecting a track turns off page following. Press play to start."}</p>
+      <p className="text-xs text-fg-3">{korean ? "직접 선택하면 페이지 자동 전환이 꺼져요. 재생 버튼으로 시작하세요." : "Selecting a track turns off page following. Press play to start."}</p>
       {activeTrack ? <a href={activeTrack.src} download={`${activeTrack.id}.mp3`} className="inline-flex min-h-9 items-center text-xs font-bold text-accent underline underline-offset-4">{korean ? "현재 곡 MP3 저장" : "Save current MP3"}</a> : null}
     </div>
   );

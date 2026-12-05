@@ -128,13 +128,13 @@ export function TeamCreditQuotaDisclosure({
             "Team Shared Credit Pool · Per-Assistant Quota & Instant Revocation",
           )}
         </span>
-        <span className="rounded-md border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-fg-2">
+        <span className="rounded-md border border-line bg-card px-2.5 py-0.5 text-xs font-semibold tabular-nums text-fg-2">
           {bi(`활성 배정 ${activeCount}건`, `${activeCount} active`)}
         </span>
       </summary>
 
       <div className="mt-3 border-t border-line pt-3 text-xs">
-        <p className="text-[11px] leading-[1.5] text-fg-3 [word-break:keep-all]">
+        <p className="text-xs leading-[1.5] text-fg-3 [word-break:keep-all]">
           {bi(
             "스튜디오 대표·PD의 팀 크레딧 안에서 이번 회차 합류 어시스턴트에게 백업·검수·선택형 AI 사용 한도만 열어 주고, 원고 납품 승인이 끝나면 버튼 하나로 잔여 한도와 열람 권한을 함께 회수해요.",
             "Grant bounded workspace credit quotas to freelance assistants without transferring cash or permanent credits, and revoke unspent limits on approval.",
@@ -194,8 +194,8 @@ export function TeamCreditQuotaDisclosure({
                   <span className="font-semibold text-fg">
                     {q.assistantNickname}
                   </span>{" "}
-                  <span className="text-[11px] text-fg-3">({q.roleKo})</span>
-                  <p className="text-[11px] tabular-nums text-fg-2">
+                  <span className="text-xs text-fg-3">({q.roleKo})</span>
+                  <p className="text-xs tabular-nums text-fg-2">
                     {bi(
                       `배정 ${formatter.format(q.limitCredits)} C · 잔여 ${formatter.format(q.remainingCredits)} C`,
                       `Limit ${formatter.format(q.limitCredits)} C · Left ${formatter.format(q.remainingCredits)} C`,
@@ -220,7 +220,7 @@ export function TeamCreditQuotaDisclosure({
                     {bi("납품 완료 · 한도 회수", "Revoke Quota")}
                   </button>
                 ) : (
-                  <span className="rounded bg-panel px-2 py-0.5 text-[11px] text-fg-3">
+                  <span className="rounded bg-panel px-2 py-0.5 text-xs text-fg-3">
                     {bi("회수 완료", "Revoked")}
                   </span>
                 )}

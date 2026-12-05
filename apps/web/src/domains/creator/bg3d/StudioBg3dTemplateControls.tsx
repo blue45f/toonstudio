@@ -47,7 +47,7 @@ export function TemplateRangeControl({
       )}
     >
       <span className="text-xs font-semibold text-fg-2">{label}</span>
-      <output htmlFor={id} className="min-w-12 text-right text-[0.6875rem] tabular-nums text-fg-3">
+      <output htmlFor={id} className="min-w-12 text-right text-xs tabular-nums text-fg-3">
         {valueText}
       </output>
       <input
@@ -95,7 +95,7 @@ export function TemplateToggleRow({
       labelClassName="text-xs font-semibold text-fg-2 group-hover:text-fg"
       {...(description === undefined
         ? {}
-        : { description, descriptionClassName: "text-[0.6875rem] font-normal leading-relaxed text-fg-3" })}
+        : { description, descriptionClassName: "text-xs font-normal leading-relaxed text-fg-3" })}
       onChange={onChange}
     />
   );

@@ -139,7 +139,7 @@ export function ResourceLayout({
             fetchPriority="high"
             className="aspect-[3/1] w-full object-cover motion-safe:animate-fade-up"
           />
-          <figcaption className="absolute bottom-3 left-3 rounded-full bg-black/45 px-2.5 py-1 text-[0.65rem] font-semibold text-white/90 backdrop-blur-sm">
+          <figcaption className="absolute bottom-3 left-3 rounded-full bg-scrim/45 px-2.5 py-1 text-xs font-semibold text-on-scrim/90 backdrop-blur-sm">
             {layoutTx("창작 자료실 아틀리에 일러스트")}
           </figcaption>
         </figure>

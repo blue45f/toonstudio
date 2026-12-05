@@ -53,7 +53,7 @@ export function StudioCharmPreview({ descriptor }: { readonly descriptor: Studio
       return (
         <span
           aria-hidden="true"
-          className={`grid size-full place-items-center overflow-hidden rounded-md px-0.5 text-center text-[0.68rem] font-black leading-tight ${SURFACE_THEME}`}
+          className={`grid size-full place-items-center overflow-hidden rounded-md px-0.5 text-center text-xs font-bold leading-tight ${SURFACE_THEME}`}
         >
           <span className="line-clamp-2 break-all">{preview.text}</span>
         </span>

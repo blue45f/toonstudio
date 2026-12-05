@@ -134,7 +134,7 @@ export function StudioPublicationRightsControls({
             placeholder="예: 보라색 머리와 청록색 눈을 가진 판타지 소녀가 보석 왕관을 쓰고 성운 앞에 서 있는 일러스트"
             className={cn(FIELD, "resize-y py-2.5")}
           />
-          <span className="mt-1 flex justify-between gap-2 text-[0.68rem] leading-relaxed text-fg-3">
+          <span className="mt-1 flex justify-between gap-2 text-xs leading-relaxed text-fg-3">
             <span>이미지를 볼 수 없는 독자도 핵심 장면을 이해할 수 있게 설명해요.</span>
             <span className="tabular-nums">{metadata.altText.length}/1000</span>
           </span>
@@ -159,7 +159,7 @@ export function StudioPublicationRightsControls({
               : "예: © 작가명 · 재배포 시 출처 표기"}
             className={cn(FIELD, "resize-y py-2.5")}
           />
-          <span className="mt-1 flex justify-between gap-2 text-[0.68rem] leading-relaxed text-fg-3">
+          <span className="mt-1 flex justify-between gap-2 text-xs leading-relaxed text-fg-3">
             <span>AI나 에이전트가 어떻게 참여했는지와 다운로드, 학습 허용 조건을 분명히 적어요.</span>
             <span className="tabular-nums">{metadata.attributionText.length}/240</span>
           </span>

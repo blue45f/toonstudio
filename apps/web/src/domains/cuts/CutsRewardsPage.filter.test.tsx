@@ -6,7 +6,8 @@ import { IDBFactory } from "fake-indexeddb";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildCutsRewardsCsv, CutsRewardsPage } from "./CutsRewardsPage";
+import { CutsRewardsPage } from "./CutsRewardsPage";
+import { buildCutsRewardsCsv } from "./cuts-rewards-csv";
 
 function LocationProbe() {
   const loc = useLocation();

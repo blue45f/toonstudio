@@ -7,11 +7,11 @@ import {
   Plus,
   Search,
   ShieldCheck,
-  Sparkles,
+  Compass,
   UsersRound,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import {
@@ -220,37 +220,40 @@ export function CafesPage() {
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
-  const syncUrlParams = (patch: {
-    readonly sort?: CafeSortValue;
-    readonly kind?: CommunityCafeKind | "";
-    readonly genre?: string;
-    readonly q?: string;
-  }) => {
-    setCopiedLink(false);
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (patch.sort !== undefined) {
-          if (patch.sort !== "popular") next.set("sort", patch.sort);
-          else next.delete("sort");
-        }
-        if (patch.kind !== undefined) {
-          if (patch.kind) next.set("kind", patch.kind);
-          else next.delete("kind");
-        }
-        if (patch.genre !== undefined) {
-          if (patch.genre) next.set("genre", patch.genre);
-          else next.delete("genre");
-        }
-        if (patch.q !== undefined) {
-          if (patch.q.trim()) next.set("q", patch.q.trim());
-          else next.delete("q");
-        }
-        return next;
-      },
-      { replace: true, preventScrollReset: true },
-    );
-  };
+  const syncUrlParams = useCallback(
+    (patch: {
+      readonly sort?: CafeSortValue;
+      readonly kind?: CommunityCafeKind | "";
+      readonly genre?: string;
+      readonly q?: string;
+    }) => {
+      setCopiedLink(false);
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (patch.sort !== undefined) {
+            if (patch.sort !== "popular") next.set("sort", patch.sort);
+            else next.delete("sort");
+          }
+          if (patch.kind !== undefined) {
+            if (patch.kind) next.set("kind", patch.kind);
+            else next.delete("kind");
+          }
+          if (patch.genre !== undefined) {
+            if (patch.genre) next.set("genre", patch.genre);
+            else next.delete("genre");
+          }
+          if (patch.q !== undefined) {
+            if (patch.q.trim()) next.set("q", patch.q.trim());
+            else next.delete("q");
+          }
+          return next;
+        },
+        { replace: true, preventScrollReset: true },
+      );
+    },
+    [setSearchParams],
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -259,8 +262,7 @@ export function CafesPage() {
       syncUrlParams({ q: trimmed });
     }, 250);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchText]);
+  }, [searchText, syncUrlParams]);
 
   useEffect(() => {
     if (mineOnly && !userId) setMineOnly(false);
@@ -391,177 +393,180 @@ export function CafesPage() {
           }
         />
 
-        <div className="grid min-w-0 gap-6 lg:grid-cols-[1fr_340px]">
-          <section className="order-2 min-w-0 lg:order-1" aria-labelledby="cafes-list-title">
-            <h2 id="cafes-list-title" className="sr-only">{t(COPY.listTitle)}</h2>
-            <div className="mb-4 flex flex-wrap items-center gap-2">
-              <label className="relative min-w-0 flex-1 basis-full sm:basis-56">
-                <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-                <span className="sr-only">{t(COPY.searchAria)}</span>
-                <input
-                  value={searchText}
-                  onChange={(event) => setSearchText(event.target.value)}
-                  maxLength={80}
-                  placeholder={t(COPY.searchPlaceholder)}
-                  className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent"
-                />
-              </label>
-              <div className="inline-flex min-h-11 items-center gap-0.5 rounded-[10px] border border-line bg-panel p-1">
-                {SORTS.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    data-testid={`cafes-sort-${option.value}`}
-                    onClick={() => {
-                      setSort(option.value);
-                      syncUrlParams({ sort: option.value });
-                    }}
-                    aria-pressed={sort === option.value}
-                    className={cn(
-                      "min-h-11 rounded-lg px-3 text-xs transition-colors duration-150 motion-reduce:transition-none",
-                      sort === option.value ? "bg-raised font-semibold text-fg" : "font-medium text-fg-3 hover:text-fg",
-                    )}
-                  >
-                    {t(option.key)}
-                  </button>
-                ))}
-              </div>
-              {userId && (
+        <div className="mb-5 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative min-w-0 flex-1 basis-full sm:basis-56">
+              <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+              <span className="sr-only">{t(COPY.searchAria)}</span>
+              <input
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                maxLength={80}
+                placeholder={t(COPY.searchPlaceholder)}
+                className="min-h-11 w-full min-w-0 rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm text-fg outline-none placeholder:text-fg-3 focus:border-accent"
+              />
+            </label>
+            <div className="inline-flex min-h-11 items-center gap-0.5 rounded-[10px] border border-line bg-panel p-1">
+              {SORTS.map((option) => (
                 <button
+                  key={option.value}
                   type="button"
-                  onClick={() => setMineOnly((current) => !current)}
-                  aria-pressed={mineOnly}
+                  data-testid={`cafes-sort-${option.value}`}
+                  onClick={() => {
+                    setSort(option.value);
+                    syncUrlParams({ sort: option.value });
+                  }}
+                  aria-pressed={sort === option.value}
                   className={cn(
-                    "min-h-11 rounded-lg border px-3 text-xs font-medium",
-                    mineOnly ? "border-accent/55 bg-accent-soft text-accent" : "border-line text-fg-2",
+                    "min-h-11 rounded-lg px-3 text-xs transition-colors duration-150 motion-reduce:transition-none",
+                    sort === option.value ? "bg-raised font-semibold text-fg" : "font-medium text-fg-3 hover:text-fg",
                   )}
                 >
-                  {t(COPY.mineOnly)}
+                  {t(option.key)}
+                </button>
+              ))}
+            </div>
+            {userId && (
+              <button
+                type="button"
+                onClick={() => setMineOnly((current) => !current)}
+                aria-pressed={mineOnly}
+                className={cn(
+                  "min-h-11 rounded-lg border px-3 text-xs font-medium",
+                  mineOnly ? "border-accent/55 bg-accent-soft text-accent" : "border-line text-fg-2",
+                )}
+              >
+                {t(COPY.mineOnly)}
+              </button>
+            )}
+          </div>
+
+          {hasActiveFacet && (
+            <div data-testid="cafes-active-filters" className="flex flex-wrap items-center gap-1.5">
+              {kind && (
+                <button
+                  type="button"
+                  data-testid="cafes-remove-kind-chip"
+                  onClick={() => { setKind(""); syncUrlParams({ kind: "" }); }}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent"
+                >
+                  <span>{t(CAFE_KIND_LABEL_KEYS[kind])}</span>
+                  <X size={12} aria-hidden="true" />
+                </button>
+              )}
+              {genre && (
+                <button
+                  type="button"
+                  data-testid="cafes-remove-genre-chip"
+                  onClick={() => { setGenre(""); syncUrlParams({ genre: "" }); }}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent"
+                >
+                  <span>{genre}</span>
+                  <X size={12} aria-hidden="true" />
                 </button>
               )}
             </div>
+          )}
 
-            {hasActiveFacet && (
-              <div data-testid="cafes-active-filters" className="mb-3 flex flex-wrap items-center gap-1.5">
-                {kind && (
-                  <button
-                    type="button"
-                    data-testid="cafes-remove-kind-chip"
-                    onClick={() => { setKind(""); syncUrlParams({ kind: "" }); }}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent"
-                  >
-                    <span>{t(CAFE_KIND_LABEL_KEYS[kind])}</span>
-                    <X size={12} aria-hidden="true" />
-                  </button>
+          <div>
+            <label className="grid gap-1.5 text-xs font-bold text-fg-3 sm:hidden">
+              {t(COPY.kindFilterLabel)}
+              <select
+                value={kind}
+                onChange={(event) => {
+                  const nextKind = event.target.value as CommunityCafeKind | "";
+                  setKind(nextKind);
+                  syncUrlParams({ kind: nextKind });
+                }}
+                className="min-h-12 w-full rounded-2xl border border-line bg-card px-4 text-sm font-semibold text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
+              >
+                <option value="">{t(COPY.kindAll)}</option>
+                {COMMUNITY_CAFE_KINDS.map((value) => (
+                  <option key={value} value={value}>{t(CAFE_KIND_LABEL_KEYS[value])}</option>
+                ))}
+              </select>
+            </label>
+            <div className="hidden flex-wrap gap-2 sm:flex">
+              <button
+                type="button"
+                onClick={() => { setKind(""); syncUrlParams({ kind: "" }); }}
+                className={cn(
+                  "min-h-11 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
+                  !kind ? "border-pigment-collab bg-pigment-collab/15 text-fg" : "border-line text-fg-2 hover:bg-raised",
                 )}
-                {genre && (
-                  <button
-                    type="button"
-                    data-testid="cafes-remove-genre-chip"
-                    onClick={() => { setGenre(""); syncUrlParams({ genre: "" }); }}
-                    className="inline-flex min-h-11 items-center gap-1 rounded-full border border-accent/45 bg-accent-soft px-3 text-xs font-medium text-accent"
-                  >
-                    <span>{genre}</span>
-                    <X size={12} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div className="mb-3">
-              <label className="grid gap-1.5 text-xs font-bold text-fg-3 sm:hidden">
-                {t(COPY.kindFilterLabel)}
-                <select
-                  value={kind}
-                  onChange={(event) => {
-                    const nextKind = event.target.value as CommunityCafeKind | "";
+              >
+                {t(COPY.kindAll)}
+              </button>
+              {COMMUNITY_CAFE_KINDS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => {
+                    const nextKind = kind === value ? "" : value;
                     setKind(nextKind);
                     syncUrlParams({ kind: nextKind });
                   }}
-                  className="min-h-12 w-full rounded-2xl border border-line bg-card px-4 text-sm font-semibold text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/30"
-                >
-                  <option value="">{t(COPY.kindAll)}</option>
-                  {COMMUNITY_CAFE_KINDS.map((value) => (
-                    <option key={value} value={value}>{t(CAFE_KIND_LABEL_KEYS[value])}</option>
-                  ))}
-                </select>
-              </label>
-              <div className="rail hidden gap-1.5 overflow-x-auto pb-1 sm:flex">
-                <button
-                  type="button"
-                  onClick={() => { setKind(""); syncUrlParams({ kind: "" }); }}
                   className={cn(
                     "min-h-11 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
-                    !kind ? "border-accent/55 bg-accent-soft text-accent" : "border-line text-fg-2 hover:bg-raised",
+                    kind === value ? "border-pigment-collab bg-pigment-collab/15 text-fg" : "border-line text-fg-2 hover:bg-raised",
                   )}
                 >
-                  {t(COPY.kindAll)}
+                  {t(CAFE_KIND_LABEL_KEYS[value])}
                 </button>
-                {COMMUNITY_CAFE_KINDS.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => {
-                      const nextKind = kind === value ? "" : value;
-                      setKind(nextKind);
-                      syncUrlParams({ kind: nextKind });
-                    }}
-                    className={cn(
-                      "min-h-11 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
-                      kind === value ? "border-accent/55 bg-accent-soft text-accent" : "border-line text-fg-2 hover:bg-raised",
-                    )}
-                  >
-                    {t(CAFE_KIND_LABEL_KEYS[value])}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
+          </div>
 
-            <div className="mb-5">
-              <label className="grid gap-1.5 text-xs font-medium text-fg-3 sm:hidden">
-                {t(COPY.genreFilterLabel)}
-                <select
-                  value={genre}
-                  onChange={(event) => {
-                    setGenre(event.target.value);
-                    syncUrlParams({ genre: event.target.value });
-                  }}
-                  className="min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm font-medium text-fg outline-none focus:border-accent"
-                >
-                  <option value="">{t(COPY.genreAll)}</option>
-                  {GENRES.map((value) => <option key={value} value={value}>{value}</option>)}
-                </select>
-              </label>
-              <div className="rail hidden gap-1.5 overflow-x-auto pb-1 sm:flex">
+          <div>
+            <label className="grid gap-1.5 text-xs font-medium text-fg-3 sm:hidden">
+              {t(COPY.genreFilterLabel)}
+              <select
+                value={genre}
+                onChange={(event) => {
+                  setGenre(event.target.value);
+                  syncUrlParams({ genre: event.target.value });
+                }}
+                className="min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm font-medium text-fg outline-none focus:border-accent"
+              >
+                <option value="">{t(COPY.genreAll)}</option>
+                {GENRES.map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+            <div className="hidden flex-wrap gap-2 sm:flex">
+              <button
+                type="button"
+                onClick={() => { setGenre(""); syncUrlParams({ genre: "" }); }}
+                className={cn(
+                  "min-h-11 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
+                  !genre ? "border-pigment-collab bg-pigment-collab/15 text-fg" : "border-line text-fg-2 hover:bg-raised",
+                )}
+              >
+                {t(COPY.genreAll)}
+              </button>
+              {GENRES.map((value) => (
                 <button
+                  key={value}
                   type="button"
-                  onClick={() => { setGenre(""); syncUrlParams({ genre: "" }); }}
+                  onClick={() => {
+                    const nextGenre = genre === value ? "" : value;
+                    setGenre(nextGenre);
+                    syncUrlParams({ genre: nextGenre });
+                  }}
                   className={cn(
                     "min-h-11 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
-                    !genre ? "border-accent/55 bg-accent-soft text-accent" : "border-line text-fg-2 hover:bg-raised",
+                    genre === value ? "border-pigment-collab bg-pigment-collab/15 text-fg" : "border-line text-fg-2 hover:bg-raised",
                   )}
                 >
-                  {t(COPY.genreAll)}
+                  {value}
                 </button>
-                {GENRES.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => {
-                      const nextGenre = genre === value ? "" : value;
-                      setGenre(nextGenre);
-                      syncUrlParams({ genre: nextGenre });
-                    }}
-                    className={cn(
-                      "min-h-11 shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
-                      genre === value ? "border-accent/55 bg-accent-soft text-accent" : "border-line text-fg-2 hover:bg-raised",
-                    )}
-                  >
-                    {value}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
+          </div>
+        </div>
+
+        <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <section className="order-2 min-w-0 lg:order-1" aria-labelledby="cafes-list-title">
+            <h2 id="cafes-list-title" className="sr-only">{t(COPY.listTitle)}</h2>
 
             {loading ? (
               <LoadingState variant="cards" cardCount={4} />
@@ -584,7 +589,7 @@ export function CafesPage() {
               </div>
             ) : cafes.length === 0 ? (
               <div className="rounded-xl border border-dashed border-line bg-panel/35 px-6 py-12 text-center">
-                <Sparkles className="mx-auto mb-3 text-fg-3" size={20} />
+                <Compass className="mx-auto mb-3 text-fg-3" size={20} />
                 <p className="text-sm font-medium text-fg">{t(COPY.emptyTitle)}</p>
                 <p className="mt-1 text-xs text-fg-3">{t(COPY.emptyDescription)}</p>
                 <button
@@ -599,9 +604,9 @@ export function CafesPage() {
               <ul className="grid gap-3 sm:grid-cols-2" data-ink-stagger>
                 {cafes.map((cafe, index) => (
                   <li key={cafe.id} {...introItemProps(index)}>
-                    <Link href={`/community/cafes/${encodeURIComponent(cafe.slug)}`} className="ink-frame flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card/85 transition-colors duration-150 hover:bg-card motion-reduce:transition-none">
-                      <div className="relative flex h-20 items-center justify-between gap-3 overflow-hidden border-b border-line/70 bg-panel/60 px-4">
-                        <span className="rounded-md border border-accent/35 bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">
+                    <Link href={`/community/cafes/${encodeURIComponent(cafe.slug)}`} className="ink-frame flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card/85 shadow-[inset_0_2px_0_color-mix(in_oklch,var(--spectrum-pigment-collab)_55%,transparent)] transition-colors duration-150 hover:bg-card motion-reduce:transition-none">
+                      <div className="relative flex h-20 items-center justify-between gap-3 overflow-hidden bg-raised/65 px-4">
+                        <span className="rounded-md bg-pigment-collab/15 px-2.5 py-0.5 text-xs font-semibold text-pigment-collab">
                           {t(CAFE_KIND_LABEL_KEYS[cafe.kind])}
                         </span>
                         <MotionIllustration
@@ -612,7 +617,7 @@ export function CafesPage() {
                       </div>
                       <div className="flex flex-1 flex-col gap-2 p-4">
                         <div className="flex items-start gap-2.5">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-raised text-fg-2">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-raised/80 text-pigment-collab">
                             {cafe.visibility === "private" ? <Lock size={15} /> : <Coffee size={15} />}
                           </span>
                           <div className="min-w-0 flex-1">
@@ -624,7 +629,7 @@ export function CafesPage() {
                         <p className="line-clamp-2 text-xs leading-relaxed text-fg-2">{cafe.description}</p>
                         {cafe.tags.length > 0 && (
                           <div className="flex flex-wrap gap-1">
-                            {cafe.tags.slice(0, 4).map((tag) => <span key={tag} className="rounded-md border border-line bg-panel/60 px-2 py-0.5 text-xs text-fg-3">#{tag}</span>)}
+                            {cafe.tags.slice(0, 4).map((tag) => <span key={tag} className="rounded-md bg-raised/65 px-2 py-0.5 text-xs text-fg-2">#{tag}</span>)}
                           </div>
                         )}
                         <p className="text-xs text-fg-3">{policySummary(t, cafe)}</p>
@@ -640,13 +645,13 @@ export function CafesPage() {
           </section>
 
           <aside className={cn("min-w-0 lg:order-2", hydrated && userId ? "order-1" : "order-3")}>
-            <div className="sticky top-[var(--site-header-sticky-offset,5rem)] rounded-2xl border border-line bg-panel/40 p-4">
-              <h2 className="mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-fg"><Plus size={14} className="text-accent" />{t(COPY.newCafeTitle)}</h2>
+            <div className="sticky top-[var(--site-header-sticky-offset,5rem)] rounded-2xl border border-line bg-panel/55 p-4 shadow-[inset_0_2px_0_var(--spectrum-pigment-collab)]">
+              <h2 className="mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-fg"><Plus size={14} className="text-pigment-collab" />{t(COPY.newCafeTitle)}</h2>
               <p className="mb-3 text-xs leading-relaxed text-fg-3">{t(COPY.newCafeDescription)}</p>
               {!hydrated ? (
                 <div className="skeleton h-40 rounded-lg" />
               ) : !userId ? (
-                <div className="rounded-lg border border-line bg-card/60 px-3 py-4 text-center">
+                <div className="rounded-xl bg-raised/65 px-3 py-4 text-center">
                   <p className="text-xs text-fg-3">{t(COPY.signInToCreate)}</p>
                   <button
                     type="button"

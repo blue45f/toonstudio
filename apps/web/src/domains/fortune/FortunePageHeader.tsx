@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Compass } from "lucide-react";
 
 import { FORTUNE_TAB_META, type FortuneTab } from "./fortune-page-data";
 
@@ -24,7 +24,7 @@ export function FortunePageHeader({
   return (
     <header className="mb-7 text-center sm:mb-10">
       <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent-soft px-3.5 py-1 text-xs font-semibold text-accent">
-        <Sparkles className="h-3 w-3" />
+        <Compass className="h-3 w-3" />
         <span>{tx("페르소나 캐릭터 운세 레이어")}</span>
       </div>
       <h1 className="font-display text-[clamp(1.6rem,8vw,1.875rem)] font-extrabold tracking-tight text-fg sm:text-4xl">

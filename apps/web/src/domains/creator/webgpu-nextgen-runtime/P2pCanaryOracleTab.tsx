@@ -402,7 +402,7 @@ export function P2pCanaryOracleTab({ isKo }: P2pCanaryOracleTabProps): ReactElem
                 >
                   <div className="flex items-center gap-2">
                     <span
-                      className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-bold ${
+                      className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold ${
                         trigger.severity === "rollback"
                           ? "bg-bad/15 text-bad"
                           : "bg-warn/15 text-warn"

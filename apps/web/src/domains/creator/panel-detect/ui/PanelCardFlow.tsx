@@ -165,7 +165,7 @@ function PanelCardWorkspace({ ready, previewUrl, initial }: PanelCardWorkspacePr
             <button type="button" disabled={busy || plan.cards.length <= range.min} onClick={() => replan(plan.cards.length - 1)} aria-label={t("panelImport.cards.fewer")} className={PANEL_SMALL_BUTTON}>
               <Minus size={14} aria-hidden="true" />
             </button>
-            <output className="min-w-10 text-center text-sm font-black tabular-nums text-fg" aria-live="polite">{plan.cards.length}</output>
+            <output className="min-w-10 text-center text-sm font-bold tabular-nums text-fg" aria-live="polite">{plan.cards.length}</output>
             <button type="button" disabled={busy || plan.cards.length >= range.max} onClick={() => replan(plan.cards.length + 1)} aria-label={t("panelImport.cards.more")} className={PANEL_SMALL_BUTTON}>
               <Plus size={14} aria-hidden="true" />
             </button>
@@ -201,7 +201,7 @@ function PanelCardWorkspace({ ready, previewUrl, initial }: PanelCardWorkspacePr
       <ol className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label={t("panelImport.cards.list")}>
         {plan.cards.map((card) => (
           <li key={card.index} className="grid content-start gap-2">
-            <p className="text-sm font-black text-fg">
+            <p className="text-sm font-bold text-fg">
               {t("panelImport.cards.cardName", { number: card.index + 1 })}
               <span className="ml-2 text-xs font-normal text-fg-3">{t("panelImport.cards.fill", { percent: Math.round(card.fill * 100), from: card.y0, to: card.y1 })}</span>
             </p>

@@ -120,11 +120,11 @@ function StatusCard({
         <span className="grid size-9 place-items-center rounded-xl bg-card text-accent">
           <Icon size={17} aria-hidden="true" />
         </span>
-        <span className={cn("rounded-full border px-2.5 py-1 text-[0.65rem] font-black", tone(status))}>
+        <span className={cn("rounded-full border px-2.5 py-1 text-xs font-bold", tone(status))}>
           {statusLabel(status, bt)}
         </span>
       </div>
-      <h3 className="mt-3 text-sm font-black text-fg">{label}</h3>
+      <h3 className="mt-3 text-sm font-bold text-fg">{label}</h3>
       <p className="mt-1 text-xs leading-5 text-fg-3">{description}</p>
     </article>
   );
@@ -167,7 +167,7 @@ function CheckOption({
       />
       <span>
         <b className="block text-xs text-fg">{label}</b>
-        <span id={descriptionId} className="mt-1 block text-[0.68rem] leading-5 text-fg-3">{description}</span>
+        <span id={descriptionId} className="mt-1 block text-xs leading-5 text-fg-3">{description}</span>
       </span>
     </label>
   );
@@ -250,16 +250,16 @@ export function StudioAssetGovernancePanel({
     <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby="asset-governance-title">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-accent">
             <ShieldCheck size={14} aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.studio.shell.StudioAssetGovernancePanel", "en", "ASSET SAFETY")}</p>
-          <h2 id="asset-governance-title" className="mt-2 text-2xl font-black tracking-tight text-fg">
+          <h2 id="asset-governance-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {bt("어디에 사용할지만 알려 주세요", "Tell us where the asset will be used")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
             {bt("파일 품질, 팀 좌석, 상업 이용, 글꼴, 출처, AI 참조와 확장 기능 권한을 자동으로 함께 확인해요. 라이선스 문구 대신 지금 할 수 있는 행동을 보여 줘요.", "Check file quality, seats, commercial use, fonts, provenance, AI reference and extension permissions together, then show actionable results instead of legal codes.")}
           </p>
         </div>
-        <span className={cn("inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-black", tone(report.status))}>
+        <span className={cn("inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-bold", tone(report.status))}>
           {bt(summaryCopy[report.status].ko, summaryCopy[report.status].en)}
         </span>
       </div>
@@ -272,7 +272,7 @@ export function StudioAssetGovernancePanel({
 
       <div className="mt-5 grid gap-4 xl:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="space-y-4">
-          <label className="block text-xs font-black text-fg-2">
+          <label className="block text-xs font-bold text-fg-2">
             {bt("사용 목적", "Destination")}
             <select
               value={preferences.destination}
@@ -286,7 +286,7 @@ export function StudioAssetGovernancePanel({
               ))}
             </select>
           </label>
-          <label className="block text-xs font-black text-fg-2">
+          <label className="block text-xs font-bold text-fg-2">
             {bt("함께 쓰는 사람", "Team seats")}
             <input
               type="number"
@@ -365,7 +365,7 @@ export function StudioAssetGovernancePanel({
 
           {report.plugin.confirmationPermissions.length > 0 ? (
             <div className="mt-4 rounded-2xl border border-line bg-panel/55 p-4">
-              <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
                 <Plug size={16} className="text-accent" aria-hidden="true" />
                 {bt("확장 기능이 요청한 권한", "Permissions requested by extension")}
               </h3>
@@ -387,7 +387,7 @@ export function StudioAssetGovernancePanel({
           ) : null}
 
           <details className="mt-4 rounded-2xl border border-line bg-panel/45 p-4">
-            <summary className="min-h-10 cursor-pointer text-sm font-black text-fg">
+            <summary className="min-h-10 cursor-pointer text-sm font-bold text-fg">
               {bt("전문 사용 범위", "Advanced usage scope")}
             </summary>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -426,7 +426,7 @@ export function StudioAssetGovernancePanel({
 
           {report.attributionTexts.length > 0 ? (
             <div className="mt-4 rounded-2xl border border-success/25 bg-success-soft/10 p-4">
-              <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
                 <BadgeCheck size={16} className="text-success" aria-hidden="true" />
                 {bt("출력에 포함할 출처", "Credits included in output")}
               </h3>
@@ -454,7 +454,7 @@ export function StudioAssetGovernancePanel({
             </div>
             <Link
               href="/about/principles"
-              className="inline-flex min-h-10 shrink-0 items-center gap-2 text-xs font-black text-accent hover:text-accent-2"
+              className="inline-flex min-h-10 shrink-0 items-center gap-2 text-xs font-bold text-accent hover:text-accent-2"
             >
               {bt("제품 원칙 보기", "View product principles")}
               <ArrowRight size={14} aria-hidden="true" />

@@ -295,7 +295,7 @@ export function TransmediaProtectionGlobalPrintPanel(props: TransmediaProtection
             >
               {renderTabIcon(tab.id)}
               <span>{tab.labelKo}</span>
-              {isSelected && <span aria-hidden="true" className="text-[10px]">●</span>}
+              {isSelected && <span aria-hidden="true" className="text-xs">●</span>}
             </button>
           );
         })}
@@ -344,7 +344,7 @@ export function TransmediaProtectionGlobalPrintPanel(props: TransmediaProtection
           </div>
         </div>
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 스크롤 가능한 코드 영역을 키보드만으로 탐색할 수 있어야 한다(WCAG 2.1.1 / axe scrollable-region-focusable). */}
-        <pre tabIndex={0} role="region" aria-label="트랜스미디어 컴파일 출력 미리보기" data-testid="transmedia-output-preview" className={`max-h-60 overflow-auto overscroll-contain rounded-xl border border-line bg-card p-3 font-mono text-[11px] leading-relaxed text-fg ${FOCUS_RING}`}>
+        <pre tabIndex={0} role="region" aria-label="트랜스미디어 컴파일 출력 미리보기" data-testid="transmedia-output-preview" className={`max-h-60 overflow-auto overscroll-contain rounded-xl border border-line bg-card p-3 font-mono text-xs leading-relaxed text-fg ${FOCUS_RING}`}>
           {previewKind === "renpy" ? transmediaBundle.renpy.scriptText : previewKind === "ssml" ? transmediaBundle.ssml.ssmlXml : JSON.stringify(transmediaBundle.shortForm.shots, null, 2)}
         </pre>
       </div>
@@ -453,7 +453,7 @@ export function TransmediaProtectionGlobalPrintPanel(props: TransmediaProtection
           </ul>
         )}
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 스크롤 가능한 SMIL 코드 영역을 키보드만으로 탐색할 수 있어야 한다(WCAG 2.1.1 / axe scrollable-region-focusable). */}
-        <pre tabIndex={0} role="region" aria-label="EPUB3 SMIL 접근성 내레이션 미리보기" data-testid="epub3-smil-preview" className={`max-h-56 overflow-auto overscroll-contain rounded-xl border border-line bg-card p-3 font-mono text-[11px] leading-relaxed text-fg ${FOCUS_RING}`}>
+        <pre tabIndex={0} role="region" aria-label="EPUB3 SMIL 접근성 내레이션 미리보기" data-testid="epub3-smil-preview" className={`max-h-56 overflow-auto overscroll-contain rounded-xl border border-line bg-card p-3 font-mono text-xs leading-relaxed text-fg ${FOCUS_RING}`}>
           {a11yReport.epub3SmilXml}
         </pre>
       </div>

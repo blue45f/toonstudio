@@ -28,7 +28,7 @@ export function StudioVirtualSpaceSeatsPanel({ slots, snapshot, approachingSlotI
       <h2 className="font-bold">{bt("작업 자리", "Workspaces")}</h2>
       {snapshot.available ? (
         <span
-          className="rounded-full border border-line px-2.5 py-0.5 text-[11px] font-semibold text-fg-2"
+          className="rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold text-fg-2"
           data-available-seats={freeSlots.length}
           data-occupied-seats={occupiedIds.size}
         >

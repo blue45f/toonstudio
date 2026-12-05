@@ -283,7 +283,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
         </p>
 
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+          <label className="flex flex-col gap-1 text-xs text-fg-2">
             작품명
             <input
               type="text"
@@ -292,7 +292,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg sm:min-h-9"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+          <label className="flex flex-col gap-1 text-xs text-fg-2">
             다음 마감 회차
             <input
               type="number"
@@ -302,7 +302,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+          <label className="flex flex-col gap-1 text-xs text-fg-2">
             현재 완료 컷 / 목표 {cutsPerEpisode}컷
             <input
               type="number"
@@ -316,7 +316,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+          <label className="flex flex-col gap-1 text-xs text-fg-2">
             회당 목표 컷 수
             <input
               type="number"
@@ -327,7 +327,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+          <label className="flex flex-col gap-1 text-xs text-fg-2">
             마감까지 남은 일수
             <input
               type="number"
@@ -339,7 +339,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+          <label className="flex flex-col gap-1 text-xs text-fg-2">
             예비 원고 비축 화수
             <input
               type="number"
@@ -352,7 +352,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
             />
           </label>
-          <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+          <label className="flex flex-col gap-1 text-xs text-fg-2">
             최근 일평균 완료 컷
             <input
               type="number"
@@ -365,7 +365,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
             />
           </label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+            <label className="flex flex-col gap-1 text-xs text-fg-2">
               일 작업(h)
               <input
                 type="number"
@@ -376,7 +376,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                 className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs tabular-nums text-fg sm:min-h-9"
               />
             </label>
-            <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+            <label className="flex flex-col gap-1 text-xs text-fg-2">
               주 휴식일
               <input
                 type="number"
@@ -392,25 +392,25 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-lg border border-line bg-panel p-3">
-            <span className="text-[11px] text-fg-3">이번 회차 남은 컷</span>
+            <span className="text-xs text-fg-3">이번 회차 남은 컷</span>
             <strong className="mt-1 block text-base font-bold tabular-nums text-fg">
               {plan.buffer.remainingCutsForNextDeadline}컷
             </strong>
           </div>
           <div className="rounded-lg border border-line bg-panel p-3">
-            <span className="text-[11px] text-fg-3">예비 비축 버퍼</span>
+            <span className="text-xs text-fg-3">예비 비축 버퍼</span>
             <strong className="mt-1 block text-base font-bold tabular-nums text-fg">
               {plan.buffer.stockpiledBufferDays}일
             </strong>
           </div>
           <div className="rounded-lg border border-line bg-panel p-3">
-            <span className="text-[11px] text-fg-3">마감 여유 일수</span>
+            <span className="text-xs text-fg-3">마감 여유 일수</span>
             <strong className="mt-1 block text-base font-bold tabular-nums text-fg">
               {plan.buffer.projectedSlackDays === null ? "산출 불가" : `${plan.buffer.projectedSlackDays}일`}
             </strong>
           </div>
           <div className="rounded-lg border border-line bg-panel p-3">
-            <span className="text-[11px] text-fg-3">14일 부족 컷</span>
+            <span className="text-xs text-fg-3">14일 부족 컷</span>
             <strong className="mt-1 block text-base font-bold tabular-nums text-fg">
               {plan.buffer.twoWeekHorizonDeficitCuts}컷
             </strong>
@@ -435,11 +435,11 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                   >
                     <div className="min-w-0">
                       <span className="font-semibold text-fg">{task.memberName}</span>
-                      <span className="ml-2 tabular-nums text-[11px] text-fg-3">
+                      <span className="ml-2 tabular-nums text-xs text-fg-3">
                         {task.completedCuts}/{task.assignedCuts}컷 · 예상 {task.expectedFinishDays}일
                       </span>
                       {bottleneck ? (
-                        <p className="mt-0.5 text-[11px] text-warn">{bottleneck.reasonKo}</p>
+                        <p className="mt-0.5 text-xs text-warn">{bottleneck.reasonKo}</p>
                       ) : null}
                     </div>
                     <button
@@ -447,7 +447,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                       data-testid={`assistant-block-toggle-${task.id}`}
                       aria-pressed={Boolean(task.blocked)}
                       onClick={() => toggleAssistantBlocked(task.id)}
-                      className={`min-h-11 rounded-md border px-2.5 text-[11px] font-medium sm:min-h-8 ${
+                      className={`min-h-11 rounded-md border px-2.5 text-xs font-medium sm:min-h-8 ${
                         task.blocked
                           ? "border-bad/45 bg-bad/10 text-bad"
                           : "border-line bg-panel text-fg-2 hover:text-fg"
@@ -461,14 +461,14 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
             </ul>
 
             <div className="mt-1 border-t border-line pt-2">
-              <p className="text-[11px] font-semibold text-fg-2">
+              <p className="text-xs font-semibold text-fg-2">
                 권장 주간 컷 할당 (주 {plan.recommendation.recommendedWeeklyCuts}컷 · 일 {plan.recommendation.recommendedDailyCuts}컷)
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {plan.recommendation.stageAllocations.map((stage) => (
                   <span
                     key={stage.role}
-                    className="rounded-md border border-line bg-card px-2 py-1 text-[11px] tabular-nums text-fg-2"
+                    className="rounded-md border border-line bg-card px-2 py-1 text-xs tabular-nums text-fg-2"
                   >
                     {stage.labelKo} {stage.cutsPerWeek}컷 ({stage.sharePct}%)
                   </span>
@@ -493,17 +493,17 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                       "연재·완충 공지 초안",
                     )
                   }
-                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[11px] font-medium text-fg-2 hover:text-fg sm:min-h-8"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:text-fg sm:min-h-8"
                 >
                   <Copy className="size-3.5" aria-hidden="true" />
                   공지 초안 복사
                 </button>
               </div>
-              <pre className="mt-2 whitespace-pre-wrap rounded-lg border border-line bg-card p-2.5 font-sans text-[11px] leading-[1.55] text-fg-2">
+              <pre className="mt-2 whitespace-pre-wrap rounded-lg border border-line bg-card p-2.5 font-sans text-xs leading-[1.55] text-fg-2">
                 {plan.noticeDraft.body}
               </pre>
             </div>
-            <p className="text-[11px] text-fg-3">{plan.noticeDraft.suggestedActionKo}</p>
+            <p className="text-xs text-fg-3">{plan.noticeDraft.suggestedActionKo}</p>
           </div>
         </div>
       </div>
@@ -517,7 +517,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               SHA-256 검증 납품·검수 체크리스트 (Verifiable Delivery QA)
             </h3>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] tabular-nums text-fg-2">
+          <span className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 text-xs tabular-nums text-fg-2">
             <ShieldCheck className="size-3.5 text-good" aria-hidden="true" />
             검수 통과 {checkedQaIds.length}/{DELIVERY_QA_CHECKS.length}
           </span>
@@ -539,7 +539,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               {platform.labelKo}
             </button>
           ))}
-          <span className="text-[11px] text-fg-3">{activePlatform.sliceRuleKo}</span>
+          <span className="text-xs text-fg-3">{activePlatform.sliceRuleKo}</span>
         </div>
 
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -598,7 +598,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
         {deliveryReceipt ? (
           <div
             data-testid="delivery-receipt-output"
-            className={`rounded-xl border p-3 text-[11px] ${
+            className={`rounded-xl border p-3 text-xs ${
               deliveryReceipt.allChecksPassed
                 ? "border-good/35 bg-good/10 text-fg"
                 : "border-warn/35 bg-warn/10 text-fg"
@@ -614,7 +614,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                   : `미충족 항목 존재 (${deliveryReceipt.passedChecks.length}/${deliveryReceipt.totalChecks})`}
               </span>
             </div>
-            <p className="mt-1.5 break-all font-mono text-[10px] text-fg-2">
+            <p className="mt-1.5 break-all font-mono text-xs text-fg-2">
               SHA-256: {deliveryReceipt.sha256Proof}
             </p>
           </div>
@@ -628,7 +628,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
             <TrendingUp className="size-3.5 text-accent" aria-hidden="true" />
             글로벌 연재 페이싱 &amp; 장르 참고 (공개 벤치마크 기준)
           </h4>
-          <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-[10px] text-fg-3">
+          <span className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs text-fg-3">
             참고 기준치 · 실시간 스크래핑 통계 아님
           </span>
         </div>
@@ -637,12 +637,12 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
             <div key={row.genreKo} className="rounded-lg border border-line bg-panel p-3">
               <div className="flex flex-wrap items-center justify-between gap-1">
                 <strong className="text-xs font-semibold text-fg">{row.genreKo}</strong>
-                <span className="rounded bg-card px-1.5 py-0.5 text-[10px] tabular-nums text-fg-2">
+                <span className="rounded bg-card px-1.5 py-0.5 text-xs tabular-nums text-fg-2">
                   {row.cutsKo} · {row.cadenceKo}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] font-medium text-accent">{row.bufferKo}</p>
-              <p className="mt-0.5 text-[11px] leading-[1.45] text-fg-3">{row.noteKo}</p>
+              <p className="mt-1 text-xs font-medium text-accent">{row.bufferKo}</p>
+              <p className="mt-0.5 text-xs leading-[1.45] text-fg-3">{row.noteKo}</p>
             </div>
           ))}
         </div>

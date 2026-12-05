@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState, type FormEvent } from "react";
-import { Brush, Coffee, Disc3, Footprints, Lightbulb, RotateCw, Sparkles, StickyNote, Volume2, VolumeX } from "lucide-react";
+import { Brush, Coffee, Disc3, Footprints, Lightbulb, RotateCw, Compass, StickyNote, Volume2, VolumeX } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
@@ -107,7 +107,7 @@ export function VirtualAtelierInteractiveStationsPanel({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
-            <Sparkles size={16} className="text-accent" aria-hidden="true" />
+            <Compass size={16} className="text-accent" aria-hidden="true" />
             {bt("만지고 누르는 아틀리에 스테이션 · 발걸음 음향", "Tactile Atelier Stations & Footstep Audio")}
           </h3>
           <p className="mt-0.5 text-xs text-fg-2">
@@ -143,7 +143,7 @@ export function VirtualAtelierInteractiveStationsPanel({
               ))}
             </span>
           ) : null}
-          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${TONE_SURFACE[lightingTone]}`}>
+          <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${TONE_SURFACE[lightingTone]}`}>
             {bt(lightingKo, lightingEn)} · {state.lighting.brightness}%
           </span>
         </div>
@@ -157,7 +157,7 @@ export function VirtualAtelierInteractiveStationsPanel({
               <Brush size={14} className="text-accent" aria-hidden="true" />
               {bt("원목 이젤 실시간 획", "Wood Easel Live Stroke")}
             </h4>
-            <span className="text-[11px] font-semibold text-fg-2" data-testid="easel-stroke-count">
+            <span className="text-xs font-semibold text-fg-2" data-testid="easel-stroke-count">
               {bt(`${state.easel.strokeCount}획`, `${state.easel.strokeCount} strokes`)}
             </span>
           </div>
@@ -168,7 +168,7 @@ export function VirtualAtelierInteractiveStationsPanel({
                 type="button"
                 aria-pressed={state.easel.pigment === id}
                 onClick={() => dispatch({ type: "easel-pigment", pigment: id })}
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium ${state.easel.pigment === id ? TONE_SURFACE[EASEL_PIGMENT_TONES[id]] : "border-line bg-raised text-fg-2"}`}
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium ${state.easel.pigment === id ? TONE_SURFACE[EASEL_PIGMENT_TONES[id]] : "border-line bg-raised text-fg-2"}`}
               >
                 <span className={`h-2 w-2 rounded-full ${TONE_DOT[EASEL_PIGMENT_TONES[id]]}`} aria-hidden="true" />
                 {bt(ko, en)}
@@ -187,13 +187,13 @@ export function VirtualAtelierInteractiveStationsPanel({
               <Disc3 size={14} className="text-cool" aria-hidden="true" />
               {bt("턴테이블 BGM 믹서", "Turntable BGM Mixer")}
             </h4>
-            <button type="button" onClick={() => { dispatch({ type: "turntable-rpm" }); playCue("turntable", 0.3); }} className="rounded-md border border-line bg-raised px-2 py-0.5 text-[11px] font-semibold text-fg-2">
+            <button type="button" onClick={() => { dispatch({ type: "turntable-rpm" }); playCue("turntable", 0.3); }} className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2">
               {state.turntable.rpm} RPM
             </button>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {TRACKS.map(([id, ko, en]) => (
-              <button key={id} type="button" aria-pressed={state.turntable.track === id} onClick={() => { dispatch({ type: "turntable-track", track: id }); playCue("turntable", 0.35); }} className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${state.turntable.track === id ? TONE_SURFACE.cool : "border-line bg-raised text-fg-2"}`}>
+              <button key={id} type="button" aria-pressed={state.turntable.track === id} onClick={() => { dispatch({ type: "turntable-track", track: id }); playCue("turntable", 0.35); }} className={`rounded-full border px-2.5 py-1 text-xs font-medium ${state.turntable.track === id ? TONE_SURFACE.cool : "border-line bg-raised text-fg-2"}`}>
                 {bt(ko, en)}
               </button>
             ))}
@@ -203,7 +203,7 @@ export function VirtualAtelierInteractiveStationsPanel({
               {state.turntable.playing ? bt("턴테이블 멈춤", "Pause Deck") : bt("턴테이블 재생", "Spin Deck")}
             </button>
             <input type="range" min={0} max={100} value={state.turntable.volume} aria-label={bt("턴테이블 믹서 음량", "Turntable mixer volume")} onChange={(e) => dispatch({ type: "turntable-volume", volume: Number(e.target.value) })} className="w-full accent-accent" />
-            <span className="w-9 text-right text-[11px] font-semibold text-fg-2">{state.turntable.volume}%</span>
+            <span className="w-9 text-right text-xs font-semibold text-fg-2">{state.turntable.volume}%</span>
           </div>
         </article>
 
@@ -214,7 +214,7 @@ export function VirtualAtelierInteractiveStationsPanel({
               <RotateCw size={14} className="text-accent" aria-hidden="true" />
               {bt("3D 포즈 마네킹 받침대", "3D Pose Mannequin Stand")}
             </h4>
-            <span className="text-[11px] font-semibold text-fg-2" data-testid="mannequin-angle">{state.mannequin.angleDeg}°</span>
+            <span className="text-xs font-semibold text-fg-2" data-testid="mannequin-angle">{state.mannequin.angleDeg}°</span>
           </div>
           <div className="flex items-center justify-between gap-2">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-raised" aria-hidden="true">
@@ -222,7 +222,7 @@ export function VirtualAtelierInteractiveStationsPanel({
             </div>
             <div className="flex flex-wrap gap-1">
               {POSES.map(([id, ko, en]) => (
-                <button key={id} type="button" aria-pressed={state.mannequin.pose === id} onClick={() => { dispatch({ type: "mannequin-pose", pose: id, reducedMotion }); playCue("mannequin"); }} className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${state.mannequin.pose === id ? TONE_SURFACE.accent : "border-line bg-raised text-fg-2"}`}>
+                <button key={id} type="button" aria-pressed={state.mannequin.pose === id} onClick={() => { dispatch({ type: "mannequin-pose", pose: id, reducedMotion }); playCue("mannequin"); }} className={`rounded-full border px-2 py-0.5 text-xs font-medium ${state.mannequin.pose === id ? TONE_SURFACE.accent : "border-line bg-raised text-fg-2"}`}>
                   {bt(ko, en)}
                 </button>
               ))}
@@ -241,16 +241,16 @@ export function VirtualAtelierInteractiveStationsPanel({
               <StickyNote size={14} className="text-warn" aria-hidden="true" />
               {bt("팀 수정 포스트잇 보드", "Team Revision Sticky Board")}
             </h4>
-            <button type="button" onClick={() => dispatch({ type: "sticky-clear-resolved" })} className="text-[11px] font-medium text-fg-3 underline-offset-2 hover:underline">
+            <button type="button" onClick={() => dispatch({ type: "sticky-clear-resolved" })} className="text-xs font-medium text-fg-3 underline-offset-2 hover:underline">
               {bt(`미완료 ${unresolvedCount} · 완료 정리`, `${unresolvedCount} open · Clear done`)}
             </button>
           </div>
           <ul className="flex max-h-24 flex-col gap-1 overflow-y-auto" data-testid="sticky-notes-list">
             {state.stickyBoard.notes.map((note) => (
               <li key={note.id}>
-                <button type="button" aria-pressed={note.resolved} onClick={() => { dispatch({ type: "sticky-toggle", id: note.id }); playCue("sticky-board", 0.35); }} className={`flex w-full items-center justify-between gap-2 rounded-md border px-2 py-1 text-left text-[11px] ${note.resolved ? "border-line bg-panel text-fg-3 line-through" : TONE_SURFACE[note.tone]}`}>
+                <button type="button" aria-pressed={note.resolved} onClick={() => { dispatch({ type: "sticky-toggle", id: note.id }); playCue("sticky-board", 0.35); }} className={`flex w-full items-center justify-between gap-2 rounded-md border px-2 py-1 text-left text-xs ${note.resolved ? "border-line bg-panel text-fg-3 line-through" : TONE_SURFACE[note.tone]}`}>
                   <span className="truncate">{bt(note.textKo, note.textEn)}</span>
-                  <span className="shrink-0 text-[10px] font-bold">{note.resolved ? bt("완료", "Done") : bt("진행", "Open")}</span>
+                  <span className="shrink-0 text-xs font-bold">{note.resolved ? bt("완료", "Done") : bt("진행", "Open")}</span>
                 </button>
               </li>
             ))}
@@ -268,20 +268,20 @@ export function VirtualAtelierInteractiveStationsPanel({
               <Coffee size={14} className="text-warn" aria-hidden="true" />
               {bt("커피 · 뽀모도로 휴식 바", "Coffee & Pomodoro Bar")}
             </h4>
-            <span className="text-[11px] font-semibold text-fg-2" data-testid="coffee-cup-count">
+            <span className="text-xs font-semibold text-fg-2" data-testid="coffee-cup-count">
               {bt(`${state.coffeeBar.cupsBrewed}잔 · ${state.coffeeBar.remainingMinutes}분`, `${state.coffeeBar.cupsBrewed} cups · ${state.coffeeBar.remainingMinutes}m`)}
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {BREWS.map(([id, ko, en]) => (
-              <button key={id} type="button" aria-pressed={state.coffeeBar.brew === id} onClick={() => { dispatch({ type: "coffee-brew", brew: id, reducedMotion }); playCue("coffee-bar"); }} className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${state.coffeeBar.brew === id ? TONE_SURFACE.warn : "border-line bg-raised text-fg-2"}`}>
+              <button key={id} type="button" aria-pressed={state.coffeeBar.brew === id} onClick={() => { dispatch({ type: "coffee-brew", brew: id, reducedMotion }); playCue("coffee-bar"); }} className={`rounded-full border px-2.5 py-1 text-xs font-medium ${state.coffeeBar.brew === id ? TONE_SURFACE.warn : "border-line bg-raised text-fg-2"}`}>
                 {bt(ko, en)}
               </button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {PHASES.map(([id, ko, en]) => (
-              <button key={id} type="button" aria-pressed={state.coffeeBar.phase === id} onClick={() => dispatch({ type: "coffee-phase", phase: id })} className={`rounded-md border px-2 py-1 text-[11px] font-medium ${state.coffeeBar.phase === id ? TONE_SURFACE.good : "border-line bg-raised text-fg-2"}`}>
+              <button key={id} type="button" aria-pressed={state.coffeeBar.phase === id} onClick={() => dispatch({ type: "coffee-phase", phase: id })} className={`rounded-md border px-2 py-1 text-xs font-medium ${state.coffeeBar.phase === id ? TONE_SURFACE.good : "border-line bg-raised text-fg-2"}`}>
                 {bt(ko, en)}
               </button>
             ))}
@@ -298,7 +298,7 @@ export function VirtualAtelierInteractiveStationsPanel({
               <Lightbulb size={14} className="text-warn" aria-hidden="true" />
               {bt("채광 · 시간대 디머 스위치", "Daylight & Time Dimmer")}
             </h4>
-            <span className="text-[11px] font-semibold text-fg-2" data-testid="lighting-brightness">{state.lighting.brightness}%</span>
+            <span className="text-xs font-semibold text-fg-2" data-testid="lighting-brightness">{state.lighting.brightness}%</span>
           </div>
           <div className="grid grid-cols-2 gap-1.5">
             {LIGHTINGS.map(([id, ko, en, tone]) => (
@@ -334,7 +334,7 @@ export function VirtualAtelierInteractiveStationsPanel({
             return (
               <button key={surface} type="button" aria-pressed={selected} data-surface={surface} onClick={() => triggerFootstep(surface)} className={`flex min-h-11 flex-col items-start justify-center gap-0.5 rounded-xl border px-3 py-2 text-left ${selected ? TONE_SURFACE[spec.tone] : "border-line bg-raised text-fg-2"}`}>
                 <span className="text-xs font-bold">{bt(spec.labelKo, spec.labelEn)}</span>
-                <span className="text-[11px] opacity-85">{bt(spec.vibeKo, spec.vibeEn)}</span>
+                <span className="text-xs opacity-85">{bt(spec.vibeKo, spec.vibeEn)}</span>
               </button>
             );
           })}

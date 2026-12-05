@@ -1,4 +1,4 @@
-import { Calculator, Clapperboard, Globe2, Scale, Sparkles } from "lucide-react";
+import { Calculator, Clapperboard, Globe2, Scale, Compass } from "lucide-react";
 import { useState } from "react";
 
 import { StudioBepTabView, StudioCrossBorderTaxTabView } from "./StudioBepAndTaxTabs";
@@ -239,7 +239,7 @@ export function StudioGlobalBizOsPanel({ initialTab = "bep" }: StudioGlobalBizOs
           </p>
         </div>
         <span className="gbiz-zero-badge">
-          <Sparkles className="size-3.5" aria-hidden="true" />
+          <Compass className="size-3.5" aria-hidden="true" />
           ₩0 로컬 결정론 엔진
         </span>
       </header>

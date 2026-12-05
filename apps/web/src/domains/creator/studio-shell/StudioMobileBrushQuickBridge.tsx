@@ -31,7 +31,7 @@ export function StudioMobileBrushQuickBridge({
             : bt(`현재 브러시 · ${activeBrushName}`, `Active brush · ${activeBrushName}`)}
         </span>
         {savedCount === 0 ? (
-          <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-medium text-fg-2 [word-break:keep-all]">
+          <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 [word-break:keep-all]">
             {activeBrushName}
           </span>
         ) : null}

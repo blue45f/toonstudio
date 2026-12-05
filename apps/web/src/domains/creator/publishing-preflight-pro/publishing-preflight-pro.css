@@ -9,7 +9,7 @@
   --ppf-fg: var(--color-fg, oklch(0.95 0.008 265));
   --ppf-fg-2: var(--color-fg-2, oklch(0.76 0.014 265));
   --ppf-fg-3: var(--color-fg-3, oklch(0.64 0.014 265));
-  --ppf-accent: var(--ts-spectrum-collab, oklch(0.77 0.118 280));
+  --ppf-accent: var(--ts-spectrum-collab, oklch(0.77 0.118 245));
   --ppf-good: oklch(0.76 0.145 154);
   --ppf-warn: oklch(0.81 0.145 78);
   --ppf-bad: oklch(0.72 0.175 22);

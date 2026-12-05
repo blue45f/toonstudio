@@ -244,9 +244,13 @@ export function buildEpisodeStageHandoffBriefAndVoice(params: {
   const stageDef = episodeStageDefinition(targetStage);
   const stageLabel = en ? stageDef.label.en : stageDef.label.ko;
   const episodeRecord = aggregate.episodes.find((ep) => ep.episodeId === episodeId);
-  const epTitle = mask(episodeRecord?.title?.trim() || source.plan?.title?.trim() || episodeId);
+  const epTitle = mask(source.plan?.title?.trim() || episodeRecord?.episodeId || episodeId);
 
-  const epTasks = aggregate.tasks.filter((t) => t.scope.level === "episode" && t.scope.episodeId === episodeId);
+  const epTasks = aggregate.tasks.filter(
+    (t) =>
+      (t.scope.kind === "episode" && t.scope.id === episodeId) ||
+      t.scope.ancestors.some((a) => a.kind === "episode" && a.id === episodeId),
+  );
   const openTasks = epTasks.filter((t) => t.status !== "done" && t.status !== "approved");
   const blockedTasks = openTasks.filter((t) => t.status === "blocked");
 

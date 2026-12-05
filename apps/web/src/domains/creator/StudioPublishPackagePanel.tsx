@@ -224,7 +224,7 @@ function StatusBadge({ state }: { state: StudioPublishArtifactState }) {
   const meta = ARTIFACT_STATE_META[state];
   return (
     <span
-      className={`inline-flex min-h-7 items-center rounded-full border px-2 text-[0.65rem] font-semibold ${meta.className}`}
+      className={`inline-flex min-h-7 items-center rounded-full border px-2 text-xs font-semibold ${meta.className}`}
     >
       {meta.label}
     </span>
@@ -267,7 +267,7 @@ function SettingToggle({
       </span>
       <span className="min-w-0">
         <span className="block text-xs font-semibold text-fg">{label}</span>
-        <span className="mt-0.5 block max-w-[70ch] text-[0.7rem] leading-relaxed text-fg-3">
+        <span className="mt-0.5 block max-w-[70ch] text-xs leading-relaxed text-fg-3">
           {description}
         </span>
       </span>
@@ -278,9 +278,9 @@ function SettingToggle({
 function Metric({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
     <div className="min-w-0 px-3 py-3 sm:px-4">
-      <dt className="text-[0.68rem] text-fg-3">{label}</dt>
+      <dt className="text-xs text-fg-3">{label}</dt>
       <dd className="mt-1 text-sm font-bold tabular-nums text-fg">{value}</dd>
-      {detail && <p className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">{detail}</p>}
+      {detail && <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{detail}</p>}
     </div>
   );
 }
@@ -307,7 +307,7 @@ function IssueLedger({
           {title}
         </h3>
         <span
-          className={`rounded-full border px-2 py-0.5 text-[0.65rem] font-bold tabular-nums ${isError ? "border-bad/35 bg-bad/10 text-bad" : "border-warn/35 bg-warn/10 text-warn"}`}
+          className={`rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${isError ? "border-bad/35 bg-bad/10 text-bad" : "border-warn/35 bg-warn/10 text-warn"}`}
         >
           {issues.length.toLocaleString("ko-KR")}
         </span>
@@ -332,7 +332,7 @@ function IssueLedger({
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs leading-relaxed text-fg">{resolveStudioPublishPackageIssue(issue)}</p>
-                    <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1 font-mono text-[0.62rem] text-fg-3">
+                    <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1 font-mono text-xs text-fg-3">
                       <span>{issue.code}</span>
                       {issue.path && <span className="break-all">{issue.path}</span>}
                     </div>
@@ -342,7 +342,7 @@ function IssueLedger({
             ))}
           </ol>
           {issues.length > VISIBLE_ISSUE_LIMIT && (
-            <p className="mt-2 text-right text-[0.65rem] text-fg-3">
+            <p className="mt-2 text-right text-xs text-fg-3">
               화면 성능을 위해 처음 {VISIBLE_ISSUE_LIMIT.toLocaleString("ko-KR")}건만 보여 줘요. 화면에서 빠진 항목도 지금 검증 계획 데이터에는 그대로 남아 있어요.
             </p>
           )}
@@ -364,12 +364,12 @@ function ArtifactRow({ artifact }: { artifact: StudioPublishArtifactPlan }) {
             <p className="min-w-0 break-all text-xs font-semibold text-fg">{artifact.fileName}</p>
             <StatusBadge state={artifact.state} />
           </div>
-          <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             {ARTIFACT_ROLE_LABELS[artifact.role]}
             {artifact.slot ? ` · ${THUMBNAIL_LABELS[artifact.slot]}` : ""}
             {artifact.mimeType ? ` · ${artifact.mimeType}` : ""}
           </p>
-          <p className="mt-0.5 text-[0.68rem] tabular-nums text-fg-2">
+          <p className="mt-0.5 text-xs tabular-nums text-fg-2">
             {formatDimension(artifact.width, artifact.height)} · {formatBytes(artifact.byteSize)}
             {artifact.sha256 ? " · SHA-256 포함" : ""}
           </p>
@@ -561,7 +561,7 @@ export function StudioPublishPackagePanel({
                   Publish Package
                 </h2>
                 <span
-                  className={`inline-flex min-h-6 items-center rounded-full border px-2 text-[0.65rem] font-bold ${
+                  className={`inline-flex min-h-6 items-center rounded-full border px-2 text-xs font-bold ${
                     readiness.canExport
                       ? "border-good/35 bg-good/10 text-good"
                       : "border-bad/35 bg-bad/10 text-bad"
@@ -622,7 +622,7 @@ export function StudioPublishPackagePanel({
                 <span className="inline-flex items-center justify-center gap-1.5">
                   <span className="truncate">{meta.label}</span>
                   {count !== undefined && (
-                    <span className="rounded-full bg-card px-1.5 py-0.5 text-[0.62rem] tabular-nums text-fg-2">
+                    <span className="rounded-full bg-card px-1.5 py-0.5 text-xs tabular-nums text-fg-2">
                       {count}
                     </span>
                   )}
@@ -657,7 +657,7 @@ export function StudioPublishPackagePanel({
                     </h3>
                     <p className="mt-0.5 text-xs text-fg-3">파일 규격 검증과 이름 규칙에만 써요.</p>
                   </div>
-                  <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.65rem] text-fg-3">
+                  <span className="rounded-full border border-line bg-card px-2 py-1 text-xs text-fg-3">
                     {preset.revision}
                   </span>
                 </div>
@@ -707,7 +707,7 @@ export function StudioPublishPackagePanel({
                     </div>
                   </fieldset>
                 </div>
-                <p className="mt-2 text-[0.68rem] leading-relaxed text-fg-3">{preset.note}</p>
+                <p className="mt-2 text-xs leading-relaxed text-fg-3">{preset.note}</p>
               </section>
 
               <div className="my-5 border-t border-line" />
@@ -782,10 +782,10 @@ export function StudioPublishPackagePanel({
                           ))}
                         </select>
                       </label>
-                      <p className="mt-1.5 text-[0.7rem] leading-relaxed text-fg-3">
+                      <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
                         {STUDIO_REVIEW_PDF_PROFILES[settings.reviewPdfProfile].description}
                       </p>
-                      <p className="mt-2 flex min-h-11 items-center gap-2 rounded-lg border border-warn/35 bg-warn/10 px-3 text-[0.68rem] leading-relaxed text-warn">
+                      <p className="mt-2 flex min-h-11 items-center gap-2 rounded-lg border border-warn/35 bg-warn/10 px-3 text-xs leading-relaxed text-warn">
                         <ShieldCheck size={15} className="shrink-0" aria-hidden />
                         내부 전용: 담당자, 검토 메모, 갱신 시각은 고른 review.pdf에만 그리고, 공개 manifest에는 기록하지 않아요.
                       </p>
@@ -812,9 +812,9 @@ export function StudioPublishPackagePanel({
                       maxLength={STUDIO_PUBLISH_PACKAGE_LIMITS.maxCreditsCodeUnits}
                       rows={5}
                       placeholder={"예: 배경 사진 — 작가명 / 원문 URL / 라이선스\n폰트 — 이름 / 라이선스 / 배포처"}
-                      className={`${FIELD_CLASS} mt-1.5 min-h-32 resize-y font-mono text-[0.72rem] leading-relaxed`}
+                      className={`${FIELD_CLASS} mt-1.5 min-h-32 resize-y font-mono text-xs leading-relaxed`}
                     />
-                    <span className="mt-1 flex justify-between gap-3 text-[0.65rem] font-normal text-fg-3">
+                    <span className="mt-1 flex justify-between gap-3 text-xs font-normal text-fg-3">
                       <span>캔버스에 삽입한 Unsplash 출처는 자동으로 제안되고, 직접 보완할 수 있어요.</span>
                       <span className="shrink-0 tabular-nums">
                         {creditsText.length.toLocaleString("ko-KR")}/{STUDIO_PUBLISH_PACKAGE_LIMITS.maxCreditsCodeUnits.toLocaleString("ko-KR")}
@@ -900,7 +900,7 @@ export function StudioPublishPackagePanel({
                       알려진 메타데이터만 검증해요. 렌더한 뒤 최종 픽셀 크기와 파일 용량을 다시 검사해야 해요.
                     </p>
                   </div>
-                  <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.65rem] text-fg-3">
+                  <span className="rounded-full border border-line bg-card px-2 py-1 text-xs text-fg-3">
                     {preset.label} · {formatPolicyDate(preset.policySnapshotDate)}
                   </span>
                 </div>
@@ -915,7 +915,7 @@ export function StudioPublishPackagePanel({
               <IssueLedger title="파일 계획의 차단 오류" issues={plan.errors} tone="error" />
               <IssueLedger title="내보내기 전 확인할 경고" issues={plan.warnings} tone="warning" />
 
-              <div className="flex items-start gap-3 rounded-xl border border-line bg-card/25 px-3 py-3 text-[0.7rem] leading-relaxed text-fg-3 sm:px-4">
+              <div className="flex items-start gap-3 rounded-xl border border-line bg-card/25 px-3 py-3 text-xs leading-relaxed text-fg-3 sm:px-4">
                 <ShieldCheck size={16} className="mt-0.5 shrink-0 text-cool" aria-hidden />
                 <p>
                   이 검증은 파일 구조 계획일 뿐이라 플랫폼 심사, 저작권 확인, 콘텐츠 등급 판정, 게시 성공을 보장하지 않아요.
@@ -976,7 +976,7 @@ export function StudioPublishPackagePanel({
                       파일명은 경로 문자를 뺀, 어느 기기에서나 쓸 수 있는 이름으로 정해져요.
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-1.5 text-[0.62rem] tabular-nums text-fg-3">
+                  <div className="flex flex-wrap gap-1.5 text-xs tabular-nums text-fg-3">
                     <span className="rounded-full border border-line bg-card px-2 py-1">확인 {artifactStateCounts.ready}</span>
                     <span className="rounded-full border border-line bg-card px-2 py-1">
                       미완료 {artifactStateCounts["metadata-incomplete"]}
@@ -992,7 +992,7 @@ export function StudioPublishPackagePanel({
                   <div className="mt-3 flex min-h-28 flex-col items-center justify-center rounded-xl border border-dashed border-line px-4 text-center">
                     <FileArchive size={20} className="text-fg-3" aria-hidden />
                     <p className="mt-2 text-xs font-semibold text-fg-2">{frozenStatus2Text("studio.frozenStatus2.publishPkg.noPlannedFiles", "계획된 파일이 없어요.")}</p>
-                    <p className="mt-1 text-[0.68rem] text-fg-3">{frozenStatus2Text("studio.frozenStatus2.publishPkg.noPlannedFilesDesc", "회차 이미지 원본과 설정을 확인하세요.")}</p>
+                    <p className="mt-1 text-xs text-fg-3">{frozenStatus2Text("studio.frozenStatus2.publishPkg.noPlannedFilesDesc", "회차 이미지 원본과 설정을 확인하세요.")}</p>
                   </div>
                 ) : (
                   <ol className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-card/25">
@@ -1002,7 +1002,7 @@ export function StudioPublishPackagePanel({
                   </ol>
                 )}
                 {plan.artifacts.length > VISIBLE_ARTIFACT_LIMIT && (
-                  <p className="mt-2 text-right text-[0.65rem] text-fg-3">
+                  <p className="mt-2 text-right text-xs text-fg-3">
                     화면 성능을 위해 처음 {VISIBLE_ARTIFACT_LIMIT.toLocaleString("ko-KR")}개만 보여 줘요. 전체 {plan.artifacts.length.toLocaleString("ko-KR")}개 파일은 manifest에 그대로 있어요.
                   </p>
                 )}
@@ -1053,7 +1053,7 @@ export function StudioPublishPackagePanel({
             </p>
           ) : null}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="flex max-w-[55ch] items-start gap-2 text-[0.65rem] leading-relaxed text-fg-3">
+            <p className="flex max-w-[55ch] items-start gap-2 text-xs leading-relaxed text-fg-3">
               <ImageIcon size={14} className="mt-0.5 shrink-0" aria-hidden />
               로컬 파일을 만드는 계획만 세워요. 외부 플랫폼 전송, 예약 게시, 계정 연동은 하지 않아요.
             </p>
@@ -1086,7 +1086,7 @@ export function StudioPublishPackagePanel({
             </div>
           </div>
           {!readiness.canExport && onBeginExport && (
-            <p id="publish-package-export-blocked" className="mt-1 text-right text-[0.65rem] text-bad">
+            <p id="publish-package-export-blocked" className="mt-1 text-right text-xs text-bad">
               {frozenStatus2Text("studio.frozenStatus2.publishPkg.exportBlockedReason", { count: readiness.blockingIssueCount.toLocaleString("ko-KR") }, "차단 오류 {count}건을 해결하면 실제 파일 생성을 시작할 수 있어요.")}
             </p>
           )}

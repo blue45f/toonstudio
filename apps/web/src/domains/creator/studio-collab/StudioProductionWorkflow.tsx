@@ -73,14 +73,14 @@ export function StudioProductionWorkflow({ initial = EMPTY_PRODUCTION_WORKFLOW, 
           { label: "게시 준비", value: overview.ready },
         ].map((metric) => (
           <div key={metric.label} className="rounded-xl border border-line bg-card/45 px-3 py-3 text-center">
-            <p className="text-lg font-black tabular-nums text-fg">{metric.value.toLocaleString("ko-KR")}</p>
-            <p className="text-[0.65rem] font-semibold text-fg-3">{metric.label}</p>
+            <p className="text-lg font-bold tabular-nums text-fg">{metric.value.toLocaleString("ko-KR")}</p>
+            <p className="text-xs font-semibold text-fg-3">{metric.label}</p>
           </div>
         ))}
       </div>
       <div className="flex flex-wrap gap-1.5" aria-label="공정 분포">
         {PRODUCTION_STAGES.map((stage) => (
-          <span key={stage.id} className="rounded-full border border-line bg-panel px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2">
+          <span key={stage.id} className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg-2">
             {stage.label} {overview.byStage[stage.id]}편
           </span>
         ))}
@@ -134,10 +134,10 @@ export function StudioProductionWorkflow({ initial = EMPTY_PRODUCTION_WORKFLOW, 
             <article key={episode.id} className="rounded-xl border border-line bg-card/45 p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="min-w-0 flex-1 text-sm font-bold text-fg">{episode.episodeNo}화 {episode.title}</p>
-                <span className="rounded-full border border-accent/30 bg-accent-soft/20 px-2.5 py-1 text-[0.68rem] font-semibold text-accent">
+                <span className="rounded-full border border-accent/30 bg-accent-soft/20 px-2.5 py-1 text-xs font-semibold text-accent">
                   {productionStageLabel(episode.stage)}
                 </span>
-                <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2">
+                <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg-2">
                   담당: {PRODUCTION_ROLE_LABELS[episode.assigneeRole]}
                 </span>
               </div>
@@ -149,7 +149,7 @@ export function StudioProductionWorkflow({ initial = EMPTY_PRODUCTION_WORKFLOW, 
                       <span>{productionStageLabel(version.stage)}</span>
                       <span>{PRODUCTION_ROLE_LABELS[version.authorRole]}</span>
                       {version.note ? <span className="min-w-0 flex-1 truncate">{version.note}</span> : null}
-                      <time dateTime={version.createdAt} className="text-[0.68rem] text-fg-3">
+                      <time dateTime={version.createdAt} className="text-xs text-fg-3">
                         {new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short" }).format(new Date(version.createdAt))}
                       </time>
                     </li>
@@ -212,7 +212,7 @@ export function StudioProductionWorkflow({ initial = EMPTY_PRODUCTION_WORKFLOW, 
                 <p className="min-w-0 flex-1 text-sm font-semibold text-fg">
                   {episode ? `${episode.episodeNo}화 ${episode.title}` : "회차 없음"} · r{version?.revision ?? "?"}
                 </p>
-                <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2">
+                <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg-2">
                   {item.status === "pending" ? "검수 대기" : item.status === "resubmitted" ? "재제출 대기" : item.status === "approved" ? "승인됨" : "수정 요청됨"}
                 </span>
               </div>
@@ -256,7 +256,7 @@ export function StudioProductionWorkflow({ initial = EMPTY_PRODUCTION_WORKFLOW, 
                 <span className="font-bold text-fg">{PRODUCTION_ROLE_LABELS[entry.actorRole]}</span>
                 <span className="font-semibold text-fg">{entry.action}</span>
                 <span className="min-w-0 flex-1">{entry.detail}</span>
-                <time dateTime={entry.at} className="text-[0.68rem] text-fg-3">
+                <time dateTime={entry.at} className="text-xs text-fg-3">
                   {new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short" }).format(new Date(entry.at))}
                 </time>
               </li>

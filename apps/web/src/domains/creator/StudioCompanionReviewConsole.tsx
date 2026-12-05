@@ -146,11 +146,11 @@ export function StudioCompanionReviewConsole({
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-2">
               <Brush className="size-3.5" aria-hidden /> {t("studio.toolsCompanion.review.brushRemoteTitle")}
             </span>
-            <span className="text-[0.65rem] tabular-nums text-fg-3">
+            <span className="text-xs tabular-nums text-fg-3">
               {projection.brush.size}px · {Math.round(projection.brush.opacity * 100)}%
             </span>
           </div>
-          <label className="block text-[0.68rem] font-medium text-fg-3">
+          <label className="block text-xs font-medium text-fg-3">
             {t("studio.toolsCompanion.review.brushLabel")}
             <select
               aria-label={t("studio.toolsCompanion.review.brushSelectAria")}
@@ -164,7 +164,7 @@ export function StudioCompanionReviewConsole({
               ))}
             </select>
           </label>
-          <label className="block text-[0.68rem] font-medium text-fg-3">
+          <label className="block text-xs font-medium text-fg-3">
             {tText(t, `크기 ${projection.brush.size}px`, "studio.toolsCompanion.review.brushSize", {
               size: projection.brush.size,
             })}
@@ -180,7 +180,7 @@ export function StudioCompanionReviewConsole({
             />
           </label>
           <div className="grid grid-cols-[minmax(0,1fr)_3.25rem] items-end gap-3">
-            <label className="block text-[0.68rem] font-medium text-fg-3">
+            <label className="block text-xs font-medium text-fg-3">
               {tText(
                 t,
                 `불투명도 ${Math.round(projection.brush.opacity * 100)}%`,
@@ -296,7 +296,7 @@ export function StudioCompanionReviewConsole({
                   })
                   : layer.label}
               </span>
-              <span className="max-w-16 truncate text-[0.62rem] text-fg-3">
+              <span className="max-w-16 truncate text-xs text-fg-3">
                 {presentationSafe
                   ? t("studio.toolsCompanion.review.layerKindFallback")
                   : layer.kind}
@@ -310,7 +310,7 @@ export function StudioCompanionReviewConsole({
             </p>
           ) : null}
           {projection.truncated.layers > 0 ? (
-            <p className="py-1 text-center text-[0.65rem] text-fg-3">
+            <p className="py-1 text-center text-xs text-fg-3">
               {tText(t, `외 ${projection.truncated.layers}개 레이어`, "studio.toolsCompanion.review.truncatedLayers", {
                 count: projection.truncated.layers,
               })}
@@ -369,7 +369,7 @@ export function StudioCompanionReviewConsole({
                     : entry.label}
                 </span>
                 {entry.current ? (
-                  <span className="text-[0.62rem] font-semibold text-accent">
+                  <span className="text-xs font-semibold text-accent">
                     {t("studio.toolsCompanion.review.current")}
                   </span>
                 ) : null}
@@ -412,7 +412,7 @@ export function StudioCompanionReviewConsole({
                   </span>
                 ) : (
                   <>
-                    <span className="block truncate text-[0.68rem] font-semibold text-fg-2">{comment.author}</span>
+                    <span className="block truncate text-xs font-semibold text-fg-2">{comment.author}</span>
                     <span className="mt-0.5 block line-clamp-2 text-xs leading-relaxed text-fg-3">{comment.excerpt}</span>
                   </>
                 )}
@@ -425,7 +425,7 @@ export function StudioCompanionReviewConsole({
             </p>
           ) : null}
           {projection.truncated.comments > 0 ? (
-            <p className="py-1 text-center text-[0.65rem] text-fg-3">
+            <p className="py-1 text-center text-xs text-fg-3">
               {tText(t, `외 {count}개 댓글`, "studio.toolsCompanion.review.truncatedComments", {
                 count: projection.truncated.comments,
               })}

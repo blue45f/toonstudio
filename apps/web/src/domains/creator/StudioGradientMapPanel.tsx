@@ -11,7 +11,7 @@ import { DEFAULT_GRADIENT_MAP, GRADIENT_MAP_PRESETS, normalizeGradientMap, type 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-const CHIP_CLASS = "min-h-9 rounded-md border border-line px-2 text-[0.65rem] font-semibold text-white [text-shadow:0_1px_2px_black] hover:border-line-strong";
+const CHIP_CLASS = "min-h-9 rounded-md border border-line px-2 text-xs font-semibold text-on-scrim [text-shadow:0_1px_2px_black] hover:border-line-strong";
 const SMALL_BUTTON = buttonClass({ size: "sm", variant: "quiet" });
 
 function gradientCss(map: GradientMap): string {

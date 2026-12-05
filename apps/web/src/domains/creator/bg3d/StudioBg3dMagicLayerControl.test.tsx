@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { WandSparkles } from "lucide-react";
+import { SlidersVertical } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dMagicLayerControl } from "./StudioBg3dLtPanel";
@@ -19,7 +19,7 @@ function renderControl(options: RenderControlOptions = {}) {
   const onToggle = vi.fn();
   const view = render(
     <StudioBg3dMagicLayerControl
-      WandSparkles={WandSparkles}
+      SlidersVertical={SlidersVertical}
       enabled={options.enabled ?? false}
       unavailableReason={options.unavailableReason ?? null}
       selectionName={options.selectionName ?? "상자"}

@@ -5,7 +5,7 @@
 
 import {
   AlignCenter, CheckCircle2, Clock3, Columns2, Eye, MessageSquareText,
-  ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Type, Wand2,
+  ShieldAlert, ShieldCheck, SlidersHorizontal, Compass, Type, Wand2,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -252,7 +252,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-fg">
               {pick("한국어 어절 광학 말풍선 자동 조판 · 세로쓰기 · 감정 SFX 벡터 타이포", "Korean Eojeol Optical Balloon Typesetter · Vertical-RL · SFX Vector Engine")}
             </h2>
@@ -348,7 +348,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
             <div className="space-y-1.5 border-t border-line/60 pt-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-fg">{pick("말풍선 5종 내접 곡선 프로파일", "5 Balloon Inscribed-Curve Profiles")}</span>
-                <span className="text-[11px] text-fg-2">{isKo ? BALLOON_SHAPE_SPECS[balloonShape].summaryKo : BALLOON_SHAPE_SPECS[balloonShape].summaryEn}</span>
+                <span className="text-xs text-fg-2">{isKo ? BALLOON_SHAPE_SPECS[balloonShape].summaryKo : BALLOON_SHAPE_SPECS[balloonShape].summaryEn}</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {BALLOON_SHAPE_IDS.map((shapeId) => (
@@ -369,11 +369,11 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
           {balloonResult.hasLayoutOverflow && <p role="alert" data-testid="balloon-layout-overflow" className="text-xs text-bad">{pick(`예제 경계 넘침: 세로 열 높이 ${balloonResult.verticalOverflowPx}px · ${writingMode === "vertical-rl" ? "좌우/열 간격" : "가로 행 높이"} ${balloonResult.horizontalOverflowPx}px / 폭 비율 ${balloonResult.maxOverflowRatio}. 원문은 유지되며 결과 알림은 중단돼요.`, "Example layout overflows. Source is preserved and result notification is blocked.")}</p>}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("다이아몬드 광학 균형", "Diamond Balance")}</div>
+              <div className="text-xs text-fg-3">{pick("다이아몬드 광학 균형", "Diamond Balance")}</div>
               <div data-testid="kpi-diamond-balance" className="mt-1 text-base font-bold text-accent tabular-nums">{balloonResult.diamondBalanceScore} / 100</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("가로 행 기준 외톨이 검사", "Horizontal-Line Orphan Check")}</div>
+              <div className="text-xs text-fg-3">{pick("가로 행 기준 외톨이 검사", "Horizontal-Line Orphan Check")}</div>
               <div className="mt-1 flex items-center gap-1.5">
                 <span data-testid="kpi-orphan-status" className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${balloonResult.orphanLineCount === 0 ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
                   {balloonResult.orphanLineCount === 0 ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -382,19 +382,19 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("가정 속도 기반 읽기 시간 추정", "Reading Time Estimate")}</div>
+              <div className="text-xs text-fg-3">{pick("가정 속도 기반 읽기 시간 추정", "Reading Time Estimate")}</div>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <span data-testid="kpi-reading-time" className="inline-flex items-center gap-1 text-base font-bold text-fg tabular-nums">
                   <Clock3 className="h-3.5 w-3.5 text-cool" aria-hidden="true" />
                   {balloonResult.readingTime.readingTimeSec.toFixed(2)}s
                 </span>
-                <span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${densityTone(balloonResult.readingTime.densityGrade)}`}>
+                <span className={`rounded-full border px-1.5 py-0.5 text-xs font-semibold ${densityTone(balloonResult.readingTime.densityGrade)}`}>
                   {densityLabel(balloonResult.readingTime.densityGrade, isKo)}
                 </span>
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("행·열 / 광학 중심", "Lines · Optical Center")}</div>
+              <div className="text-xs text-fg-3">{pick("행·열 / 광학 중심", "Lines · Optical Center")}</div>
               <div data-testid="kpi-line-summary" className="mt-1 text-sm font-bold text-fg tabular-nums">
                 {writingMode === "vertical-rl"
                   ? pick(`${balloonResult.verticalColumns.length}열 세로`, `${balloonResult.verticalColumns.length} cols`)
@@ -480,7 +480,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
                 <h3 className="font-semibold text-fg">
                   {writingMode === "vertical-rl" ? pick("세로쓰기(vertical-rl) 열별 배치 명세", "Vertical-RL Column Placement") : pick("어절 행별 내접 폭 곡선(`sqrt(1-y²)`) 명세", "Per-Line Inscribed Width Breakdown")}
                 </h3>
-                <span className="text-[11px] text-fg-3 tabular-nums">
+                <span className="text-xs text-fg-3 tabular-nums">
                   {pick(`패딩 ${Math.round(balloonResult.innerPaddingRatio * 100)}% · 권장 체류 ${balloonResult.readingTime.recommendedCutHoldSec.toFixed(2)}s`, `Pad ${Math.round(balloonResult.innerPaddingRatio * 100)}% · Hold ${balloonResult.readingTime.recommendedCutHoldSec.toFixed(2)}s`)}
                 </span>
               </div>
@@ -491,7 +491,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
                     <li key={`row-${line.index}`} className="rounded-md border border-line bg-canvas px-2.5 py-2 text-xs">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-fg">L{line.index + 1}. {line.text}</span>
-                        <span className="shrink-0 text-[11px] text-fg-2 tabular-nums">
+                        <span className="shrink-0 text-xs text-fg-2 tabular-nums">
                           {line.opticalWidthEm.toFixed(1)} / {line.maxAllowedWidthEm.toFixed(1)}em · 곡선 {Math.round(line.inscribedWidthFactor * 100)}%
                         </span>
                       </div>
@@ -506,7 +506,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
                   {balloonResult.verticalColumns.map((col) => (
                     <li key={`col-item-${col.columnIndex}`} className="flex items-center justify-between gap-2 rounded-md border border-line bg-canvas px-2.5 py-2 text-xs">
                       <span className="font-semibold text-fg">{pick(`${col.columnIndex + 1}열(우→좌)`, `Col ${col.columnIndex + 1} (R→L)`)}: {col.text}</span>
-                      <span className="shrink-0 text-[11px] text-fg-2 tabular-nums">x={col.xPx}px · {col.glyphCount}{pick("자", "ch")} · {Math.round(col.inscribedHeightFactor * 100)}%</span>
+                      <span className="shrink-0 text-xs text-fg-2 tabular-nums">x={col.xPx}px · {col.glyphCount}{pick("자", "ch")} · {Math.round(col.inscribedHeightFactor * 100)}%</span>
                     </li>
                   ))}
                 </ul>
@@ -525,7 +525,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
                 <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("다국어 의성어·의태어 빠른 프리셋", "Multi-Script SFX Quick Presets")}
               </span>
-              <span data-testid="sfx-script-badge" className="rounded-full border border-line bg-info-soft px-2 py-0.5 text-[11px] font-semibold text-cool">
+              <span data-testid="sfx-script-badge" className="rounded-full border border-line bg-info-soft px-2 py-0.5 text-xs font-semibold text-cool">
                 {sfxResult ? scriptBadgeLabel(sfxResult.script, isKo) : pick("미계산", "Not calculated")}
               </span>
             </div>
@@ -544,7 +544,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
                   {pick("의성어 텍스트 (한국어 · 영어 · 일본어)", "SFX Text (KO · EN · JA)")}
                 </label>
                 <input id={`${uid}-sfx-text-input`} data-testid="sfx-text-input" type="text" value={sfxText} onChange={(e) => setSfxText(e.target.value)} className={`min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm font-bold text-fg ${FOCUS_RING}`} />
-                <p className="text-[11px] text-fg-2">{isKo ? SFX_ENVELOPE_SPECS[sfxEnvelopeId].summaryKo : SFX_ENVELOPE_SPECS[sfxEnvelopeId].summaryEn}</p>
+                <p className="text-xs text-fg-2">{isKo ? SFX_ENVELOPE_SPECS[sfxEnvelopeId].summaryKo : SFX_ENVELOPE_SPECS[sfxEnvelopeId].summaryEn}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 md:col-span-7">
@@ -592,21 +592,21 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
           {sfxResult && <>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("원근 배율 범위", "Perspective Scale")}</div>
+              <div className="text-xs text-fg-3">{pick("원근 배율 범위", "Perspective Scale")}</div>
               <div data-testid="kpi-sfx-scale" className="mt-1 text-base font-bold text-accent tabular-nums">×{sfxResult.minScale.toFixed(2)} → ×{sfxResult.maxScale.toFixed(2)}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("최대 전단 기울기", "Peak Shear Angle")}</div>
+              <div className="text-xs text-fg-3">{pick("최대 전단 기울기", "Peak Shear Angle")}</div>
               <div data-testid="kpi-sfx-shear" className="mt-1 text-base font-bold text-fg tabular-nums">{sfxResult.maxAbsShearDeg.toFixed(1)}°</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("이중 외곽선 구성", "Double-Stroke Spec")}</div>
+              <div className="text-xs text-fg-3">{pick("이중 외곽선 구성", "Double-Stroke Spec")}</div>
               <div data-testid="kpi-sfx-stroke" className="mt-1 text-sm font-bold text-cool tabular-nums">
                 {pick(`외곽 ${sfxResult.outerStrokeWidthPx}px · 내곽 ${sfxResult.innerStrokeWidthPx}px`, `Out ${sfxResult.outerStrokeWidthPx}px · In ${sfxResult.innerStrokeWidthPx}px`)}
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("장식 SVG 경로 수 (글리프 제외)", "Decorative SVG Paths (No Glyph Outlines)")}</div>
+              <div className="text-xs text-fg-3">{pick("장식 SVG 경로 수 (글리프 제외)", "Decorative SVG Paths (No Glyph Outlines)")}</div>
               <div data-testid="kpi-sfx-paths" className="mt-1 text-base font-bold text-fg tabular-nums">{sfxResult.totalVectorPathCount} {pick("개", "paths")}</div>
             </div>
           </div>
@@ -658,9 +658,9 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
                   <li key={`glyph-row-${g.index}`} className="rounded-md border border-line bg-canvas px-2.5 py-2 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-accent">#{g.index + 1} “{g.char}”</span>
-                      <span className="text-[11px] text-fg-2 tabular-nums">({g.x}, {g.y}) · {g.arcAngleDeg}°</span>
+                      <span className="text-xs text-fg-2 tabular-nums">({g.x}, {g.y}) · {g.arcAngleDeg}°</span>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] text-fg-3 tabular-nums">
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-xs text-fg-3 tabular-nums">
                       <span>shear {g.shearXDeg}°</span>
                       <span>scale ×{g.scaleX.toFixed(2)}/{g.scaleY.toFixed(2)}</span>
                       <span>taper {g.taperRatio.toFixed(2)}</span>

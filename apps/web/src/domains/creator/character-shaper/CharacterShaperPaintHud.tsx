@@ -185,7 +185,7 @@ export function CharacterShaperPaintHud({ h, onExit, compact = false }: Characte
 
           <span aria-hidden className="h-6 w-px shrink-0 bg-line/70" />
 
-          <label className="flex min-w-0 shrink-0 items-center gap-1.5 text-[0.66rem] font-semibold text-fg-2">
+          <label className="flex min-w-0 shrink-0 items-center gap-1.5 text-xs font-semibold text-fg-2">
             <span className="shrink-0">굵기</span>
             <input
               type="range"
@@ -203,7 +203,7 @@ export function CharacterShaperPaintHud({ h, onExit, compact = false }: Characte
             <output aria-live="off" className="w-9 shrink-0 text-right tabular-nums text-fg-3">{size}px</output>
           </label>
 
-          <label className="flex min-w-0 shrink-0 items-center gap-1.5 text-[0.66rem] font-semibold text-fg-2">
+          <label className="flex min-w-0 shrink-0 items-center gap-1.5 text-xs font-semibold text-fg-2">
             <span className="shrink-0">농도</span>
             <input
               type="range"
@@ -250,7 +250,7 @@ export function CharacterShaperPaintHud({ h, onExit, compact = false }: Characte
                 tuning: { minSize },
               } as Parameters<NonNullable<typeof h.handleTexturePaintSettingsChange>>[0]);
             }}
-            className="h-9 rounded-lg border border-line bg-card px-1.5 text-[11px] font-medium text-fg-2 disabled:opacity-45"
+            className="h-9 rounded-lg border border-line bg-card px-1.5 text-xs font-medium text-fg-2 disabled:opacity-45"
           >
             <option value="fake">필압: 가상 sin(πt)</option>
             <option value="real">필압: 태블릿 2p</option>
@@ -286,7 +286,7 @@ export function CharacterShaperPaintHud({ h, onExit, compact = false }: Characte
                 ...(syncedColor ? { color: syncedColor.toLowerCase() } : {}),
               } as Parameters<NonNullable<typeof h.handleTexturePaintSettingsChange>>[0]);
             }}
-            className="h-9 rounded-lg border border-line bg-card px-1.5 text-[11px] font-medium text-fg-2 disabled:opacity-45"
+            className="h-9 rounded-lg border border-line bg-card px-1.5 text-xs font-medium text-fg-2 disabled:opacity-45"
           >
             <option value="baseLineColor">선색: 기본 선색</option>
             <option value="baseHairColor">선색: 헤어 기준</option>

@@ -535,7 +535,7 @@ function StudioToolHintCompactFallback({
       <div className="flex items-start justify-between gap-2">
         <p className="truncate text-[0.8125rem] font-bold leading-tight text-fg">{hint.title}</p>
         {hint.shortcut ? (
-          <kbd className="shrink-0 rounded-md border border-line/70 bg-canvas/75 px-1.5 py-0.5 text-[0.625rem] font-semibold text-fg-2">
+          <kbd className="shrink-0 rounded-md border border-line/70 bg-canvas/75 px-1.5 py-0.5 text-xs font-semibold text-fg-2">
             {hint.shortcut}
           </kbd>
         ) : null}
@@ -544,7 +544,7 @@ function StudioToolHintCompactFallback({
       {unavailableReason ? (
         <div
           data-studio-tool-hint-unavailable="true"
-          className="mt-2 flex items-start gap-1.5 rounded-md border border-warn/35 bg-warn/10 px-2 py-1.5 text-[0.7rem] leading-relaxed"
+          className="mt-2 flex items-start gap-1.5 rounded-md border border-warn/35 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed"
         >
           <span className="shrink-0 font-bold text-warn">사용 조건</span>
           <span className="min-w-0 text-fg-2">{unavailableReason}</span>

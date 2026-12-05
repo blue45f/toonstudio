@@ -21,7 +21,7 @@ import {
   ImagePlus,
   KeyRound,
   RotateCcw,
-  Sparkles,
+  Compass,
   X,
 } from "lucide-react";
 
@@ -195,7 +195,7 @@ export function StudioPhotoCharacterWizard({
           <span className="grid size-12 place-items-center rounded-full bg-good/15 text-good">
             <Check size={22} aria-hidden />
           </span>
-          <p className="text-sm font-black">
+          <p className="text-sm font-bold">
             {bt("캐릭터를 캐논에 저장했어요.", "Saved to your character canon.")}
           </p>
           <p className="max-w-sm text-xs leading-relaxed text-fg-3">
@@ -223,8 +223,8 @@ export function StudioPhotoCharacterWizard({
           <ImagePlus size={16} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-black">{bt("사진으로 캐릭터 만들기", "Make a character from a photo")}</h3>
-          <p className="text-[0.65rem] leading-relaxed text-fg-3">
+          <h3 className="text-sm font-bold">{bt("사진으로 캐릭터 만들기", "Make a character from a photo")}</h3>
+          <p className="text-xs leading-relaxed text-fg-3">
             {bt(
               "사진 한 장을 골라 스타일을 정하면 AI가 웹툰 캐릭터로 바꿔 캐릭터 캐논에 보관해요.",
               "Pick one photo and a style — the AI turns it into a webtoon character and keeps it in your canon.",
@@ -247,7 +247,7 @@ export function StudioPhotoCharacterWizard({
             key={step.id}
             aria-current={index === stepIndex ? "step" : undefined}
             className={cn(
-              "flex min-h-11 items-center gap-1.5 rounded-lg border px-2 text-[0.65rem] font-semibold",
+              "flex min-h-11 items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold",
               index === stepIndex
                 ? "border-accent/50 bg-accent-soft text-fg"
                 : index < stepIndex
@@ -257,7 +257,7 @@ export function StudioPhotoCharacterWizard({
           >
             <span
               className={cn(
-                "grid size-5 shrink-0 place-items-center rounded-full text-[0.6rem] font-black",
+                "grid size-5 shrink-0 place-items-center rounded-full text-xs font-bold",
                 index === stepIndex ? "bg-accent text-on-accent" : "bg-raised text-fg-3",
               )}
             >
@@ -314,7 +314,7 @@ export function StudioPhotoCharacterWizard({
               <span className="text-sm font-semibold">
                 {photoBusy ? bt("사진을 읽는 중…", "Reading photo…") : bt("사진 올리기", "Upload a photo")}
               </span>
-              <span className="text-[0.65rem] text-fg-3">
+              <span className="text-xs text-fg-3">
                 {bt("정면 사진일수록 캐릭터가 닮게 나와요. JPG·PNG 파일을 올려 주세요.", "Front-facing photos work best. JPG or PNG.")}
               </span>
             </button>
@@ -351,13 +351,13 @@ export function StudioPhotoCharacterWizard({
                 />
                 <span className="min-w-0">
                   <span className="block text-xs font-bold">{option.label}</span>
-                  <span className="mt-0.5 block text-[0.68rem] leading-relaxed text-fg-3">{option.tip}</span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">{option.tip}</span>
                 </span>
                 {styleId === option.id ? <Check size={14} className="ml-auto shrink-0 text-accent" aria-hidden /> : null}
               </button>
             ))}
           </div>
-          <p className="text-[0.65rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             {bt(
               "편집기에서 사진에 거는 필터 프리셋과 같은 스타일들이에요. 다음 단계에서 AI 생성이 이 스타일로 캐릭터를 새로 그려요.",
               "These are the same styles as the photo filter presets in the editor. In the next step, AI generation redraws your character in this style.",
@@ -382,7 +382,7 @@ export function StudioPhotoCharacterWizard({
           {configured ? (
             <>
               <label className="block space-y-1">
-                <span className="text-[0.68rem] font-semibold text-fg-2">{bt("추가 요청 (선택)", "Extra request (optional)")}</span>
+                <span className="text-xs font-semibold text-fg-2">{bt("추가 요청 (선택)", "Extra request (optional)")}</span>
                 <input
                   type="text"
                   value={note}
@@ -397,7 +397,7 @@ export function StudioPhotoCharacterWizard({
                 disabled={generating || !photo}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent hover:bg-accent/90 disabled:opacity-45"
               >
-                {generatedDataUrl || genError ? <RotateCcw size={14} aria-hidden /> : <Sparkles size={14} aria-hidden />}
+                {generatedDataUrl || genError ? <RotateCcw size={14} aria-hidden /> : <Compass size={14} aria-hidden />}
                 {generating
                   ? bt("생성 중…", "Generating…")
                   : generatedDataUrl || genError
@@ -446,7 +446,7 @@ export function StudioPhotoCharacterWizard({
                   <KeyRound size={14} className="text-accent" aria-hidden />
                   {bt("AI 생성을 쓰려면 API 키가 필요해요.", "AI generation needs an API key.")}
                 </p>
-                <p className="text-[0.68rem] leading-relaxed text-fg-3">
+                <p className="text-xs leading-relaxed text-fg-3">
                   {bt(
                     "이미지 생성은 본인 키(BYOK)로 동작해요. 통합 API 키 설정에서 이미지 제공자 키를 등록하면 이 단계에서 바로 캐릭터를 생성할 수 있어요.",
                     "Image generation runs on your own key (BYOK). Register an image provider key in the API key hub and this step can generate right away.",
@@ -467,7 +467,7 @@ export function StudioPhotoCharacterWizard({
                 {bt("원본 사진으로 계속", "Continue with the original photo")}
                 <ArrowRight size={14} aria-hidden />
               </button>
-              <p className="text-[0.65rem] leading-relaxed text-fg-3">
+              <p className="text-xs leading-relaxed text-fg-3">
                 {bt(
                   "키가 없어도 사진 자체를 캐릭터 레퍼런스로 캐논에 저장할 수 있어요. 나중에 키를 등록하면 같은 사진으로 다시 생성할 수 있어요.",
                   "Without a key you can still keep the photo itself as the character reference. Register a key later to regenerate from the same photo.",
@@ -488,7 +488,7 @@ export function StudioPhotoCharacterWizard({
                 className="size-20 shrink-0 rounded-xl border border-line object-cover"
               />
             ) : null}
-            <p className="text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="text-xs leading-relaxed text-fg-3">
               {generatedDataUrl
                 ? bt("생성된 캐릭터를 캐논에 보관해요.", "The generated character will be kept in your canon.")
                 : bt("원본 사진을 캐릭터 레퍼런스로 캐논에 보관해요.", "The original photo will be kept as the character reference.")}
@@ -496,7 +496,7 @@ export function StudioPhotoCharacterWizard({
             </p>
           </div>
           <label className="block space-y-1">
-            <span className="text-[0.68rem] font-semibold text-fg-2">{bt("캐릭터 이름", "Character name")}</span>
+            <span className="text-xs font-semibold text-fg-2">{bt("캐릭터 이름", "Character name")}</span>
             <input
               type="text"
               value={name}
@@ -507,7 +507,7 @@ export function StudioPhotoCharacterWizard({
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-[0.68rem] font-semibold text-fg-2">{bt("캐릭터 설명 (외모)", "Description (appearance)")}</span>
+            <span className="text-xs font-semibold text-fg-2">{bt("캐릭터 설명 (외모)", "Description (appearance)")}</span>
             <textarea
               value={description}
               maxLength={CANON_APPEARANCE_MAX}

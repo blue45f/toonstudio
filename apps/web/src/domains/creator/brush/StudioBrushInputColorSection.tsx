@@ -68,16 +68,16 @@ export function StudioBrushInputColorSection({
         </span>
       </summary>
       <div className="grid gap-2 border-t border-line/70 p-2">
-        <p className="text-[0.65rem] leading-relaxed text-fg-3 [word-break:keep-all]">{label("studio.brushInputColor.hint")}</p>
+        <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{label("studio.brushInputColor.hint")}</p>
         {SOURCES.map(([source, sourceKey]) => (
           <fieldset key={source} className="grid gap-1.5 sm:grid-cols-2">
-            <legend className="mb-1 text-[0.68rem] font-bold text-fg-2">{label(sourceKey)}</legend>
+            <legend className="mb-1 text-xs font-bold text-fg-2">{label(sourceKey)}</legend>
             {CHANNELS.map(([channel, channelKey]) => {
               const amount = inputColor[source]?.[channel] ?? 0;
               const name = `${label(sourceKey)} → ${label(channelKey)}`;
               return (
                 <label key={channel} className="block rounded-lg border border-line bg-card/55 px-2.5 py-2">
-                  <span className="flex items-center justify-between gap-2 text-[0.68rem] font-semibold text-fg-2">
+                  <span className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">
                     <span>{label(channelKey)}</span>
                     <span className="tabular-nums text-fg">{Math.round(amount * 100)}%</span>
                   </span>

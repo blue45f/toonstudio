@@ -4,7 +4,7 @@
  * Calm Atelier 시맨틱 토큰 전용 (원시 색상 미사용 · 명시적 transition 속성만 사용 · 500줄 이하).
  */
 
-import { CheckCircle2, Clock, Download, Layers, Lock, RotateCcw, ShieldCheck, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { CheckCircle2, Clock, Download, Layers, Lock, RotateCcw, ShieldCheck, SlidersHorizontal, Compass, Trash2 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -167,7 +167,7 @@ export function CspWatermarkVelocityPanel({
       className={`rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
       <header className="space-y-1 border-b border-line pb-3">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
           <ShieldCheck className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span>{pick("브라우저 로컬 실무 엔진 · CSP 4.0~5.0 대응", "Local Browser Engine · CSP 4.0–5.0 Parity")}</span>
         </div>
@@ -225,28 +225,28 @@ export function CspWatermarkVelocityPanel({
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("실측 PSNR (비가시성)", "Measured PSNR")}</div>
+              <div className="text-xs text-fg-3">{pick("실측 PSNR (비가시성)", "Measured PSNR")}</div>
               <div className="mt-1 text-lg font-bold tabular-nums text-good" data-testid="watermark-psnr">{wmEmbed.psnrDb.toFixed(2)} dB</div>
-              <div className="mt-0.5 text-[11px] text-fg-3">{wmEmbed.invisiblePass ? pick("기준 ≥38 dB 통과", "Pass ≥38 dB") : pick("기준 미달", "Below 38 dB")}</div>
+              <div className="mt-0.5 text-xs text-fg-3">{wmEmbed.invisiblePass ? pick("기준 ≥38 dB 통과", "Pass ≥38 dB") : pick("기준 미달", "Below 38 dB")}</div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("수정 픽셀 통계", "Modified Pixels")}</div>
+              <div className="text-xs text-fg-3">{pick("수정 픽셀 통계", "Modified Pixels")}</div>
               <div className="mt-1 text-lg font-bold tabular-nums text-fg">{wmEmbed.modifiedPixelCount.toLocaleString("en-US")}px</div>
-              <div className="mt-0.5 text-[11px] tabular-nums text-fg-3">{(wmEmbed.modifiedRatio * 100).toFixed(1)}% · ΔB {wmEmbed.meanAbsBlueDelta.toFixed(2)}</div>
+              <div className="mt-0.5 text-xs tabular-nums text-fg-3">{(wmEmbed.modifiedRatio * 100).toFixed(1)}% · ΔB {wmEmbed.meanAbsBlueDelta.toFixed(2)}</div>
             </div>
             <div className="rounded-xl border border-good/40 bg-good-soft p-3" data-testid="watermark-self-detect">
-              <div className="text-[11px] text-fg-2">{pick("본인 서명 역검출", "Self Signature Check")}</div>
+              <div className="text-xs text-fg-2">{pick("본인 서명 역검출", "Self Signature Check")}</div>
               <div className="mt-1 text-sm font-bold tabular-nums text-good">
                 {selfDetect.matched ? pick("일치 검출", "Matched") : pick("미검출", "No Match")} · {(selfDetect.confidence * 100).toFixed(1)}%
               </div>
-              <div className="mt-0.5 text-[11px] tabular-nums text-fg-2">NCC {selfDetect.normalizedCorrelation.toFixed(3)} · z={selfDetect.zScore.toFixed(1)}</div>
+              <div className="mt-0.5 text-xs tabular-nums text-fg-2">NCC {selfDetect.normalizedCorrelation.toFixed(3)} · z={selfDetect.zScore.toFixed(1)}</div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3" data-testid="watermark-foreign-detect">
-              <div className="text-[11px] text-fg-3">{pick("타인 서명 대조", "Foreign Signature Check")}</div>
+              <div className="text-xs text-fg-3">{pick("타인 서명 대조", "Foreign Signature Check")}</div>
               <div className="mt-1 text-sm font-bold tabular-nums text-fg">
                 {foreignDetect.matched ? pick("오검출", "False Pos") : pick("정상 거부", "Rejected")} · {(foreignDetect.confidence * 100).toFixed(1)}%
               </div>
-              <div className="mt-0.5 text-[11px] tabular-nums text-fg-3">NCC {foreignDetect.normalizedCorrelation.toFixed(3)} · {wmEmbed.signatureDigest}</div>
+              <div className="mt-0.5 text-xs tabular-nums text-fg-3">NCC {foreignDetect.normalizedCorrelation.toFixed(3)} · {wmEmbed.signatureDigest}</div>
             </div>
           </div>
 
@@ -254,7 +254,7 @@ export function CspWatermarkVelocityPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-xs font-bold text-fg">{pick(`다중 컷 배치 출고 매니페스트 (${batchPlan.summary.totalCuts}컷)`, `Batch Watermark Manifest (${batchPlan.summary.totalCuts} Cuts)`)}</h3>
-                <p className="text-[11px] text-fg-3">{batchPlan.manifest.copyrightNotice}</p>
+                <p className="text-xs text-fg-3">{batchPlan.manifest.copyrightNotice}</p>
               </div>
               <button type="button" onClick={handleRunBatchExport} className={BTN_PRIMARY}>
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
@@ -267,11 +267,11 @@ export function CspWatermarkVelocityPanel({
                 <li key={item.cutId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-xs">
                   <div>
                     <span className="font-semibold text-fg">{item.outputFilename}</span>
-                    <span className="ml-2 text-[11px] text-fg-3">{item.title}</span>
+                    <span className="ml-2 text-xs text-fg-3">{item.title}</span>
                   </div>
                   <div className="flex items-center gap-2 tabular-nums">
-                    <span className="text-[11px] text-fg-2">PSNR {item.psnrDb !== null ? `${item.psnrDb.toFixed(2)} dB` : "-"}</span>
-                    <span className="rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-[11px] font-semibold text-good">
+                    <span className="text-xs text-fg-2">PSNR {item.psnrDb !== null ? `${item.psnrDb.toFixed(2)} dB` : "-"}</span>
+                    <span className="rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-xs font-semibold text-good">
                       {item.verifiedMatched ? pick("서명 검증 완료", "Verified") : pick("계획됨", "Planned")}
                     </span>
                   </div>
@@ -300,7 +300,7 @@ export function CspWatermarkVelocityPanel({
                 );
               })}
             </div>
-            <p className="text-[11px] text-fg-2">{pick(activeProfile.descriptionKo, activeProfile.descriptionEn)}</p>
+            <p className="text-xs text-fg-2">{pick(activeProfile.descriptionKo, activeProfile.descriptionEn)}</p>
             <div className="space-y-1 text-xs">
               <div className="flex justify-between text-fg-2">
                 <label htmlFor={`${uid}-velocity`}>{pick("테스트 스트로크 속도", "Test Stroke Velocity")}</label>
@@ -310,15 +310,15 @@ export function CspWatermarkVelocityPanel({
             </div>
             <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
               <div className="rounded-lg border border-line bg-canvas p-2">
-                <div className="text-[11px] text-fg-3">{pick("크기 배율", "Size Scale")}</div>
+                <div className="text-xs text-fg-3">{pick("크기 배율", "Size Scale")}</div>
                 <div className="text-sm font-bold text-accent" data-testid="velocity-size-multiplier">×{velocityDynamics.sizeMultiplier.toFixed(2)}</div>
               </div>
               <div className="rounded-lg border border-line bg-canvas p-2">
-                <div className="text-[11px] text-fg-3">{pick("불투명도", "Opacity")}</div>
+                <div className="text-xs text-fg-3">{pick("불투명도", "Opacity")}</div>
                 <div className="text-sm font-bold text-cool" data-testid="velocity-opacity-multiplier">{Math.round(velocityDynamics.opacityMultiplier * 100)}%</div>
               </div>
               <div className="rounded-lg border border-line bg-canvas p-2">
-                <div className="text-[11px] text-fg-3">{pick("예측 선행", "Lookahead")}</div>
+                <div className="text-xs text-fg-3">{pick("예측 선행", "Lookahead")}</div>
                 <div className="text-sm font-bold text-fg" data-testid="velocity-lookahead">+{velocityDynamics.lookaheadDistancePx.toFixed(1)}px</div>
               </div>
             </div>
@@ -335,10 +335,10 @@ export function CspWatermarkVelocityPanel({
           <div className="flex flex-col justify-between space-y-3 rounded-xl border border-line bg-card p-3">
             <div className="space-y-2.5">
               <div className="flex items-center gap-1.5 text-xs font-bold text-fg">
-                <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>{pick("선택 경계 색번짐 0% 차단 블러 실측 비교", "Selection-Safe Blur Zero-Bleed Benchmark")}</span>
               </div>
-              <p className="text-[11px] text-fg-2">
+              <p className="text-xs text-fg-2">
                 {pick("안쪽 빨강(G=0)·바깥 초록(G=240) 선택 경계에서 일반 블러와 마스크 정규화 블러의 외부 초록 채널 침투량을 비교해요.", "Live comparison of external green-channel bleed across a red-inside / green-outside selection boundary.")}
               </p>
               <div className="space-y-1 text-xs">
@@ -351,14 +351,14 @@ export function CspWatermarkVelocityPanel({
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div className="rounded-xl border border-bad/40 bg-bad-soft p-3" data-testid="standard-blur-bleed">
-                <div className="text-[11px] font-semibold text-bad">{pick("일반 블러 (경계 클리핑만)", "Standard Blur (Write-Clipped)")}</div>
+                <div className="text-xs font-semibold text-bad">{pick("일반 블러 (경계 클리핑만)", "Standard Blur (Write-Clipped)")}</div>
                 <div className="mt-1 text-lg font-bold tabular-nums text-bad">+{blurComparison.standardAudit.maxGreenIncreaseInside} G</div>
-                <div className="mt-0.5 text-[11px] tabular-nums text-fg-2">{pick("오염 픽셀", "Bled")} {blurComparison.standardAudit.bledInsidePixelCount}/{blurComparison.standardAudit.totalInsidePixelCount} ({blurComparison.standardAudit.bleedRatioPercent.toFixed(1)}%)</div>
+                <div className="mt-0.5 text-xs tabular-nums text-fg-2">{pick("오염 픽셀", "Bled")} {blurComparison.standardAudit.bledInsidePixelCount}/{blurComparison.standardAudit.totalInsidePixelCount} ({blurComparison.standardAudit.bleedRatioPercent.toFixed(1)}%)</div>
               </div>
               <div className="rounded-xl border border-good/40 bg-good-soft p-3" data-testid="safe-blur-bleed">
-                <div className="text-[11px] font-semibold text-good">{pick("경계 차단 블러 (마스크 정규화)", "Selection-Safe Blur (Normalized)")}</div>
+                <div className="text-xs font-semibold text-good">{pick("경계 차단 블러 (마스크 정규화)", "Selection-Safe Blur (Normalized)")}</div>
                 <div className="mt-1 text-lg font-bold tabular-nums text-good">+{blurComparison.safeAudit.maxGreenIncreaseInside} G · 0.00%</div>
-                <div className="mt-0.5 text-[11px] tabular-nums text-fg-2">{pick("외부 참조", "External Reads")} {blurComparison.safeResult.externalPixelsRead} · {blurComparison.safeResult.kernelMode}</div>
+                <div className="mt-0.5 text-xs tabular-nums text-fg-2">{pick("외부 참조", "External Reads")} {blurComparison.safeResult.externalPixelsRead} · {blurComparison.safeResult.kernelMode}</div>
               </div>
             </div>
             <div className="flex items-center gap-2 rounded-lg border border-good/40 bg-good-soft px-3 py-2 text-xs text-good">
@@ -378,7 +378,7 @@ export function CspWatermarkVelocityPanel({
                 <Clock className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>{pick("일별 작업시간 및 집중 피크 분석", "Daily Work Hours & Focus Peak")}</span>
               </div>
-              <div className="flex flex-wrap gap-2 text-[11px] tabular-nums text-fg-2">
+              <div className="flex flex-wrap gap-2 text-xs tabular-nums text-fg-2">
                 <span>{pick("누적", "Total")} <strong className="text-fg">{workHours.totalHours.toFixed(1)}h</strong> ({workHours.totalMinutes}m)</span>
                 <span data-testid="peak-focus-hour">{pick("집중 피크", "Peak Focus")} <strong className="text-accent">{workHours.peakFocusHour?.label ?? "-"}</strong></span>
               </div>
@@ -389,11 +389,11 @@ export function CspWatermarkVelocityPanel({
                 const heightPct = Math.max(12, Math.round((day.totalMinutes / maxDayMinutes) * 100));
                 return (
                   <div key={day.date} className="flex flex-col items-center gap-1.5 text-center">
-                    <span className="text-[11px] font-semibold tabular-nums text-fg">{day.totalMinutes}m</span>
+                    <span className="text-xs font-semibold tabular-nums text-fg">{day.totalMinutes}m</span>
                     <div className="flex h-24 w-full items-end justify-center">
                       <div className={`w-full max-w-10 rounded-t-md transition-[height] motion-reduce:transition-none ${isPeak ? "bg-accent" : "bg-cool"}`} style={{ height: `${heightPct}%` }} />
                     </div>
-                    <span className="text-[11px] tabular-nums text-fg-3">{day.date.slice(5)}</span>
+                    <span className="text-xs tabular-nums text-fg-3">{day.date.slice(5)}</span>
                   </div>
                 );
               })}
@@ -419,15 +419,15 @@ export function CspWatermarkVelocityPanel({
             </div>
             <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
               <div className="rounded-lg border border-line bg-canvas p-2.5">
-                <div className="text-[11px] text-fg-3">{pick("정리 대상", "Removable")}</div>
+                <div className="text-xs text-fg-3">{pick("정리 대상", "Removable")}</div>
                 <div className="mt-0.5 text-base font-bold text-warn" data-testid="cleanup-removable-count">{cleanupPlan.removableCount}</div>
               </div>
               <div className="rounded-lg border border-line bg-canvas p-2.5">
-                <div className="text-[11px] text-fg-3">{pick("예상 메모리 절감", "Est. RAM Saved")}</div>
+                <div className="text-xs text-fg-3">{pick("예상 메모리 절감", "Est. RAM Saved")}</div>
                 <div className="mt-0.5 text-base font-bold text-good" data-testid="cleanup-savings-mib">{cleanupPlan.estimatedSavingsMiB.toFixed(2)} MiB</div>
               </div>
               <div className="rounded-lg border border-line bg-canvas p-2.5">
-                <div className="text-[11px] text-fg-3">{pick("안전 보호 (잠금·붉은펜)", "Protected")}</div>
+                <div className="text-xs text-fg-3">{pick("안전 보호 (잠금·붉은펜)", "Protected")}</div>
                 <div className="mt-0.5 text-base font-bold text-accent" data-testid="cleanup-protected-count">{cleanupPlan.protectedCount}</div>
               </div>
             </div>
@@ -457,8 +457,8 @@ export function CspWatermarkVelocityPanel({
                       <span className="font-medium text-fg">{isKo ? layer.name : (layer.nameEn ?? layer.name)}</span>
                     </div>
                     <div className="flex items-center gap-2 tabular-nums">
-                      {removable && <span className="text-[11px] text-fg-3">-{removable.memoryMiB.toFixed(2)} MiB</span>}
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badgeClass}`}>{badgeText}</span>
+                      {removable && <span className="text-xs text-fg-3">-{removable.memoryMiB.toFixed(2)} MiB</span>}
+                      <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${badgeClass}`}>{badgeText}</span>
                     </div>
                   </li>
                 );

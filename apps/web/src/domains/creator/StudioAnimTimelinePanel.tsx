@@ -294,7 +294,7 @@ export function StudioAnimTimelinePanel({
                 <ChevronRight size={13} aria-hidden />
               </button>
             </div>
-            <span className="text-[0.72rem] tabular-nums text-fg-3">
+            <span className="text-xs tabular-nums text-fg-3">
               재생헤드 {playhead + 1} / {doc.frameCount}
             </span>
           </div>
@@ -302,7 +302,7 @@ export function StudioAnimTimelinePanel({
           {/* Named clip exposure ranges — rename/select, and edit start/length (StudioAnimClipExposure). */}
           <div className="space-y-1.5 border-t border-line/60 pt-2">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[0.72rem] font-semibold text-fg-3 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">
                 클립 ({clips.length}/{MAX_TIMELINE_CLIPS})
               </p>
               <button
@@ -328,14 +328,14 @@ export function StudioAnimTimelinePanel({
                     ),
                   );
                 }}
-                className={cn(buttonClass({ size: "sm", variant: "outline", className: "min-h-11 min-w-11" }), "gap-1 text-[0.7rem]")}
+                className={cn(buttonClass({ size: "sm", variant: "outline", className: "min-h-11 min-w-11" }), "gap-1 text-xs")}
               >
                 <Plus size={12} />
                 클립 추가
               </button>
             </div>
             {clips.length === 0 ? (
-              <p className="text-[0.68rem] leading-relaxed text-fg-3" role="status">
+              <p className="text-xs leading-relaxed text-fg-3" role="status">
                 이름 있는 클립으로 노출 구간을 표시하고 고를 수 있어요. 키프레임 데이터와는 따로 관리돼요.
               </p>
             ) : (
@@ -358,7 +358,7 @@ export function StudioAnimTimelinePanel({
                           onDocChange(setActiveTimelineClip(doc, isActive ? null : clip.id))
                         }
                         className={cn(
-                          "shrink-0 rounded-md border px-1.5 py-0.5 text-[0.65rem] font-semibold",
+                          "shrink-0 rounded-md border px-1.5 py-0.5 text-xs font-semibold",
                           isActive
                             ? "border-accent/50 bg-accent text-on-accent"
                             : "border-line bg-canvas text-fg-2 hover:bg-raised",
@@ -388,7 +388,7 @@ export function StudioAnimTimelinePanel({
 
         {/* 그리드 */}
         {rows.length === 0 ? (
-          <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">{frozenStatus5Text("studio.frozenStatus5.anim.layersEmpty", "이 페이지에는 아직 레이어가 없어요.")}</p>
+          <p className="text-xs leading-relaxed text-fg-3" role="status">{frozenStatus5Text("studio.frozenStatus5.anim.layersEmpty", "이 페이지에는 아직 레이어가 없어요.")}</p>
         ) : (
           <div className="overflow-auto rounded-lg border border-line" style={{ maxHeight: "16rem" }}>
             <div
@@ -408,7 +408,7 @@ export function StudioAnimTimelinePanel({
                   onClick={() => onScrub(col)}
                   aria-label={`프레임 ${col + 1}로 이동`}
                   title={`프레임 ${col + 1}로 이동`}
-                  className="sticky top-0 z-10 flex items-center justify-center border-b border-r border-line/50 bg-panel text-[0.62rem] tabular-nums text-fg-3 hover:bg-raised"
+                  className="sticky top-0 z-10 flex items-center justify-center border-b border-r border-line/50 bg-panel text-xs tabular-nums text-fg-3 hover:bg-raised"
                   style={{ height: ROW_H_PX }}
                 >
                   {col === 0 || col === doc.frameCount - 1 || (col + 1) % 5 === 0 ? col + 1 : ""}
@@ -428,7 +428,7 @@ export function StudioAnimTimelinePanel({
                         row.eligible ? "" : " (이미지 레이어만 트랙을 만들 수 있어요)"
                       }`}
                       className={cn(
-                        "sticky left-0 z-10 flex items-center gap-1.5 truncate border-b border-r border-line bg-panel px-2 text-left text-[0.72rem] transition-colors",
+                        "sticky left-0 z-10 flex items-center gap-1.5 truncate border-b border-r border-line bg-panel px-2 text-left text-xs transition-colors",
                         isFocused ? "bg-accent-soft/50 font-semibold text-fg" : "text-fg-2 hover:bg-raised",
                         !row.eligible && "opacity-50"
                       )}
@@ -574,10 +574,10 @@ export function StudioAnimTimelinePanel({
           </summary>
           <div className="space-y-2 px-2.5 pb-2.5">
             {timesheet.totalSegments === 0 ? (
-              <p className="text-[0.7rem] leading-relaxed text-fg-3" role="status">{frozenStatus5Text("studio.frozenStatus5.anim.cellsEmpty", "아직 키프레임이 없어 도출할 셀이 없어요. 키프레임을 추가하면 노출 구간이 표로 펼쳐져요.")}</p>
+              <p className="text-xs leading-relaxed text-fg-3" role="status">{frozenStatus5Text("studio.frozenStatus5.anim.cellsEmpty", "아직 키프레임이 없어 도출할 셀이 없어요. 키프레임을 추가하면 노출 구간이 표로 펼쳐져요.")}</p>
             ) : (
               <div className="overflow-auto rounded-lg border border-line/60" style={{ maxHeight: "14rem" }}>
-                <table className="w-full border-collapse text-[0.7rem] text-fg-2">
+                <table className="w-full border-collapse text-xs text-fg-2">
                   <thead>
                     <tr className="bg-panel text-left text-fg-3">
                       <th className="px-2 py-1 font-semibold">트랙</th>
@@ -610,10 +610,10 @@ export function StudioAnimTimelinePanel({
             {timesheet.clips.length > 0 && (
               <ul className="space-y-1" data-testid="timeline-timesheet-clips">
                 {timesheet.clips.map((clip) => (
-                  <li key={clip.clipId} className="flex flex-wrap items-center gap-1.5 text-[0.7rem] text-fg-2">
+                  <li key={clip.clipId} className="flex flex-wrap items-center gap-1.5 text-xs text-fg-2">
                     <span className="font-semibold text-fg">{clip.name}</span>
                     {clip.isActive && (
-                      <span className="rounded-md border border-accent/50 bg-accent-soft/40 px-1.5 py-0.5 text-[0.62rem] font-semibold text-fg">
+                      <span className="rounded-md border border-accent/50 bg-accent-soft/40 px-1.5 py-0.5 text-xs font-semibold text-fg">
                         활성
                       </span>
                     )}
@@ -629,7 +629,7 @@ export function StudioAnimTimelinePanel({
                 type="button"
                 data-testid="timeline-timesheet-print"
                 onClick={() => printTimesheet(timesheet)}
-                className={cn(buttonClass({ size: "sm", variant: "outline", className: "min-h-11 min-w-11" }), "gap-1 text-[0.7rem]")}
+                className={cn(buttonClass({ size: "sm", variant: "outline", className: "min-h-11 min-w-11" }), "gap-1 text-xs")}
               >
                 <Printer size={12} />
                 인쇄·PDF
@@ -640,7 +640,7 @@ export function StudioAnimTimelinePanel({
                 onClick={() =>
                   downloadTimesheetFile("timesheet.svg", renderStudioAnimTimesheetSvg(timesheet), "image/svg+xml;charset=utf-8")
                 }
-                className={cn(buttonClass({ size: "sm", variant: "outline", className: "min-h-11 min-w-11" }), "gap-1 text-[0.7rem]")}
+                className={cn(buttonClass({ size: "sm", variant: "outline", className: "min-h-11 min-w-11" }), "gap-1 text-xs")}
               >
                 <Download size={12} />
                 이미지(SVG) 저장
@@ -651,13 +651,13 @@ export function StudioAnimTimelinePanel({
                 onClick={() =>
                   downloadTimesheetFile("timesheet.txt", renderStudioAnimTimesheetText(timesheet), "text/plain;charset=utf-8")
                 }
-                className={cn(buttonClass({ size: "sm", variant: "outline", className: "min-h-11 min-w-11" }), "gap-1 text-[0.7rem]")}
+                className={cn(buttonClass({ size: "sm", variant: "outline", className: "min-h-11 min-w-11" }), "gap-1 text-xs")}
               >
                 <FileText size={12} />
                 텍스트 저장
               </button>
             </div>
-            <p className="text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="text-xs leading-relaxed text-fg-3">
               인쇄 창에서 프린터 대신 "PDF로 저장"을 고르면 PDF로 공유할 수 있어요. 구간은 다음 키프레임 직전까지 유지되는 노출 기준이에요.
             </p>
           </div>
@@ -671,7 +671,7 @@ export function StudioAnimTimelinePanel({
               <button
                 type="button"
                 onClick={() => onFocusTrack(null)}
-                className="shrink-0 text-[0.7rem] text-fg-3 hover:text-fg"
+                className="shrink-0 text-xs text-fg-3 hover:text-fg"
               >
                 선택 해제
               </button>
@@ -726,17 +726,17 @@ export function StudioAnimTimelinePanel({
               </label>
             ) : null}
             {!focusedRow.eligible && (
-              <p className="text-[0.7rem] text-fg-3" role="status">
+              <p className="text-xs text-fg-3" role="status">
                 이미지 레이어이면서 단일-셀 프레임 애니메이션을 쓰지 않을 때만 트랙을 만들 수 있어요.
               </p>
             )}
             {focusedRow.eligible && focusedRow.locked && (
-              <p className="text-[0.7rem] text-fg-3" role="status">
+              <p className="text-xs text-fg-3" role="status">
                 잠긴 레이어예요. 잠금을 풀면 키프레임을 편집할 수 있어요.
               </p>
             )}
             {focusedRow.eligible && !focusedRow.locked && !canAddKeyframe(doc, focusedRow.id) && (
-              <p className="text-[0.7rem] text-fg-3" role="status">
+              <p className="text-xs text-fg-3" role="status">
                 키프레임은 트랙당 최대 {MAX_TIMELINE_FRAME_COUNT}장까지 만들 수 있어요.
               </p>
             )}
@@ -764,7 +764,7 @@ export function StudioAnimTimelinePanel({
 
             {/* 어니언스키닝 — StudioFrameAnimationPanel의 동일 블록을 이식(설정만 컨트롤, 실제 렌더는 StudioPage). */}
             <div className="space-y-1.5 border-t border-line/60 pt-2">
-              <p className="flex items-center gap-1.5 text-[0.72rem] font-semibold text-fg-3 uppercase tracking-wider">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 uppercase tracking-wider">
                 <Ghost size={12} aria-hidden />
                 어니언스키닝
               </p>
@@ -865,7 +865,7 @@ export function StudioAnimTimelinePanel({
                       색으로 구분 (이전=빨강 · 다음=파랑)
                     </label>
                   </StudioToolHintTarget>
-                  <p className="text-[0.7rem] text-fg-3" role="status">
+                  <p className="text-xs text-fg-3" role="status">
                     지금 위치 기준 {onionPreview.length}장이 겹쳐 보여요.
                   </p>
                 </>

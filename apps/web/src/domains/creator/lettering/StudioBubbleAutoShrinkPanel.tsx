@@ -39,7 +39,7 @@ export function StudioBubbleAutoShrinkPanel({
 }: StudioBubbleAutoShrinkPanelProps): ReactElement {
   return (
     <div className="mt-2.5 border-t border-line/40 pt-2.5 space-y-2.5">
-      <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">텍스트 크기 고정</p>
+      <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">텍스트 크기 고정</p>
 
       <label className={PANEL_LABEL_ROW}>
         크기 고정(넘치면 글자 축소)
@@ -64,7 +64,7 @@ export function StudioBubbleAutoShrinkPanel({
           />
 
           <p
-            className={cn("text-[0.7rem] leading-relaxed", overflow ? "text-bad" : "text-fg-3")}
+            className={cn("text-xs leading-relaxed", overflow ? "text-bad" : "text-fg-3")}
             role="status"
           >
             {overflow

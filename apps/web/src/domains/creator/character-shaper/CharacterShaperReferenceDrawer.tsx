@@ -66,13 +66,13 @@ const MAX_IMAGE_BYTES = 24 * 1024 * 1024;
 const APPLIED_NOTICE_MS = 5000;
 
 const BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.72rem] font-semibold text-fg-2",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
   "transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
 
 const PRIMARY_BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/60 bg-accent px-3 text-[0.72rem] font-semibold text-on-accent",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/60 bg-accent px-3 text-xs font-semibold text-on-accent",
   "transition-colors hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
@@ -368,8 +368,8 @@ export function CharacterShaperReferenceDrawer({
           dragActive ? "border-accent bg-accent-soft/40" : "border-line bg-card/50",
         )}
       >
-        <p className="text-[0.74rem] font-bold text-fg">참고 이미지에서 색 뽑기</p>
-        <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
+        <p className="text-xs font-bold text-fg">참고 이미지에서 색 뽑기</p>
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           이미지를 끌어다 놓거나 파일을 골라 주세요. 96px로 줄여 기기 안에서만 색을 계산해요.
         </p>
         <button
@@ -394,12 +394,12 @@ export function CharacterShaperReferenceDrawer({
           }}
         />
         {palette.fileName ? (
-          <p className="mt-1.5 truncate text-[0.64rem] text-fg-3" title={palette.fileName}>
+          <p className="mt-1.5 truncate text-xs text-fg-3" title={palette.fileName}>
             {palette.fileName}
           </p>
         ) : null}
         {palette.status === "reading" ? (
-          <p role="status" className="mt-1 inline-flex items-center gap-1 text-[0.66rem] font-semibold text-accent">
+          <p role="status" className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-accent">
             <LoaderCircle size={12} aria-hidden className="animate-spin motion-reduce:animate-none" />
             색을 뽑는 중
           </p>
@@ -432,7 +432,7 @@ export function CharacterShaperReferenceDrawer({
 
       {palette.status === "ready" && palette.palette ? (
         <section aria-label="뽑아낸 팔레트" className="rounded-2xl border border-line bg-card/60 p-3">
-          <h3 className="text-[0.74rem] font-bold text-fg">뽑아낸 팔레트</h3>
+          <h3 className="text-xs font-bold text-fg">뽑아낸 팔레트</h3>
           <div role="group" aria-label="팔레트 색 고르기" className="mt-2 flex flex-wrap gap-1">
             {palette.palette.swatches.map((color) => {
               const active = activeSwatch === color;
@@ -457,7 +457,7 @@ export function CharacterShaperReferenceDrawer({
           </div>
           <dl className="mt-2 space-y-1">
             {namedSwatches.map((row) => (
-              <div key={row.key} className="flex items-center justify-between gap-2 text-[0.66rem]">
+              <div key={row.key} className="flex items-center justify-between gap-2 text-xs">
                 <dt className="font-semibold text-fg-2">{row.label}</dt>
                 <dd className="flex items-center gap-1.5 text-fg-3">
                   {row.color ? (
@@ -498,7 +498,7 @@ export function CharacterShaperReferenceDrawer({
               </button>
             ))}
           </div>
-          <p role="status" aria-label="팔레트 적용 결과" className="mt-1 min-h-4 text-[0.64rem] leading-relaxed text-fg-3">
+          <p role="status" aria-label="팔레트 적용 결과" className="mt-1 min-h-4 text-xs leading-relaxed text-fg-3">
             {applied ?? ""}
           </p>
         </section>
@@ -525,10 +525,10 @@ export function CharacterShaperReferenceDrawer({
           data-character-reference-combo={recommend.status}
           className="rounded-2xl border border-line bg-card/60 p-3"
         >
-          <h3 className="text-[0.74rem] font-bold text-fg">
+          <h3 className="text-xs font-bold text-fg">
             {t("studio.character.reference.comboTitle", "2D 설정화 AI 프리셋 추천")}
           </h3>
-          <p className="mt-1 text-[0.64rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             {t(
               "studio.character.reference.comboNote",
               "기기 안에서 실루엣과 색을 분석해 체형, 헤어, 의상 프리셋을 골라요. 서버로 보내지 않아요.",
@@ -536,7 +536,7 @@ export function CharacterShaperReferenceDrawer({
           </p>
 
           {recommend.status === "analyzing" ? (
-            <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-[0.66rem] font-semibold text-accent">
+            <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
               <LoaderCircle size={12} aria-hidden className="animate-spin motion-reduce:animate-none" />
               {t("studio.character.reference.comboAnalyzing", "설정화를 분석하는 중")}
             </p>
@@ -555,14 +555,14 @@ export function CharacterShaperReferenceDrawer({
                       className="rounded-xl border border-line bg-card px-2.5 py-2"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-[0.7rem] font-bold text-fg">
+                        <p className="text-xs font-bold text-fg">
                           {REFERENCE_RECOMMEND_DIMENSION_LABELS[dimension.dimension]}
-                          <span className="ml-1.5 rounded-full border border-line px-1.5 py-0.5 text-[0.6rem] font-semibold text-fg-3">
+                          <span className="ml-1.5 rounded-full border border-line px-1.5 py-0.5 text-xs font-semibold text-fg-3">
                             {REFERENCE_RECOMMEND_CONFIDENCE_LABELS[dimension.confidence]}
                           </span>
                         </p>
                         {dimension.evidenceColor ? (
-                          <span className="flex items-center gap-1 text-[0.62rem] tabular-nums text-fg-3">
+                          <span className="flex items-center gap-1 text-xs tabular-nums text-fg-3">
                             <span
                               aria-hidden
                               className="size-3 rounded-full border border-line-strong/70"
@@ -572,8 +572,8 @@ export function CharacterShaperReferenceDrawer({
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-0.5 text-[0.68rem] font-semibold text-fg-2">{dimension.entry.label}</p>
-                      <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">{dimension.reason}</p>
+                      <p className="mt-0.5 text-xs font-semibold text-fg-2">{dimension.entry.label}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{dimension.reason}</p>
                       <button
                         type="button"
                         className={cn(BUTTON, "mt-1.5 w-full")}
@@ -584,7 +584,7 @@ export function CharacterShaperReferenceDrawer({
                         {t("studio.character.reference.comboApplyOne", "이 프리셋 적용")}
                       </button>
                       {available.status === "unavailable" && available.reason ? (
-                        <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">{available.reason}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-fg-3">{available.reason}</p>
                       ) : null}
                     </li>
                   );
@@ -598,7 +598,7 @@ export function CharacterShaperReferenceDrawer({
               >
                 {t("studio.character.reference.comboApplyAll", "조합 전체 적용")}
               </button>
-              <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">
                 인물 영역 {Math.round(comboResult.coverage * 100)}% · 전신 설정화일수록 정확해요.
                 마음에 드는 조합이 없으면{" "}
                 <button type="button" className="font-semibold text-accent underline" onClick={onClose}>
@@ -610,7 +610,7 @@ export function CharacterShaperReferenceDrawer({
 
           {comboResult && !comboResult.ok ? (
             <>
-              <p role="alert" className="mt-2 text-[0.66rem] leading-relaxed font-semibold text-bad">
+              <p role="alert" className="mt-2 text-xs leading-relaxed font-semibold text-bad">
                 {comboResult.reason}
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -657,7 +657,7 @@ export function CharacterShaperReferenceDrawer({
         {t("studio.character.reference.editManually", "참고 도구 닫고 직접 편집")}
       </button>
 
-      <p className="flex items-start gap-1.5 rounded-lg border border-line bg-card/50 px-2.5 py-2 text-[0.64rem] leading-relaxed text-fg-3">
+      <p className="flex items-start gap-1.5 rounded-lg border border-line bg-card/50 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
         <Info size={13} aria-hidden className="mt-0.5 shrink-0" />
         {ON_DEVICE_NOTE}
       </p>
@@ -727,12 +727,12 @@ export function CharacterShaperReferenceDrawer({
   const webcamPanel = (
     <div className="space-y-3">
       {!h.vrm ? (
-        <p className="rounded-xl border border-dashed border-line bg-card/50 px-3 py-3 text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="rounded-xl border border-dashed border-line bg-card/50 px-3 py-3 text-xs leading-relaxed text-fg-3">
           {bt("모델을 불러오면 웹캠으로 포즈와 표정, 손 모양을 옮길 수 있습니다.", "Load a model to capture a pose, expression or hand shape with your camera.")}
         </p>
       ) : (
         <>
-          <p className="text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             {bt("카메라 영상은 기기 안에서만 분석합니다. 손만 보이면 그 손의 모양만 고정할 수 있습니다.", "Camera video is processed on your device. Show just a hand to freeze its pose on its own.")}
           </p>
 
@@ -748,7 +748,7 @@ export function CharacterShaperReferenceDrawer({
               />
               <p
                 role="status"
-                className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full border border-line/60 bg-panel/85 px-2 py-0.5 text-[0.62rem] font-semibold text-fg-2 backdrop-blur"
+                className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full border border-line/60 bg-panel/85 px-2 py-0.5 text-xs font-semibold text-fg-2 backdrop-blur"
               >
                 <span
                   aria-hidden
@@ -760,7 +760,7 @@ export function CharacterShaperReferenceDrawer({
           ) : null}
 
           {webcamLoading ? (
-            <p role="status" className="inline-flex items-center gap-1.5 text-[0.68rem] font-semibold text-accent">
+            <p role="status" className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
               <LoaderCircle size={13} aria-hidden className="animate-spin motion-reduce:animate-none" />
               {frozenStatus3Text("studio.frozenStatus3.refDrawer.webcamPreparing", "카메라와 트래킹 모델을 준비하는 중")}
             </p>
@@ -778,8 +778,8 @@ export function CharacterShaperReferenceDrawer({
 
           {showConsent && !webcamActive ? (
             <div className="rounded-xl border border-accent/35 bg-accent-soft/40 p-3">
-              <p className="text-[0.72rem] font-bold text-accent">카메라 권한이 필요해요</p>
-              <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-2">
+              <p className="text-xs font-bold text-accent">카메라 권한이 필요해요</p>
+              <p className="mt-1 text-xs leading-relaxed text-fg-2">
                 영상은 브라우저 밖으로 나가지 않아요. 이 탭을 닫으면 동의도 함께 사라져요.
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -861,7 +861,7 @@ export function CharacterShaperReferenceDrawer({
           ) : null}
         </>
       )}
-      <p className="flex items-start gap-1.5 rounded-lg border border-line bg-card/50 px-2.5 py-2 text-[0.64rem] leading-relaxed text-fg-3">
+      <p className="flex items-start gap-1.5 rounded-lg border border-line bg-card/50 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
         <Info size={13} aria-hidden className="mt-0.5 shrink-0" />
         MediaPipe 얼굴·손 랜드마커 · 기기 내 처리 · 업로드 없음
       </p>
@@ -875,7 +875,7 @@ export function CharacterShaperReferenceDrawer({
       <div className="flex shrink-0 items-start justify-between gap-2 border-b border-line px-3 py-2.5">
         <div className="min-w-0">
           <p className="text-sm font-bold text-fg">참고 도구</p>
-          <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">{activeTab?.hint}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{activeTab?.hint}</p>
         </div>
         <button
           type="button"
@@ -910,7 +910,7 @@ export function CharacterShaperReferenceDrawer({
               onClick={() => changeMode(tab.id)}
               onKeyDown={onTabKeyDown}
               className={cn(
-                "min-h-11 flex-1 rounded-xl px-2 text-[0.72rem] font-semibold transition-colors motion-reduce:transition-none",
+                "min-h-11 flex-1 rounded-xl px-2 text-xs font-semibold transition-colors motion-reduce:transition-none",
                 STUDIO_FOCUS_RING,
                 active ? "bg-accent-soft text-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
               )}

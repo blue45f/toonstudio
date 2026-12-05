@@ -194,18 +194,18 @@ export function EngineeringGlossaryPage() {
                         {bi(termCategory.label.ko, termCategory.label.en)}
                       </span>
                     ) : null}
-                    <h3 className="text-lg font-black text-fg">{bi(term.term.ko, term.term.en)}</h3>
+                    <h3 className="text-lg font-bold text-fg">{bi(term.term.ko, term.term.en)}</h3>
                   </div>
                   <p className="mt-3 text-sm font-bold leading-7 text-fg">{bi(term.definition.ko, term.definition.en)}</p>
                   <div className="mt-3 rounded-2xl bg-raised/60 p-4">
-                    <p className="flex items-center gap-2 text-xs font-black text-fg-2">
+                    <p className="flex items-center gap-2 text-xs font-bold text-fg-2">
                       <Lightbulb size={14} className="text-accent-2" aria-hidden="true" />
                       {bi("쉬운 비유", "Plain analogy")}
                     </p>
                     <p className="mt-2 text-sm leading-7 text-fg-2">{bi(term.analogy.ko, term.analogy.en)}</p>
                   </div>
                   <div className="mt-3 rounded-2xl border border-line bg-panel/50 p-4">
-                    <p className="flex items-center gap-2 text-xs font-black text-fg-2">
+                    <p className="flex items-center gap-2 text-xs font-bold text-fg-2">
                       <Wrench size={14} className="text-accent" aria-hidden="true" />
                       {bi("툰스튜디오에서는", "In ToonStudio")}
                     </p>
@@ -239,7 +239,7 @@ export function EngineeringGlossaryPage() {
                               data-chapter-id={target.id}
                               className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-3 py-1.5 font-bold text-accent transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                             >
-                              <span className="font-display text-[0.62rem] font-black uppercase tracking-[0.08em] text-fg-3">
+                              <span className="font-display text-xs font-bold uppercase tracking-[0.08em] text-fg-3">
                                 {bi(GLOSSARY_LINK_PAGE_LABELS[target.page].ko, GLOSSARY_LINK_PAGE_LABELS[target.page].en)}
                               </span>
                               {bi(target.title.ko, target.title.en)}
@@ -276,7 +276,7 @@ export function EngineeringGlossaryPage() {
       </section>
 
       <section className="mt-10 rounded-3xl border border-line/70 bg-panel/60 p-6 sm:p-8" aria-labelledby="glossary-tips-title">
-        <h2 id="glossary-tips-title" className="flex items-center gap-2 text-sm font-black text-accent">
+        <h2 id="glossary-tips-title" className="flex items-center gap-2 text-sm font-bold text-accent">
           <BookMarked size={15} aria-hidden="true" />
           {bi("발표할 때 쓰는 팁", "Speaker tips")}
         </h2>

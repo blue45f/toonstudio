@@ -92,16 +92,16 @@ export function IntegrationsTopologyDiagram({
             stroke="var(--color-accent)"
             strokeWidth="2"
           />
-          <text x="28" y="96" fill="var(--color-fg-2)" fontSize="11" fontWeight="700">
+          <text x="28" y="96" fill="var(--color-fg-2)" fontSize="12" fontWeight="700">
             {ko ? "원본은 이 기기에" : "Source on this device"}
           </text>
           <text x="28" y="120" fill="var(--color-fg)" fontSize="15" fontWeight="700">
             ToonStudio Canvas
           </text>
-          <text x="28" y="142" fill="var(--color-fg-2)" fontSize="11.5">
+          <text x="28" y="142" fill="var(--color-fg-2)" fontSize="12">
             SQLite WASM · OPFS
           </text>
-          <text x="28" y="162" fill="var(--color-good)" fontSize="11.5" fontWeight="600">
+          <text x="28" y="162" fill="var(--color-good)" fontSize="12" fontWeight="600">
             Rights BOM Guard
           </text>
 
@@ -118,7 +118,7 @@ export function IntegrationsTopologyDiagram({
           <text x="277" y="120" textAnchor="middle" fill="var(--color-fg)" fontSize="13" fontWeight="700">
             ⇄
           </text>
-          <text x="277" y="139" textAnchor="middle" fill="var(--color-fg-2)" fontSize="10.5" fontWeight="600">
+          <text x="277" y="139" textAnchor="middle" fill="var(--color-fg-2)" fontSize="12" fontWeight="600">
             Bridge
           </text>
           <line
@@ -171,7 +171,7 @@ export function IntegrationsTopologyDiagram({
                   x="416"
                   y={node.y + 13}
                   fill={isActive ? "var(--color-accent)" : "var(--color-fg-3)"}
-                  fontSize="10.5"
+                  fontSize="12"
                   fontWeight="600"
                 >
                   {pick(node.routeLabel)}

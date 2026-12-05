@@ -110,7 +110,7 @@ export function CharacterPerspectiveOverlay(props: CharacterPerspectiveOverlayPr
             if (point) onFoot({ x: point.x * surface.width, y: point.y * surface.height }, surface);
           }}
         >
-          <span aria-hidden className="absolute size-5 -translate-x-1/2 -translate-y-1/2 border-2 border-white mix-blend-difference [border-radius:50%]"
+          <span aria-hidden className="absolute size-5 -translate-x-1/2 -translate-y-1/2 border-2 border-on-scrim mix-blend-difference [border-radius:50%]"
             style={{ left: `${cursor.x * 100}%`, top: `${cursor.y * 100}%` }} />
         </button>
       ) : null}
@@ -139,7 +139,7 @@ export function CharacterPerspectiveOverlay(props: CharacterPerspectiveOverlayPr
             style={{ left: point.x, top: point.y }}
             {...dragHandlers(key, end)}
           >
-            <span aria-hidden className="size-3.5 rounded-full border-2 border-white shadow" style={{ background: LINE_COLOR[key] }} />
+            <span aria-hidden className="size-3.5 rounded-full border-2 border-on-scrim shadow" style={{ background: LINE_COLOR[key] }} />
           </button>
         );
       })) : null}

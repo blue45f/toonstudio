@@ -134,7 +134,7 @@ export function StudioSampleManuscriptCard({
         role="alert"
         data-sample-manuscript-card="error"
       >
-        <h2 className="text-base font-black text-fg">
+        <h2 className="text-base font-bold text-fg">
           {bt("샘플 원고를 준비하지 못했어요", "We couldn't prepare the sample manuscript")}
         </h2>
         <p className="mt-1 text-sm leading-6 text-fg-3">
@@ -193,11 +193,11 @@ export function StudioSampleManuscriptCard({
   const content = (<>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 text-[0.68rem] font-black uppercase tracking-widest text-fg-3">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-fg-3">
             <Layers size={13} aria-hidden="true" />
             {bt("연습용 샘플 원고", "Practice sample manuscript")}
           </p>
-          <h2 id="sample-manuscript-card-title" className="mt-1 text-xl font-black text-fg">
+          <h2 id="sample-manuscript-card-title" className="mt-1 text-xl font-bold text-fg">
             {bt("완성 원고를 뜯어보고, 따라 그려 보세요", "Take a finished manuscript apart, then trace it")}
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-3">
@@ -210,7 +210,7 @@ export function StudioSampleManuscriptCard({
         </div>
         <Link
           href={SAMPLE_EDITOR_HREF}
-          className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-black text-fg"
+          className="inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-bold text-fg"
         >
           <Eye size={15} aria-hidden="true" />
           {bt("원본 열기 · 구조 보기", "Open original · view structure")}
@@ -220,7 +220,7 @@ export function StudioSampleManuscriptCard({
       <ol className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
         {SAMPLE_MANUSCRIPT_LAYERS.map((layer) => (
           <li key={layer.id} className="rounded-2xl border border-line px-4 py-3">
-            <p className="text-sm font-black text-fg">{bt(layer.titleKo, layer.titleEn)}</p>
+            <p className="text-sm font-bold text-fg">{bt(layer.titleKo, layer.titleEn)}</p>
             <p className="mt-0.5 text-xs leading-5 text-fg-3">{bt(layer.lookKo, layer.lookEn)}</p>
             <p className="mt-1.5 inline-flex items-start gap-1 text-xs font-bold leading-5 text-fg">
               <Pencil size={12} aria-hidden="true" />
@@ -234,7 +234,7 @@ export function StudioSampleManuscriptCard({
         {copy ? (
           <Link
             href={copy.editorHref}
-            className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-fg px-4 py-2 text-sm font-black text-bg"
+            className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-fg px-4 py-2 text-sm font-bold text-bg"
           >
             {copy.mode === "trace"
               ? bt("연습 사본 이어서 따라 그리기", "Keep tracing in your practice copy")
@@ -245,7 +245,7 @@ export function StudioSampleManuscriptCard({
           <>
             <button
               type="button"
-              className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-fg px-4 py-2 text-sm font-black text-bg"
+              className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-fg px-4 py-2 text-sm font-bold text-bg"
               onClick={() => createCopy("trace")}
             >
               <Pencil size={15} aria-hidden="true" />
@@ -253,7 +253,7 @@ export function StudioSampleManuscriptCard({
             </button>
             <button
               type="button"
-              className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-black text-fg"
+              className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-bold text-fg"
               onClick={() => createCopy("study")}
             >
               {bt("구조 복습 사본 만들기", "Make a structure study copy")}

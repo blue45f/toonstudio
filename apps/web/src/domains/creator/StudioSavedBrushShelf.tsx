@@ -170,7 +170,7 @@ export function StudioSavedBrushShelf({
     <section ref={sectionRef} className="mb-2.5" aria-label="고정 및 최근 브러시">
       <div className="mb-1 flex min-h-11 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          <p className="flex shrink-0 items-center gap-1 text-[0.7rem] font-medium text-fg-3">
+          <p className="flex shrink-0 items-center gap-1 text-xs font-medium text-fg-3">
             <Pin size={11} aria-hidden /> 고정·최근
             <span className="tabular-nums text-fg-2">{quickBrushes.length}/8</span>
           </p>
@@ -178,7 +178,7 @@ export function StudioSavedBrushShelf({
             <span
               data-testid="saved-brush-shelf-active-preset"
               aria-live="polite"
-              className="truncate rounded-md bg-accent-soft/40 px-1.5 py-0.5 text-[0.62rem] font-semibold text-fg-2"
+              className="truncate rounded-md bg-accent-soft/40 px-1.5 py-0.5 text-xs font-semibold text-fg-2"
             >
               현재 적용: {activePresetLabel}
             </span>
@@ -189,7 +189,7 @@ export function StudioSavedBrushShelf({
             type="button"
             data-studio-brush-manager-launcher="true"
             onClick={onManage}
-            className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-3 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <SlidersHorizontal size={13} aria-hidden /> 저장·관리
           </button>
@@ -200,7 +200,7 @@ export function StudioSavedBrushShelf({
           type="button"
           data-studio-brush-manager-launcher="true"
           onClick={onManage}
-          className="flex min-h-14 w-full items-center justify-center rounded-xl border border-dashed border-line px-3 text-center text-[0.68rem] leading-relaxed text-fg-3 hover:border-accent/60 hover:bg-accent-soft/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="flex min-h-14 w-full items-center justify-center rounded-xl border border-dashed border-line px-3 text-center text-xs leading-relaxed text-fg-3 hover:border-accent/60 hover:bg-accent-soft/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           브러시를 저장하거나 고정하면 이 선반에서 바로 꺼내 쓸 수 있어요.
         </button>
@@ -257,7 +257,7 @@ export function StudioSavedBrushShelf({
                     }}
                   />
                 </span>}
-                <span className="w-full truncate text-[0.66rem] font-semibold">{brush.name}</span>
+                <span className="w-full truncate text-xs font-semibold">{brush.name}</span>
               </button>
             );
           })}
@@ -274,7 +274,7 @@ export function StudioSavedBrushShelf({
               ? failureState.blockedNodeIds.join(",")
               : undefined
           }
-          className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/45 bg-danger/10 px-2.5 py-2 text-[0.64rem] leading-relaxed text-fg"
+          className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/45 bg-danger/10 px-2.5 py-2 text-xs leading-relaxed text-fg"
         >
           <p className="flex min-w-0 flex-1 items-start gap-1.5">
             <AlertCircle size={13} className="mt-0.5 shrink-0 text-danger" aria-hidden />
@@ -291,7 +291,7 @@ export function StudioSavedBrushShelf({
                 dismissFailureAndRestoreFocus(failureState.brush.id);
               }}
               onClick={() => handleApplyBrush(failureState.brush, true)}
-              className="flex min-h-8 items-center gap-1 rounded-lg border border-line-strong bg-card px-2.5 py-1 text-[0.62rem] font-semibold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex min-h-8 items-center gap-1 rounded-lg border border-line-strong bg-card px-2.5 py-1 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <RotateCcw size={11} aria-hidden /> <span>{retryLabel}</span>
             </button>
@@ -305,7 +305,7 @@ export function StudioSavedBrushShelf({
                 dismissFailureAndRestoreFocus(failureState.brush.id);
               }}
               onClick={() => dismissFailureAndRestoreFocus(failureState.brush.id)}
-              className="flex min-h-8 items-center rounded-lg px-2 py-1 text-[0.62rem] font-medium text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex min-h-8 items-center rounded-lg px-2 py-1 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <span>{dismissLabel}</span>
             </button>
@@ -317,7 +317,7 @@ export function StudioSavedBrushShelf({
           role="status"
           aria-live="polite"
           data-testid="saved-brush-shelf-recovery-status"
-          className="mt-1 text-[0.62rem] leading-relaxed text-fg-3"
+          className="mt-1 text-xs leading-relaxed text-fg-3"
         >
           {recoveryMessage}
         </p>

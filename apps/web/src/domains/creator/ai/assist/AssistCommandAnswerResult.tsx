@@ -47,9 +47,9 @@ export function AssistCommandAnswerResult({ outcome, canRunNow, onRunNow, runRes
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-bold text-fg">{command.label}</span>
                     {command.shortcut ? (
-                      <kbd className="rounded border border-line bg-card px-1.5 py-px text-[0.6875rem] font-sans text-fg-2">{command.shortcut}</kbd>
+                      <kbd className="rounded border border-line bg-card px-1.5 py-px text-xs font-sans text-fg-2">{command.shortcut}</kbd>
                     ) : (
-                      <span className="text-[0.6875rem] text-fg-3">{t("aiAssist.plan.noShortcut")}</span>
+                      <span className="text-xs text-fg-3">{t("aiAssist.plan.noShortcut")}</span>
                     )}
                     {command.executable ? (
                       <button
@@ -62,7 +62,7 @@ export function AssistCommandAnswerResult({ outcome, canRunNow, onRunNow, runRes
                         {t("aiAssist.plan.runNow")}
                       </button>
                     ) : (
-                      <span className="ml-auto text-[0.6875rem] text-fg-3">{t("aiAssist.plan.menuOnly")}</span>
+                      <span className="ml-auto text-xs text-fg-3">{t("aiAssist.plan.menuOnly")}</span>
                     )}
                   </div>
                   {command.why ? <p className="mt-1 text-xs text-fg-2">{command.why}</p> : null}

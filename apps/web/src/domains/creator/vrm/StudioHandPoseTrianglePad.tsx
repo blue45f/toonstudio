@@ -102,7 +102,7 @@ export function StudioHandPoseTrianglePad({
       <header className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-xs font-semibold text-fg">손 포즈 삼각형 컨트롤러</h3>
-          <p className="text-[0.6875rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             펴기, 쥐기, 가리키기, 집기 연속 보간 및 손가락 개별 잠금
           </p>
         </div>
@@ -220,7 +220,7 @@ export function StudioHandPoseTrianglePad({
       </div>
 
       <div className="mt-2.5">
-        <p className="mb-1 text-[0.6875rem] font-semibold text-fg-2">개별 손가락 잠금</p>
+        <p className="mb-1 text-xs font-semibold text-fg-2">개별 손가락 잠금</p>
         <div className="grid grid-cols-5 gap-1">
           {HAND_FINGER_ORDER.map((finger) => {
             const locked = lockedFingers[finger];
@@ -233,7 +233,7 @@ export function StudioHandPoseTrianglePad({
                 aria-label={`${HAND_FINGER_LABELS_KO[finger]} ${locked ? "잠금 해제" : "잠금"}`}
                 onClick={() => onToggleFingerLock(finger)}
                 className={cn(
-                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border text-[0.6875rem] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                  "flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-lg border text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                   locked
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-panel text-fg-2 hover:bg-raised",
@@ -247,7 +247,7 @@ export function StudioHandPoseTrianglePad({
         </div>
       </div>
 
-      <p role="status" className="mt-2 text-[0.6875rem] tabular-nums text-fg-3">
+      <p role="status" className="mt-2 text-xs tabular-nums text-fg-3">
         우세 포즈: {evaluation.dominantPoseKo} · 펴기 {Math.round(evaluation.weights.open * 100)}% · 쥐기{" "}
         {Math.round(evaluation.weights.fist * 100)}% · 가리키기 {Math.round(evaluation.weights.point * 100)}% · 집기{" "}
         {Math.round(evaluation.weights.pinch * 100)}%

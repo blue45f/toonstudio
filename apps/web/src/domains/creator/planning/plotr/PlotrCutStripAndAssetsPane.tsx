@@ -11,7 +11,7 @@ import {
   Palette,
   Play,
   Scissors,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -490,7 +490,7 @@ export function PlotrCutStripAndAssetsPane({
                     </span>
                     <span className="text-fg-2">{cut.cameraShot}</span>
                   </button>
-                  <div className="flex flex-wrap items-center gap-1 text-[11px] tabular-nums">
+                  <div className="flex flex-wrap items-center gap-1 text-xs tabular-nums">
                     {cut.referencedAssetIds.length > 0 ? (
                       <span
                         data-testid={`plotr-cut-ref-badge-${cut.id}`}
@@ -530,7 +530,7 @@ export function PlotrCutStripAndAssetsPane({
                             : "border-dashed border-line bg-panel/60"
                         }`}
                       >
-                        <span className="text-[11px] font-semibold text-fg-3">
+                        <span className="text-xs font-semibold text-fg-3">
                           {dlg.kind === "narration" ? "나레이션" : dlg.speaker || "화자"}
                           {cut.bubblesApplied ? " · 말풍선 배치됨" : " · 대사 미리보기"}
                         </span>
@@ -707,7 +707,7 @@ export function PlotrCutStripAndAssetsPane({
       >
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 font-bold text-fg">
-            <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+            <Compass className="size-3.5 text-accent" aria-hidden="true" />
             <span>{promptMode.labelKo}</span>
           </span>
           <span className="text-fg-3 tabular-nums">

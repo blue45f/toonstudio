@@ -30,7 +30,7 @@ import { cn } from "@/shared/lib/utils";
 type Workbench = ReturnType<typeof useCharacterPlatformWorkbench>;
 
 const BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.72rem] font-semibold text-fg-2",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
   "transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
   STUDIO_FOCUS_RING,
 );
@@ -52,7 +52,7 @@ function Section({ title, description, children }: { readonly title: string; rea
   return (
     <section className="rounded-2xl border border-line bg-card/70 p-3 [word-break:keep-all]">
       <h3 className="text-sm font-bold text-fg">{title}</h3>
-      {description ? <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">{description}</p> : null}
+      {description ? <p className="mt-1 text-xs leading-relaxed text-fg-3">{description}</p> : null}
       <div className="mt-3 space-y-2">{children}</div>
     </section>
   );
@@ -117,10 +117,10 @@ export function CharacterPresetSaveSection({ workbench, binding }: { readonly wo
   return (
     <Section title="파츠 프리셋 저장" description="여러 파츠를 골라 한 묶음으로 저장해요. 켜 두면 그 파츠 위에 그린 3D 펜선도 함께 담아요.">
       <fieldset className="space-y-2">
-        <legend className="text-[0.68rem] font-semibold text-fg-2">담을 파츠</legend>
+        <legend className="text-xs font-semibold text-fg-2">담을 파츠</legend>
         {GROUPS.map(({ id: group, label }) => (
           <div key={group} role="group" aria-labelledby={`${ids}-${group}`} className="space-y-1">
-            <p id={`${ids}-${group}`} className="text-[0.62rem] font-semibold text-fg-3">{label}</p>
+            <p id={`${ids}-${group}`} className="text-xs font-semibold text-fg-3">{label}</p>
             <div className="grid grid-cols-2 gap-1.5">
               {CHARACTER_PRESET_PARTS.filter((part) => part.group === group).map((part) => {
                 const strokes = ink.forPart(part);
@@ -134,8 +134,8 @@ export function CharacterPresetSaveSection({ workbench, binding }: { readonly wo
                     <input type="checkbox" aria-label={part.label} aria-describedby={detailId} checked={checked.includes(part.id)} onChange={() => toggle(part.id)}
                       className={cn("size-4 shrink-0 accent-[var(--color-accent)]", STUDIO_FOCUS_RING)} />
                     <span className="min-w-0">
-                      <span aria-hidden className="block text-[0.7rem] font-semibold text-fg">{part.label}</span>
-                      <span id={detailId} className="block truncate text-[0.6rem] text-fg-3">{detail}</span>
+                      <span aria-hidden className="block text-xs font-semibold text-fg">{part.label}</span>
+                      <span id={detailId} className="block truncate text-xs text-fg-3">{detail}</span>
                     </span>
                   </label>
                 );
@@ -150,17 +150,17 @@ export function CharacterPresetSaveSection({ workbench, binding }: { readonly wo
         <span aria-hidden>{includeInk ? "켬" : "끔"}</span>
       </button>
       {includeInk && ink.unscoped > 0 ? (
-        <p className="text-[0.62rem] leading-relaxed text-fg-3">파츠 범위가 없는 예전 펜선 {ink.unscoped}획은 담지 않아요. 다시 그리면 파츠가 기록돼요.</p>
+        <p className="text-xs leading-relaxed text-fg-3">파츠 범위가 없는 예전 펜선 {ink.unscoped}획은 담지 않아요. 다시 그리면 파츠가 기록돼요.</p>
       ) : null}
-      <label className="block text-[0.68rem] font-semibold text-fg-2">이름
+      <label className="block text-xs font-semibold text-fg-2">이름
         <input value={name} maxLength={60} onChange={(event) => setName(event.currentTarget.value)} placeholder="예: 차가운 고양이 눈" className={FIELD} />
       </label>
-      <label className="block text-[0.68rem] font-semibold text-fg-2">공유 범위
+      <label className="block text-xs font-semibold text-fg-2">공유 범위
         <select value={scope} onChange={(event) => { const value = event.currentTarget.value; setScope(CHARACTER_PRESET_SCOPES.find((item) => item === value) ?? "personal"); }} className={FIELD}>
           {CHARACTER_PRESET_SCOPES.map((item) => <option key={item} value={item}>{SCOPE_LABELS[item]}</option>)}
         </select>
       </label>
-      <p className="text-[0.62rem] leading-relaxed text-fg-3">저장하면 고른 파츠 영역을 지금 카메라로 그려 썸네일을 만들어요.</p>
+      <p className="text-xs leading-relaxed text-fg-3">저장하면 고른 파츠 영역을 지금 카메라로 그려 썸네일을 만들어요.</p>
       <button type="button" className={PRIMARY_BUTTON} disabled={!canSave} onClick={() => { void save(); }}><Save size={14} aria-hidden />현재 파츠 저장</button>
     </Section>
   );
@@ -201,8 +201,8 @@ export function CharacterPresetListSection({ workbench, onImport, onExport, regi
         <button type="button" className={BUTTON} onClick={onImport}><Upload size={14} aria-hidden />불러오기</button>
         <button type="button" className={BUTTON} disabled={workbench.presets.length === 0} onClick={onExport}><Download size={14} aria-hidden />백업</button>
       </div>
-      {workbench.presetStoreMessage ? <p role="alert" className="text-[0.66rem] text-bad">{workbench.presetStoreMessage}</p> : null}
-      {workbench.presets.length === 0 ? <p className="text-[0.68rem] text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.character.workbench.presetsEmpty", "저장한 프리셋이 없어요.")}</p> : (
+      {workbench.presetStoreMessage ? <p role="alert" className="text-xs text-bad">{workbench.presetStoreMessage}</p> : null}
+      {workbench.presets.length === 0 ? <p className="text-xs text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.character.workbench.presetsEmpty", "저장한 프리셋이 없어요.")}</p> : (
         <ul className="space-y-2">
           {workbench.presets.map((preset) => {
             const withInk = characterPartPresetHasInk(preset);
@@ -216,8 +216,8 @@ export function CharacterPresetListSection({ workbench, onImport, onExport, regi
                       className="size-12 shrink-0 rounded-lg border border-line bg-canvas object-cover" />
                   ) : null}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[0.72rem] font-bold text-fg">{preset.name}</p>
-                    <p className="text-[0.62rem] leading-snug text-fg-3 [word-break:keep-all]">{presetMeta(preset)}</p>
+                    <p className="truncate text-xs font-bold text-fg">{preset.name}</p>
+                    <p className="text-xs leading-snug text-fg-3 [word-break:keep-all]">{presetMeta(preset)}</p>
                   </div>
                   <button type="button" className={BUTTON}
                     ref={(node) => { if (node) triggers.current.set(preset.presetId, node); else triggers.current.delete(preset.presetId); }}

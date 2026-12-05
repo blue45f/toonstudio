@@ -205,7 +205,7 @@ export function StudioStoryboardCanvasBalloonPreview({
           {packet.isHybrid4060 && (
             <span
               data-testid="fresh-ideas-v3-hybrid-splice-badge"
-              className="inline-flex items-center gap-1 rounded border border-accent/50 bg-raised px-2 py-0.5 font-mono text-[11px] text-fg"
+              className="inline-flex items-center gap-1 rounded border border-accent/50 bg-raised px-2 py-0.5 font-mono text-xs text-fg"
             >
               <GitMerge size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
               <span>40/60 컷 접합</span>
@@ -213,13 +213,13 @@ export function StudioStoryboardCanvasBalloonPreview({
           )}
           <span
             data-testid="fresh-ideas-mode-a-scroll-summary"
-            className="rounded border border-line bg-panel px-2 py-0.5 font-mono text-[11px] tabular-nums text-fg-2"
+            className="rounded border border-line bg-panel px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2"
           >
             {scrollPreflight.summaryBadgeKo}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums">
+        <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs tabular-nums">
           <span
             data-testid="fresh-ideas-v3-mobile-legibility-badge"
             className={packet.allCutsMobileLegible ? "text-good" : "text-warn"}
@@ -326,7 +326,7 @@ export function StudioStoryboardCanvasBalloonPreview({
         <p
           role="status"
           data-testid="fresh-ideas-stage-canvas-notice"
-          className="rounded-lg border border-good/40 bg-good/10 px-3 py-1.5 font-mono text-[11px] text-good"
+          className="rounded-lg border border-good/40 bg-good/10 px-3 py-1.5 font-mono text-xs text-good"
         >
           {stageNoticeKo}
         </p>
@@ -348,12 +348,12 @@ export function StudioStoryboardCanvasBalloonPreview({
                 className="flex flex-col gap-1.5 rounded-lg border border-line bg-panel p-2.5"
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="font-mono text-[11px] font-medium tabular-nums text-fg">
+                  <span className="font-mono text-xs font-medium tabular-nums text-fg">
                     컷 {cut.cutNumber} · {cut.beatRoleKo}
                   </span>
                   <span
                     data-testid={`fresh-ideas-v3-cut-char-meter-${cut.cutNumber}`}
-                    className={`rounded border px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                    className={`rounded border px-1.5 py-0.5 font-mono text-xs tabular-nums ${
                       overLimit
                         ? "border-warn/50 bg-warn/10 text-warn"
                         : "border-line bg-card text-fg-2"
@@ -362,11 +362,11 @@ export function StudioStoryboardCanvasBalloonPreview({
                     {cut.cameraShotCode} · {nonSpaceCount}/{MAX_MOBILE_BALLOON_CHARS}자
                   </span>
                 </div>
-                <p className="text-[11px] leading-4 text-fg-2">
+                <p className="text-xs leading-4 text-fg-2">
                   <strong className="text-fg">구도:</strong> {cut.compositionKo}
                 </p>
                 {onUpdateStoryboardCutDialogue && !privacyMaskEnabled ? (
-                  <label className="flex flex-col gap-1 text-[11px]">
+                  <label className="flex flex-col gap-1 text-xs">
                     <span className="font-medium text-fg-2">대사 초안:</span>
                     <input
                       type="text"
@@ -383,11 +383,11 @@ export function StudioStoryboardCanvasBalloonPreview({
                     />
                   </label>
                 ) : (
-                  <p className="text-[11px] leading-4 text-fg">
+                  <p className="text-xs leading-4 text-fg">
                     <strong className="text-fg-2">대사 초안:</strong> {applyMask(cut.dialogueDraftKo)}
                   </p>
                 )}
-                <p className="text-[11px] leading-4 text-fg-3">
+                <p className="text-xs leading-4 text-fg-3">
                   <strong className="text-fg-2">조명 힌트:</strong> {cut.lightingHintKo}
                 </p>
               </article>
@@ -409,7 +409,7 @@ export function StudioStoryboardCanvasBalloonPreview({
                   data-testid={`fresh-ideas-scroll-cut-${item.cutNumber}`}
                   className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3"
                 >
-                  <div className="flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
+                  <div className="flex items-center justify-between gap-2 font-mono text-xs tabular-nums">
                     <span className="font-medium text-fg">
                       컷 {item.cutNumber} · {item.beatRoleKo} ({item.cameraShotCode})
                     </span>
@@ -417,18 +417,18 @@ export function StudioStoryboardCanvasBalloonPreview({
                       말풍선 면적 {item.bubbleAreaRatioPct}%
                     </span>
                   </div>
-                  <p className="text-[11px] leading-4 text-fg-3">{sourceCut.compositionKo}</p>
+                  <p className="text-xs leading-4 text-fg-3">{sourceCut.compositionKo}</p>
                   <div
                     data-testid={`fresh-ideas-optical-balloon-${item.cutNumber}`}
                     className="self-start whitespace-pre-line rounded-xl border border-accent/40 bg-raised px-3 py-2 text-xs leading-5 text-fg"
                   >
                     {item.opticalLinesKo.join("\n")}
                   </div>
-                  <p className="font-mono text-[11px] text-fg-3">조명 · {sourceCut.lightingHintKo}</p>
+                  <p className="font-mono text-xs text-fg-3">조명 · {sourceCut.lightingHintKo}</p>
                 </article>
                 <div
                   data-testid={`fresh-ideas-scroll-gutter-${item.cutNumber}`}
-                  className="my-1.5 flex items-center justify-between rounded border border-dashed border-line px-2.5 py-1 font-mono text-[11px] tabular-nums text-fg-3"
+                  className="my-1.5 flex items-center justify-between rounded border border-dashed border-line px-2.5 py-1 font-mono text-xs tabular-nums text-fg-3"
                 >
                   <span>
                     여백 {item.gutterAfterPx}px · {item.gutterReasonKo}
@@ -447,7 +447,7 @@ export function StudioStoryboardCanvasBalloonPreview({
           className="grid grid-cols-1 gap-3 lg:grid-cols-12"
         >
           <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 lg:col-span-7">
-            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-fg-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums text-fg-3">
               <span className="font-medium text-fg">
                 720 × {firstPageCanvasH}px Konva 2D 말풍선·다중 꼬리 자동 스냅 와이어프레임
               </span>
@@ -462,7 +462,7 @@ export function StudioStoryboardCanvasBalloonPreview({
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5"
             >
               <div className="flex flex-wrap items-center gap-1">
-                <span className="inline-flex items-center gap-1 pr-1 font-mono text-[11px] text-fg-2">
+                <span className="inline-flex items-center gap-1 pr-1 font-mono text-xs text-fg-2">
                   <Globe2 size={12} className="text-accent" aria-hidden />
                   다국어 리플로우·꼬리 연동:
                 </span>
@@ -474,7 +474,7 @@ export function StudioStoryboardCanvasBalloonPreview({
                     aria-pressed={previewLocale === loc}
                     data-testid={`fresh-ideas-canvas-locale-${loc}`}
                     onClick={() => setPreviewLocale(loc)}
-                    className={`min-h-11 rounded-lg border px-2.5 text-[11px] ${
+                    className={`min-h-11 rounded-lg border px-2.5 text-xs ${
                       previewLocale === loc
                         ? "border-accent bg-raised font-semibold text-fg"
                         : "border-line bg-panel text-fg-3 hover:bg-raised"
@@ -488,7 +488,7 @@ export function StudioStoryboardCanvasBalloonPreview({
               {localizedPreviewResult ? (
                 <span
                   data-testid="fresh-ideas-canvas-locale-summary"
-                  className="font-mono text-[11px] tabular-nums text-accent"
+                  className="font-mono text-xs tabular-nums text-accent"
                 >
                   크기 자동 확장 {localizedPreviewResult.resizedBubbleCount}건 · 합창 꼬리 재스냅{" "}
                   {localizedPreviewResult.multiTailResnappedCount}건
@@ -512,7 +512,7 @@ export function StudioStoryboardCanvasBalloonPreview({
                     data-testid={`fresh-ideas-canvas-frame-${fIdx + 1}`}
                     className="flex flex-col gap-2 rounded-lg border-2 border-fg/25 bg-panel p-3"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[11px] tabular-nums text-fg-3">
+                    <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-xs tabular-nums text-fg-3">
                       <span className="font-medium text-fg">{frame.name}</span>
                       <span>
                         ({fx}, {fy}) · {fw}×{fh}px
@@ -524,7 +524,7 @@ export function StudioStoryboardCanvasBalloonPreview({
                       aria-label={`컷 ${cutNumber} 화자 꼬리 앵커 프리셋`}
                       className="flex flex-wrap items-center gap-1"
                     >
-                      <span className="inline-flex items-center gap-1 pr-1 font-mono text-[11px] text-fg-3">
+                      <span className="inline-flex items-center gap-1 pr-1 font-mono text-xs text-fg-3">
                         <Crosshair size={12} className="text-accent" aria-hidden />
                         화자 스냅:
                       </span>
@@ -538,7 +538,7 @@ export function StudioStoryboardCanvasBalloonPreview({
                           onClick={() =>
                             setSpeakerPresetByCut((prev) => ({ ...prev, [cutNumber]: opt.id }))
                           }
-                          className={`min-h-11 rounded-lg border px-2.5 text-[11px] ${
+                          className={`min-h-11 rounded-lg border px-2.5 text-xs ${
                             activePreset === opt.id
                               ? "border-accent bg-raised font-semibold text-fg"
                               : "border-line bg-card text-fg-3 hover:bg-raised"
@@ -712,7 +712,7 @@ export function StudioStoryboardCanvasBalloonPreview({
                           >
                             <span
                               data-testid={`fresh-ideas-canvas-tail-meta-${fIdx + 1}-${dIdx + 1}`}
-                              className="font-mono text-[10px] tabular-nums text-fg-3"
+                              className="font-mono text-xs tabular-nums text-fg-3"
                             >
                               {dlg.name} · {variantLabel} ({dlg.x},{dlg.y}){sizeInfoKo}
                               {tailInfoKo}
@@ -735,11 +735,11 @@ export function StudioStoryboardCanvasBalloonPreview({
             <span className="text-xs font-medium text-fg">
               비파괴 Konva 캔버스 레이어 트리 &amp; 화자 꼬리 바인딩
             </span>
-            <p className="text-[11px] leading-4 text-fg-3">
+            <p className="text-xs leading-4 text-fg-3">
               스토리 에디터 주입 시 배경·작화 레이어와 분리된 독립 벡터 프레임·말풍선 레이어로 생성되며, 각 말풍선의{" "}
               <code>tailDirection</code>·<code>extraTails</code>·<code>tailAnchorPoint</code>가 함께 이관돼 합창 대사와 다국어 리플로우 시에도 화자 입 방향을 자동 추적해요.
             </p>
-            <ul className="space-y-1.5 font-mono text-[11px] tabular-nums">
+            <ul className="space-y-1.5 font-mono text-xs tabular-nums">
               {liveCanvasSeed.bindings.map((binding) => (
                 <li
                   key={binding.frameElementId}

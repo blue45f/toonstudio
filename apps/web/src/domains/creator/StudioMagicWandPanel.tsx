@@ -83,7 +83,7 @@ export function StudioMagicWandPanel({
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5 [word-break:keep-all]">
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[0.72rem] font-semibold text-fg-3 tracking-wider">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3 tracking-wider">
           <Wand2 size={12} aria-hidden />
           마술봉 자동 선택
         </p>
@@ -127,7 +127,7 @@ export function StudioMagicWandPanel({
       <details className="rounded-lg border border-line/70 bg-card/60 px-2.5 py-1.5">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           <span>참조 레이어 · 선 틈 닫기</span>
-          <span className="tabular-nums text-[0.72rem] text-fg-3">{effectiveCloseGapRadius}px</span>
+          <span className="tabular-nums text-xs text-fg-3">{effectiveCloseGapRadius}px</span>
         </summary>
         <div className="space-y-2 pt-1.5 pb-1">
           <StudioToggleChip
@@ -149,7 +149,7 @@ export function StudioMagicWandPanel({
         </div>
       </details>
 
-      <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
+      <p className="text-xs leading-relaxed text-fg-3" role="status">
         {busy
           ? "선택 영역을 계산하는 중..."
           : effectiveShrinkActive

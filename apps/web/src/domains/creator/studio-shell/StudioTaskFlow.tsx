@@ -55,8 +55,8 @@ export function StudioTaskFlow({
             >
               <span
                 className={cn(
-                  "grid size-7 shrink-0 place-items-center rounded-full border text-[0.6875rem] font-black",
-                  complete && "border-good/35 bg-good text-white",
+                  "grid size-7 shrink-0 place-items-center rounded-full border text-xs font-bold",
+                  complete && "border-good/35 bg-good text-on-scrim",
                   current && "border-accent/35 bg-accent text-on-accent",
                   step.state === "upcoming" && "border-line bg-card text-fg-3",
                 )}
@@ -65,9 +65,9 @@ export function StudioTaskFlow({
                 {complete ? <Check size={14} /> : index + 1}
               </span>
               <span className="min-w-0">
-                <span className="block break-words text-xs font-black text-fg">{step.label}</span>
+                <span className="block break-words text-xs font-bold text-fg">{step.label}</span>
                 {step.description ? (
-                  <span className="mt-1 block break-words text-[0.6875rem] leading-5 text-fg-3">
+                  <span className="mt-1 block break-words text-xs leading-5 text-fg-3">
                     {step.description}
                   </span>
                 ) : null}
@@ -157,7 +157,7 @@ export function RecoverableActionNotice({
             <Icon size={17} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="break-words text-sm font-black text-fg">{title}</h2>
+            <h2 className="break-words text-sm font-bold text-fg">{title}</h2>
             <p className="mt-1 break-words text-xs leading-5 text-fg-2">{description}</p>
           </div>
         </div>
@@ -183,8 +183,8 @@ export function StudioTaskSummary({
 }) {
   return (
     <div className={cn("min-w-0 rounded-2xl border border-line bg-panel/70 p-4", className)}>
-      <p className="text-[0.65rem] font-black uppercase tracking-[0.14em] text-accent">{eyebrow}</p>
-      <p className="mt-1 break-words text-sm font-black text-fg">{title}</p>
+      <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{eyebrow}</p>
+      <p className="mt-1 break-words text-sm font-bold text-fg">{title}</p>
       <p className="mt-1 break-words text-xs leading-5 text-fg-3">{description}</p>
       {meta ? <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">{meta}</div> : null}
     </div>
@@ -221,7 +221,7 @@ export function StudioIntentLauncher({
             <li key={`${action.href}:${action.title}`} className="min-w-0">
               <Link
                 href={action.href}
-                className="group flex h-full min-h-36 min-w-0 flex-col rounded-2xl border border-line bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-accent/45 hover:bg-raised hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transform-none"
+                className="group flex h-full min-h-36 min-w-0 flex-col rounded-2xl border border-line bg-card p-4 transition-[background-color,border-color,color,transform,opacity] hover:-translate-y-0.5 hover:border-accent/45 hover:bg-raised hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transform-none"
               >
                 {action.visual ? (
                   <span className="relative -mx-1 -mt-1 mb-3 block h-24 overflow-hidden rounded-xl border border-line bg-panel">
@@ -233,7 +233,7 @@ export function StudioIntentLauncher({
                       decoding="async"
                       className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035] motion-reduce:transform-none"
                     />
-                    <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-white/[0.035]" aria-hidden="true" />
+                    <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-scrim/25 via-transparent to-on-scrim/[0.035]" aria-hidden="true" />
                   </span>
                 ) : null}
                 <span className="flex min-w-0 items-start justify-between gap-3">
@@ -241,7 +241,7 @@ export function StudioIntentLauncher({
                     <Icon size={18} aria-hidden="true" />
                   </span>
                   {action.badge ? (
-                    <span className="max-w-full break-words rounded-full border border-accent/30 bg-accent-soft px-2 py-1 text-[0.625rem] font-bold leading-4 text-accent">
+                    <span className="max-w-full break-words rounded-full border border-accent/30 bg-accent-soft px-2 py-1 text-xs font-bold leading-4 text-accent">
                       {action.badge}
                     </span>
                   ) : null}

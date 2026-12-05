@@ -560,7 +560,7 @@ export function StudioVroidShaperProPanel({
             <Wand2 size={15} aria-hidden className="shrink-0 text-accent" />
             <span className="min-w-0">
               <span id={`${tabIdBase}-title`} className="block truncate text-xs font-bold text-fg">{panelTitle}</span>
-              <span id={`${tabIdBase}-description`} className="block truncate text-[0.66rem] text-fg-3">
+              <span id={`${tabIdBase}-description`} className="block truncate text-xs text-fg-3">
                 {panelDescription}
               </span>
             </span>
@@ -574,7 +574,7 @@ export function StudioVroidShaperProPanel({
               <Wand2 size={14} aria-hidden className="text-accent" />
               {panelTitle}
             </h3>
-            <p className="text-[0.66rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               {panelDescription}
             </p>
           </div>

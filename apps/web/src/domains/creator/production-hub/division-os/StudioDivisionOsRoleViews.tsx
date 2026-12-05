@@ -6,7 +6,7 @@ import {
   Scissors,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 
 import {
@@ -157,7 +157,7 @@ export function PdControlTowerView({
                   `Scenes ${slice.sceneIds.join(", ")} · ${slice.cuts.length} cuts · Rev.${slice.revision}`,
                 )}
               </p>
-              <p className="mt-1 text-[11px] text-fg-3">
+              <p className="mt-1 text-xs text-fg-3">
                 {bt("컨텍스트:", "Context:")}{" "}
                 {slice.previousCutContext ? `#${slice.previousCutContext.cutIndex}` : bt("없음", "None")}
                 {" ← · → "}
@@ -206,7 +206,7 @@ export function PdControlTowerView({
               </span>
             </div>
             {stitchResult.manuscript ? (
-              <p className="divos-num mt-1 text-[11px] text-fg-2">
+              <p className="divos-num mt-1 text-xs text-fg-2">
                 Checksum: <code>{stitchResult.manuscript.manuscriptChecksum}</code>
               </p>
             ) : null}
@@ -299,7 +299,7 @@ export function PdControlTowerView({
                           data-rippled={isRippled ? "true" : "false"}
                         >
                           <span className="truncate font-semibold text-fg">{cell.assigneeName}</span>
-                          <span className="text-[11px] text-fg-2">
+                          <span className="text-xs text-fg-2">
                             {cell.status === "done"
                               ? bt("완료", "Done")
                               : isRippled
@@ -388,7 +388,7 @@ export function AdQaRoomView({
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="divos-action-btn" data-variant="primary" onClick={onRunQa}>
-              <Sparkles className="size-4" aria-hidden="true" />
+              <Compass className="size-4" aria-hidden="true" />
               {bt("AD 5종 검사 실행", "Run 5-Point AD QA")}
             </button>
             <button

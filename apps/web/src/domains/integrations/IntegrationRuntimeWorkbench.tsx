@@ -418,7 +418,7 @@ export function IntegrationRuntimeWorkbench() {
                         <div><dt className="text-fg-3">{ko ? "외부 ID" : "External ID"}</dt><dd className="mt-0.5 break-all">{receipt.externalId ?? "—"}</dd></div>
                       </dl>
                       {receipt.errorCode ? <p className="mt-3 break-all rounded-lg bg-canvas p-2 font-mono text-xs text-danger">{receipt.errorCode}</p> : null}
-                      <code className="mt-3 block break-all text-[0.68rem] text-fg-3">{receipt.mutationId}</code>
+                      <code className="mt-3 block break-all text-xs text-fg-3">{receipt.mutationId}</code>
                     </article>
                   ))}
                 </div>

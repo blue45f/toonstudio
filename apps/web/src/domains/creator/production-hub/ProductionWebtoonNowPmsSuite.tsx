@@ -249,10 +249,10 @@ export function ProductionWebtoonNowPmsSuite() {
               <span>{idx + 1}. {summary.labelKo} {idx < 3 ? "➡️" : "✅"}</span>
               <span>{summary.completionPercent}%</span>
             </div>
-            <div style={{ fontSize: "0.74rem", color: "#334155", marginTop: "0.35rem" }}>
+            <div style={{ fontSize: "0.75rem", color: "#334155", marginTop: "0.35rem" }}>
               승인 {summary.approvedCuts}컷 · 진행 {summary.inProgressCuts}컷 · 빨간펜 {summary.redlineRequestedCuts}컷
             </div>
-            <p style={{ margin: "0.35rem 0 0", fontSize: "0.72rem", color: summary.blockReasonKo ? "#b91c1c" : "#15803d", fontWeight: 600 }}>
+            <p style={{ margin: "0.35rem 0 0", fontSize: "0.75rem", color: summary.blockReasonKo ? "#b91c1c" : "#15803d", fontWeight: 600 }}>
               {summary.blockReasonKo ? `인계 보류: ${summary.blockReasonKo}` : "다음 공정 인계 가능"}
             </p>
           </div>
@@ -438,7 +438,7 @@ export function ProductionWebtoonNowPmsSuite() {
         {/* 인터랙티브 빨간 펜 마킹 캔버스 & 코멘트 입력 */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "0.75rem", alignItems: "start" }}>
           <div style={{ border: "1px solid #f87171", borderRadius: "8px", background: "#1e293b", padding: "0.5rem" }}>
-            <div style={{ fontSize: "0.72rem", color: "#f8fafc", marginBottom: "0.3rem" }}>
+            <div style={{ fontSize: "0.75rem", color: "#f8fafc", marginBottom: "0.3rem" }}>
               12화 {activeCutNumber}컷 원고 캔버스 (클릭하여 마우스로 빨간 펜 마킹 좌표 추가)
             </div>
             <svg
@@ -477,7 +477,7 @@ export function ProductionWebtoonNowPmsSuite() {
             </label>
 
             {feedbackError && (
-              <p role="alert" data-testid="redpen-feedback-error" style={{ margin: 0, fontSize: "0.74rem", color: "#b91c1c" }}>
+              <p role="alert" data-testid="redpen-feedback-error" style={{ margin: 0, fontSize: "0.75rem", color: "#b91c1c" }}>
                 {feedbackError}
               </p>
             )}
@@ -523,7 +523,7 @@ export function ProductionWebtoonNowPmsSuite() {
                     type="button"
                     data-testid={`resolve-redpen-btn-${item.id}`}
                     onClick={() => setRedPenFeedbacks((prev) => transitionCutRedPenStatus(prev, item.id, "resolved", "2026-10-26T16:00:00.000Z"))}
-                    style={{ padding: "0.2rem 0.5rem", fontSize: "0.72rem", borderRadius: "6px", border: "1px solid #16a34a", background: "#dcfce7", color: "#166534" }}
+                    style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #16a34a", background: "#dcfce7", color: "#166534" }}
                   >
                     검수 완료 처리
                   </button>
@@ -532,7 +532,7 @@ export function ProductionWebtoonNowPmsSuite() {
                     type="button"
                     data-testid={`reopen-redpen-btn-${item.id}`}
                     onClick={() => setRedPenFeedbacks((prev) => transitionCutRedPenStatus(prev, item.id, "open", "2026-10-26T16:05:00.000Z"))}
-                    style={{ padding: "0.2rem 0.5rem", fontSize: "0.72rem", borderRadius: "6px", border: "1px solid #dc2626", background: "#fee2e2", color: "#991b1b" }}
+                    style={{ padding: "0.2rem 0.5rem", fontSize: "0.75rem", borderRadius: "6px", border: "1px solid #dc2626", background: "#fee2e2", color: "#991b1b" }}
                   >
                     재요청 전환
                   </button>

@@ -487,7 +487,7 @@ export function TitleDetailPage() {
                     "Compares free, wait-until-free, and paid pricing across platforms, ordered from lowest entry cost.",
                   )}
                 </p>
-                <p data-testid="catalog-provenance-meta" className="mt-2 text-[11px] leading-relaxed text-fg-3">
+                <p data-testid="catalog-provenance-meta" className="mt-2 text-xs leading-relaxed text-fg-3">
                   {snapshotDateLabel(data.generatedAt ?? "")
                     ? `${snapshotDateLabel(data.generatedAt ?? "")} ${bi("기준 공개 카탈로그 스냅샷", "public catalog snapshot")}`
                     : bi("공개 카탈로그 스냅샷 기준", "Based on public catalog snapshot")}

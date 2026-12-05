@@ -115,7 +115,7 @@
 }
 
 .campus-public-objects a[data-campus-object-exposure="private"]{border-style:dashed;background:color-mix(in oklab,var(--color-card) 82%,var(--color-accent-soft))}
-.campus-public-objects span small{display:block;margin-top:2px;font-size:10px;font-weight:600;color:var(--color-fg-3)}
+.campus-public-objects span small{display:block;margin-top:2px;font-size:0.75rem;font-weight:600;color:var(--color-fg-3)}
 
 .campus-privacy-shell{position:relative;display:grid;min-width:0}
 .campus-private-content,.campus-privacy-curtain{grid-area:1/1;min-width:0}

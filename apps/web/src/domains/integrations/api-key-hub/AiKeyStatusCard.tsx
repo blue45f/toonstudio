@@ -1,4 +1,4 @@
-import { ArrowUpRight, CheckCircle2, PlugZap, Sparkles } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, PlugZap, Compass } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -66,7 +66,7 @@ export function AiKeyStatusCard() {
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-            <Sparkles size={20} aria-hidden />
+            <Compass size={20} aria-hidden />
           </span>
           <div>
             <h2 id="ai-key-title" className="text-lg font-bold text-fg">

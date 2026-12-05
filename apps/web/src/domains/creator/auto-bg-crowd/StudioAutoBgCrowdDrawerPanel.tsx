@@ -5,7 +5,7 @@
  * 모든 색상은 OKLCH 시맨틱 토큰만 사용하며 외부 유료 API 없이 기기 안에서 즉시 생성한다.
  */
 
-import { ChevronDown, Layers, RefreshCw, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
+import { ChevronDown, Layers, RefreshCw, ShieldCheck, Compass, Wand2 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import type { StudioBackgroundApply } from "../studio-background-presets";
@@ -201,14 +201,14 @@ export function StudioAutoBgCrowdDrawerPanel({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
-            <Sparkles size={15} className="shrink-0 text-accent" aria-hidden />
+            <Compass size={15} className="shrink-0 text-accent" aria-hidden />
             어울리는 배경·군중 자동 그리기
           </h3>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             장면 한 줄만 적으면 주인공 눈높이에 맞춘 배경 투시와 겹치지 않는 엑스트라를 바로 그려요.
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-[0.68rem] font-semibold tabular-nums text-good">
+        <span className="shrink-0 rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-good">
           무과금 로컬
         </span>
       </div>
@@ -296,7 +296,7 @@ export function StudioAutoBgCrowdDrawerPanel({
         </div>
 
         {/* 실측 수치 요약 (허위 통계 0건 · 실제 계산값 표시) */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[0.7rem] text-fg-3 tabular-nums">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-3 tabular-nums">
           <span className="rounded-md border border-line bg-card px-2 py-0.5 font-medium text-fg-2">
             눈높이 {horizonPercent}% · {perspectiveMode === "1-point" ? "1점 투시" : "2점 투시"}
           </span>

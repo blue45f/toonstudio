@@ -1,5 +1,5 @@
 "use no memo";
-import { Activity, Hand, Pause, Play, Scale, SkipForward, Sparkles } from "lucide-react";
+import { Activity, Hand, Pause, Play, Scale, SkipForward, Compass } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -277,7 +277,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
           <span
             data-testid="unified-stage-com-badge"
             className={cn(
-              "rounded-md border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
+              "rounded-md border px-1.5 py-0.5 text-xs font-semibold tabular-nums",
               comBalance.state === "balanced"
                 ? "border-good/40 bg-good-soft/25 text-good"
                 : comBalance.state === "dynamic-lean"
@@ -292,7 +292,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
         <div className="space-y-3.5 border-t border-line px-3.5 py-3">
           {/* 비례 프리셋 4종 */}
           <div>
-            <div className="mb-1.5 flex items-center justify-between text-[11px]">
+            <div className="mb-1.5 flex items-center justify-between text-xs">
               <span className="font-semibold text-fg-2">
                 {bt("웹툰 체형·등신 비례 태그", "Body Proportion Tags")}
               </span>
@@ -318,7 +318,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                         : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >
-                    <span className="text-[10px] font-semibold text-accent">{preset.badgeKo}</span>
+                    <span className="text-xs font-semibold text-accent">{preset.badgeKo}</span>
                     <span className="text-xs font-semibold">{preset.labelKo}</span>
                   </button>
                 );
@@ -327,7 +327,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
 
             <div className="mt-2.5 grid grid-cols-2 gap-2.5">
               <div>
-                <label htmlFor={`${uid}-head-units`} className="flex items-center justify-between text-[11px] text-fg-2">
+                <label htmlFor={`${uid}-head-units`} className="flex items-center justify-between text-xs text-fg-2">
                   <span>{bt("등신비", "Head Ratio")}</span>
                   <span className="font-semibold tabular-nums text-fg">{proportionSpec.headUnits.toFixed(1)}</span>
                 </label>
@@ -348,7 +348,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                 />
               </div>
               <div>
-                <label htmlFor={`${uid}-leg-ratio`} className="flex items-center justify-between text-[11px] text-fg-2">
+                <label htmlFor={`${uid}-leg-ratio`} className="flex items-center justify-between text-xs text-fg-2">
                   <span>{bt("다리 길이 비율", "Leg Ratio")}</span>
                   <span className="font-semibold tabular-nums text-fg">×{proportionSpec.legRatio.toFixed(2)}</span>
                 </label>
@@ -373,21 +373,21 @@ export function StudioUnifiedStageRigAndCroquisSection({
 
           {/* 양발 바닥 고정 전신 IK */}
           <div className="border-t border-line pt-3">
-            <div className="mb-1.5 flex items-center justify-between text-[11px]">
+            <div className="mb-1.5 flex items-center justify-between text-xs">
               <span className="font-semibold text-fg-2">
                 {bt("양발 바닥 고정 IK (골반·체중심)", "Foot-Pinned Full-Body IK")}
               </span>
               <button
                 type="button"
                 onClick={() => applyFootPinnedIkToStage(0, 0, 0)}
-                className="min-h-7 rounded px-1.5 text-[11px] font-medium text-fg-3 hover:bg-raised hover:text-fg"
+                className="min-h-7 rounded px-1.5 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg"
               >
                 {bt("초기화", "Reset")}
               </button>
             </div>
             <div className="space-y-2">
               <div>
-                <label htmlFor={`${uid}-ik-drop`} className="flex items-center justify-between text-[11px] text-fg-2">
+                <label htmlFor={`${uid}-ik-drop`} className="flex items-center justify-between text-xs text-fg-2">
                   <span>{bt("골반 낮추기 (무릎 자동 굽힘)", "Pelvis Squat Drop")}</span>
                   <span className="font-semibold tabular-nums text-fg">{pelvisDropCm}cm</span>
                 </label>
@@ -404,7 +404,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label htmlFor={`${uid}-ik-shift`} className="flex items-center justify-between text-[11px] text-fg-2">
+                  <label htmlFor={`${uid}-ik-shift`} className="flex items-center justify-between text-xs text-fg-2">
                     <span>{bt("좌우 체중심", "Weight Shift")}</span>
                     <span className="font-semibold tabular-nums text-fg">{weightShiftCm}cm</span>
                   </label>
@@ -420,7 +420,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   />
                 </div>
                 <div>
-                  <label htmlFor={`${uid}-ik-lean`} className="flex items-center justify-between text-[11px] text-fg-2">
+                  <label htmlFor={`${uid}-ik-lean`} className="flex items-center justify-between text-xs text-fg-2">
                     <span>{bt("상체 숙임", "Torso Lean")}</span>
                     <span className="font-semibold tabular-nums text-fg">{torsoLeanDeg}°</span>
                   </label>
@@ -436,18 +436,18 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   />
                 </div>
               </div>
-              <p className="text-[11px] leading-relaxed text-fg-3 [word-break:keep-all]">{comBalance.summaryKo}</p>
+              <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{comBalance.summaryKo}</p>
             </div>
           </div>
 
           {/* 30관절 손가락 통합 포저 */}
           <div className="border-t border-line pt-3">
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-fg-2">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2">
                 <Hand size={12} className="text-accent" aria-hidden />
                 {bt("손가락 통합 포저 (쥐기·벌림)", "Hand & Finger Poser")}
               </span>
-              <div className="inline-flex rounded-md border border-line bg-card p-0.5 text-[10px]" role="group">
+              <div className="inline-flex rounded-md border border-line bg-card p-0.5 text-xs" role="group">
                 {(["both", "left", "right"] as const).map((side) => (
                   <button
                     key={side}
@@ -480,7 +480,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                     );
                   }}
                   className={cn(
-                    "min-h-9 rounded-lg border px-1.5 text-[11px] font-semibold transition-colors [word-break:keep-all]",
+                    "min-h-9 rounded-lg border px-1.5 text-xs font-semibold transition-colors [word-break:keep-all]",
                     activeHandPresetId === preset.id
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -493,7 +493,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
 
             <div className="mt-2 grid grid-cols-2 gap-2.5">
               <div>
-                <label htmlFor={`${uid}-finger-curl`} className="flex items-center justify-between text-[11px] text-fg-2">
+                <label htmlFor={`${uid}-finger-curl`} className="flex items-center justify-between text-xs text-fg-2">
                   <span>{bt("손가락 쥐기", "Finger Curl")}</span>
                   <span className="font-semibold tabular-nums text-fg">{fingerCurlPct}%</span>
                 </label>
@@ -509,7 +509,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                 />
               </div>
               <div>
-                <label htmlFor={`${uid}-finger-spread`} className="flex items-center justify-between text-[11px] text-fg-2">
+                <label htmlFor={`${uid}-finger-spread`} className="flex items-center justify-between text-xs text-fg-2">
                   <span>{bt("손가락 벌림", "Spread")}</span>
                   <span className="font-semibold tabular-nums text-fg">{fingerSpreadPct}%</span>
                 </label>
@@ -536,7 +536,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
             <Activity size={13} className="text-accent" aria-hidden />
             {bt("역동 동세 크로키 덱 · 타이머", "Dynamic Gesture Croquis Deck")}
           </span>
-          <span className="font-mono text-[11px] font-semibold tabular-nums text-fg-2">
+          <span className="font-mono text-xs font-semibold tabular-nums text-fg-2">
             {croquisState.running ? `${croquisState.remainingSec}s` : `${STUDIO_STAGE_DYNAMIC_CROQUIS_DECK.length}종`}
           </span>
         </summary>
@@ -552,7 +552,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   onClick={() =>
                     setCroquisState((prev) => ({ ...prev, durationSec: sec, remainingSec: sec }))
                   }
-                  className="min-h-8 rounded-md px-2 text-[11px] font-semibold tabular-nums text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                  className="min-h-8 rounded-md px-2 text-xs font-semibold tabular-nums text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
                 >
                   {sec}초
                 </button>
@@ -584,7 +584,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
             </div>
           </div>
 
-          <p className="text-[11px] text-fg-3 [word-break:keep-all]">
+          <p className="text-xs text-fg-3 [word-break:keep-all]">
             {bt("주동근 포인트:", "Key Muscle Focus:")}{" "}
             <strong className="text-fg-2">{activeCroquisCard.focusMuscleGroupKo}</strong>
           </p>
@@ -608,7 +608,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   )}
                 >
                   <span className="text-xs font-semibold">{bt(card.labelKo, card.labelEn)}</span>
-                  <span className="text-[10px] tabular-nums text-fg-3">FOV {card.recommendedFovDeg}°</span>
+                  <span className="text-xs tabular-nums text-fg-3">FOV {card.recommendedFovDeg}°</span>
                 </button>
               );
             })}
@@ -620,10 +620,10 @@ export function StudioUnifiedStageRigAndCroquisSection({
       <details className="group">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-bold text-fg hover:bg-raised/60 [word-break:keep-all]">
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles size={13} className="text-accent" aria-hidden />
+            <Compass size={13} className="text-accent" aria-hidden />
             {bt("헤어 다발 볼륨 · 눈매/셀 툰 룩", "Hair Curve Groom · Eye & Cel Toon Look")}
           </span>
-          <span className="text-[11px] text-fg-3">{bt("선화·음영 연동", "Syncs Ink")}</span>
+          <span className="text-xs text-fg-3">{bt("선화·음영 연동", "Syncs Ink")}</span>
         </summary>
 
         <div className="space-y-3 border-t border-line px-3.5 py-3">
@@ -646,14 +646,14 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   )}
                 >
                   <span className="text-xs font-semibold">{bt(look.labelKo, look.labelEn)}</span>
-                  <span className="text-[10px] text-fg-3">{look.badgeKo}</span>
+                  <span className="text-xs text-fg-3">{look.badgeKo}</span>
                 </button>
               );
             })}
           </div>
 
           <div className="border-t border-line pt-2.5">
-            <div className="mb-1.5 flex items-center justify-between text-[11px]">
+            <div className="mb-1.5 flex items-center justify-between text-xs">
               <span className="font-semibold text-fg-2">{bt("파라메트릭 헤어 다발 설계", "Hair Strand Curve Guide")}</span>
               <span className="font-mono tabular-nums text-accent">
                 {(hairBundleEval.totalArcLengthMeters * 100).toFixed(1)}cm · 탄성 {Math.round(hairBundleEval.springBoneStiffness01 * 100)}%
@@ -672,7 +672,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                   type="button"
                   aria-pressed={hairRegion === item.id}
                   onClick={() => setHairRegion(item.id)}
-                  className="min-h-8 rounded-md border border-line bg-card px-1.5 text-[11px] font-semibold text-fg-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                  className="min-h-8 rounded-md border border-line bg-card px-1.5 text-xs font-semibold text-fg-2 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent"
                 >
                   {item.ko}
                 </button>
@@ -681,7 +681,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
 
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label htmlFor={`${uid}-hair-len`} className="flex justify-between text-[10px] text-fg-2">
+                <label htmlFor={`${uid}-hair-len`} className="flex justify-between text-xs text-fg-2">
                   <span>길이</span>
                   <span className="tabular-nums">{hairLengthPct}%</span>
                 </label>
@@ -696,7 +696,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                 />
               </div>
               <div>
-                <label htmlFor={`${uid}-hair-vol`} className="flex justify-between text-[10px] text-fg-2">
+                <label htmlFor={`${uid}-hair-vol`} className="flex justify-between text-xs text-fg-2">
                   <span>볼륨</span>
                   <span className="tabular-nums">{hairVolumePct}%</span>
                 </label>
@@ -711,7 +711,7 @@ export function StudioUnifiedStageRigAndCroquisSection({
                 />
               </div>
               <div>
-                <label htmlFor={`${uid}-hair-curl`} className="flex justify-between text-[10px] text-fg-2">
+                <label htmlFor={`${uid}-hair-curl`} className="flex justify-between text-xs text-fg-2">
                   <span>끝단 컬</span>
                   <span className="tabular-nums">{hairCurlDeg}°</span>
                 </label>

@@ -540,7 +540,7 @@ export function MarketPublishAuthorityPage() {
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
+            <p className="text-xs font-bold tracking-wider text-accent uppercase">
               {t(
                 "REA PRE-PUBLISH PREFLIGHT · 소재 무결성·라이선스 사전 검수",
                 "REA PRE-PUBLISH PREFLIGHT · ASSET INTEGRITY & LICENSE VALIDATOR",
@@ -553,7 +553,7 @@ export function MarketPublishAuthorityPage() {
               )}
             </h2>
           </div>
-          <span className="rounded-full border border-line bg-card px-3 py-1 text-[11px] font-semibold text-fg-2">
+          <span className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-fg-2">
             CLIP STUDIO ASSETS · Unity Publisher Validator · Fab · BOOTH · C2PA
           </span>
         </div>

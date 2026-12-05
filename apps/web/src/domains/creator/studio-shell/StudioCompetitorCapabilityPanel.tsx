@@ -131,7 +131,7 @@ export function StudioCompetitorCapabilityPanel({
         <div className="max-w-3xl">
           <div className="flex items-center gap-2">
             <ShieldCheck size={18} className="text-success" aria-hidden="true" />
-            <h2 id="studio-competitor-capability-title" className="text-sm font-black text-fg">
+            <h2 id="studio-competitor-capability-title" className="text-sm font-bold text-fg">
               {locale === "ko"
                 ? "전문 제작 기능 구현·검증 원장"
                 : "Professional production capability ledger"}
@@ -171,7 +171,7 @@ export function StudioCompetitorCapabilityPanel({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Compass size={15} className="text-accent" aria-hidden="true" />
-              <h3 className="text-xs font-black text-fg">
+              <h3 className="text-xs font-bold text-fg">
                 {locale === "ko"
                   ? "익숙한 도구로 작업공간 찾기"
                   : "Find a workspace by familiar tool"}
@@ -201,7 +201,7 @@ export function StudioCompetitorCapabilityPanel({
               />
             </label>
           </div>
-          <p className="mt-2 text-[0.7rem] leading-4 text-fg-3">
+          <p className="mt-2 text-xs leading-4 text-fg-3">
             {locale === "ko"
               ? "아래는 외부 도구에서 참고한 작업 방식이에요. 배치를 선택한 뒤 작업실에서 제공되는 도구를 확인하세요."
               : "Reference workflows help you choose a layout. Check the tools available in the workspace before starting."}
@@ -222,7 +222,7 @@ export function StudioCompetitorCapabilityPanel({
                   aria-pressed={active}
                   onClick={() => setRoleFilter(chip.id)}
                   className={cn(
-                    "rounded-full border px-2.5 py-0.5 text-[0.68rem] font-bold transition-colors",
+                    "rounded-full border px-2.5 py-0.5 text-xs font-bold transition-colors",
                     active
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-panel text-fg-2 hover:border-accent/40 hover:text-fg",
@@ -249,24 +249,24 @@ export function StudioCompetitorCapabilityPanel({
                 >
                   <div>
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-xs font-black text-fg">
+                      <span className="text-xs font-bold text-fg">
                         {item.competitorFamily}
                       </span>
-                      <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[0.65rem] font-bold text-accent">
+                      <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">
                         {item.workspaceName}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-[0.7rem] leading-4 text-fg-2">
+                    <p className="mt-1.5 text-xs leading-4 text-fg-2">
                       {locale === "ko" ? item.summary : "Suggested layout; review the available tools before switching."}
                     </p>
                     {locale === "ko" && item.keyCapabilities.length > 0 ? (
-                      <p className="mt-2 text-[0.62rem] font-semibold text-fg-3">참고한 외부 작업 방식</p>
+                      <p className="mt-2 text-xs font-semibold text-fg-3">참고한 외부 작업 방식</p>
                     ) : null}
                     <div className="mt-2 flex flex-wrap gap-1">
                       {(locale === "ko" ? item.keyCapabilities.slice(0, 3) : []).map((cap) => (
                         <span
                           key={cap}
-                          className="rounded border border-line bg-card px-1.5 py-0.5 text-[0.62rem] text-fg-3"
+                          className="rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg-3"
                         >
                           {cap}
                         </span>
@@ -297,19 +297,19 @@ export function StudioCompetitorCapabilityPanel({
             data-testid="competitor-role-pipeline-bridge"
             className="mt-3 rounded-xl border border-line bg-panel/60 p-2.5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-1 text-[0.68rem]">
-              <span className="font-black text-fg">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+              <span className="font-bold text-fg">
                 {locale === "ko"
                   ? "8단계 웹툰 직군 작업분담·인계 계획"
                   : "8-stage webtoon role work and handoff plan"}
               </span>
-              <span className="font-mono text-[0.62rem] text-accent">
+              <span className="font-mono text-xs text-accent">
                 {locale === "ko"
                   ? "글·각색 → 콘티 → 3D 배경 → 선화·어시 → 밑색 → 명암·효과 → 식자 → PD 검수"
                   : "Script → Storyboard → 3D BG → Line/Assist → Flat → Shade/FX → Lettering → PD"}
               </span>
             </div>
-            <p className="mt-1 text-[0.65rem] leading-4 text-fg-3">
+            <p className="mt-1 text-xs leading-4 text-fg-3">
               {locale === "ko"
                 ? "공정과 담당 레이어를 정리하는 미리보기예요. 개인 직무 선택으로 프로젝트 권한이나 실제 레이어 잠금이 바뀌지 않아요."
                 : "Preview production stages and layer assignments. Choosing a personal role does not change project permissions or actual layer locks."}
@@ -318,12 +318,12 @@ export function StudioCompetitorCapabilityPanel({
               {WEBTOON_E2E_ROLE_PIPELINE_STAGES.map((stg) => (
                 <div
                   key={stg.id}
-                  className="rounded-lg border border-line bg-card px-2 py-1 text-[0.62rem]"
+                  className="rounded-lg border border-line bg-card px-2 py-1 text-xs"
                 >
                   <div className="font-bold text-fg">
                     {locale === "ko" ? stg.labelKo : `${stg.stepNumber}. ${PIPELINE_STAGE_EN[stg.id].label}`}
                   </div>
-                  <div className="mt-0.5 truncate text-[0.58rem] text-fg-3">
+                  <div className="mt-0.5 truncate text-xs text-fg-3">
                     {locale === "ko" ? stg.summaryKo : PIPELINE_STAGE_EN[stg.id].summary}
                   </div>
                 </div>
@@ -334,15 +334,15 @@ export function StudioCompetitorCapabilityPanel({
             data-testid="competitor-uiux-ergonomics-blueprint"
             className="mt-3 rounded-xl border border-line bg-panel/60 p-2.5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-1.5 text-[0.68rem]">
-              <span className="font-black text-fg">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+              <span className="font-bold text-fg">
                 {locale === "ko"
                   ? "REA 기반 3단계 UI/UX 밀도·직관성·사용성 설계 모드"
                   : "REA 3-tier UI/UX density and usability modes"}
               </span>
               <span
                 data-testid="competitor-uiux-metrics-badge"
-                className="rounded bg-accent/15 px-2 py-0.5 font-mono text-[0.62rem] font-bold text-accent"
+                className="rounded bg-accent/15 px-2 py-0.5 font-mono text-xs font-bold text-accent"
               >
                 {locale === "ko"
                   ? `캔버스 면적 ${activeDensitySpec.canvasViewportRatioPct}% · 목표 DOM ${activeDensitySpec.targetDomNodeBudget} · 도크 ${activeDensitySpec.activeDockColumns}열`
@@ -368,7 +368,7 @@ export function StudioCompetitorCapabilityPanel({
                     aria-pressed={active}
                     onClick={() => setDensityMode(mode.id)}
                     className={cn(
-                      "rounded-lg border px-2.5 py-1 text-[0.65rem] font-bold transition-colors",
+                      "rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
                       active
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
@@ -379,12 +379,12 @@ export function StudioCompetitorCapabilityPanel({
                 );
               })}
             </div>
-            <p className="mt-1.5 text-[0.65rem] leading-4 text-fg-2">
+            <p className="mt-1.5 text-xs leading-4 text-fg-2">
               {locale === "ko"
                 ? activeDensitySpec.benchmarkSummaryKo
                 : activeDensitySpec.benchmarkSummaryEn}
             </p>
-            <div className="mt-1 font-mono text-[0.6rem] text-fg-3">
+            <div className="mt-1 font-mono text-xs text-fg-3">
               {locale === "ko"
                 ? `핵심 단축키·제스처: ${activeDensitySpec.keyShortcutsKo}`
                 : `Shortcuts & gestures: ${activeDensitySpec.keyShortcutsEn}`}
@@ -395,8 +395,8 @@ export function StudioCompetitorCapabilityPanel({
             data-testid="competitor-page-by-page-matrix"
             className="mt-3 rounded-xl border border-line bg-panel/60 p-2.5"
           >
-            <div className="flex flex-wrap items-center justify-between gap-1.5 text-[0.68rem]">
-              <span className="font-black text-fg">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+              <span className="font-bold text-fg">
                 {locale === "ko"
                   ? `7대 페이지 도메인별 ${siteWideScorecard.internalizedCompetitorServicesCount}개 글로벌·국내외 유사 서비스 REA 벤치마크·세부 고도화 매트릭스`
                   : `Page-by-page ${siteWideScorecard.internalizedCompetitorServicesCount} global & startup service REA benchmark & sub-enhancement matrix`}
@@ -404,7 +404,7 @@ export function StudioCompetitorCapabilityPanel({
               <div className="flex flex-wrap items-center gap-1.5">
                 <span
                   data-testid="competitor-page-domain-score-badge"
-                  className="rounded bg-success/20 px-2 py-0.5 font-mono text-[0.62rem] font-black text-success"
+                  className="rounded bg-success/20 px-2 py-0.5 font-mono text-xs font-bold text-success"
                 >
                   {locale === "ko"
                     ? `도메인 점수 ${activePageBenchmark.domainScoreOutOf100} / 100`
@@ -412,7 +412,7 @@ export function StudioCompetitorCapabilityPanel({
                 </span>
                 <span
                   data-testid="competitor-page-dom-budget-badge"
-                  className="rounded bg-accent/15 px-2 py-0.5 font-mono text-[0.62rem] font-bold text-accent"
+                  className="rounded bg-accent/15 px-2 py-0.5 font-mono text-xs font-bold text-accent"
                 >
                   {locale === "ko"
                     ? `${activePageBenchmark.routePath} · 관측 ${activePageBenchmark.observedDomNodes} DOM → 목표 ${activePageBenchmark.targetDomBudgetNodes} DOM`
@@ -439,7 +439,7 @@ export function StudioCompetitorCapabilityPanel({
                     aria-pressed={active}
                     onClick={() => setPageDomainId(pageItem.id)}
                     className={cn(
-                      "rounded-lg border px-2 py-1 text-[0.64rem] font-bold transition-colors",
+                      "rounded-lg border px-2 py-1 text-xs font-bold transition-colors",
                       active
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
@@ -463,7 +463,7 @@ export function StudioCompetitorCapabilityPanel({
                     data-testid={`competitor-service-chip-${svc}`}
                     onClick={() => setSelectedServiceName(svc)}
                     className={cn(
-                      "rounded border px-1.5 py-0.5 text-[0.58rem] font-semibold transition-colors",
+                      "rounded border px-1.5 py-0.5 text-xs font-semibold transition-colors",
                       isSvcActive ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:border-accent/50 hover:text-fg",
                     )}
                   >
@@ -474,7 +474,7 @@ export function StudioCompetitorCapabilityPanel({
             </div>
             <div
               data-testid="competitor-active-service-deep-profile"
-              className="mt-2 rounded-lg border border-accent/35 bg-card/95 p-2 text-[0.6rem]"
+              className="mt-2 rounded-lg border border-accent/35 bg-card/95 p-2 text-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <strong className="text-fg">
@@ -483,7 +483,7 @@ export function StudioCompetitorCapabilityPanel({
                     : `Service Deep REA Profile · ${activeServiceProfile.serviceName}`}
                 </strong>
                 <div className="flex items-center gap-1.5">
-                  <code className="rounded bg-panel px-1.5 py-0.5 font-mono text-[0.55rem] text-accent">
+                  <code className="rounded bg-panel px-1.5 py-0.5 font-mono text-xs text-accent">
                     {activeServiceProfile.targetModulePath}
                   </code>
                   {onSelectWorkspacePreset ? (
@@ -491,7 +491,7 @@ export function StudioCompetitorCapabilityPanel({
                       type="button"
                       data-testid="competitor-apply-service-workflow-btn"
                       onClick={() => handleSelectWorkspace(activeServiceProfile.matchedWorkspaceId)}
-                      className="rounded bg-accent px-2 py-0.5 text-[0.56rem] font-bold text-on-accent hover:opacity-90"
+                      className="rounded bg-accent px-2 py-0.5 text-xs font-bold text-on-accent hover:opacity-90"
                     >
                       {locale === "ko"
                         ? `${activeServiceProfile.matchedWorkspaceNameKo} 프리셋 즉시 적용`
@@ -500,18 +500,18 @@ export function StudioCompetitorCapabilityPanel({
                   ) : null}
                 </div>
               </div>
-              <p className="mt-1 text-[0.57rem] text-fg-2">
+              <p className="mt-1 text-xs text-fg-2">
                 {locale === "ko" ? activeServiceProfile.reaArchitectureKo : activeServiceProfile.reaArchitectureEn}
               </p>
               <div className="mt-1 grid gap-1 sm:grid-cols-3">
                 {(locale === "ko" ? activeServiceProfile.internalizedFeaturesKo : activeServiceProfile.internalizedFeaturesEn).map((feat) => (
-                  <div key={feat} className="rounded border border-line bg-panel/70 px-1.5 py-1 text-[0.55rem] text-fg-2">
+                  <div key={feat} className="rounded border border-line bg-panel/70 px-1.5 py-1 text-xs text-fg-2">
                     {feat}
                   </div>
                 ))}
               </div>
             </div>
-            <ul className="mt-2 space-y-1 text-[0.64rem] leading-4 text-fg-2">
+            <ul className="mt-2 space-y-1 text-xs leading-4 text-fg-2">
               {(locale === "ko"
                 ? activePageBenchmark.internalizedCapabilitiesKo
                 : activePageBenchmark.internalizedCapabilitiesEn
@@ -536,7 +536,7 @@ export function StudioCompetitorCapabilityPanel({
                     onClick={() => setSelectedSubId(sub.id)}
                     data-testid={`competitor-sub-enhancement-${sub.id}`}
                     className={cn(
-                      "rounded-lg border px-2 py-1.5 text-left text-[0.6rem] transition-colors",
+                      "rounded-lg border px-2 py-1.5 text-left text-xs transition-colors",
                       isSubActive ? "border-accent bg-accent-soft/25" : "border-line bg-card hover:border-accent/40",
                     )}
                   >
@@ -544,14 +544,14 @@ export function StudioCompetitorCapabilityPanel({
                       <span className="font-bold text-fg">
                         {locale === "ko" ? sub.titleKo : sub.titleEn}
                       </span>
-                      <span className="rounded bg-success/15 px-1.5 py-0.5 font-mono text-[0.58rem] font-black text-success">
+                      <span className="rounded bg-success/15 px-1.5 py-0.5 font-mono text-xs font-bold text-success">
                         {sub.scoreOutOf100} / 100
                       </span>
                     </div>
-                    <p className="mt-1 text-[0.56rem] leading-3.5 text-fg-2">
+                    <p className="mt-1 text-xs leading-3.5 text-fg-2">
                       {locale === "ko" ? sub.reaMechanismKo : sub.reaMechanismEn}
                     </p>
-                    <div className="mt-1 flex items-center justify-between gap-1 text-[0.54rem] text-fg-3">
+                    <div className="mt-1 flex items-center justify-between gap-1 text-xs text-fg-3">
                       <span className="truncate">{sub.referenceServices.join(" · ")}</span>
                       <code className="shrink-0 rounded bg-panel px-1 py-0.5 font-mono text-accent">
                         {sub.internalizedModulePath.split("/").slice(-1)[0]}
@@ -564,7 +564,7 @@ export function StudioCompetitorCapabilityPanel({
             {activeSubEnhancement ? (
               <div
                 data-testid="competitor-active-sub-enhancement-inspector"
-                className="mt-2 rounded-lg border border-accent/35 bg-accent/5 p-2 text-[0.6rem]"
+                className="mt-2 rounded-lg border border-accent/35 bg-accent/5 p-2 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-1 font-bold text-fg">
                   <span>
@@ -572,14 +572,14 @@ export function StudioCompetitorCapabilityPanel({
                       ? `선택된 내재화 기능 정밀 검수 · ${activeSubEnhancement.titleKo}`
                       : `Active Internalized Capability Inspector · ${activeSubEnhancement.titleEn}`}
                   </span>
-                  <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[0.56rem] text-accent">
+                  <code className="rounded bg-card px-1.5 py-0.5 font-mono text-xs text-accent">
                     {activeSubEnhancement.internalizedModulePath}
                   </code>
                 </div>
-                <p className="mt-1 text-[0.58rem] text-fg-2">
+                <p className="mt-1 text-xs text-fg-2">
                   {locale === "ko" ? activeSubEnhancement.reaMechanismKo : activeSubEnhancement.reaMechanismEn}
                 </p>
-                <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[0.55rem] text-fg-3">
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-xs text-fg-3">
                   <span>
                     {locale === "ko" ? "REA 역공학 참조 서비스: " : "REA Reference Services: "}
                     <strong className="text-fg-2">{activeSubEnhancement.referenceServices.join(", ")}</strong>
@@ -610,7 +610,7 @@ export function StudioCompetitorCapabilityPanel({
                   className="size-full object-cover"
                 />
               </div>
-              <div className="flex flex-col justify-between text-[0.62rem]">
+              <div className="flex flex-col justify-between text-xs">
                 <div className="font-bold text-accent">
                   {locale === "ko"
                     ? "한눈에 이해되는 3단계 시각 플로우 & 아틀리에 톤앤매너 통일"
@@ -649,13 +649,13 @@ export function StudioCompetitorCapabilityPanel({
             data-testid="toonstudio-sitewide-quality-scorecard"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong className="text-[0.68rem] font-extrabold text-fg">
+              <strong className="text-xs font-extrabold text-fg">
                 {locale === "ko"
                   ? `사이트 전체 REA 완성도 스코어카드 (${siteWideScorecard.analyzedFrontendDomainsCount}개 프론트엔드 도메인 · ${siteWideScorecard.totalReaEvidenceRecords}건 REA 증거 · ${siteWideScorecard.internalizedCompetitorServicesCount}개 참조 서비스)`
                   : `Site-Wide REA Quality Scorecard (${siteWideScorecard.analyzedFrontendDomainsCount} Frontend Domains · ${siteWideScorecard.totalReaEvidenceRecords} REA Evidences · ${siteWideScorecard.internalizedCompetitorServicesCount} Services)`}
               </strong>
               <span
-                className="rounded-md bg-success/20 px-2 py-0.5 text-[0.66rem] font-black text-success"
+                className="rounded-md bg-success/20 px-2 py-0.5 text-xs font-bold text-success"
                 data-testid="toonstudio-sitewide-score-badge"
               >
                 {locale === "ko"
@@ -665,7 +665,7 @@ export function StudioCompetitorCapabilityPanel({
             </div>
             <div
               data-testid="toonstudio-live-rea-cdp-evidence-bar"
-              className="mt-2 flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-accent/30 bg-card/90 px-2.5 py-1.5 text-[0.56rem]"
+              className="mt-2 flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-accent/30 bg-card/90 px-2.5 py-1.5 text-xs"
             >
               <span className="font-bold text-accent">
                 {locale === "ko"
@@ -680,7 +680,7 @@ export function StudioCompetitorCapabilityPanel({
             </div>
             <div
               data-testid="toonstudio-axis-breakdown-list"
-              className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-5 text-[0.6rem] text-fg-2"
+              className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-5 text-xs text-fg-2"
             >
               {siteWideScorecard.axisBreakdowns.map((axis) => (
                 <div
@@ -692,7 +692,7 @@ export function StudioCompetitorCapabilityPanel({
                     <span>{locale === "ko" ? axis.labelKo : axis.labelEn}</span>
                     <span className="font-mono text-success">{axis.scoreOutOf100}</span>
                   </div>
-                  <p className="mt-0.5 text-[0.55rem] leading-3.5 text-fg-3">
+                  <p className="mt-0.5 text-xs leading-3.5 text-fg-3">
                     {locale === "ko" ? axis.subEnhancementSummaryKo : axis.subEnhancementSummaryEn}
                   </p>
                 </div>
@@ -700,7 +700,7 @@ export function StudioCompetitorCapabilityPanel({
             </div>
             <div
               data-testid="toonstudio-sitewide-audit-ledger"
-              className="mt-2 rounded-lg border border-line bg-card/90 p-2 text-[0.58rem]"
+              className="mt-2 rounded-lg border border-line bg-card/90 p-2 text-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-1 font-bold text-fg">
                 <span>
@@ -710,7 +710,7 @@ export function StudioCompetitorCapabilityPanel({
                 </span>
                 <span
                   data-testid="toonstudio-global-i18n-badge"
-                  className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[0.56rem] text-accent"
+                  className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-xs text-accent"
                 >
                   {locale === "ko"
                     ? "75개 완역 언어 번들 · 720+ 글로벌 국가/지역 로케일 · 미번역 0건"
@@ -723,7 +723,7 @@ export function StudioCompetitorCapabilityPanel({
                     <div className="font-bold text-success">
                       ✓ {locale === "ko" ? issue.titleKo : issue.titleEn}
                     </div>
-                    <p className="mt-0.5 text-[0.54rem] leading-3.5 text-fg-2">
+                    <p className="mt-0.5 text-xs leading-3.5 text-fg-2">
                       {locale === "ko" ? issue.resolutionKo : issue.resolutionEn}
                     </p>
                   </div>
@@ -759,7 +759,7 @@ export function StudioCompetitorCapabilityPanel({
                   <strong className="block text-xs text-fg">
                     {String(record.sequence).padStart(2, "0")} · {record.title}
                   </strong>
-                  {note ? <span className="mt-1 block text-[0.68rem] leading-4 text-fg-3">{note}</span> : null}
+                  {note ? <span className="mt-1 block text-xs leading-4 text-fg-3">{note}</span> : null}
                 </li>
               );
             })}
@@ -778,11 +778,11 @@ function Metric({ value, label, tone }: { readonly value: number; readonly label
       tone === "warning" && "border-warning/25 bg-warning/10 text-warning",
       tone === "danger" && "border-danger/25 bg-danger/10 text-danger",
     )}>
-      <span className="inline-flex items-center gap-1 text-lg font-black">
+      <span className="inline-flex items-center gap-1 text-lg font-bold">
         {tone === "success" ? <CheckCircle2 size={14} aria-hidden="true" /> : null}
         {value}
       </span>
-      <span className="mt-0.5 text-[0.62rem] font-bold">{label}</span>
+      <span className="mt-0.5 text-xs font-bold">{label}</span>
     </span>
   );
 }

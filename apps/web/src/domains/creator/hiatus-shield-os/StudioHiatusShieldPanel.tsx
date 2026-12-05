@@ -408,7 +408,7 @@ export function StudioHiatusShieldPanel({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <ShieldAlert className="size-5 text-bad shrink-0" aria-hidden="true" />
-              <h3 className="text-sm font-black text-fg">
+              <h3 className="text-sm font-bold text-fg">
                 {bt("휴재·지각 제로 SOS 관제실", "Zero-Hiatus & Delay Shield SOS")}
               </h3>
               <span
@@ -468,7 +468,7 @@ export function StudioHiatusShieldPanel({
           <div className="hshield-subcard space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-fg-2">{bt("휴재 확률 예측", "Hiatus Probability")}</span>
-              <span className="text-sm font-black text-fg hshield-num" data-testid="hshield-hiatus-prob">
+              <span className="text-sm font-bold text-fg hshield-num" data-testid="hshield-hiatus-prob">
                 {riskReport.hiatusProbabilityPct}%
               </span>
             </div>
@@ -499,7 +499,7 @@ export function StudioHiatusShieldPanel({
                 <Clock className="size-3.5" aria-hidden="true" />
                 {bt("마감 D-Day 지연 예측", "Deadline Slip ETA")}
               </span>
-              <span className="text-sm font-black text-fg hshield-num" data-testid="hshield-delay-hours">
+              <span className="text-sm font-bold text-fg hshield-num" data-testid="hshield-delay-hours">
                 +{riskReport.projectedDelayHours}h
               </span>
             </div>
@@ -517,7 +517,7 @@ export function StudioHiatusShieldPanel({
                 <HeartPulse className="size-3.5" aria-hidden="true" />
                 {bt("최고 번아웃 지수", "Peak Burnout Index")}
               </span>
-              <span className="text-sm font-black text-fg hshield-num">
+              <span className="text-sm font-bold text-fg hshield-num">
                 {riskReport.maxBurnoutIndex}/100
               </span>
             </div>

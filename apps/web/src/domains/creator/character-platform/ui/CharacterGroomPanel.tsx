@@ -197,7 +197,7 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
       {shaperDiamondMesh ? <div data-testid="shaper-groom-hybrid-inspector" className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-2 text-xs text-fg-2">
         <div className="flex items-center justify-between font-semibold text-fg">
           <span>{t("studio.character.groom.shaperHybridTitle", "하이브리드 스플라인 · 다이아몬드 단면")}</span>
-          <span className="font-mono text-[11px] text-fg-3">{shaperDiamondMesh.rings.length} 링 · 능선 0.8</span>
+          <span className="font-mono text-xs text-fg-3">{shaperDiamondMesh.rings.length} 링 · 능선 0.8</span>
         </div>
         <label className="block space-y-1">
           <span>{t("studio.character.groom.shaperZoneLabel", "두피 4구역 UV 보정")}</span>
@@ -205,10 +205,10 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
             {([0, 1, 2, 3] as const).map((zoneIdx) => <option key={zoneIdx} value={zoneIdx}>{HAIR_SCALP_ZONE_CALIBRATIONS[zoneIdx].label}</option>)}
           </select>
         </label>
-        <p className="text-[11px] text-fg-2">머리카락 흐름과 충돌을 실시간으로 부드럽게 보정하고 있어요.</p>
-        <details className="rounded-lg border border-line/60 px-2 py-1 text-[11px] text-fg-3">
+        <p className="text-xs text-fg-2">머리카락 흐름과 충돌을 실시간으로 부드럽게 보정하고 있어요.</p>
+        <details className="rounded-lg border border-line/60 px-2 py-1 text-xs text-fg-3">
           <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
-          <p className="mt-1 font-mono text-[11px] text-fg-3">UV ({shaperCalibratedUv[0].toFixed(3)}, {shaperCalibratedUv[1].toFixed(3)}) · 정점 {shaperDiamondMesh.positions.length / 3}개 · DynamicBone v={stepHairVerletSpringParticle({ position: [0.02, -0.1, 0], prevPosition: [0, -0.1, 0], restPosition: [0, -0.1, 0], segmentLength: 0.1, damping: 0.1, elasticity: 0.05, stiffness: 0.2, inert: 0 }).velocityMagnitude.toFixed(3)}</p>
+          <p className="mt-1 font-mono text-xs text-fg-3">UV ({shaperCalibratedUv[0].toFixed(3)}, {shaperCalibratedUv[1].toFixed(3)}) · 정점 {shaperDiamondMesh.positions.length / 3}개 · DynamicBone v={stepHairVerletSpringParticle({ position: [0.02, -0.1, 0], prevPosition: [0, -0.1, 0], restPosition: [0, -0.1, 0], segmentLength: 0.1, damping: 0.1, elasticity: 0.05, stiffness: 0.2, inert: 0 }).velocityMagnitude.toFixed(3)}</p>
         </details>
         <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-label="머리카락 휠 단축키">
           <button type="button" data-testid="shaper-groom-shortcut-length" className={BUTTON} disabled={groupDisabled} onClick={() => {

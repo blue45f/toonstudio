@@ -1,5 +1,5 @@
 
-import { Command, MapPin, Search, Sparkles, Sun, Moon } from "lucide-react";
+import { Command, MapPin, Search, Compass, Sun, Moon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { DocumentToneSurface } from "./document-tone-surface";
@@ -47,8 +47,8 @@ function Swatch({ token, label, ring }: { token: string; label: string; ring?: b
       />
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-fg">{label}</p>
-        <code className="block truncate font-display text-[0.7rem] text-fg-3">{token}</code>
-        <code className="block truncate font-display text-[0.7rem] text-fg-2 tnum">{value || "—"}</code>
+        <code className="block truncate font-display text-xs text-fg-3">{token}</code>
+        <code className="block truncate font-display text-xs text-fg-2 tnum">{value || "—"}</code>
       </div>
     </div>
   );
@@ -251,7 +251,7 @@ export function DesignSystemPage() {
             {TYPE_SCALE.map((t) => (
               <div key={t.label} className="flex flex-col gap-1 border-b border-line/50 pb-4 last:border-0 last:pb-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                 <span className={cn("min-w-0 text-balance", t.cls)}>{t.sample}</span>
-                <code className="shrink-0 font-display text-[0.7rem] text-fg-3">{t.label}</code>
+                <code className="shrink-0 font-display text-xs text-fg-3">{t.label}</code>
               </div>
             ))}
           </div>
@@ -289,7 +289,7 @@ export function DesignSystemPage() {
                   <div key={step} className="flex items-center gap-3">
                     <span className="tnum w-8 shrink-0 text-right text-xs text-fg-3">{step}</span>
                     <span className="h-3 rounded bg-accent/80" style={{ width: rem }} />
-                    <code className="font-display text-[0.7rem] text-fg-3">{rem}</code>
+                    <code className="font-display text-xs text-fg-3">{rem}</code>
                   </div>
                 ))}
               </div>
@@ -305,12 +305,12 @@ export function DesignSystemPage() {
                 ].map(([cls, label]) => (
                   <div key={cls} className="flex flex-col items-center gap-1.5">
                     <span className={cn("size-16 border border-line bg-raised surface-hl", cls)} />
-                    <code className="font-display text-[0.66rem] text-fg-3">{label}</code>
+                    <code className="font-display text-xs text-fg-3">{label}</code>
                   </div>
                 ))}
               </div>
               <p className="mt-5 eyebrow text-fg-3">표면 깊이 (보더 우선 · 그림자 절제)</p>
-              <div className="mt-3 grid grid-cols-4 gap-2 text-center text-[0.62rem] text-fg-3">
+              <div className="mt-3 grid grid-cols-4 gap-2 text-center text-xs text-fg-3">
                 {["canvas", "panel", "card", "raised"].map((surf) => (
                   <div key={surf} className="flex flex-col items-center gap-1.5">
                     <span
@@ -386,7 +386,7 @@ export function DesignSystemPage() {
               <Button size="md" className="min-h-11">Medium</Button>
               <Button size="lg">Large</Button>
               <button type="button" className={buttonClass({ variant: "solid", className: "min-h-11 gap-1.5" })}>
-                <Sparkles size={15} />
+                <Compass size={15} />
                 아이콘
               </button>
             </StateRow>
@@ -484,7 +484,7 @@ export function DesignSystemPage() {
               >
                 <Search size={15} className="shrink-0" />
                 <span className="flex-1">작품, 작가, 태그 검색…</span>
-                <kbd className="inline-flex items-center gap-0.5 rounded-md border border-line bg-card px-1.5 py-0.5 font-display text-[0.66rem] text-fg-3">
+                <kbd className="inline-flex items-center gap-0.5 rounded-md border border-line bg-card px-1.5 py-0.5 font-display text-xs text-fg-3">
                   <Command size={11} />K
                 </kbd>
               </button>

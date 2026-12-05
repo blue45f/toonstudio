@@ -62,7 +62,7 @@ export function WorkflowTrustBadge({
   return (
     <span
       className={cn(
-        "inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2 py-1 text-[0.6875rem] font-semibold leading-none",
+        "inline-flex min-w-0 items-center gap-1.5 rounded-full border px-2 py-1 text-xs font-semibold leading-none",
         TONES[presentation.tone],
         className,
       )}

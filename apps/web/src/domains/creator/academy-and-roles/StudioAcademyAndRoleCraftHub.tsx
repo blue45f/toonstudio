@@ -18,7 +18,7 @@ import {
   Keyboard,
   Layers,
   Search,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -228,7 +228,7 @@ export function StudioAcademyAndRoleCraftHub({
                 onClick={() => setEnableAiBackfill((v) => !v)}
                 className="arc-chip"
               >
-                <Sparkles size={14} aria-hidden="true" />
+                <Compass size={14} aria-hidden="true" />
                 빈 직군 AI 보완 {enableAiBackfill ? "켜짐" : "꺼짐"}
               </button>
             </div>

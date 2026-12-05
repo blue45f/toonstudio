@@ -1,4 +1,4 @@
-import { CheckCircle2, Plus, Sparkles, Trash2, Wand2 } from "lucide-react";
+import { CheckCircle2, Plus, Compass, Trash2, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { MARKET_KINDS, MARKET_LICENSES } from "../models/market-kind";
@@ -219,7 +219,7 @@ export function MarketMultiKindManifestBuilder({
           onClick={() => setQualityOpen((prev) => !prev)}
           className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
         >
-          <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
+          <Compass className="size-3.5 text-accent" aria-hidden="true" />
           {qualityOpen
             ? t("품질 시나리오·레시피 닫기", "Hide quality matrix")
             : t("품질 시나리오·레시피 열기", "Quality matrix & recipe lab")}
@@ -388,7 +388,7 @@ export function MarketMultiKindManifestBuilder({
                   aria-pressed={engines.includes(engine.id)}
                   onClick={() => toggleEngine(engine.id)}
                   className={cn(
-                    "rounded border px-2 py-0.5 text-[11px] font-semibold",
+                    "rounded border px-2 py-0.5 text-xs font-semibold",
                     engines.includes(engine.id)
                       ? "border-accent bg-accent/15 text-accent"
                       : "border-line bg-card text-fg-3",
@@ -452,7 +452,7 @@ export function MarketMultiKindManifestBuilder({
                   {swatches.map((hex) => (
                     <span
                       key={hex}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1 font-mono text-[11px] text-fg"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1 font-mono text-xs text-fg"
                     >
                       <span
                         aria-hidden="true"

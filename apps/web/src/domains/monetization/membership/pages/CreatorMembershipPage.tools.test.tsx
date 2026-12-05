@@ -6,10 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import type { MembershipTier } from "../models/membership-model";
-import {
-  CreatorMembershipPage,
-  buildCreatorMembershipTiersCsv,
-} from "./CreatorMembershipPage";
+import { buildCreatorMembershipTiersCsv } from "../models/membership-tiers-csv";
+import { CreatorMembershipPage } from "./CreatorMembershipPage";
 
 const TIERS: readonly MembershipTier[] = [
   {

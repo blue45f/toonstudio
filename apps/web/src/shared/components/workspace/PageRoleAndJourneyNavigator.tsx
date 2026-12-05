@@ -144,7 +144,7 @@ export function PageRoleAndJourneyNavigator({
                     {stageLabel}
                   </span>
                   {!compact ? (
-                    <span className="mt-0.5 hidden truncate text-[11px] leading-tight text-fg-3 xl:block">
+                    <span className="mt-0.5 hidden truncate text-xs leading-tight text-fg-2 xl:block">
                       {stageSub}
                     </span>
                   ) : null}
@@ -159,7 +159,7 @@ export function PageRoleAndJourneyNavigator({
         <div className="min-w-0 flex-1">
           {/* 단계 배지(알약)는 그리지 않는다: 여러 화면에서 화면 뜻과 어긋났다(알림·서재에 'AI 고객센터'). 현재 단계는 위 목록이 말한다. */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-fg-3 [word-break:keep-all]">
+            <span className="text-xs font-semibold text-fg-2 [word-break:keep-all]">
               {bt("이 페이지에서 할 일", "What you do here")} · {isKo ? entry.pageLabelKo : entry.pageLabelEn}
             </span>
             <button
@@ -175,7 +175,7 @@ export function PageRoleAndJourneyNavigator({
                 accentToneChipClasses("market", paletteOpen),
               )}
             >
-              <Search size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-fg-3" />
+              <Search size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-fg-2" />
               <span>
                 {bt("소재 검색", "Assets")}
                 <span className="hidden sm:inline"> (⌘⇧K)</span>
@@ -186,7 +186,7 @@ export function PageRoleAndJourneyNavigator({
             {isKo ? entry.roleHeadlineKo : entry.roleHeadlineEn}
           </p>
           {!compact ? (
-            <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
               {taskHint ?? (isKo ? entry.clearDistinctionKo : entry.clearDistinctionEn)}
             </p>
           ) : null}
@@ -207,7 +207,7 @@ export function PageRoleAndJourneyNavigator({
           aria-label={bt("다음 추천 동선", "Recommended next steps")}
           className="min-w-0 lg:max-w-[52%] lg:shrink-0"
         >
-          <span className="mb-1 block text-[11px] font-semibold text-fg-3 [word-break:keep-all]">
+          <span className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">
             {bt("도움이 필요할 때", "Helpful links")}
           </span>
           <ul className="grid grid-cols-1 gap-1.5 sm:flex sm:flex-wrap">
@@ -228,7 +228,7 @@ export function PageRoleAndJourneyNavigator({
                   >
                     <span>{label}</span>
                     <span className="sr-only"> — {reason}</span>
-                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-fg-3" />
+                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-fg-2" />
                   </Link>
                 </li>
               );
@@ -260,8 +260,8 @@ export function PageRoleAndJourneyNavigator({
               {isKo ? entry.pageLabelKo : entry.pageLabelEn}
             </span>
           </span>
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-fg-3 [word-break:keep-all]">
-            <span className="hidden font-mono text-[11px] tabular-nums sm:inline">⌘⇧K</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-fg-2 [word-break:keep-all]">
+            <span className="hidden font-mono text-xs tabular-nums sm:inline">⌘⇧K</span>
             <span>{bt("공간 안내", "Space guide")}</span>
             <ChevronDown
               size={14}

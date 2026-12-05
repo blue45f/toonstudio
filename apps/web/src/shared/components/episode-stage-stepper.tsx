@@ -67,7 +67,7 @@ function PublishSubstepNestedList({
             className={cn(
               "flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs",
               substep.status === "current"
-                ? "border-accent bg-accent-soft font-black text-fg"
+                ? "border-accent bg-accent-soft font-bold text-fg"
                 : "border-line bg-card text-fg-3",
             )}
           >
@@ -121,7 +121,7 @@ export function EpisodeStageStepper({
               "flex min-h-11 items-center gap-2 rounded-2xl border px-3 text-sm",
               showNested && "flex-wrap",
               state.status === "current"
-                ? "border-accent bg-accent-soft font-black text-fg"
+                ? "border-accent bg-accent-soft font-bold text-fg"
                 : "border-line bg-card text-fg-3",
             )}
           >

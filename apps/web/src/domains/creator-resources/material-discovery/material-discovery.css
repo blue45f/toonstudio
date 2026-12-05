@@ -9,7 +9,7 @@
 .md-advantage-banner::after, .md-spotlight::after { content: none; }
 .md-advantage-ribbon, .md-spotlight-ribbon {
   position: absolute; inset-inline: 0; top: 0; height: 3px;
-  background: var(--ts-spectrum-ribbon, linear-gradient(90deg, oklch(0.77 0.135 16) 0%, oklch(0.83 0.145 78) 28%, oklch(0.8 0.148 156) 54%, oklch(0.81 0.132 192) 78%, oklch(0.77 0.118 280) 100%));
+  background: var(--ts-spectrum-ribbon, linear-gradient(90deg, oklch(0.77 0.135 16) 0%, oklch(0.83 0.145 78) 28%, oklch(0.8 0.148 156) 54%, oklch(0.81 0.132 192) 78%, oklch(0.77 0.118 245) 100%));
 }
 .md-advantage-head, .md-advantage-jump-section, .md-spotlight-copy, .md-spotlight-aside { min-width: 0; }
 .md-advantage-kicker-row, .md-spotlight-kicker-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem 0.75rem; }
@@ -48,7 +48,7 @@
 }
 .md-jump-chip[data-tone="3d"] { --md-jump-tone: var(--ts-spectrum-3d, oklch(0.81 0.132 192)); }
 .md-jump-chip[data-tone="market"] { --md-jump-tone: var(--ts-spectrum-market, oklch(0.83 0.145 78)); }
-.md-jump-chip[data-tone="collab"] { --md-jump-tone: var(--ts-spectrum-collab, oklch(0.77 0.118 280)); }
+.md-jump-chip[data-tone="collab"] { --md-jump-tone: var(--ts-spectrum-collab, oklch(0.77 0.118 245)); }
 .md-jump-chip[data-tone="creation"] { --md-jump-tone: var(--ts-spectrum-creation, oklch(0.77 0.135 16)); }
 .md-jump-chip[data-tone="support"] { --md-jump-tone: var(--ts-spectrum-support, oklch(0.8 0.148 156)); }
 .md-jump-chip:hover { transform: translateY(-2px); border-color: var(--md-jump-tone); background: color-mix(in oklch, var(--md-jump-tone) 17%, var(--color-card)); }
@@ -59,7 +59,7 @@
 }
 .md-jump-chip-copy { display: grid; gap: 0.1rem; white-space: nowrap; }
 .md-jump-chip-copy strong { font-size: 0.84rem; font-weight: 700; line-height: 1.2; }
-.md-jump-chip-copy small { font-size: 0.74rem; color: var(--color-fg-2); line-height: 1.25; }
+.md-jump-chip-copy small { font-size: 0.75rem; color: var(--color-fg-2); line-height: 1.25; }
 
 .md-advantage-stats { display: flex; flex-wrap: wrap; gap: 1.25rem 1.75rem; }
 .md-advantage-stat { min-width: 7.2rem; }
@@ -78,16 +78,16 @@
   background: var(--color-raised); text-align: left;
   transition: transform 240ms ease, box-shadow 240ms ease, border-color 240ms ease;
 }
-.md-trending-card:hover { transform: translateY(-4px); border-color: var(--color-accent); box-shadow: 0 18px 44px -18px oklch(0.4 0.12 280 / 0.5); }
+.md-trending-card:hover { transform: translateY(-4px); border-color: var(--color-accent); box-shadow: 0 18px 44px -18px oklch(0.4 0.12 245 / 0.5); }
 .md-trending-card img { display: block; aspect-ratio: 4 / 3; width: 100%; object-fit: cover; user-select: none; }
 .md-trending-rank {
   position: absolute; top: 0.55rem; left: 0.55rem; min-width: 1.9rem; height: 1.9rem; display: grid; place-items: center;
-  border-radius: 0.65rem; background: oklch(0.2 0.02 280 / 0.84); color: oklch(0.99 0 0); font-size: 0.8rem; font-weight: 800;
+  border-radius: 0.65rem; background: oklch(0.2 0.02 225 / 0.84); color: var(--color-on-scrim); font-size: 0.8rem; font-weight: 800;
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
 }
 .md-trending-label {
   position: absolute; inset-inline: 0; bottom: 0; padding: 1.6rem 0.7rem 0.6rem;
-  background: linear-gradient(to top, oklch(0.12 0.02 280 / 0.9), transparent); color: oklch(0.99 0 0); font-size: 0.78rem; font-weight: 700;
+  background: linear-gradient(to top, oklch(0.12 0.02 225 / 0.9), transparent); color: var(--color-on-scrim); font-size: 0.78rem; font-weight: 700;
 }
 
 /* 검색 자동완성 */
@@ -95,7 +95,7 @@
 .md-suggest {
   position: absolute; inset-inline: 0; top: calc(100% + 0.35rem); z-index: 30; overflow: hidden;
   border-radius: 0.9rem; border: 1px solid var(--color-line); background: var(--color-panel);
-  box-shadow: 0 24px 60px -24px oklch(0.25 0.08 280 / 0.5);
+  box-shadow: 0 24px 60px -24px oklch(0.25 0.08 245 / 0.5);
 }
 .md-suggest button { display: flex; width: 100%; align-items: center; gap: 0.6rem; min-height: 2.9rem; padding: 0.55rem 0.9rem; font-size: 0.88rem; text-align: left; color: var(--color-fg); }
 .md-suggest button:hover, .md-suggest button[data-active="true"] { background: var(--color-accent-soft); }
@@ -116,7 +116,7 @@
 
 /* 소재 카드 시네마틱 */
 .md-card { transition: transform 240ms ease, box-shadow 240ms ease, border-color 240ms ease; }
-.md-card:hover { transform: translateY(-4px); border-color: var(--color-accent); box-shadow: 0 20px 48px -20px oklch(0.35 0.12 280 / 0.45); }
+.md-card:hover { transform: translateY(-4px); border-color: var(--color-accent); box-shadow: 0 20px 48px -20px oklch(0.35 0.12 245 / 0.45); }
 .md-card .md-card-preview img { transition: transform 320ms ease; }
 .md-card:hover .md-card-preview img { transform: scale(1.05); }
 .md-card-preview { position: relative; overflow: hidden; }

@@ -147,10 +147,10 @@ function ToolchainStartSteps({
         {steps.map((step, index) => (
           <li key={step.title} className={cn("flex w-[82%] min-w-0 shrink-0 snap-start flex-col rounded-2xl border p-4 min-[480px]:w-[60%] sm:p-5 lg:w-auto", step.done ? "border-good/40 bg-good/8" : "border-line bg-panel/65")}>
             <div className="flex items-center justify-between gap-2">
-              <span className={cn("grid size-9 place-items-center rounded-full text-sm font-black", step.done ? "bg-good text-canvas" : "bg-accent-soft text-accent")} aria-hidden="true">
+              <span className={cn("grid size-9 place-items-center rounded-full text-sm font-bold", step.done ? "bg-good text-canvas" : "bg-accent-soft text-accent")} aria-hidden="true">
                 {step.done ? <CheckCircle2 size={17} /> : index + 1}
               </span>
-              <span className={cn("rounded-full px-2.5 py-1 text-[0.7rem] font-bold", step.done ? "bg-good/15 text-fg" : "bg-raised text-fg-2")}>{step.status}</span>
+              <span className={cn("rounded-full px-2.5 py-1 text-xs font-bold", step.done ? "bg-good/15 text-fg" : "bg-raised text-fg-2")}>{step.status}</span>
             </div>
             <h3 className="mt-3 text-base font-bold text-fg">{step.title}</h3>
             <p className="mt-1 flex-1 text-xs leading-5 text-fg-3">{step.body}</p>
@@ -223,7 +223,7 @@ function OverviewContent({
           </span>
           <span
             data-testid="toolchain-rea-pipeline-receipt-status"
-            className="min-w-0 rounded-xl bg-accent/15 px-2.5 py-1 font-mono text-[11px] font-bold leading-snug text-accent break-words [overflow-wrap:anywhere]"
+            className="min-w-0 rounded-xl bg-accent/15 px-2.5 py-1 font-mono text-xs font-bold leading-snug text-accent break-words [overflow-wrap:anywhere]"
           >
             {bridgeTrack === "flamenco-render-queue"
               ? bt("Flamenco·Deadline 분산 3D/6-Pass LT 배치 큐 · 원본 비파괴 격리 보장", "Flamenco/Deadline distributed 3D & 6-Pass LT queue · Non-destructive isolation")
@@ -508,7 +508,7 @@ function EngineCenterContent({
           </div>
         ) : categories.map(({ category, tools }) => (
           <section key={category.id} aria-labelledby={`engine-category-${category.id}`}>
-            <h3 id={`engine-category-${category.id}`} className="mb-2 flex items-center gap-2 text-sm font-black text-fg-2">
+            <h3 id={`engine-category-${category.id}`} className="mb-2 flex items-center gap-2 text-sm font-bold text-fg-2">
               <span className="text-accent"><ToolchainCategoryIcon categoryId={category.id} size={16} /></span>
               {bt(category.name, categoryEnglish(category.id, category.name))}
               <span className="font-semibold text-fg-3">{tools.length}</span>

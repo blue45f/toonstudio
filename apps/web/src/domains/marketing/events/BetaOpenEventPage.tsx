@@ -1,4 +1,3 @@
-/* eslint-disable shadcn/no-raw-colors -- 베타 오픈 캠페인 고정 팔레트(amber·emerald 강조색)는 이 캠페인 자체의 시각 정체성이라 토큰으로 바꾸면 안 된다. 이 페이지는 beta-open-event.css의 --campaign-bg 어두운 캠페인 표면에 올라가므로 앱의 fg/raised 의미 토큰(라이트 테마 기준 근색)으로 치환하면 어두운 배경 위에서 강조색이 사라지거나 대비가 깨진다. share-dialog QR 예외와 같은 유형이다. 예외 원장: docs/SHADCN_RAW_COLORS_EXCEPTIONS.md */
 import { SITE_URL } from "@toonstudio/core/business";
 import {
   ArrowLeft,
@@ -8,7 +7,7 @@ import {
   CalendarClock,
   Gift,
   Infinity as InfinityIcon,
-  Sparkles,
+  Compass,
   UserPlus,
 } from "lucide-react";
 
@@ -84,53 +83,53 @@ export function BetaOpenEventPage() {
       <div aria-hidden className="campaign-beta-open__glow pointer-events-none absolute inset-0" />
       <Container size="wide" className="relative pb-20 pt-6 sm:pb-28">
         <nav className="flex items-center justify-between gap-3" aria-label={text({ ko: "이벤트 탐색", en: "Event navigation" })}>
-          <Link href="/events" className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-white/75 hover:bg-white/8 hover:text-white">
+          <Link href="/events" className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-bold text-on-scrim/85 hover:bg-on-scrim/10 hover:text-on-scrim">
             <ArrowLeft size={16} aria-hidden />{text({ ko: "전체 이벤트", en: "All events" })}
           </Link>
-          <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1.5 text-[0.68rem] font-black tracking-wide text-white/80">BETA OPEN 2026</span>
+          <span className="rounded-full border border-on-scrim/20 bg-on-scrim/10 px-3 py-1.5 text-xs font-bold tracking-wide text-on-scrim/90">BETA OPEN 2026</span>
         </nav>
 
         <section className="grid min-h-[72vh] items-center gap-12 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-amber-200/20 bg-amber-100/10 px-3 py-1.5 text-xs font-black tracking-wide text-amber-100">
-              <Sparkles size={14} aria-hidden /> {text(BETA_OPEN_EVENT.eyebrow)}
+            <p className="inline-flex items-center gap-2 rounded-full border border-[oklch(0.86_0.14_75/0.32)] bg-[oklch(0.86_0.14_75/0.14)] px-3 py-1.5 text-xs font-bold tracking-wide text-[oklch(0.88_0.14_75)]">
+              <Compass size={14} aria-hidden /> {text(BETA_OPEN_EVENT.eyebrow)}
             </p>
-            <h1 className="mt-6 max-w-5xl font-display text-[clamp(3rem,7vw,6.8rem)] font-black leading-[0.92] tracking-[-0.065em] text-white">
+            <h1 className="mt-6 max-w-5xl font-display text-[clamp(3rem,7vw,6.8rem)] font-bold leading-[0.92] tracking-[-0.065em] text-on-scrim">
               {text(BETA_OPEN_EVENT.title)}
             </h1>
-            <p className="mt-7 max-w-2xl text-base leading-8 text-white/68 sm:text-xl">{description}</p>
+            <p className="mt-7 max-w-2xl text-base leading-8 text-on-scrim/85 sm:text-xl">{description}</p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               {!ready ? (
                 <span
                   role="status"
-                  className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-white/40 px-6 text-sm font-black text-black/60"
+                  className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-on-scrim/20 px-6 text-sm font-bold text-on-scrim/85"
                 >
                   {text({ ko: "로그인 상태 확인 중…", en: "Checking your session…" })}
                 </span>
               ) : authenticated ? (
-                <Link href="/studio/new" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-white px-6 text-sm font-black text-black shadow-2xl shadow-black/30 transition-transform hover:-translate-y-0.5">
+                <Link href="/studio/new" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-on-scrim px-6 text-sm font-bold text-scrim shadow-2xl shadow-black/30 transition-transform hover:-translate-y-0.5">
                   {text(BETA_OPEN_EVENT.secondaryCta)}<ArrowRight size={17} aria-hidden />
                 </Link>
               ) : (
-                <button type="button" onClick={openSignup} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-white px-6 text-sm font-black text-black shadow-2xl shadow-black/30 transition-transform hover:-translate-y-0.5">
+                <button type="button" onClick={openSignup} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-on-scrim px-6 text-sm font-bold text-scrim shadow-2xl shadow-black/30 transition-transform hover:-translate-y-0.5">
                   {text(BETA_OPEN_EVENT.primaryCta)}<ArrowRight size={17} aria-hidden />
                 </button>
               )}
-              <a href="#benefits" className="inline-flex min-h-14 items-center justify-center rounded-2xl border border-white/18 bg-white/7 px-6 text-sm font-bold text-white hover:bg-white/12">
+              <a href="#benefits" className="inline-flex min-h-14 items-center justify-center rounded-2xl border border-on-scrim/25 bg-on-scrim/10 px-6 text-sm font-bold text-on-scrim hover:bg-on-scrim/15">
                 {text({ ko: "혜택 자세히 보기", en: "Explore benefits" })}
               </a>
             </div>
 
-            <p className="mt-4 flex items-center gap-2 text-xs leading-5 text-white/48">
+            <p className="mt-4 flex items-center gap-2 text-xs leading-5 text-on-scrim/80">
               <CalendarClock size={14} aria-hidden />
               {text({ ko: "베타 종료일은 추후 안내해요. 확정된 무료 이용 기간은 그대로 보장해요.", en: "The beta end date will be announced later. Confirmed free periods remain honored." })}
             </p>
           </div>
 
           <div className="relative mx-auto w-full max-w-lg">
-            <div aria-hidden className="absolute -inset-6 rounded-[3rem] bg-white/5 blur-2xl" />
-            <figure aria-hidden className="relative mb-5 overflow-hidden rounded-[2rem] border border-white/15">
+            <div aria-hidden className="absolute -inset-6 rounded-[3rem] bg-on-scrim/5 blur-2xl" />
+            <figure aria-hidden className="relative mb-5 overflow-hidden rounded-[2rem] border border-on-scrim/15">
               <img
                 src="/images/hero-studio.webp"
                 alt=""
@@ -139,44 +138,44 @@ export function BetaOpenEventPage() {
                 decoding="async"
               />
             </figure>
-            <div className="relative overflow-hidden rounded-[2.5rem] border border-white/15 bg-white/10 p-6 shadow-xl shadow-black/30 sm:p-8">
+            <div className="relative overflow-hidden rounded-[2.5rem] border border-on-scrim/20 bg-on-scrim/10 p-6 shadow-xl shadow-black/30 sm:p-8">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs font-black tracking-wide text-white/45">{text({ ko: "베타 가입자 혜택", en: "BETA MEMBER BENEFIT" })}</p>
-                  <p className="mt-2 font-display text-5xl font-black tracking-[-0.05em]">{creatorMonths}</p>
-                  <p className="mt-1 text-sm font-bold text-white/65">{text({ ko: "개월 · 최대 무료 이용", en: "months · maximum free access" })}</p>
+                  <p className="text-xs font-bold tracking-wide text-on-scrim/85">{text({ ko: "베타 가입자 혜택", en: "BETA MEMBER BENEFIT" })}</p>
+                  <p className="mt-2 font-display text-5xl font-bold tracking-[-0.05em] text-on-scrim">{creatorMonths}</p>
+                  <p className="mt-1 text-sm font-bold text-on-scrim/85">{text({ ko: "개월 · 최대 무료 이용", en: "months · maximum free access" })}</p>
                 </div>
-                <span className="grid size-16 place-items-center rounded-3xl border border-white/12 bg-white/8"><Gift size={30} aria-hidden /></span>
+                <span className="grid size-16 place-items-center rounded-3xl bg-on-scrim/12 text-on-scrim"><Gift size={30} aria-hidden /></span>
               </div>
               <div className="mt-8 grid gap-3">
-                <div className="rounded-2xl border border-white/10 bg-black/12 p-4">
-                  <p className="text-xs font-bold text-white/48">{text({ ko: "회원가입", en: "Create an account" })}</p>
-                  <p className="mt-1 text-xl font-black">
+                <div className="rounded-2xl bg-scrim/45 p-4">
+                  <p className="text-xs font-bold text-on-scrim/80">{text({ ko: "회원가입", en: "Create an account" })}</p>
+                  <p className="mt-1 text-xl font-bold text-on-scrim">
                     {text({
                       ko: `${signupMonths}개월 전 서비스 무료`,
                       en: `${signupMonths} months of every service free`,
                     })}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-amber-200/20 bg-amber-100/10 p-4">
-                  <p className="text-xs font-bold text-amber-100/65">
+                <div className="rounded-2xl bg-[oklch(0.86_0.14_75/0.14)] p-4">
+                  <p className="text-xs font-bold text-[oklch(0.90_0.13_75)]">
                     {text({
                       ko: `+ 공개 작품 ${publicContentCount}개 · ${publicDays}일 유지`,
                       en: `+ ${publicContentCount} public work · keep it public ${publicDays} days`,
                     })}
                   </p>
-                  <p className="mt-1 text-xl font-black text-amber-50">{text({ ko: "최대 1년으로 확대", en: "Extended to up to 1 year" })}</p>
+                  <p className="mt-1 text-xl font-bold text-[oklch(0.88_0.14_75)]">{text({ ko: "최대 1년으로 확대", en: "Extended to up to 1 year" })}</p>
                 </div>
               </div>
-              <p className="mt-4 text-xs leading-5 text-white/40">{text({ ko: "6개월 + 1년을 합산하지 않아요. 조건 충족 시 가입일 기준 최대 1년으로 확대돼요.", en: "Benefits do not stack. Meeting the creator condition extends access to a maximum of one year from signup." })}</p>
+              <p className="mt-4 text-xs leading-5 text-on-scrim/80">{text({ ko: "6개월 + 1년을 합산하지 않아요. 조건 충족 시 가입일 기준 최대 1년으로 확대돼요.", en: "Benefits do not stack. Meeting the creator condition extends access to a maximum of one year from signup." })}</p>
             </div>
           </div>
         </section>
 
-        <section id="benefits" aria-labelledby="benefits-title" className="scroll-mt-28 border-t border-white/10 py-16 sm:py-20">
+        <section id="benefits" aria-labelledby="benefits-title" className="scroll-mt-28 border-t border-on-scrim/15 py-16 sm:py-20">
           <div className="max-w-3xl">
-            <p className="text-xs font-black tracking-wide text-white/45">FOUNDING CREATOR BENEFITS</p>
-            <h2 id="benefits-title" className="mt-3 font-display text-3xl font-black tracking-[-0.035em] sm:text-5xl">
+            <p className="text-xs font-bold tracking-wide text-on-scrim/80">{text({ ko: "초기 창작자 혜택", en: "FOUNDING CREATOR BENEFITS" })}</p>
+            <h2 id="benefits-title" className="mt-3 font-display text-3xl font-bold tracking-[-0.035em] text-on-scrim sm:text-5xl">
               {text({ ko: "베타에 먼저 온 사람에게 더 오래.", en: "More time for the creators who arrive first." })}
             </h2>
           </div>
@@ -184,54 +183,54 @@ export function BetaOpenEventPage() {
             {BETA_OPEN_EVENT.benefits.map((benefit, index) => {
               const Icon = BENEFIT_ICONS[index] ?? BadgeCheck;
               return (
-                <article key={benefit.id} className="rounded-[2rem] border border-white/10 bg-white/[0.07] p-6 sm:p-7">
-                  <span className="grid size-11 place-items-center rounded-2xl border border-white/10 bg-white/8"><Icon size={20} aria-hidden /></span>
-                  <p className="mt-6 text-xs font-black tracking-[0.1em] text-amber-100/80">{text(benefit.emphasis)}</p>
-                  <h3 className="mt-2 font-display text-2xl font-black tracking-[-0.025em]">{text(benefit.title)}</h3>
-                  <p className="mt-3 text-sm leading-7 text-white/58">{text(benefit.body)}</p>
+                <article key={benefit.id} className="rounded-[2rem] border border-on-scrim/15 bg-on-scrim/[0.07] p-6 sm:p-7">
+                  <span className="grid size-11 place-items-center rounded-2xl bg-on-scrim/12 text-on-scrim"><Icon size={20} aria-hidden /></span>
+                  <p className="mt-6 text-xs font-bold tracking-[0.08em] text-[oklch(0.88_0.14_75)]">{text(benefit.emphasis)}</p>
+                  <h3 className="mt-2 font-display text-2xl font-bold tracking-[-0.025em] text-on-scrim">{text(benefit.title)}</h3>
+                  <p className="mt-3 text-sm leading-7 text-on-scrim/82">{text(benefit.body)}</p>
                 </article>
               );
             })}
           </div>
         </section>
 
-        <section className="grid gap-8 border-t border-white/10 py-16 lg:grid-cols-[0.7fr_1.3fr] lg:py-20" aria-labelledby="event-notice-title">
+        <section className="grid gap-8 border-t border-on-scrim/15 py-16 lg:grid-cols-[0.7fr_1.3fr] lg:py-20" aria-labelledby="event-notice-title">
           <div>
-            <p className="text-xs font-black tracking-wide text-white/45">FAIR & CLEAR</p>
-            <h2 id="event-notice-title" className="mt-3 font-display text-3xl font-black tracking-[-0.035em]">
+            <p className="text-xs font-bold tracking-wide text-on-scrim/80">{text({ ko: "투명한 운영 기준", en: "FAIR & CLEAR" })}</p>
+            <h2 id="event-notice-title" className="mt-3 font-display text-3xl font-bold tracking-[-0.035em] text-on-scrim">
               {text({ ko: "무료 혜택, 이렇게 운영해요.", en: "How the free benefit works." })}
             </h2>
           </div>
           <ul className="grid gap-3">
             {BETA_OPEN_EVENT.notices.map((notice) => (
-              <li key={notice.ko} className="flex gap-3 rounded-2xl border border-white/9 bg-white/[0.045] p-4 text-sm leading-7 text-white/62">
-                <BadgeCheck size={18} className="mt-1 shrink-0 text-emerald-300" aria-hidden />
+              <li key={notice.ko} className="flex gap-3 rounded-2xl border border-on-scrim/14 bg-on-scrim/[0.05] p-4 text-sm leading-7 text-on-scrim/85">
+                <BadgeCheck size={18} className="mt-1 shrink-0 text-[oklch(0.82_0.14_158)]" aria-hidden />
                 <span>{text(notice)}</span>
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="rounded-[2.5rem] border border-white/12 bg-white/[0.075] p-7 text-center shadow-2xl shadow-black/20 sm:p-12">
-          <p className="text-xs font-black tracking-wide text-amber-100/75">START DURING BETA</p>
-          <h2 className="mx-auto mt-3 max-w-4xl font-display text-3xl font-black tracking-[-0.04em] sm:text-5xl">
+        <section className="rounded-[2.5rem] border border-on-scrim/18 bg-on-scrim/[0.08] p-7 text-center shadow-2xl shadow-black/20 sm:p-12">
+          <p className="text-xs font-bold tracking-wide text-[oklch(0.88_0.14_75)]">{text({ ko: "베타 기간 무료 시작", en: "START DURING BETA" })}</p>
+          <h2 className="mx-auto mt-3 max-w-4xl font-display text-3xl font-bold tracking-[-0.04em] text-on-scrim sm:text-5xl">
             {text({ ko: "지금은 무료. 시작하기 가장 좋은 때예요.", en: "It is free now. This is the best time to begin." })}
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/58">{description}</p>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-on-scrim/82">{description}</p>
           <div className="mt-7 flex justify-center">
             {!ready ? (
               <span
                 role="status"
-                className="inline-flex min-h-14 items-center gap-2 rounded-2xl bg-white/40 px-6 text-sm font-black text-black/60"
+                className="inline-flex min-h-14 items-center gap-2 rounded-2xl bg-on-scrim/20 px-6 text-sm font-bold text-on-scrim/85"
               >
                 {text({ ko: "로그인 상태 확인 중…", en: "Checking your session…" })}
               </span>
             ) : authenticated ? (
-              <Link href="/studio/new" className="inline-flex min-h-14 items-center gap-2 rounded-2xl bg-white px-6 text-sm font-black text-black">
+              <Link href="/studio/new" className="inline-flex min-h-14 items-center gap-2 rounded-2xl bg-on-scrim px-6 text-sm font-bold text-scrim">
                 {text(BETA_OPEN_EVENT.secondaryCta)}<ArrowRight size={17} aria-hidden />
               </Link>
             ) : (
-              <button type="button" onClick={openSignup} className="inline-flex min-h-14 items-center gap-2 rounded-2xl bg-white px-6 text-sm font-black text-black">
+              <button type="button" onClick={openSignup} className="inline-flex min-h-14 items-center gap-2 rounded-2xl bg-on-scrim px-6 text-sm font-bold text-scrim">
                 {text(BETA_OPEN_EVENT.primaryCta)}<ArrowRight size={17} aria-hidden />
               </button>
             )}

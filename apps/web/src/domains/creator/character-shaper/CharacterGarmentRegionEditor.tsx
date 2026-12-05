@@ -135,14 +135,14 @@ export function CharacterGarmentRegionEditor({
         <MousePointerClick size={13} aria-hidden />
         {pickArmed ? "뷰포트에서 고르는 중 · 끄기" : "뷰포트에서 고르기"}
       </button>
-      <p id={statusId} role="status" aria-live="polite" className="min-h-4 text-[0.66rem] text-fg-3">{status}</p>
+      <p id={statusId} role="status" aria-live="polite" className="min-h-4 text-xs text-fg-3">{status}</p>
       {groups.map((group) => (
         <fieldset key={group.id} className="space-y-1" data-testid={`shaper-garment-region-group-${group.id}`}>
-          <legend className="text-[0.66rem] font-bold text-fg-3">{group.title}</legend>
+          <legend className="text-xs font-bold text-fg-3">{group.title}</legend>
           {group.rows.map((row) => {
             const active = row.id === selected?.id;
             return (
-              <label key={row.id} className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-2 text-[0.7rem] font-semibold",
+              <label key={row.id} className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-2 text-xs font-semibold",
                 "focus-within:outline focus-within:outline-2 focus-within:outline-accent",
                 active ? "border-accent bg-accent-soft/60 text-accent" : "border-line bg-panel text-fg-2")}>
                 <input type="radio" name={groupName} className="sr-only" checked={active} disabled={locked}
@@ -150,8 +150,8 @@ export function CharacterGarmentRegionEditor({
                 <span aria-hidden className="size-6 shrink-0 rounded-md border-2"
                   style={{ backgroundColor: row.color, borderColor: garmentSwatchRingColor(row.color) }} />
                 <span className="min-w-0 flex-1 truncate">{row.label}</span>
-                <span className="font-mono text-[0.62rem] text-fg-3">{row.color.toUpperCase()}</span>
-                {row.pattern ? <span className="text-[0.6rem] text-fg-3">{PATTERN_LABELS[row.pattern.kind]}</span> : null}
+                <span className="font-mono text-xs text-fg-3">{row.color.toUpperCase()}</span>
+                {row.pattern ? <span className="text-xs text-fg-3">{PATTERN_LABELS[row.pattern.kind]}</span> : null}
               </label>
             );
           })}
@@ -161,7 +161,7 @@ export function CharacterGarmentRegionEditor({
         <div className="space-y-2 rounded-xl border border-line/70 bg-card/70 p-2.5" data-testid="shaper-garment-region-editor">
           <CharacterColorControl label={`${selected.label} 부위`} value={selected.color} disabled={locked}
             onCommit={(color) => commitColor(selected, color)} />
-          <label className="flex min-h-11 items-center gap-2 text-[0.7rem] text-fg-2">
+          <label className="flex min-h-11 items-center gap-2 text-xs text-fg-2">
             <input type="checkbox" checked={matchSameColor} disabled={locked} onChange={(event) => setMatchSameColor(event.target.checked)} />
             같은 색 영역 함께 바꾸기
           </label>
@@ -173,7 +173,7 @@ export function CharacterGarmentRegionEditor({
             이 부위를 기본값으로
           </button>
           {selected.target.kind === "costume" ? (
-            <label className="block space-y-1 text-[0.7rem] text-fg-2">
+            <label className="block space-y-1 text-xs text-fg-2">
               <span>영역 이름</span>
               <input key={selected.id} type="text" defaultValue={selected.label} disabled={locked} maxLength={GARMENT_PATTERN_LIMITS.costumeRegionLabelMaxLength}
                 className={cn(FIELD, STUDIO_FOCUS_RING)}
@@ -182,7 +182,7 @@ export function CharacterGarmentRegionEditor({
             </label>
           ) : (
             <>
-              <label className="block space-y-1 text-[0.7rem] text-fg-2">
+              <label className="block space-y-1 text-xs text-fg-2">
                 <span>무늬</span>
                 <select value={pattern?.kind ?? "none"} disabled={locked} className={cn(FIELD, STUDIO_FOCUS_RING)}
                   onChange={(event) => {
@@ -196,9 +196,9 @@ export function CharacterGarmentRegionEditor({
                   ))}
                 </select>
               </label>
-              <label className="block space-y-1 text-[0.7rem] text-fg-2">
+              <label className="block space-y-1 text-xs text-fg-2">
                 <span>이미지 고르기(PNG · JPEG · WebP, 기기 안에서만 줄여 저장해요)</span>
-                <input type="file" accept="image/png,image/jpeg,image/webp" disabled={locked} className="block w-full text-[0.66rem]"
+                <input type="file" accept="image/png,image/jpeg,image/webp" disabled={locked} className="block w-full text-xs"
                   onChange={(event) => {
                     const file = event.target.files?.[0];
                     event.target.value = "";
@@ -212,7 +212,7 @@ export function CharacterGarmentRegionEditor({
               {pattern ? (
                 <div className="space-y-2" data-testid="shaper-garment-pattern-controls">
                   {pattern.kind === "image" ? (
-                    <label className="block space-y-1 text-[0.7rem] text-fg-2">
+                    <label className="block space-y-1 text-xs text-fg-2">
                       <span>이미지 입히는 방식</span>
                       <select value={pattern.image?.mode ?? "tile"} disabled={locked} className={cn(FIELD, STUDIO_FOCUS_RING)}
                         onChange={(event) => pattern.image && updatePattern({ image: { ...pattern.image, mode: event.target.value === "decal" ? "decal" : "tile" } })}>
@@ -243,7 +243,7 @@ export function CharacterGarmentRegionEditor({
                     onCommit={(x) => updatePattern({ offset: [x, pattern.offset[1]] })} />
                   <CharacterRangeControl label="세로 위치" value={pattern.offset[1]} min={0} max={0.99} step={0.01} defaultValue={0} disabled={locked}
                     onCommit={(y) => updatePattern({ offset: [pattern.offset[0], y] })} />
-                  <label className="block space-y-1 text-[0.7rem] text-fg-2">
+                  <label className="block space-y-1 text-xs text-fg-2">
                     <span>입히는 방법</span>
                     <select value={pattern.projection} disabled={locked} className={cn(FIELD, STUDIO_FOCUS_RING)}
                       onChange={(event) => updatePattern({ projection: event.target.value === "uv" || event.target.value === "triplanar" ? event.target.value : "auto" })}>
@@ -256,7 +256,7 @@ export function CharacterGarmentRegionEditor({
               ) : null}
             </>
           )}
-          <p className="text-[0.62rem] text-fg-3">
+          <p className="text-xs text-fg-3">
             무늬는 기본색 텍스처로만 들어가 툰 음영 · 하이라이트 경계는 그대로예요.
             {selected.target.kind === "wardrobe" ? ` 고른 부위: ${GARMENT_REGION_LABELS[selected.target.region]}.` : " 원본 의상 영역은 색과 이름만 바꿀 수 있어요."}
           </p>

@@ -80,7 +80,7 @@ export function ScoreBreakdown({
                   `Why this rank · ${AXIS_EN_LABEL[activeAxis]} breakdown`,
                 )}
               </p>
-              <p className="text-[0.7rem] text-fg-3 break-keep">
+              <p className="text-xs text-fg-3 break-keep">
                 {bt(
                   "점수에 기여한 지표를 8개 관점별로 투명하게 공개해요",
                   "Transparent factor breakdown across all 8 ranking perspectives",
@@ -90,7 +90,7 @@ export function ScoreBreakdown({
           </div>
           <Link
             href="/guide"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-[0.72rem] font-semibold text-accent hover:underline"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-accent hover:underline"
           >
             {bt("산정 방식", "Methodology")}
             <ArrowUpRight size={12} aria-hidden="true" />
@@ -167,8 +167,8 @@ export function ScoreBreakdown({
           ))}
         </dl>
 
-        <p className="mt-2.5 font-mono text-[0.7rem] leading-relaxed text-fg-3 break-keep">
-          <span className="eyebrow mr-1.5 text-[0.58rem] text-accent">
+        <p className="mt-2.5 font-mono text-xs leading-relaxed text-fg-3 break-keep">
+          <span className="eyebrow mr-1.5 text-xs text-accent">
             {bt("산식", "Formula")}
           </span>
           {meta.formula}

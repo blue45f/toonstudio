@@ -1,4 +1,4 @@
-import { Type, Sparkles } from "lucide-react";
+import { Type, Compass } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -48,7 +48,7 @@ export function StudioBg3dTextExtruderPanel({
     <div className="flex flex-col gap-3 p-3 text-xs text-fg">
       {/* SFX Quick Presets */}
       <div>
-        <span className="mb-1.5 block text-[0.7rem] font-semibold text-fg-2">
+        <span className="mb-1.5 block text-xs font-semibold text-fg-2">
           웹툰 액션/감정 효과음 프리셋 (원클릭)
         </span>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
@@ -58,14 +58,14 @@ export function StudioBg3dTextExtruderPanel({
               type="button"
               disabled={disabled}
               onClick={() => handleSelectPreset(preset)}
-              className={`flex flex-col items-center justify-center rounded-lg border p-1.5 transition-all ${
+              className={`flex flex-col items-center justify-center rounded-lg border p-1.5 transition-[background-color,border-color,color,transform,opacity] ${
                 inputText === preset.text
                   ? "border-accent bg-accent/15 text-accent shadow-sm"
                   : "border-line bg-card text-fg hover:bg-raised"
               }`}
             >
-              <span className="text-xs font-black">{preset.text}</span>
-              <span className="text-[0.6rem] text-fg-3">{preset.category}</span>
+              <span className="text-xs font-bold">{preset.text}</span>
+              <span className="text-xs text-fg-3">{preset.category}</span>
             </button>
           ))}
         </div>
@@ -87,7 +87,7 @@ export function StudioBg3dTextExtruderPanel({
 
         {/* Style Selector */}
         <div>
-          <span className="mb-1 block text-[0.68rem] text-fg-2">효과음 폰트 스타일:</span>
+          <span className="mb-1 block text-xs text-fg-2">효과음 폰트 스타일:</span>
           <div className="grid grid-cols-3 gap-1">
             {[
               { id: "manga-impact", label: "타격 임팩트 (두꺼움)" },
@@ -102,7 +102,7 @@ export function StudioBg3dTextExtruderPanel({
                 type="button"
                 disabled={disabled}
                 onClick={() => setSelectedStyle(style.id as SfxStyleKind)}
-                className={`rounded border p-1 text-center text-[0.62rem] font-semibold transition-all ${
+                className={`rounded border p-1 text-center text-xs font-semibold transition-[background-color,border-color,color,transform,opacity] ${
                   selectedStyle === style.id
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -117,7 +117,7 @@ export function StudioBg3dTextExtruderPanel({
         {/* Sliders: Extrude Depth, Bevel, Letter Spacing & Arc Bending */}
         <div className="mt-1 flex flex-col gap-2 border-t border-line/50 pt-2">
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">입체 두께 (Extrude):</span>
+            <span className="text-xs text-fg-2">입체 두께 (Extrude):</span>
             <div className="flex items-center gap-2">
               <input
                 type="range"
@@ -135,7 +135,7 @@ export function StudioBg3dTextExtruderPanel({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">베벨 모따기 (Bevel):</span>
+            <span className="text-xs text-fg-2">베벨 모따기 (Bevel):</span>
             <div className="flex items-center gap-2">
               <input
                 type="range"
@@ -153,7 +153,7 @@ export function StudioBg3dTextExtruderPanel({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">자간 간격 (Spacing):</span>
+            <span className="text-xs text-fg-2">자간 간격 (Spacing):</span>
             <div className="flex items-center gap-2">
               <input
                 type="range"
@@ -171,7 +171,7 @@ export function StudioBg3dTextExtruderPanel({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] text-fg-2">곡선 휘어짐 (Arc):</span>
+            <span className="text-xs text-fg-2">곡선 휘어짐 (Arc):</span>
             <div className="flex items-center gap-2">
               <input
                 type="range"
@@ -195,9 +195,9 @@ export function StudioBg3dTextExtruderPanel({
         type="button"
         disabled={disabled || !inputText.trim()}
         onClick={handleGenerate}
-        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.72rem] font-bold text-on-accent shadow-sm transition-all hover:bg-accent/90 disabled:opacity-50"
+        className="flex items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-xs font-bold text-on-accent shadow-sm transition-[background-color,border-color,color,transform,opacity] hover:bg-accent/90 disabled:opacity-50"
       >
-        <Sparkles className="size-3.5" />
+        <Compass className="size-3.5" />
         <span>3D 텍스트 / 효과음 씬에 추가</span>
       </button>
     </div>

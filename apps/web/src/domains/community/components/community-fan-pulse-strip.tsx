@@ -5,7 +5,7 @@
  * 1탭 접힘 영역('한 줄 응원 남기기')에 수납해 모바일에서도 답답하지 않게 구성한다.
  */
 
-import { ChevronDown, Flame, HeartHandshake, Palette, Send, Sparkles, X } from "lucide-react";
+import { ChevronDown, Flame, HeartHandshake, Palette, Send, Star, X } from "lucide-react";
 import { useState, type CSSProperties, type FormEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -26,7 +26,7 @@ import "../community-kinetic-fx.css";
 
 const MOOD_ICONS = {
   "art-peak": Palette,
-  "next-episode": Sparkles,
+  "next-episode": Star,
   goosebumps: Flame,
   "deadline-cheer": HeartHandshake,
 } as const;
@@ -99,7 +99,7 @@ export function CommunityFanPulseStrip() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-1.5 text-sm font-semibold text-fg sm:text-base">
-            <HeartHandshake size={16} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden="true" />
+            <HeartHandshake size={16} strokeWidth={1.5} className="shrink-0 text-pigment-collab" aria-hidden="true" />
             {t("작가 응원하기", "Cheer creators")}
           </h2>
           <p className="mt-0.5 text-xs text-fg-2">
@@ -237,7 +237,7 @@ export function CommunityFanPulseStrip() {
                 return (
                   <li
                     key={note.id}
-                    className="community-pop-badge inline-flex max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 py-1.5 text-xs text-fg"
+                    className="community-pop-badge inline-flex max-w-full items-center gap-2 rounded-xl bg-raised/65 px-3 py-1.5 text-xs text-fg"
                   >
                     <span
                       aria-hidden="true"

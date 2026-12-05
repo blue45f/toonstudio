@@ -273,7 +273,7 @@ function RendererPanel() {
           {RENDER_STAGES.map((stage, index) => (
             <li key={stage.step.ko} className="flex flex-1 flex-col">
               <div className="flex flex-1 flex-col rounded-2xl border border-line/60 bg-card/70 p-4">
-                <span className="font-display text-[0.66rem] font-black tracking-[0.16em] text-accent">
+                <span className="font-display text-xs font-bold tracking-[0.16em] text-accent">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <p className="mt-2 text-sm font-bold text-fg">{bi(stage.step.ko, stage.step.en)}</p>
@@ -309,7 +309,7 @@ function RendererPanel() {
             <tr className="border-b border-line/70 bg-panel/80">
               {[bi("기술", "Technology"), bi("쉬운 설명", "In plain words"), bi("강점", "Strength"), bi("잘 맞는 경우", "Good fit"), bi("성숙도·적용 범위", "Maturity and scope")].map(
                 (header) => (
-                  <th key={header} scope="col" className="px-4 py-3.5 text-xs font-black tracking-wide text-fg-2">
+                  <th key={header} scope="col" className="px-4 py-3.5 text-xs font-bold tracking-wide text-fg-2">
                     {header}
                   </th>
                 ),
@@ -327,11 +327,11 @@ function RendererPanel() {
                 <td className="px-4 py-3.5 align-top text-xs leading-6 text-fg-3">{bi(row.fit.ko, row.fit.en)}</td>
                 <td className="min-w-[16rem] px-4 py-3.5 align-top text-xs leading-6 text-fg-2">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <span className={cx("inline-flex min-h-6 items-center rounded-full border px-2.5 text-[0.7rem] font-black", STATUS_TONE_CLASS[row.status.tone])}>
+                    <span className={cx("inline-flex min-h-6 items-center rounded-full border px-2.5 text-xs font-bold", STATUS_TONE_CLASS[row.status.tone])}>
                       {bi(row.status.level.ko, row.status.level.en)}
                     </span>
                     {row.status.registry ? (
-                      <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-[0.66rem] text-fg-3">{row.status.registry}</code>
+                      <code className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs text-fg-3">{row.status.registry}</code>
                     ) : null}
                   </span>
                   <span className="mt-2 block">{bi(row.status.scope.ko, row.status.scope.en)}</span>

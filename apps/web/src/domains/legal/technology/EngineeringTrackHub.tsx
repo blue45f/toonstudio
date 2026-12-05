@@ -53,14 +53,24 @@ function QuickCourseCard({
         data-quick-course={course.id}
         data-highlighted={highlighted ? "true" : undefined}
         className={cx(
-          "flex w-full flex-col gap-3 rounded-3xl border p-5 transition-colors",
+          "relative flex w-full flex-col gap-3 overflow-hidden rounded-2xl p-5 transition-colors",
           highlighted
-            ? "border-accent bg-accent-soft/35 shadow-sm"
-            : "border-line/70 bg-card/70 hover:border-accent/45",
+            ? "bg-[var(--spectrum-pigment-3d-soft)] ring-1 ring-inset ring-[var(--spectrum-pigment-3d-border)]"
+            : "bg-raised/60 hover:bg-raised/85",
         )}
       >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+          style={{
+            background: highlighted
+              ? "var(--spectrum-pigment-3d)"
+              : "linear-gradient(90deg, var(--spectrum-pigment-3d), var(--spectrum-pigment-collab))",
+            opacity: highlighted ? 1 : 0.45,
+          }}
+        />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-black text-fg-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg-2">
             <Clock3 size={13} aria-hidden="true" />
             {bi(course.durationBadge.ko, course.durationBadge.en)}
           </span>
@@ -71,7 +81,7 @@ function QuickCourseCard({
         </div>
 
         <div className="grid gap-1.5">
-          <h3 className="text-lg font-black tracking-tight text-fg">
+          <h3 className="text-lg font-bold tracking-tight text-fg">
             {bi(course.title.ko, course.title.en)}
           </h3>
           <p className="text-sm leading-6 text-fg-2">
@@ -95,7 +105,7 @@ function QuickCourseCard({
               <Link
                 key={link.href}
                 href={link.href}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel/75 px-3 py-2 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-card/85 px-3 py-2 text-xs font-bold text-fg-2 transition-colors hover:bg-card hover:text-[var(--spectrum-pigment-3d)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {bi(link.label.ko, link.label.en)}
               </Link>
@@ -110,12 +120,18 @@ function QuickCourseCard({
 function HubTrackCard({
   track,
   highlighted,
+  index,
 }: {
   readonly track: EngineeringHubTrack;
   readonly highlighted: boolean;
+  readonly index: number;
 }) {
   const TrackIcon = track.icon;
   const headingId = `engineering-hub-track-${track.id}`;
+  const isCobalt = index % 2 === 0;
+  const accentVar = isCobalt ? "var(--spectrum-pigment-3d)" : "var(--spectrum-pigment-collab)";
+  const accentSoftVar = isCobalt ? "var(--spectrum-pigment-3d-soft)" : "var(--spectrum-pigment-collab-soft)";
+  const accentBorderVar = isCobalt ? "var(--spectrum-pigment-3d-border)" : "var(--spectrum-pigment-collab-border)";
 
   return (
     <li className="flex">
@@ -124,15 +140,24 @@ function HubTrackCard({
         data-hub-track={track.id}
         data-highlighted={highlighted ? "true" : undefined}
         className={cx(
-          "flex w-full flex-col gap-4 rounded-3xl border p-5 transition-colors sm:p-6",
+          "relative flex w-full flex-col gap-4 overflow-hidden rounded-3xl border p-5 transition-colors sm:p-6",
           highlighted
-            ? "border-accent bg-accent-soft/25 shadow-sm"
+            ? "bg-card shadow-sm"
             : "border-line/70 bg-panel/65",
         )}
+        style={highlighted ? { borderColor: accentBorderVar } : undefined}
       >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
+          style={{ background: accentVar, opacity: highlighted ? 1 : 0.65 }}
+        />
         <header className="grid gap-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-card px-3 py-1 font-display text-xs font-black text-accent">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-display text-xs font-bold"
+              style={{ backgroundColor: accentSoftVar, color: accentVar }}
+            >
               <TrackIcon size={14} aria-hidden="true" />
               {formatI18nTemplate(String(bi("트랙 {value0}", "Track {value0}")), { value0: track.number })}
             </span>
@@ -140,7 +165,7 @@ function HubTrackCard({
               {bi(track.audience.ko, track.audience.en)}
             </span>
           </div>
-          <h3 id={headingId} className="mt-1 text-xl font-black tracking-tight text-fg">
+          <h3 id={headingId} className="mt-1 text-xl font-bold tracking-tight text-fg">
             {bi(track.label.ko, track.label.en)}
           </h3>
           <p className="text-sm leading-6 text-fg-2">
@@ -158,18 +183,37 @@ function HubTrackCard({
               <li key={href}>
                 <Link
                   href={href}
-                  className="group flex min-h-11 items-center gap-3 rounded-2xl border border-line/65 bg-card/75 px-3.5 py-2.5 transition-colors hover:border-accent/50 hover:bg-raised/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className={cx(
+                    "group flex min-h-11 items-center gap-3 rounded-2xl bg-raised/60 px-3.5 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    isCobalt
+                      ? "hover:bg-[var(--spectrum-pigment-3d-soft)]"
+                      : "hover:bg-[var(--spectrum-pigment-collab-soft)]",
+                  )}
                 >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-line bg-panel text-fg-3 group-hover:text-accent">
+                  <span
+                    className={cx(
+                      "grid size-8 shrink-0 place-items-center rounded-xl bg-card/85 text-fg-3 transition-colors",
+                      isCobalt
+                        ? "group-hover:text-[var(--spectrum-pigment-3d)]"
+                        : "group-hover:text-[var(--spectrum-pigment-collab)]",
+                    )}
+                  >
                     <Icon size={15} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="text-sm font-black text-fg group-hover:text-accent">
+                      <span
+                        className={cx(
+                          "text-sm font-bold text-fg transition-colors",
+                          isCobalt
+                            ? "group-hover:text-[var(--spectrum-pigment-3d)]"
+                            : "group-hover:text-[var(--spectrum-pigment-collab)]",
+                        )}
+                      >
                         {bi(label.ko, label.en)}
                       </span>
                       {meta ? (
-                        <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.68rem] font-bold text-fg-3">
+                        <span className="rounded-full bg-card/85 px-2 py-0.5 text-xs font-bold text-fg-2">
                           {meta}
                         </span>
                       ) : null}
@@ -180,7 +224,12 @@ function HubTrackCard({
                   </span>
                   <ArrowRight
                     size={15}
-                    className="shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5 group-hover:text-accent motion-reduce:transform-none"
+                    className={cx(
+                      "shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none",
+                      isCobalt
+                        ? "group-hover:text-[var(--spectrum-pigment-3d)]"
+                        : "group-hover:text-[var(--spectrum-pigment-collab)]",
+                    )}
                     aria-hidden="true"
                   />
                 </Link>
@@ -213,7 +262,7 @@ export function EngineeringTrackHub({ className }: { readonly className?: string
     >
       <div className="grid gap-4 rounded-2xl border border-line bg-panel p-5 sm:p-7">
         <div className="grid gap-2">
-          <h2 id="engineering-track-hub-title" className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
+          <h2 id="engineering-track-hub-title" className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             {formatI18nTemplate(
               String(bi("{value0}개 기술 문서를 4개 트랙으로 정리했습니다", "{value0} engineering pages organized into 4 clear tracks")),
               { value0: HUB_TRACK_TOTAL_PAGES },
@@ -271,7 +320,7 @@ export function EngineeringTrackHub({ className }: { readonly className?: string
             <div
               role="region"
               aria-label={bi("선택한 역할 추천 바로가기", "Recommended links for selected role")}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-card/85 px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[var(--spectrum-pigment-3d-soft)] px-4 py-3"
             >
               <p className="text-sm font-bold text-fg">
                 {bi(activeRole.question.ko, activeRole.question.en)}
@@ -281,7 +330,7 @@ export function EngineeringTrackHub({ className }: { readonly className?: string
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/40 bg-accent-soft px-3.5 py-2 text-xs font-black text-accent transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-card px-3.5 py-2 text-xs font-bold text-[var(--spectrum-pigment-3d)] transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {bi(link.label.ko, link.label.en)}
                     <ArrowRight size={13} aria-hidden="true" />
@@ -304,10 +353,11 @@ export function EngineeringTrackHub({ className }: { readonly className?: string
       </div>
 
       <ul aria-label={bi("4개 기술 트랙", "Four technology tracks")} className="grid gap-4 md:grid-cols-2">
-        {ENGINEERING_HUB_TRACKS.map((track) => (
+        {ENGINEERING_HUB_TRACKS.map((track, index) => (
           <HubTrackCard
             key={track.id}
             track={track}
+            index={index}
             highlighted={activeRole?.trackId === track.id}
           />
         ))}
@@ -340,7 +390,7 @@ export function EngineeringTrackSiblingBar({
         className,
       )}
     >
-      <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 pr-1 text-xs font-black text-accent">
+      <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 pr-1 text-xs font-bold text-accent">
         <TrackIcon size={14} aria-hidden="true" />
         <span className="whitespace-nowrap">
           {formatI18nTemplate(String(bi("트랙 {value0} · {value1}", "Track {value0} · {value1}")), {
@@ -358,7 +408,7 @@ export function EngineeringTrackSiblingBar({
           if (isCurrent) {
             return (
               <li key={href} className="shrink-0">
-                <span className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-accent/40 bg-accent-soft px-3 text-xs font-black text-accent">
+                <span className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-accent/40 bg-accent-soft px-3 text-xs font-bold text-accent">
                   {bi(label.ko, label.en)}
                 </span>
               </li>

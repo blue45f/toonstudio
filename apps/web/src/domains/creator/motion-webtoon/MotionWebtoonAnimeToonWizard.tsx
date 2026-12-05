@@ -7,6 +7,7 @@
  * 영상 렌더링·음성 합성은 하지 않는다는 점을 화면에 정직하게 밝힌다.
  */
 
+import { Clapperboard, Film } from "lucide-react";
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
@@ -75,7 +76,8 @@ export function MotionWebtoonAnimeToonWizard(
     return (
       <div className="mw-anime-toon-entry">
         <button type="button" className="mw-cta-primary" onClick={() => setOpen(true)}>
-          {t(AL.entryCta.titleKo, AL.entryCta.titleEn)}
+          <Film size={18} aria-hidden="true" />
+          <span>{t(AL.entryCta.titleKo, AL.entryCta.titleEn)}</span>
         </button>
       </div>
     );
@@ -175,7 +177,8 @@ export function MotionWebtoonAnimeToonWizard(
               className="mw-cta-primary"
               onClick={() => setState((prev) => generateAnimeToonDraft(prev))}
             >
-              {t(AL.generateCta.titleKo, AL.generateCta.titleEn)}
+              <Clapperboard size={18} aria-hidden="true" />
+              <span>{t(AL.generateCta.titleKo, AL.generateCta.titleEn)}</span>
             </button>
           </div>
         </div>

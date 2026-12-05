@@ -169,7 +169,7 @@ export function PresentationLayer({
         {helpOpen ? (
           <div className="deck-present__overlay" role="region" aria-label={bi("단축키 도움말", "Shortcut help")}>
             <div className="mx-auto grid max-w-3xl gap-4">
-              <p className="text-lg font-black text-fg">{bi("발표 단축키", "Presentation shortcuts")}</p>
+              <p className="text-lg font-bold text-fg">{bi("발표 단축키", "Presentation shortcuts")}</p>
               <DeckShortcutList />
             </div>
           </div>

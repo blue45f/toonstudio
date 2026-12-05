@@ -87,7 +87,7 @@ export function RevenueChart({ data, className }: RevenueChartProps) {
               x={bar.x + BAR_WIDTH / 2}
               y={CHART_HEIGHT + 16}
               textAnchor="middle"
-              className="fill-fg-3 text-[11px]"
+              className="fill-fg-3 text-xs"
             >
               {bar.label}월
             </text>
@@ -96,7 +96,7 @@ export function RevenueChart({ data, className }: RevenueChartProps) {
                 x={bar.x + BAR_WIDTH / 2}
                 y={Math.max(12, bar.y - 6)}
                 textAnchor="middle"
-                className="fill-fg text-[11px] font-semibold"
+                className="fill-fg text-xs font-semibold"
               >
                 {formatShort(bar.amount)}
               </text>

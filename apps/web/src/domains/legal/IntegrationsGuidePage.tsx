@@ -145,7 +145,7 @@ export function IntegrationsGuidePage() {
       {/* Hero */}
       <header className="ig-hero space-y-4">
         <div className="max-w-3xl space-y-3">
-          <h1 className="font-display text-2xl font-black tracking-tight text-fg [text-wrap:balance] sm:text-4xl">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-fg [text-wrap:balance] sm:text-4xl">
             {ko ? "외부 도구 연결" : "Connect other tools"}
           </h1>
           <p className="text-sm leading-7 text-fg-2 sm:text-base">
@@ -359,7 +359,7 @@ export function IntegrationsGuidePage() {
 
               <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 {MCP_3D_BRIDGE_STEPS.map((step) => (
-                  <li key={step.step} className="ig-card ig-card--lift flex flex-col gap-2.5 p-4">
+                  <li key={step.step} className="ig-step-tile flex flex-col gap-2.5 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent-soft font-mono text-xs font-bold tabular-nums text-accent">
                         {step.step}
@@ -368,7 +368,7 @@ export function IntegrationsGuidePage() {
                     </div>
                     <h4 className="text-sm font-bold text-fg">{pick(step.title)}</h4>
                     <p className="text-xs leading-5 text-fg-2">{pick(step.body)}</p>
-                    <span className="mt-auto border-t border-line/60 pt-2 text-[11px] font-semibold text-fg-3">
+                    <span className="mt-auto border-t border-line/60 pt-2 text-xs font-semibold text-fg-3">
                       {pick(step.detail)}
                     </span>
                   </li>
@@ -468,7 +468,7 @@ export function IntegrationsGuidePage() {
 
               <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 {HOME_GPU_OFFLOAD_STEPS.map((step) => (
-                  <li key={step.step} className="ig-card ig-card--lift flex flex-col gap-2.5 p-4">
+                  <li key={step.step} className="ig-step-tile flex flex-col gap-2.5 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent-soft font-mono text-xs font-bold tabular-nums text-accent">
                         {step.step}
@@ -477,7 +477,7 @@ export function IntegrationsGuidePage() {
                     </div>
                     <h4 className="text-sm font-bold text-fg">{pick(step.title)}</h4>
                     <p className="text-xs leading-5 text-fg-2">{pick(step.body)}</p>
-                    <span className="mt-auto border-t border-line/60 pt-2 text-[11px] font-semibold text-fg-3">
+                    <span className="mt-auto border-t border-line/60 pt-2 text-xs font-semibold text-fg-3">
                       {pick(step.detail)}
                     </span>
                   </li>

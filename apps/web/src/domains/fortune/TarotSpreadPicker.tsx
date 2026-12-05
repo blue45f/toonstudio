@@ -19,7 +19,7 @@ function MiniCard({ x, y, w = 10, h = 15, highlight = false }: { x: number; y: n
       width={w}
       height={h}
       rx="1.5"
-      fill={highlight ? "#f59e0b" : "#2a2440"}
+      fill={highlight ? "var(--color-warn)" : "oklch(0.24 0.03 235)"}
       fillOpacity={highlight ? 0.9 : 1}
       stroke="var(--color-cool)"
       strokeOpacity={highlight ? 1 : 0.45}
@@ -100,7 +100,7 @@ export function TarotSpreadPicker({ value, onChange }: TarotSpreadPickerProps) {
             aria-checked={selected}
             onClick={() => onChange(id)}
             className={cn(
-              "flex items-center gap-3 rounded-2xl border p-3 text-left transition-all",
+              "flex items-center gap-3 rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform,opacity]",
               selected
                 ? "border-accent bg-accent-soft/60 shadow-[0_0_18px_-6px_var(--color-accent)]"
                 : "border-line bg-card/20 hover:border-accent/40 hover:bg-card/30"
@@ -111,11 +111,11 @@ export function TarotSpreadPicker({ value, onChange }: TarotSpreadPickerProps) {
               <span className={cn("block text-xs font-extrabold", selected ? "text-accent" : "text-fg")}>
                 {locale.startsWith("ko") ? spread.ko : spread.en}
               </span>
-              <span className="block text-[10px] font-semibold text-fg-3">
+              <span className="block text-xs font-semibold text-fg-3">
                 {spread.cardCount}
                 {tx("장")}
               </span>
-              <span className="mt-0.5 block truncate text-[10px] text-fg-3">
+              <span className="mt-0.5 block truncate text-xs text-fg-3">
                 {locale.startsWith("ko") ? spread.summaryKo : spread.en}
               </span>
             </span>

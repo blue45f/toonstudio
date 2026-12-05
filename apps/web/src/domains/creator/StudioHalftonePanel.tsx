@@ -56,7 +56,7 @@ export function StudioHalftonePanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">하프톤 (Halftone)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">하프톤 (Halftone)</p>
         <button
           type="button"
           onClick={onReset}

@@ -169,7 +169,7 @@ export function StudioVirtualSpacePomodoroRoomBar({
                 style={{ transition: reducedMotion ? "none" : undefined }}
               />
             </svg>
-            <span className="pointer-events-none absolute text-[10px] font-bold tabular-nums text-fg">
+            <span className="pointer-events-none absolute text-xs font-bold tabular-nums text-fg">
               {ring.percent}%
             </span>
           </div>
@@ -197,7 +197,7 @@ export function StudioVirtualSpacePomodoroRoomBar({
               >
                 {clock.clockLabel}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-md border border-line bg-card px-2 py-0.5 text-[11px] text-fg-2">
+              <span className="inline-flex items-center gap-1 rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2">
                 <PenTool
                   size={12}
                   aria-hidden="true"
@@ -274,7 +274,7 @@ export function StudioVirtualSpacePomodoroRoomBar({
                   <div className="truncate text-xs font-semibold text-fg">
                     {bt(seat.labelKo, seat.labelEn)}
                   </div>
-                  <div className="text-[11px] text-fg-2">
+                  <div className="text-xs text-fg-2">
                     {bt(
                       VIRTUAL_SPACE_SEAT_STATUS_META[seatStatus].descriptionKo,
                       VIRTUAL_SPACE_SEAT_STATUS_META[seatStatus].descriptionEn,

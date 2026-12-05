@@ -1,4 +1,4 @@
-import { Check, ListChecks, RotateCcw, Sparkles } from "lucide-react";
+import { Check, ListChecks, RotateCcw, Compass } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -301,10 +301,10 @@ export function StudioCreateProductionPlanSection({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-black text-accent">
+            <p className="text-xs font-bold text-accent">
               {bt("회차 제작 계획까지 함께 준비", "Prepare the episode production plan")}
             </p>
-            <span className="inline-flex items-center rounded-full border border-line bg-panel/75 px-2.5 py-0.5 text-[0.68rem] font-bold text-fg-2">
+            <span className="inline-flex items-center rounded-full border border-line bg-panel/75 px-2.5 py-0.5 text-xs font-bold text-fg-2">
               {onboardingEnabled
                 ? bt("켜짐 · 첫 할 일 자동 생성", "Active · Starter checklist ready")
                 : bt("선택 사항 · 건너뛰어도 바로 시작", "Optional · Safe to skip")}
@@ -368,15 +368,15 @@ export function StudioCreateProductionPlanSection({
                   {bt(preset.titleKo, preset.titleEn)}
                 </strong>
                 {selected ? (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-accent px-2 py-0.5 text-[0.65rem] font-extrabold text-on-accent">
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-accent px-2 py-0.5 text-xs font-extrabold text-on-accent">
                     <Check size={11} aria-hidden="true" />
                     {bt("선택됨", "Selected")}
                   </span>
                 ) : (
-                  <Sparkles size={13} className="shrink-0 text-accent/70" aria-hidden="true" />
+                  <Compass size={13} className="shrink-0 text-accent/70" aria-hidden="true" />
                 )}
               </span>
-              <span className="mt-1 block break-words text-[0.7rem] leading-4 text-fg-2 [overflow-wrap:anywhere]">
+              <span className="mt-1 block break-words text-xs leading-4 text-fg-2 [overflow-wrap:anywhere]">
                 {bt(preset.hintKo, preset.hintEn)}
               </span>
             </button>
@@ -392,19 +392,19 @@ export function StudioCreateProductionPlanSection({
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-black text-fg">
+                <h3 className="text-base font-bold text-fg">
                   {bt(onboardingPlan.titleKo, onboardingPlan.titleEn)}
                 </h3>
                 <span
                   data-testid="production-plan-landing-badge"
-                  className="inline-flex items-center rounded-full border border-accent/35 bg-accent-soft/50 px-2.5 py-0.5 text-[0.68rem] font-bold text-accent"
+                  className="inline-flex items-center rounded-full border border-accent/35 bg-accent-soft/50 px-2.5 py-0.5 text-xs font-bold text-accent"
                 >
                   {bt(landingCopy.ko, landingCopy.en)}
                 </span>
                 {activePreset === null ? (
                   <span
                     data-testid="production-plan-custom-badge"
-                    className="inline-flex items-center rounded-full border border-line bg-card px-2 py-0.5 text-[0.68rem] font-bold text-fg-2"
+                    className="inline-flex items-center rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-2"
                   >
                     {bt("직접 조합 중", "Custom mix")}
                   </span>
@@ -415,7 +415,7 @@ export function StudioCreateProductionPlanSection({
               </p>
               <p
                 data-testid="production-plan-selection-summary"
-                className="mt-1 text-[0.7rem] font-semibold text-fg-3"
+                className="mt-1 text-xs font-semibold text-fg-3"
               >
                 {bt(`현재 조합: ${currentSelectionSummary}`, `Current plan: ${currentSelectionSummary}`)}
               </p>
@@ -423,7 +423,7 @@ export function StudioCreateProductionPlanSection({
           </div>
 
           <div className="mt-3 rounded-xl border border-line/80 bg-card/80 p-3">
-            <p className="flex items-center gap-1.5 text-[0.7rem] font-extrabold text-accent">
+            <p className="flex items-center gap-1.5 text-xs font-extrabold text-accent">
               <ListChecks size={14} aria-hidden="true" />
               {bt(
                 `첫 목표: ${onboardingPlan.milestoneKo}`,
@@ -440,7 +440,7 @@ export function StudioCreateProductionPlanSection({
                 return (
                   <li
                     key={`${onboardingPlan.section}:${taskEn}`}
-                    className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel/75 px-2.5 py-1 text-[0.7rem] font-semibold text-fg-2"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel/75 px-2.5 py-1 text-xs font-semibold text-fg-2"
                   >
                     <span className="font-extrabold text-accent">{index + 1}.</span>
                     <span>{bt(taskKo, taskEn)}</span>

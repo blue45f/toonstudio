@@ -18,7 +18,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
     Canvas, useThree, Aperture, Boxes, Camera, ChevronDown, CircleDashed, Copy, Crosshair, Eye,
     EyeOff, Globe, Hexagon, Home, Layers, LayoutTemplate, Loader2, LocateFixed, Lock, Magnet,
     Maximize2, Move, MoveDown, PencilLine, Redo2, RotateCcw, RotateCw, Ruler, Save, ScanLine,
-    Scissors, Trash2, SunMoon, Undo2, Unlock, Upload, WandSparkles, X, ZoomIn, ZoomOut,
+    Scissors, Trash2, SunMoon, Undo2, Unlock, Upload, SlidersVertical, X, ZoomIn, ZoomOut,
     Suspense, useEffect, useEffectEvent, useCallback, useLayoutEffect, useRef, useState,
     Fragment, lazy, createPortal, flushSync, createStudioBg3dAiMethodReferenceCapture,
     COMPOSITE_CATEGORIES, COMPOSITE_CATEGORY_LABELS, COMPOSITE_PRESETS,
@@ -664,7 +664,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                 hidden={hideOnTab("lt")}
                 context={{
                   ScanLine,
-                  WandSparkles,
+                  SlidersVertical,
                   magicLayerEnabled,
                   setMagicLayerEnabled,
                   magicLayerUnavailableReason,
@@ -731,15 +731,15 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                         <Hexagon size={15} className="text-accent" aria-hidden />
                         범용 3D 모델
                       </h3>
-                      <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                      <p className="mt-1 text-xs leading-relaxed text-fg-3">
                         GLB·glTF·OBJ/MTL 모델을 가져와 전체 변환, 리그 포즈, 애니메이션과 재질 상태를 확인해요.
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-[0.62rem] font-bold text-fg-3">
+                    <span className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-xs font-bold text-fg-3">
                       VRM 별도
                     </span>
                   </div>
-                  <p className="mt-2 border-l-2 border-accent/55 pl-2.5 text-[0.65rem] leading-relaxed text-fg-3">
+                  <p className="mt-2 border-l-2 border-accent/55 pl-2.5 text-xs leading-relaxed text-fg-3">
                     VRM 아바타의 humanoid, 표정, 이용 조건과 섞지 않고, 일반 모델의 실제 본, 스킨, 모프 구조만 사용해요.
                   </p>
                 </div>
@@ -782,7 +782,7 @@ export function StudioBg3dEditorSidebarExtras({ h }: { h: Record<string, any> })
                         ? "장면이나 레이어 탭에서 범용 3D 모델 하나를 선택하세요."
                         : "아래 라이브러리에서 범용 3D 파일을 가져오세요."}
                     </p>
-                    <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
                       모델을 선택하면 리그, 스킨, 애니메이션, 모프, 기기 예산과 라이선스 상태를 한곳에서 확인할 수 있어요.
                     </p>
                   </div>

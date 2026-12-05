@@ -125,7 +125,7 @@ export function CreatorPacePerspectivesVoiceCard(
               "5-Advisor Pace Verdict · Voice-Matched Update",
             )}
           </span>
-          <span className="rounded-full bg-card px-2 py-0.5 text-[11px] font-medium text-fg-2 tabular-nums">
+          <span className="rounded-full bg-card px-2 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
             {report.voteSummary}
           </span>
         </div>
@@ -190,13 +190,13 @@ export function CreatorPacePerspectivesVoiceCard(
 
           <div className="rounded-lg border border-line bg-card p-2.5 space-y-1.5">
             <p className="font-semibold text-fg">{report.consensusVerdict}</p>
-            <p className="text-[11px] text-fg-2">{report.faultLineRebuttal}</p>
-            <p className="text-[11px] font-medium text-warn" data-testid="pace-flip-threshold">
+            <p className="text-xs text-fg-2">{report.faultLineRebuttal}</p>
+            <p className="text-xs font-medium text-warn" data-testid="pace-flip-threshold">
               {report.decisionFlipThreshold}
             </p>
             <ul className="grid gap-1.5 pt-1 sm:grid-cols-2">
               {report.advisors.map((adv) => (
-                <li key={adv.slotIndex} className="rounded border border-line/70 bg-raised/50 p-2 text-[11px]">
+                <li key={adv.slotIndex} className="rounded border border-line/70 bg-raised/50 p-2 text-xs">
                   <div className="flex items-center justify-between gap-1 font-semibold">
                     <span>{adv.slotIndex} · {adv.roleLabel}</span>
                     <span className="text-accent">{adv.stanceLabel}</span>
@@ -243,7 +243,7 @@ export function CreatorPacePerspectivesVoiceCard(
                   {bt("민감정보 마스킹", "Privacy Mask")}
                 </button>
               </div>
-              <span className="text-[11px] text-fg-3">
+              <span className="text-xs text-fg-3">
                 {report.voiceCard.registerLabel} · {report.voiceCard.cadenceLabel}
               </span>
             </div>
@@ -278,7 +278,7 @@ export function CreatorPacePerspectivesVoiceCard(
 
             <pre
               data-testid="pace-voice-preview"
-              className="whitespace-pre-wrap rounded-lg border border-line/70 bg-raised/60 p-2.5 font-sans text-[11px] leading-5 text-fg"
+              className="whitespace-pre-wrap rounded-lg border border-line/70 bg-raised/60 p-2.5 font-sans text-xs leading-5 text-fg"
             >
               {report.calibratedMemoText}
             </pre>
@@ -305,7 +305,7 @@ export function CreatorPacePerspectivesVoiceCard(
             </div>
 
             {feedback ? (
-              <p role="status" className="inline-flex items-center gap-1 text-[11px] font-medium text-good">
+              <p role="status" className="inline-flex items-center gap-1 text-xs font-medium text-good">
                 <ClipboardCheck size={13} aria-hidden="true" />
                 <span>{feedback}</span>
               </p>

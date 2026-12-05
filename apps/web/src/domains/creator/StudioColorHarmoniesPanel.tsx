@@ -6,7 +6,7 @@
  * with real-time recalculation, continuous gradient preview ribbons, and one-click color selection.
  */
 
-import { Check, LockKeyhole, Sparkles, UnlockKeyhole } from "lucide-react";
+import { Check, LockKeyhole, Compass, UnlockKeyhole } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import {
@@ -136,7 +136,7 @@ export function StudioColorHarmoniesPanel({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-line bg-card/40 p-1.5">
-        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[0.65rem] text-fg-2">
+        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-fg-2">
           <span aria-hidden className="size-4 shrink-0 rounded border border-line-strong" style={{ backgroundColor: baseColor }} />
           기준 <span className="font-mono" data-studio-harmony-base>{baseColor}</span>
         </span>
@@ -145,7 +145,7 @@ export function StudioColorHarmoniesPanel({
           aria-label="배색 기준 고정"
           aria-pressed={lockedBase !== null}
           onClick={() => setLockedBase(lockedBase === null ? currentColor : null)}
-          className="flex min-h-11 items-center gap-1 rounded-lg border border-line px-2 text-[0.65rem] text-fg-2 hover:bg-raised aria-pressed:border-accent/60 aria-pressed:bg-accent-soft aria-pressed:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="flex min-h-11 items-center gap-1 rounded-lg border border-line px-2 text-xs text-fg-2 hover:bg-raised aria-pressed:border-accent/60 aria-pressed:bg-accent-soft aria-pressed:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           {lockedBase === null ? <UnlockKeyhole className="size-3.5" aria-hidden /> : <LockKeyhole className="size-3.5" aria-hidden />}
           {/* 보이는 글자가 접근 이름에 들어 있어야 한다(WCAG 2.5.3). 상태가 바뀌어도 글자와 이름은 그대로 두고 aria-pressed·아이콘·색으로 알린다. */}
@@ -156,24 +156,24 @@ export function StudioColorHarmoniesPanel({
             type="button"
             disabled={baseColor === currentColor}
             onClick={() => setLockedBase(currentColor)}
-            className="min-h-11 rounded-lg border border-line px-2 text-[0.65rem] text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+            className="min-h-11 rounded-lg border border-line px-2 text-xs text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
           >
             현재 색을 기준으로
           </button>
         )}
       </div>
-      <p className="text-[0.62rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {lockedBase === null ? "현재 색에 맞춰 배색해요. 기준을 고정하면 같은 배색의 색들을 이어서 고를 수 있어요." : "색을 골라도 기준색과 배색은 그대로예요."}
       </p>
       {/* Gamut mask & luminosity lock — selection-time filters over the schemes */}
       <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-card/40 p-1.5">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="색역 마스크">
-          <span className="px-1 text-[0.62rem] font-medium text-fg-2">색역</span>
+          <span className="px-1 text-xs font-medium text-fg-2">색역</span>
           <button
             type="button"
             aria-pressed={gamutMaskId === null}
             onClick={() => setGamutMaskId(null)}
-            className={`min-h-11 rounded-lg border px-2 text-[0.62rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+            className={`min-h-11 rounded-lg border px-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
               gamutMaskId === null ? "border-accent/40 bg-accent/10 font-semibold text-accent" : "border-line text-fg-2 hover:bg-raised"
             }`}
           >
@@ -185,7 +185,7 @@ export function StudioColorHarmoniesPanel({
               type="button"
               aria-pressed={gamutMaskId === preset.id}
               onClick={() => setGamutMaskId(gamutMaskId === preset.id ? null : preset.id)}
-              className={`min-h-11 rounded-lg border px-2 text-[0.62rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+              className={`min-h-11 rounded-lg border px-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
                 gamutMaskId === preset.id ? "border-accent/40 bg-accent/10 font-semibold text-accent" : "border-line text-fg-2 hover:bg-raised"
               }`}
             >
@@ -197,7 +197,7 @@ export function StudioColorHarmoniesPanel({
             aria-label="명도 잠금"
             aria-pressed={luminosityLocked}
             onClick={() => setLuminosityLocked(!luminosityLocked)}
-            className={`ml-auto flex min-h-11 items-center gap-1 rounded-lg border px-2 text-[0.62rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+            className={`ml-auto flex min-h-11 items-center gap-1 rounded-lg border px-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
               luminosityLocked ? "border-accent/40 bg-accent/10 font-semibold text-accent" : "border-line text-fg-2 hover:bg-raised"
             }`}
           >
@@ -206,18 +206,18 @@ export function StudioColorHarmoniesPanel({
           </button>
         </div>
         {(activeGamutMask !== null || luminosityLocked) && (
-          <p className="px-1 text-[0.6rem] leading-relaxed text-fg-3">
+          <p className="px-1 text-xs leading-relaxed text-fg-3">
             {activeGamutMask !== null && `색역 «${activeGamutMask.label}» 안의 색만 고를 수 있어요. 배색 후보가 색역 밖이면 색역 안에서 가장 가까운 색으로 맞춰 적용해요. `}
             {luminosityLocked && "명도 잠금을 켜면 색을 바꿔도 지금 명도가 유지돼요. 색역과 함께 켜면 명도를 지킨 채 색역 안으로 맞춰요."}
           </p>
         )}
         {activeGamutMask !== null && !currentInGamut && (
           <div className="flex flex-wrap items-center gap-1.5 px-1">
-            <span role="status" className="text-[0.62rem] text-fg-2">현재 색이 색역 밖에 있어요.</span>
+            <span role="status" className="text-xs text-fg-2">현재 색이 색역 밖에 있어요.</span>
             <button
               type="button"
               onClick={() => onSelectColor(clampHexToGamut(currentColor, activeGamutMask))}
-              className="min-h-11 rounded-lg border border-accent/40 bg-accent/10 px-2 text-[0.62rem] font-semibold text-accent hover:bg-accent/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="min-h-11 rounded-lg border border-accent/40 bg-accent/10 px-2 text-xs font-semibold text-accent hover:bg-accent/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               현재 색을 색역 안으로 맞추기
             </button>
@@ -227,7 +227,7 @@ export function StudioColorHarmoniesPanel({
       {/* Visual Harmony Ribbon Preview */}
       <div className="relative overflow-hidden rounded-lg border border-line/60 p-1 bg-raised/40 shadow-inner">
         <div
-          className="h-2.5 w-full rounded-md shadow-inner transition-all duration-300"
+          className="h-2.5 w-full rounded-md shadow-inner transition-[background-color,border-color,color,transform,opacity] duration-300"
           style={{
             background:
               selectedHarmony.colors.length > 1
@@ -265,7 +265,7 @@ export function StudioColorHarmoniesPanel({
                 selectMode(harmonies[next]!.mode);
                 tabRefs.current[next]?.focus();
               }}
-              className={`min-h-11 rounded-lg px-1.5 py-1 text-[0.62rem] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+              className={`min-h-11 rounded-lg px-1.5 py-1 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
                 isActive
                   ? "bg-card text-accent font-semibold shadow-sm border border-accent/40 scale-[1.02]"
                   : "text-fg-3 hover:bg-card/60 hover:text-fg"
@@ -280,10 +280,10 @@ export function StudioColorHarmoniesPanel({
       <div id={panelId} role="tabpanel" aria-labelledby={`${panelId}-${activeMode}`} className="flex flex-col gap-2.5">
       {/* Description & Angle guide */}
       <div className="flex items-center justify-between px-0.5">
-        <p className="text-[0.65rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {selectedHarmony.description}
         </p>
-        <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[0.56rem] font-mono font-semibold text-accent">
+        <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-xs font-mono font-semibold text-accent">
           {selectedHarmony.colors.length}색 조화
         </span>
       </div>
@@ -312,7 +312,7 @@ export function StudioColorHarmoniesPanel({
                   selectSwatch(next);
                   swatchRefs.current[next]?.focus();
                 }}
-                className={`group relative size-11 cursor-pointer rounded-xl border border-line-strong shadow-md transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lg active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none ${
+                className={`group relative size-11 cursor-pointer rounded-xl border border-line-strong shadow-md transition-[background-color,border-color,color,transform,opacity] duration-150 hover:-translate-y-0.5 hover:shadow-lg active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none ${
                   isSelected ? "ring-2 ring-accent ring-offset-2 ring-offset-panel" : ""
                 }`}
                 style={{ backgroundColor: hex }}
@@ -326,16 +326,16 @@ export function StudioColorHarmoniesPanel({
                 />
                 {isSelected && (
                   <span className="absolute inset-0 flex items-center justify-center">
-                    <Check className="size-4 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" aria-hidden />
+                    <Check className="size-4 text-on-scrim drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]" aria-hidden />
                   </span>
                 )}
                 {isBase && !isSelected && (
-                  <span className="absolute bottom-1 right-1 size-1.5 rounded-full bg-white shadow-[0_0_2px_rgba(0,0,0,0.8)]" />
+                  <span className="absolute bottom-1 right-1 size-1.5 rounded-full bg-card shadow-[0_0_2px_rgba(0,0,0,0.8)]" />
                 )}
               </button>
               <div className="flex flex-col items-center">
-                <span className="font-mono text-[0.58rem] font-medium text-fg-2 tracking-tight">{hex}</span>
-                <span className="text-[0.52rem] text-fg-3">{isBase ? "기준색" : `조화 ${idx + 1}`}</span>
+                <span className="font-mono text-xs font-medium text-fg-2 tracking-tight">{hex}</span>
+                <span className="text-xs text-fg-3">{isBase ? "기준색" : `조화 ${idx + 1}`}</span>
               </div>
             </div>
           );
@@ -346,10 +346,10 @@ export function StudioColorHarmoniesPanel({
       {/* Step mixer: intermediate colors between the base and an end color */}
       <div className="flex flex-col gap-1.5 rounded-lg border border-line bg-card/40 p-1.5">
         <div className="flex flex-wrap items-center gap-1.5 px-1">
-          <span className="text-[0.62rem] font-medium text-fg-2">단계 믹서</span>
+          <span className="text-xs font-medium text-fg-2">단계 믹서</span>
           <span aria-hidden className="size-4 shrink-0 rounded border border-line-strong" style={{ backgroundColor: baseColor }} />
-          <span className="font-mono text-[0.6rem] text-fg-3">{baseColor}</span>
-          <span aria-hidden className="text-[0.6rem] text-fg-3">→</span>
+          <span className="font-mono text-xs text-fg-3">{baseColor}</span>
+          <span aria-hidden className="text-xs text-fg-3">→</span>
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="믹서 끝 색">
             {selectedHarmony.colors.map((hex) => (
               <button
@@ -372,7 +372,7 @@ export function StudioColorHarmoniesPanel({
                 type="button"
                 aria-pressed={mixerStepCount === count}
                 onClick={() => setMixerStepCount(count)}
-                className={`min-h-11 rounded-lg border px-2 text-[0.62rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+                className={`min-h-11 rounded-lg border px-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
                   mixerStepCount === count ? "border-accent/40 bg-accent/10 font-semibold text-accent" : "border-line text-fg-2 hover:bg-raised"
                 }`}
               >
@@ -391,7 +391,7 @@ export function StudioColorHarmoniesPanel({
                 className="size-9 rounded-lg border border-line-strong shadow-sm transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 style={{ backgroundColor: hex }}
               />
-              <span className="font-mono text-[0.52rem] text-fg-3">{hex}</span>
+              <span className="font-mono text-xs text-fg-3">{hex}</span>
             </div>
           ))}
         </div>
@@ -400,9 +400,9 @@ export function StudioColorHarmoniesPanel({
             type="button"
             aria-label="믹서 단계색을 내 팔레트로 저장"
             onClick={handleSaveMixerPalette}
-            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-[0.66rem] font-semibold text-accent transition-colors hover:bg-accent/20 hover:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/20 hover:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <Sparkles className="size-3" aria-hidden />
+            <Compass className="size-3" aria-hidden />
             {mixerSavedBadge ? "단계색을 팔레트에 저장했어요!" : "믹서 단계색을 내 팔레트로 저장"}
           </button>
         )}
@@ -415,9 +415,9 @@ export function StudioColorHarmoniesPanel({
           type="button"
           aria-label="이 조화 배색을 내 팔레트로 저장"
           onClick={handleSavePalette}
-          className="mt-1 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-[0.66rem] font-semibold text-accent transition-colors hover:bg-accent/20 hover:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="mt-1 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/20 hover:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <Sparkles className="size-3" aria-hidden />
+          <Compass className="size-3" aria-hidden />
           {savedBadge ? "내 팔레트에 저장했어요!" : "이 조화 배색을 내 팔레트로 저장"}
         </button>
       )}

@@ -328,11 +328,11 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
               <Radio className="h-3 w-3 shrink-0" aria-hidden="true" />
               {`${LOOM_SYNC_BRAND} · ${TOON_CORE_BRAND} · ${ATELIER_STAGE_BRAND} · ${KILN_EXPORT_BRAND}`}
             </span>
-            <span data-testid="network-state-pill" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold [word-break:keep-all] ${offlineMode ? "border-warn bg-warning-soft text-warn" : "border-good bg-good-soft text-good"}`}>
+            <span data-testid="network-state-pill" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold [word-break:keep-all] ${offlineMode ? "border-warn bg-warning-soft text-warn" : "border-good bg-good-soft text-good"}`}>
               {offlineMode ? <WifiOff className="h-3 w-3 shrink-0" aria-hidden="true" /> : <Wifi className="h-3 w-3 shrink-0" aria-hidden="true" />}
               {offlineMode ? pick("비행기 모드 · 완전 오프라인", "Airplane Mode · Offline") : pick("온라인 HLC 실시간 동기화", "Online HLC Live Sync")}
             </span>
@@ -375,7 +375,7 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
             <ShieldCheck className="h-4 w-4 text-good" aria-hidden="true" />
             {pick("비행기 모드(네트워크 완전 단절) 6단계 무결성 & WAL 크래시 복구 시뮬레이터", "Airplane Mode 6-Stage Integrity & WAL Crash Recovery Simulator")}
           </h3>
-          <span data-testid="merge-phase-badge" className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] font-semibold text-fg-2 tabular-nums">
+          <span data-testid="merge-phase-badge" className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums">
             {mergePhase === "queued-offline"
               ? pick(`오프라인 큐 ${offlineReport.totalLocalOperations}건 대기`, `Queued ${offlineReport.totalLocalOperations} ops offline`)
               : mergePhase === "wal-recovered"
@@ -406,19 +406,19 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-lg border border-line bg-card p-2.5">
-            <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("크래시 바이트 손실", "Post-Crash Lost Bytes")}</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("크래시 바이트 손실", "Post-Crash Lost Bytes")}</div>
             <div data-testid="kpi-lost-bytes" className="font-mono text-sm font-bold text-good tabular-nums">{`${offlineReport.lostBytes} B`}</div>
           </div>
           <div className="rounded-lg border border-line bg-card p-2.5">
-            <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("HLC CRDT 수렴률", "HLC CRDT Convergence")}</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("HLC CRDT 수렴률", "HLC CRDT Convergence")}</div>
             <div data-testid="kpi-convergence" className="font-mono text-sm font-bold text-good tabular-nums">{`${offlineReport.convergenceRatePercent}%`}</div>
           </div>
           <div className="rounded-lg border border-line bg-card p-2.5">
-            <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("RLE-Delta 변경 타일", "Dirty 256px Tiles")}</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("RLE-Delta 변경 타일", "Dirty 256px Tiles")}</div>
             <div data-testid="kpi-dirty-tiles" className="font-mono text-sm font-bold text-accent tabular-nums">{`${offlineReport.dirtyTileCount}/${offlineReport.totalCanvasTiles}`}</div>
           </div>
           <div className="rounded-lg border border-line bg-card p-2.5">
-            <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("재연결 전송 절감", "Delta Bandwidth Saved")}</div>
+            <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("재연결 전송 절감", "Delta Bandwidth Saved")}</div>
             <div data-testid="kpi-bandwidth-saved" className="font-mono text-sm font-bold text-cool tabular-nums">{`${offlineReport.bandwidthSavedPercent}%`}</div>
           </div>
         </div>
@@ -428,10 +428,10 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
             <div key={stage.id} data-testid={`offline-stage-${stage.step}`} data-stage-status={stage.status} className="space-y-1 rounded-lg border border-line bg-card p-3">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-fg [word-break:keep-all]">{`${stage.step}. ${isEn ? stage.titleEn : stage.titleKo}`}</span>
-                <span className={`font-mono text-[10px] font-bold ${stage.status === "pass" ? "text-good" : "text-warn"}`}>{stage.status === "pass" ? "PASS" : "WARN"}</span>
+                <span className={`font-mono text-xs font-bold ${stage.status === "pass" ? "text-good" : "text-warn"}`}>{stage.status === "pass" ? "PASS" : "WARN"}</span>
               </div>
-              <div className="font-mono text-[11px] text-accent tabular-nums">{stage.metricLabel}</div>
-              <p className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? stage.summaryEn : stage.summaryKo}</p>
+              <div className="font-mono text-xs text-accent tabular-nums">{stage.metricLabel}</div>
+              <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? stage.summaryEn : stage.summaryKo}</p>
             </div>
           ))}
         </div>
@@ -439,13 +439,13 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
         <div className="grid grid-cols-1 gap-3 pt-1 lg:grid-cols-2">
           <div data-testid="offline-boundary-available" className="space-y-1.5 rounded-lg border border-good bg-good-soft p-3">
             <h4 className="text-xs font-bold text-good [word-break:keep-all]">{pick("오프라인 100% 가능 (네트워크 0바이트)", "100% Offline Capable (Zero Network)")}</h4>
-            <ul className="space-y-1 text-[11px] text-fg [word-break:keep-all]">
+            <ul className="space-y-1 text-xs text-fg [word-break:keep-all]">
               {offlineAvailableItems.map((item) => <li key={item.id}><strong>{isEn ? item.titleEn : item.titleKo}</strong>{` — ${isEn ? item.reasonEn : item.reasonKo}`}</li>)}
             </ul>
           </div>
           <div data-testid="offline-boundary-network-required" className="space-y-1.5 rounded-lg border border-warn bg-warning-soft p-3">
             <h4 className="text-xs font-bold text-warn [word-break:keep-all]">{pick("네트워크 필요 (정직한 오프라인 경계)", "Network Required (Honest Boundary)")}</h4>
-            <ul className="space-y-1 text-[11px] text-fg [word-break:keep-all]">
+            <ul className="space-y-1 text-xs text-fg [word-break:keep-all]">
               {networkRequiredItems.map((item) => <li key={item.id}><strong>{isEn ? item.titleEn : item.titleKo}</strong>{` — ${isEn ? item.reasonEn : item.reasonKo}`}</li>)}
             </ul>
           </div>
@@ -459,7 +459,7 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
             <Layers className="h-4 w-4 text-accent" aria-hidden="true" />
             {pick("4인 동시 분업 소프트 락 · 120Hz 라이브 커서 · 공간 핀 & 빨간펜 보드", "4-Role Soft-Lock Division · 120Hz Live Cursors · Spatial Pins & Redlines")}
           </h3>
-          <span data-testid="overwrite-guard-badge" className="font-mono text-[11px] font-bold text-good tabular-nums">
+          <span data-testid="overwrite-guard-badge" className="font-mono text-xs font-bold text-good tabular-nums">
             {pick(`덮어쓰기 0건 보장 · 차단 누적 ${collabReport.overwritePreventedCount}회`, `0 Overwrites Guaranteed · ${collabReport.overwritePreventedCount} Guarded`)}
           </span>
         </div>
@@ -478,15 +478,15 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
               <div key={lane.roleId} data-testid={`role-lane-${lane.roleId}`} className="space-y-2 rounded-lg border border-line bg-card p-3">
                 <div className="flex items-center justify-between gap-1.5">
                   <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? lane.labelEn : lane.labelKo}</span>
-                  <span data-testid={`lock-status-${lane.layerId}`} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${lane.lockStatus === "handoff-requested" ? "border-warn bg-warning-soft text-warn" : "border-good bg-good-soft text-good"}`}>
+                  <span data-testid={`lock-status-${lane.layerId}`} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${lane.lockStatus === "handoff-requested" ? "border-warn bg-warning-soft text-warn" : "border-good bg-good-soft text-good"}`}>
                     <Lock className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                     {lane.lockStatus === "handoff-requested" ? pick("핸드오프 대기", "Handoff Pending") : pick("소프트 락", "Soft Locked")}
                   </span>
                 </div>
-                <div className="space-y-0.5 text-[11px] text-fg-2 [word-break:keep-all]">
+                <div className="space-y-0.5 text-xs text-fg-2 [word-break:keep-all]">
                   <div>{isEn ? lane.memberNameEn : lane.memberNameKo}</div>
                   <div className="font-medium text-fg">{`${isEn ? lane.layerNameEn : lane.layerNameKo} (${lane.cutRange})`}</div>
-                  <div className="font-mono text-[10px] text-fg-3 tabular-nums">{`Owner: ${lane.ownerRoleId} · ${lane.dirtyTilesPending} tiles`}</div>
+                  <div className="font-mono text-xs text-fg-3 tabular-nums">{`Owner: ${lane.ownerRoleId} · ${lane.dirtyTilesPending} tiles`}</div>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <button type="button" data-testid={`follow-role-${lane.roleId}`} aria-pressed={isFollowing} onClick={() => setFollowRoleId((prev) => (prev === lane.roleId ? null : lane.roleId))} className={isFollowing ? BTN_ACTIVE : BTN_OUTLINE}>
@@ -535,11 +535,11 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-mono font-bold text-accent tabular-nums">{`${pin.cutId} (${Math.round(pin.xNorm * 100)}%, ${Math.round(pin.yNorm * 100)}%)`}</span>
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-fg-2 tabular-nums">
+                    <span className="inline-flex items-center gap-1 font-mono text-xs text-fg-2 tabular-nums">
                       <Mic className="h-3 w-3 shrink-0" aria-hidden="true" />
                       {`${pin.voiceMemoDurationSec.toFixed(1)}s`}
                     </span>
-                    <span className={`font-mono text-[10px] font-bold ${pin.status === "open" ? "text-bad" : "text-good"}`}>{pin.status === "open" ? pick("진행 중", "OPEN") : pick("수정 완료", "RESOLVED")}</span>
+                    <span className={`font-mono text-xs font-bold ${pin.status === "open" ? "text-bad" : "text-good"}`}>{pin.status === "open" ? pick("진행 중", "OPEN") : pick("수정 완료", "RESOLVED")}</span>
                   </div>
                   <p className="text-xs text-fg [word-break:keep-all]">{isEn ? pin.noteEn : pin.noteKo}</p>
                 </div>
@@ -557,7 +557,7 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
               <GitBranch className="h-4 w-4 text-accent" aria-hidden="true" />
               {pick("에피소드 A/B안 비주얼 디프 & 타임머신 롤백", "Episode A/B Visual Diff Branches & Time Machine")}
             </h3>
-            <span data-testid="adopted-branch-badge" className="font-mono text-[11px] font-bold text-good [word-break:keep-all]">
+            <span data-testid="adopted-branch-badge" className="font-mono text-xs font-bold text-good [word-break:keep-all]">
               {pick(`채택: ${collabReport.adoptedBranch.labelKo}`, `Adopted: ${collabReport.adoptedBranch.labelEn}`)}
             </span>
           </div>
@@ -573,7 +573,7 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
           <div className="space-y-2 rounded-lg border border-line bg-card p-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <strong className="text-fg [word-break:keep-all]">{isEn ? collabReport.activeBranch.lightingPresetEn : collabReport.activeBranch.lightingPresetKo}</strong>
-              <span className="font-mono text-[11px] text-fg-2 tabular-nums">{`${collabReport.activeBranch.changedTileCount} tiles · ${collabReport.activeBranch.contrastRatio}:1 · ${KILN_EXPORT_BRAND}`}</span>
+              <span className="font-mono text-xs text-fg-2 tabular-nums">{`${collabReport.activeBranch.changedTileCount} tiles · ${collabReport.activeBranch.contrastRatio}:1 · ${KILN_EXPORT_BRAND}`}</span>
             </div>
             <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? collabReport.activeBranch.summaryEn : collabReport.activeBranch.summaryKo}</p>
             <button type="button" data-testid="adopt-branch-btn" onClick={handleAdoptBranch} className={BTN_SOLID}>
@@ -583,11 +583,11 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
           </div>
 
           <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("타임머신 스냅샷 롤백", "Time Machine Rollback Checkpoints")}</div>
+            <div className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("타임머신 스냅샷 롤백", "Time Machine Rollback Checkpoints")}</div>
             {collabReport.snapshots.map((snap) => (
               <div key={snap.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs">
                 <span className="text-fg [word-break:keep-all]">
-                  <span className="mr-2 font-mono text-[11px] text-fg-3 tabular-nums">{snap.timestampLabel}</span>
+                  <span className="mr-2 font-mono text-xs text-fg-3 tabular-nums">{snap.timestampLabel}</span>
                   {isEn ? snap.labelEn : snap.labelKo}
                 </span>
                 <button type="button" data-testid={`rollback-${snap.id}`} onClick={() => handleRollback(snap.id)} className={BTN_OUTLINE}>
@@ -607,18 +607,18 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
             <KeyRound className="h-4 w-4 text-accent" aria-hidden="true" />
             {pick("검수 메타데이터 모형 · 암호화/공유 미연결", "Review Metadata Model · No Encryption or Sharing")}
           </h3>
-          <span data-testid="e2ee-verification-badge" className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-[11px] font-bold text-fg-2">
+          <span data-testid="e2ee-verification-badge" className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs font-bold text-fg-2">
             {pick("암호화 미실행 · 공유 불가", "Encryption Not Executed · Not Shareable")}
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="space-y-1">
-            <label htmlFor={viewerInputId} className="block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("검수자 식별자 예시", "Example Reviewer Identifier")}</label>
+            <label htmlFor={viewerInputId} className="block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("검수자 식별자 예시", "Example Reviewer Identifier")}</label>
             <input id={viewerInputId} data-testid="e2ee-viewer-input" type="text" value={viewerHandle} onChange={(event) => setViewerHandle(event.target.value)} className={`min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs text-fg ${FOCUS_RING}`} />
           </div>
           <div className="space-y-1">
-            <span className="block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("모형 만료 시간 (접근 제어 없음)", "Model Expiry Window (No Access Control)")}</span>
+            <span className="block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("모형 만료 시간 (접근 제어 없음)", "Model Expiry Window (No Access Control)")}</span>
             <div className="flex gap-1.5">
               {EXPIRY_PRESETS.map((hours) => (
                 <button key={hours} type="button" data-testid={`expiry-hours-${hours}`} aria-pressed={expiresInHours === hours} onClick={() => setExpiresInHours(hours)} className={expiresInHours === hours ? BTN_ACTIVE : BTN_OUTLINE}>{`${hours}h`}</button>
@@ -626,7 +626,7 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
             </div>
           </div>
           <div className="space-y-1">
-            <span className="block text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("원고 미적용 표식 밀도 예시", "Example Watermark Density (Not Applied)")}</span>
+            <span className="block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("원고 미적용 표식 밀도 예시", "Example Watermark Density (Not Applied)")}</span>
             <div className="flex gap-1.5">
               {DENSITY_OPTIONS.map((opt) => (
                 <button key={opt.id} type="button" data-testid={`wm-density-${opt.id}`} aria-pressed={watermarkDensity === opt.id} onClick={() => setWatermarkDensity(opt.id)} className={watermarkDensity === opt.id ? BTN_ACTIVE : BTN_OUTLINE}>{isEn ? opt.en : opt.ko}</button>
@@ -636,16 +636,16 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
         </div>
 
         <div data-testid="forensic-watermark-preview" className="space-y-1 rounded-lg border border-line-strong bg-card p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-fg-2 [word-break:keep-all]">{isEn ? collabReport.e2eeVerification.verdictEn : collabReport.e2eeVerification.verdictKo}</span>
             <span className="font-mono text-fg-3 tabular-nums">{`Model checksum ${collabReport.e2eeLink.watermarkDigest} · Download Off`}</span>
           </div>
           <div className="font-mono text-xs font-semibold text-fg">{collabReport.e2eeLink.watermarkText}</div>
-          <div data-testid="e2ee-review-url" className="truncate font-mono text-[11px] text-fg-2">{collabReport.e2eeLink.reviewUrl || pick("실제 검수 URL과 암호키를 생성하지 않아요.", "No live review URL or cryptographic key is generated.")}</div>
+          <div data-testid="e2ee-review-url" className="truncate font-mono text-xs text-fg-2">{collabReport.e2eeLink.reviewUrl || pick("실제 검수 URL과 암호키를 생성하지 않아요.", "No live review URL or cryptographic key is generated.")}</div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2">
-          <p className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? exportBundle.payload.honestyNoteEn : exportBundle.payload.honestyNoteKo}</p>
+          <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? exportBundle.payload.honestyNoteEn : exportBundle.payload.honestyNoteKo}</p>
           <button type="button" data-testid="toggle-json-preview-btn" onClick={() => setShowJsonPreview((prev) => !prev)} className={showJsonPreview ? BTN_ACTIVE : BTN_OUTLINE}>
             <Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {showJsonPreview ? pick("JSON 닫기", "Hide JSON") : pick("JSON 미리보기", "Preview JSON")}
@@ -653,7 +653,7 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
         </div>
 
         {showJsonPreview ? (
-          <pre data-testid="loom-collab-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">{exportBundle.json}</pre>
+          <pre data-testid="loom-collab-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">{exportBundle.json}</pre>
         ) : null}
       </div>
     </section>

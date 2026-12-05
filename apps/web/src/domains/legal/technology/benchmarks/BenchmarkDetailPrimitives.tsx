@@ -56,7 +56,7 @@ function BenchmarkSupportBadge({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-bold",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-bold",
         toneClass,
       )}
     >
@@ -82,7 +82,7 @@ function BenchmarkMaturityChip({
         : "border-cool/35 bg-cool/10 text-cool";
 
   return (
-    <span className={cx("inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold", toneClass)}>
+    <span className={cx("inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-bold", toneClass)}>
       {pickBenchmarkText(meta.label, locale)}
     </span>
   );
@@ -166,7 +166,7 @@ export function BenchmarkRowEvidenceDetails({
           <BenchmarkMaturityChip row={row} locale={locale} />
         </div>
         <p className="mt-1 break-keep">{pickBenchmarkText(row.evidenceSummary, locale)}</p>
-        <ul className="mt-2 space-y-1 font-mono text-[11px] text-fg-3">
+        <ul className="mt-2 space-y-1 font-mono text-xs text-fg-3">
           {row.evidencePaths.map((repoPath) => (
             <li key={repoPath} className="break-all">
               {repoPath}
@@ -234,7 +234,7 @@ export function BenchmarkFooterSections({
         <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
           {labels.tradeoffsEyebrow}
         </p>
-        <h2 id="benchmark-tradeoffs-heading" className="mt-1 break-keep text-xl font-black text-fg sm:text-2xl">
+        <h2 id="benchmark-tradeoffs-heading" className="mt-1 break-keep text-xl font-bold text-fg sm:text-2xl">
           {labels.tradeoffsTitle}
         </h2>
         <p className="mt-2 max-w-3xl break-keep text-sm leading-6 text-fg-2">{labels.tradeoffsSubtitle}</p>
@@ -245,8 +245,8 @@ export function BenchmarkFooterSections({
               className="rounded-3xl border border-line/75 bg-card/80 p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-base font-black text-fg">{item.competitorName}</h3>
-                <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-[11px] font-bold text-fg-2">
+                <h3 className="text-base font-bold text-fg">{item.competitorName}</h3>
+                <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-bold text-fg-2">
                   {pickBenchmarkText(item.area, locale)}
                 </span>
               </div>
@@ -269,7 +269,7 @@ export function BenchmarkFooterSections({
         <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
           {labels.profilesEyebrow}
         </p>
-        <h2 id="benchmark-profiles-heading" className="mt-1 break-keep text-xl font-black text-fg sm:text-2xl">
+        <h2 id="benchmark-profiles-heading" className="mt-1 break-keep text-xl font-bold text-fg sm:text-2xl">
           {labels.profilesTitle}
         </h2>
         <div className="mt-5 grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
@@ -281,7 +281,7 @@ export function BenchmarkFooterSections({
                 tool.id === "toonstudio" ? "border-accent/55 bg-panel" : "border-line/70 bg-card/75",
               )}
             >
-              <h3 className="text-base font-black text-fg">{tool.name}</h3>
+              <h3 className="text-base font-bold text-fg">{tool.name}</h3>
               <p className="mt-0.5 break-keep text-xs text-fg-3">{pickBenchmarkText(tool.role, locale)}</p>
               <dl className="mt-3 space-y-2 border-t border-line/60 pt-3 text-xs leading-5">
                 <div>
@@ -308,7 +308,7 @@ export function BenchmarkFooterSections({
 
       <section className="mt-12 rounded-[2rem] border border-line/75 bg-panel/75 p-6 sm:p-8" aria-labelledby="benchmark-next-heading">
         <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">{labels.nextEyebrow}</p>
-        <h2 id="benchmark-next-heading" className="mt-1 break-keep text-xl font-black text-fg sm:text-2xl">
+        <h2 id="benchmark-next-heading" className="mt-1 break-keep text-xl font-bold text-fg sm:text-2xl">
           {labels.nextTitle}
         </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -319,11 +319,11 @@ export function BenchmarkFooterSections({
               className="group flex min-h-11 flex-col justify-between gap-2 rounded-2xl border border-line/70 bg-card/80 p-4 transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <div>
-                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-bold text-fg-3">
+                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-bold text-fg-3">
                   <GitCompareArrows size={11} aria-hidden="true" />
                   {pickBenchmarkText(link.badge, locale)}
                 </span>
-                <p className="mt-2 break-keep text-sm font-black text-fg group-hover:text-accent">
+                <p className="mt-2 break-keep text-sm font-bold text-fg group-hover:text-accent">
                   {pickBenchmarkText(link.label, locale)}
                 </p>
                 <p className="mt-1 break-keep text-xs leading-5 text-fg-3">

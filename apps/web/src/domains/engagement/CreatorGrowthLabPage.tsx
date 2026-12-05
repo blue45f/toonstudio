@@ -16,6 +16,7 @@ import {
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { buildGrowthExperimentsCsv } from "./creator-growth-csv";
 import {
   assessGrowthExperiment,
   normalizedGrowthMetrics,
@@ -69,53 +70,6 @@ function parseGrowthStatusFilter(raw: string | null): GrowthStatusFilter {
   return raw === "running" || raw === "draft" || raw === "paused" || raw === "completed" ? raw : "all";
 }
 
-export function escapeGrowthCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildGrowthExperimentsCsv(experiments: readonly GrowthExperiment[]): string {
-  const rows: string[][] = [
-    [
-      "experimentId",
-      "projectId",
-      "experimentName",
-      "status",
-      "primaryMetric",
-      "assessmentState",
-      "variantLabel",
-      "impressions",
-      "opens",
-      "starts",
-      "completes",
-      "subscribes",
-    ],
-  ];
-
-  for (const experiment of experiments) {
-    const assessment = assessGrowthExperiment(experiment);
-    for (const variant of experiment.variants) {
-      const m = normalizedGrowthMetrics(variant.metrics);
-      rows.push([
-        experiment.id,
-        experiment.projectId,
-        experiment.name,
-        experiment.status,
-        experiment.primaryMetric,
-        assessment.state,
-        variant.label,
-        String(m.impressions),
-        String(m.opens),
-        String(m.starts),
-        String(m.completes),
-        String(m.subscribes),
-      ]);
-    }
-  }
-
-  return `\uFEFF${rows.map((cols) => cols.map(escapeGrowthCsvCell).join(",")).join("\r\n")}`;
-}
-
 function percent(value: number): string {
   return new Intl.NumberFormat("ko-KR", { style: "percent", maximumFractionDigits: 1 }).format(value);
 }
@@ -153,8 +107,8 @@ function AudienceFunnel({ experiment }: { readonly experiment: GrowthExperiment 
       <div className="flex items-start gap-2">
         <UsersRound className="mt-0.5 size-4 text-accent" aria-hidden="true" />
         <div>
-          <h3 className="text-sm font-black text-fg">독자 관리 · 집계 세그먼트</h3>
-          <p className="mt-1 text-[0.68rem] leading-5 text-fg-3">개별 독자 식별정보 없이 실험 전체의 단계별 수만 보여줘요.</p>
+          <h3 className="text-sm font-bold text-fg">독자 관리 · 집계 세그먼트</h3>
+          <p className="mt-1 text-xs leading-5 text-fg-3">개별 독자 식별정보 없이 실험 전체의 단계별 수만 보여줘요.</p>
         </div>
       </div>
       <div className="mt-4 space-y-2.5">
@@ -181,7 +135,7 @@ function ProjectGrowthDashboard({ experiments }: { readonly experiments: readonl
     <section aria-label="프로젝트 지표 요약">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-black text-fg">프로젝트 지표 요약</h2>
+          <h2 className="text-lg font-bold text-fg">프로젝트 지표 요약</h2>
           <p className="mt-1 text-xs leading-5 text-fg-3">
             현재 프로젝트의 실험 {summary.experimentCount.toLocaleString("ko-KR")}개를 합산한 조회·구독 지표예요.
             {summary.experimentCount === 0 ? " 실험을 만들면 합계가 쌓여요." : null}
@@ -195,7 +149,7 @@ function ProjectGrowthDashboard({ experiments }: { readonly experiments: readonl
             <Eye size={14} className="text-fg-3" aria-hidden="true" /> 조회
           </dt>
           <dd className="numeral mt-2 text-2xl text-fg">{summary.opens.toLocaleString("ko-KR")}</dd>
-          <dd className="mt-1 text-[0.68rem] leading-5 text-fg-3">
+          <dd className="mt-1 text-xs leading-5 text-fg-3">
             상세 열기 합계 · 노출 {summary.impressions.toLocaleString("ko-KR")}회 중
           </dd>
         </div>
@@ -204,7 +158,7 @@ function ProjectGrowthDashboard({ experiments }: { readonly experiments: readonl
             <UserPlus size={14} className="text-fg-3" aria-hidden="true" /> 구독
           </dt>
           <dd className="numeral mt-2 text-2xl text-fg">{summary.subscribes.toLocaleString("ko-KR")}</dd>
-          <dd className="mt-1 text-[0.68rem] leading-5 text-fg-3">
+          <dd className="mt-1 text-xs leading-5 text-fg-3">
             구독 합계 · 상세 열기 대비 {percent(subscribeRate)}
           </dd>
         </div>
@@ -227,10 +181,10 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-[0.65rem] font-bold text-fg-3">{statusLabel(experiment.status)}</span>
-            <span className="rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1 text-[0.65rem] font-bold text-accent">{METRIC_LABELS[experiment.primaryMetric]}</span>
+            <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-3">{statusLabel(experiment.status)}</span>
+            <span className="rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">{METRIC_LABELS[experiment.primaryMetric]}</span>
           </div>
-          <h2 className="mt-3 text-xl font-black text-fg">{experiment.name}</h2>
+          <h2 className="mt-3 text-xl font-bold text-fg">{experiment.name}</h2>
           {experiment.hypothesis ? <p className="mt-1 text-sm leading-6 text-fg-2">{experiment.hypothesis}</p> : null}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -271,14 +225,14 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
           return (
             <section key={result.variantId} className="rounded-2xl border border-line bg-panel p-4">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="font-black text-fg">{result.label}</h3>
+                <h3 className="font-bold text-fg">{result.label}</h3>
                 <span className="text-xs text-fg-3">노출 {result.sample.toLocaleString("ko-KR")}</span>
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">열기율</dt><dd className="mt-1 font-black text-fg">{percent(result.openRate)}</dd></div>
-                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">시작률</dt><dd className="mt-1 font-black text-fg">{percent(result.startRate)}</dd></div>
-                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">완독률</dt><dd className="mt-1 font-black text-fg">{percent(result.completionRate)}</dd></div>
-                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">구독률</dt><dd className="mt-1 font-black text-fg">{percent(result.subscribeRate)}</dd></div>
+                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">열기율</dt><dd className="mt-1 font-bold text-fg">{percent(result.openRate)}</dd></div>
+                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">시작률</dt><dd className="mt-1 font-bold text-fg">{percent(result.startRate)}</dd></div>
+                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">완독률</dt><dd className="mt-1 font-bold text-fg">{percent(result.completionRate)}</dd></div>
+                <div className="rounded-xl bg-card p-3"><dt className="text-fg-3">구독률</dt><dd className="mt-1 font-bold text-fg">{percent(result.subscribeRate)}</dd></div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {EVENT_BUTTONS.map((item) => (
@@ -293,7 +247,7 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-[0.65rem] leading-5 text-fg-3">현재는 수동·연동 테스트용 집계예요. 실제 노출 시스템을 연결할 때에도 사용자별 원시 식별자는 이 화면에 노출하지 않아요.</p>
+              <p className="mt-3 text-xs leading-5 text-fg-3">현재는 수동·연동 테스트용 집계예요. 실제 노출 시스템을 연결할 때에도 사용자별 원시 식별자는 이 화면에 노출하지 않아요.</p>
             </section>
           );
         })}
@@ -383,7 +337,7 @@ export function CreatorGrowthLabPage() {
       <header>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-black tracking-tight sm:text-4xl">성장 실험과 독자 퍼널</h1>
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">성장 실험과 독자 퍼널</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
               썸네일·제목·소개문 변형을 비교하되, 충분한 표본과 통계적 차이가 있기 전에는 승자를 선언하지 않아요.
               실험 기록은 이 브라우저에 저장돼요.
@@ -456,7 +410,7 @@ export function CreatorGrowthLabPage() {
         <form onSubmit={submit} className="rounded-3xl border border-line bg-card p-5 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)] xl:self-start">
           <div className="flex items-center gap-2">
             <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-accent"><FlaskConical size={17} aria-hidden="true" /></span>
-            <div><h2 className="font-black text-fg">새 실험</h2><p className="text-[0.68rem] text-fg-3">두 변형의 같은 지표를 비교해요.</p></div>
+            <div><h2 className="font-bold text-fg">새 실험</h2><p className="text-xs text-fg-3">두 변형의 같은 지표를 비교해요.</p></div>
           </div>
           <label className="mt-5 block text-xs font-bold text-fg-2">실험 이름<input required value={name} onChange={(event) => setName(event.target.value)} maxLength={120} placeholder="예: 1화 썸네일" className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
           <label className="mt-3 block text-xs font-bold text-fg-2">가설<textarea value={hypothesis} onChange={(event) => setHypothesis(event.target.value)} maxLength={500} placeholder="캐릭터 얼굴을 크게 보여주면 상세 열기율이 높아질 것이다." className="mt-1.5 min-h-24 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm leading-6 text-fg" /></label>
@@ -467,7 +421,7 @@ export function CreatorGrowthLabPage() {
           <label className="mt-3 block text-xs font-bold text-fg-2">주요 지표<select value={primaryMetric} onChange={(event) => setPrimaryMetric(event.target.value as GrowthExperiment["primaryMetric"])} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg">{Object.entries(METRIC_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label className="mt-3 block text-xs font-bold text-fg-2">변형별 최소 노출<input type="number" min="20" max="1000000" value={minimumSample} onChange={(event) => setMinimumSample(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
           <button type="submit" className={buttonClass({ className: "mt-5 min-h-11 w-full gap-1.5" })}><Plus size={15} aria-hidden="true" /> 실험 만들기</button>
-          <div className="mt-4 rounded-xl border border-line bg-panel p-3 text-[0.67rem] leading-5 text-fg-3"><BarChart3 className="mb-2 size-4 text-accent" aria-hidden="true" />클릭률만 높고 완독·구독이 낮은 변형을 자동 채택하지 않아요. 최종 선택은 작품의 품질과 브랜드 맥락을 함께 검토해요.</div>
+          <div className="mt-4 rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg-3"><BarChart3 className="mb-2 size-4 text-accent" aria-hidden="true" />클릭률만 높고 완독·구독이 낮은 변형을 자동 채택하지 않아요. 최종 선택은 작품의 품질과 브랜드 맥락을 함께 검토해요.</div>
         </form>
 
         <div className="space-y-5">
@@ -476,7 +430,7 @@ export function CreatorGrowthLabPage() {
           ) : experiments.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-line bg-card/50 p-12 text-center">
               <FlaskConical className="mx-auto size-11 text-fg-3" aria-hidden="true" />
-              <h2 className="mt-4 text-lg font-black text-fg">{engagementStatusText("engagement.status.growthLab.emptyTitle", "아직 성장 실험이 없어요")}</h2>
+              <h2 className="mt-4 text-lg font-bold text-fg">{engagementStatusText("engagement.status.growthLab.emptyTitle", "아직 성장 실험이 없어요")}</h2>
               <p className="mt-2 text-sm text-fg-3">왼쪽에서 비교할 두 변형과 최소 표본을 정해 시작하세요.</p>
             </div>
           ) : visibleExperiments.length === 0 ? (

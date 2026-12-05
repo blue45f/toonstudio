@@ -10,7 +10,7 @@ import {
   Fingerprint,
   HeartPulse,
   Music2,
-  Sparkles,
+  Compass,
   Users,
 } from "lucide-react";
 
@@ -471,7 +471,7 @@ export function HumanCraftHealthTabPanel({
                 data-testid="gop-lefthand-toggle"
                 onClick={onToggleLeftHandShortcut}
               >
-                <Sparkles size={14} aria-hidden="true" />
+                <Compass size={14} aria-hidden="true" />
                 {leftHandShortcutActive ? "왼손 단축키 활성" : "왼손 단축키 전환"}
               </button>
             </div>

@@ -260,7 +260,7 @@ export function StudioP3ColorLightingPanel(
     >
       <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("Wave 40B · 색 변환 계산 · CMYK 근사 · CPU 합성 조명", "Wave 40B · Color Calculations · Approximate CMYK · CPU Lighting")}</span>
           </div>
@@ -313,7 +313,7 @@ export function StudioP3ColorLightingPanel(
               </h3>
               <span
                 data-testid="gamut-status-badge"
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums ${
+                className={`rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${
                   gamutResult.inSrgbGamut
                     ? "border-good/40 bg-good-soft text-good"
                     : "border-warn/40 bg-warning-soft text-warn"
@@ -381,20 +381,20 @@ export function StudioP3ColorLightingPanel(
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1.5 rounded-lg border border-line bg-panel p-2.5">
                     <div data-testid="p3-origin-preview" className="h-14 w-full rounded-md border border-line" style={{ backgroundColor: gamutResult.p3Css }} />
-                    <div className="text-[11px] font-semibold text-fg">{pick("원본 Display-P3", "Source Display-P3")}</div>
-                    <div className="text-[10px] text-fg-3 tabular-nums">
+                    <div className="text-xs font-semibold text-fg">{pick("원본 Display-P3", "Source Display-P3")}</div>
+                    <div className="text-xs text-fg-3 tabular-nums">
                       L {gamutResult.originalOklch.L.toFixed(3)} · C {gamutResult.originalOklch.C.toFixed(3)} · H {gamutResult.originalOklch.h.toFixed(1)}°
                     </div>
                   </div>
                   <div className="space-y-1.5 rounded-lg border border-line bg-panel p-2.5">
                     <div data-testid="p3-mapped-preview" className="h-14 w-full rounded-md border border-line" style={{ backgroundColor: gamutResult.mappedSrgbOklchCss }} />
-                    <div className="text-[11px] font-semibold text-fg">{pick("색상 보존 sRGB 매핑", "Hue-Preserving sRGB")}</div>
-                    <div className="text-[10px] text-fg-3 tabular-nums">
+                    <div className="text-xs font-semibold text-fg">{pick("색상 보존 sRGB 매핑", "Hue-Preserving sRGB")}</div>
+                    <div className="text-xs text-fg-3 tabular-nums">
                       L {gamutResult.mappedOklch.L.toFixed(3)} · C {gamutResult.mappedOklch.C.toFixed(3)} · H {gamutResult.mappedOklch.h.toFixed(1)}°
                     </div>
                   </div>
                 </div>
-                <div data-testid="p3-matrix-readout" className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-fg-2 tabular-nums">
+                <div data-testid="p3-matrix-readout" className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-fg-2 tabular-nums">
                   <div>CIE XYZ(D65): <strong className="text-fg">{xyzD65.x.toFixed(3)}, {xyzD65.y.toFixed(3)}, {xyzD65.z.toFixed(3)}</strong></div>
                   <div>OKLab: <strong className="text-fg">{oklab.L.toFixed(3)}, {oklab.a.toFixed(3)}, {oklab.b.toFixed(3)}</strong></div>
                   <div>{pick("채도 유지율", "Chroma Kept")}: <strong className="text-fg">{(gamutResult.chromaCompressionRatio * 100).toFixed(1)}%</strong></div>
@@ -414,7 +414,7 @@ export function StudioP3ColorLightingPanel(
                 <Printer className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>{pick("CMYK 근사 계산 · 예제 TAC 경고", "Approximate CMYK · Demo TAC Thresholds")}</span>
               </h3>
-              <span data-testid="cmyk-tac-badge" className={`rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums ${tacBadgeTone}`}>
+              <span data-testid="cmyk-tac-badge" className={`rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${tacBadgeTone}`}>
                 TAC {softProof.tac.totalInkPercent.toFixed(1)}% / {softProof.tac.limitPercent}%
               </span>
             </div>
@@ -430,7 +430,7 @@ export function StudioP3ColorLightingPanel(
                   className={printProfileId === pid ? BTN_ACTIVE : BTN_OUTLINE}
                 >
                   <span>{pid}</span>
-                  <span className="tabular-nums text-[10px] opacity-80">{PRINT_PROFILES[pid].tacLimitPercent}%</span>
+                  <span className="tabular-nums text-xs opacity-80">{PRINT_PROFILES[pid].tacLimitPercent}%</span>
                 </button>
               ))}
             </div>
@@ -450,18 +450,18 @@ export function StudioP3ColorLightingPanel(
             <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-line bg-canvas p-2.5">
               <div className="space-y-1">
                 <div className="h-12 rounded-md border border-line" style={{ backgroundColor: softProof.referenceOklchCss }} />
-                <div className="text-[11px] font-medium text-fg-2">{pick("화면 원본 (디지털)", "Screen Original")}</div>
+                <div className="text-xs font-medium text-fg-2">{pick("화면 원본 (디지털)", "Screen Original")}</div>
               </div>
               <div className="space-y-1">
                 <div data-testid="cmyk-proof-swatch" className="h-12 rounded-md border border-line" style={{ backgroundColor: softProof.proofedOklchCss }} />
-                <div className="text-[11px] font-medium text-fg-2">{pick(`${printProfileId} 근사 예제`, `${printProfileId} Approximation`)}</div>
+                <div className="text-xs font-medium text-fg-2">{pick(`${printProfileId} 근사 예제`, `${printProfileId} Approximation`)}</div>
               </div>
             </div>
 
             <div className="grid grid-cols-4 gap-2 text-center text-xs tabular-nums">
               {([["C", softProof.cmykPercent.c], ["M", softProof.cmykPercent.m], ["Y", softProof.cmykPercent.y], ["K", softProof.cmykPercent.k]] as const).map(([label, val]) => (
                 <div key={label} className="rounded-lg border border-line bg-canvas p-2">
-                  <div className="text-[10px] font-semibold text-fg-3">{label}</div>
+                  <div className="text-xs font-semibold text-fg-3">{label}</div>
                   <div className="mt-0.5 font-bold text-fg">{val.toFixed(1)}%</div>
                 </div>
               ))}
@@ -483,7 +483,7 @@ export function StudioP3ColorLightingPanel(
                 <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 <span>{pick("말풍선 텍스트 WCAG 2.1 · APCA 대비 검사기", "Balloon WCAG 2.1 & APCA Checker")}</span>
               </h3>
-              <span data-testid="balloon-contrast-grade" className={`rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums ${contrastBadgeTone}`}>
+              <span data-testid="balloon-contrast-grade" className={`rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${contrastBadgeTone}`}>
                 {balloonContrast.wcagRatio.toFixed(2)}:1 · Lc {balloonContrast.apcaLc.toFixed(1)}
               </span>
             </div>
@@ -526,7 +526,7 @@ export function StudioP3ColorLightingPanel(
               onChange={setBalloonFgScale}
             />
 
-            <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold tabular-nums">
+            <div className="grid grid-cols-3 gap-2 text-center text-xs font-semibold tabular-nums">
               <div className={`rounded-lg border p-2 ${balloonContrast.wcagAALarge ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
                 AA Large {balloonContrast.wcagAALarge ? "PASS" : "FAIL"}
               </div>
@@ -549,7 +549,7 @@ export function StudioP3ColorLightingPanel(
           <div className="space-y-2.5 rounded-xl border border-line bg-card p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-fg">{pick("시네마틱 웹툰 조명 프리셋 (5종)", "Cinematic Webtoon Lighting Presets")}</h3>
-              <span data-testid="lighting-active-count" className="rounded-md border border-good/40 bg-good-soft px-2 py-0.5 text-[11px] font-bold text-good tabular-nums">
+              <span data-testid="lighting-active-count" className="rounded-md border border-good/40 bg-good-soft px-2 py-0.5 text-xs font-bold text-good tabular-nums">
                 {pick(`활성 광원 ${relightResult.metrics.activeLightCount}/${MAX_DYNAMIC_LIGHTS}`, `Active Lights ${relightResult.metrics.activeLightCount}/${MAX_DYNAMIC_LIGHTS}`)}
               </span>
             </div>
@@ -587,7 +587,7 @@ export function StudioP3ColorLightingPanel(
                         <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-line" style={{ backgroundColor: kColor.oklchCss }} />
                         <span className="min-w-0 truncate">
                           <span className="block truncate">{isEn ? light.labelEn : light.labelKo}</span>
-                          <span className="block text-[10px] font-normal text-fg-3 tabular-nums">
+                          <span className="block text-xs font-normal text-fg-3 tabular-nums">
                             {getLightKindLabel(light.kind, isEn)} · {light.kelvin}K
                           </span>
                         </span>
@@ -597,7 +597,7 @@ export function StudioP3ColorLightingPanel(
                         type="button"
                         aria-pressed={light.enabled}
                         onClick={() => toggleLightEnabled(light.id)}
-                        className={`min-h-11 min-w-11 cursor-pointer rounded-md border px-2 text-[11px] font-bold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${
+                        className={`min-h-11 min-w-11 cursor-pointer rounded-md border px-2 text-xs font-bold transition-colors motion-reduce:transition-none ${FOCUS_RING} ${
                           light.enabled ? "border-good/40 bg-good-soft text-good" : "border-line bg-panel text-fg-3"
                         }`}
                       >
@@ -679,7 +679,7 @@ export function StudioP3ColorLightingPanel(
             <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-fg">{pick("합성 2D 노멀·깊이버퍼 CPU 조명 예제", "Synthetic 2D Normal + Depth CPU Lighting")}</span>
-                <span className="text-[11px] font-semibold text-fg-2 tabular-nums">{relightResult.width}×{relightResult.height} RGBA</span>
+                <span className="text-xs font-semibold text-fg-2 tabular-nums">{relightResult.width}×{relightResult.height} RGBA</span>
               </div>
               <div
                 data-testid="lighting-preview-mosaic"
@@ -692,7 +692,7 @@ export function StudioP3ColorLightingPanel(
                   <div key={index} className="aspect-square w-full" style={{ backgroundColor: oklchCss }} />
                 ))}
               </div>
-              <div data-testid="lighting-metrics-readout" className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-canvas p-2.5 text-[11px] text-fg-2 tabular-nums">
+              <div data-testid="lighting-metrics-readout" className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-canvas p-2.5 text-xs text-fg-2 tabular-nums">
                 <div>{pick("평균 휘도", "Avg Luma")}: <strong className="text-fg">{(relightResult.metrics.averageLuminance * 100).toFixed(1)}%</strong></div>
                 <div>{pick("림라이트 비율", "Rim Coverage")}: <strong className="text-fg">{(relightResult.metrics.rimCoverageRatio * 100).toFixed(1)}%</strong></div>
                 <div>{pick("SSS 피부 픽셀", "SSS Pixels")}: <strong className="text-accent">{relightResult.metrics.sssAffectedPixels}px</strong></div>
@@ -703,7 +703,7 @@ export function StudioP3ColorLightingPanel(
                   <Cpu className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                   <span>{pick(`미연결 WGSL 참고 코드 (${wgslCheck.lineCount}줄 · ${wgslCheck.valid ? "텍스트 검사 통과 · 컴파일 미검증" : "텍스트 점검"})`, `Unconnected WGSL Reference (${wgslCheck.lineCount} lines · ${wgslCheck.valid ? "Text checked · Not compiled" : "Text check"})`)}</span>
                 </summary>
-                <pre data-testid="wgsl-shader-preview" className="mt-2 max-h-40 overflow-auto rounded-md border border-line bg-panel p-2 text-[10px] text-fg-2 tabular-nums">
+                <pre data-testid="wgsl-shader-preview" className="mt-2 max-h-40 overflow-auto rounded-md border border-line bg-panel p-2 text-xs text-fg-2 tabular-nums">
                   {DYNAMIC_STUDIO_LIGHTING_WGSL}
                 </pre>
               </details>

@@ -645,7 +645,7 @@ export function StudioBg3dProStagingDrawer({
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
             <span>캐릭터 씬에 합성 · 고밀도 웹툰 3D 배경 (6종)</span>
-            <span className="text-[11px] text-fg-3">VRM·MToon 동기화·3패스</span>
+            <span className="text-xs text-fg-3">VRM·MToon 동기화·3패스</span>
           </summary>
           {compositeStageOpen ? (
             <div className="border-t border-line p-2.5">

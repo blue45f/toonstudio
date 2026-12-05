@@ -5,10 +5,8 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useEngagement } from "./engagement-store";
-import {
-  NotificationSettingsPage,
-  buildNotificationSettingsCsv,
-} from "./NotificationSettingsPage";
+import { buildNotificationSettingsCsv } from "./notification-settings-csv";
+import { NotificationSettingsPage } from "./NotificationSettingsPage";
 
 vi.mock("@/shared/seo/use-document-title", () => ({
   useDocumentTitle: () => undefined,

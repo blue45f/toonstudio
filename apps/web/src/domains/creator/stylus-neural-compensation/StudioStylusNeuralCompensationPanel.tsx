@@ -88,7 +88,7 @@ function ControlSlider(props: {
         onChange={(event) => props.onChange(Number(event.target.value))}
         className="min-h-11 w-full cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-50"
       />
-      <p className="text-[11px] text-fg-3 [word-break:keep-all]">{props.hint}</p>
+      <p className="text-xs text-fg-3 [word-break:keep-all]">{props.hint}</p>
     </div>
   );
 }
@@ -373,11 +373,11 @@ export function StudioStylusNeuralCompensationPanel(
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-raised px-2.5 py-1 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-semibold text-accent [word-break:keep-all]">
               <PenTool className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("필압·획 보정 예제", "Pressure and Stroke Example")}
             </span>
-            <span data-testid="inference-kind-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-1 font-mono text-[10px] text-fg-2">
+            <span data-testid="inference-kind-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-1 font-mono text-xs text-fg-2">
               <Cpu className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
               {MICRO_MLP_INFERENCE_KIND}
             </span>
@@ -411,7 +411,7 @@ export function StudioStylusNeuralCompensationPanel(
             <Gauge className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("5종 디지타이저 물리 프로파일", "5 Digitizer Hardware Profiles")}
           </h3>
-          <span data-testid="active-digitizer-readout" className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span data-testid="active-digitizer-readout" className="font-mono text-xs text-fg-3 tabular-nums">
             {`${activeDigitizer.pressureLevels.toLocaleString("en-US")} lvl · ${activeDigitizer.reportRateHz}Hz · IAF ${activeDigitizer.iafGrams}g`}
           </span>
         </div>
@@ -430,14 +430,14 @@ export function StudioStylusNeuralCompensationPanel(
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: formatOklch(profile.accentOklch) }} aria-hidden="true" />
                   {isEn ? profile.nameEn : profile.nameKo}
                 </span>
-                <div className="flex flex-wrap gap-1 font-mono text-[10px] text-fg-2 tabular-nums">
+                <div className="flex flex-wrap gap-1 font-mono text-xs text-fg-2 tabular-nums">
                   <span className="rounded border border-line bg-card px-1.5 py-0.5">{`${profile.pressureLevels.toLocaleString("en-US")}`}</span>
                   <span className="rounded border border-line bg-card px-1.5 py-0.5">{`${profile.reportRateHz}Hz`}</span>
                   {profile.supportsBarrelRoll ? <span className="rounded border border-line bg-card px-1.5 py-0.5">Roll</span> : null}
                   {profile.supportsSqueeze ? <span className="rounded border border-line bg-card px-1.5 py-0.5">Squeeze</span> : null}
                   {profile.supportsTilt ? <span className="rounded border border-line bg-card px-1.5 py-0.5">Tilt</span> : null}
                 </div>
-                <p className="text-[11px] leading-snug text-fg-3">{isEn ? profile.summaryEn : profile.summaryKo}</p>
+                <p className="text-xs leading-snug text-fg-3">{isEn ? profile.summaryEn : profile.summaryKo}</p>
               </button>
             );
           })}
@@ -452,7 +452,7 @@ export function StudioStylusNeuralCompensationPanel(
               <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("5종 작가 압력 곡선 프리셋 (5-Point PCHIP)", "5 Artist Pressure Curve Presets (5-Point PCHIP)")}
             </h3>
-            <span className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? activePreset.descriptionEn : activePreset.descriptionKo}</span>
+            <span className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? activePreset.descriptionEn : activePreset.descriptionKo}</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {PRESSURE_CURVE_PRESETS.map((preset) => {
@@ -485,7 +485,7 @@ export function StudioStylusNeuralCompensationPanel(
           </h3>
           <span
             data-testid="monotonic-status-badge"
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums ${
               curveAudit.isStrictlyMonotonic ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"
             }`}
           >
@@ -506,7 +506,7 @@ export function StudioStylusNeuralCompensationPanel(
             <Target className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("동일 합성 지터 스트로크 정량 비교 벤치마크", "Quantitative Benchmark on Identical Synthetic Jitter Stroke")}
           </h3>
-          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
             <span data-testid="rmse-reduction-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 font-bold text-good">
               <Zap className="h-3 w-3 shrink-0" aria-hidden="true" />
               {pick(`EMA 대비 오차 감소율 ${benchmark.rmseReductionVsEmaPct}%`, `RMSE reduction vs EMA: ${benchmark.rmseReductionVsEmaPct}%`)}
@@ -519,7 +519,7 @@ export function StudioStylusNeuralCompensationPanel(
         <div className="overflow-x-auto">
           <table data-testid="benchmark-comparison-table" className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line text-[11px] text-fg-3">
+              <tr className="border-b border-line text-xs text-fg-3">
                 <th className="py-2 pr-3 font-semibold [word-break:keep-all]">{pick("보정 방식", "Method")}</th>
                 <th className="px-3 py-2 text-right font-semibold tabular-nums">RMSE (px)</th>
                 <th className="px-3 py-2 text-right font-semibold tabular-nums">{pick("코너 보존률 (%)", "Corner (%)")}</th>
@@ -556,7 +556,7 @@ export function StudioStylusNeuralCompensationPanel(
             {showJsonPreview ? pick("JSON 닫기", "Hide JSON") : pick("JSON 미리보기", "Preview JSON")}
           </button>
         </div>
-        <p data-testid="stylus-honesty-note" className="text-[11px] text-fg-3 [word-break:keep-all]">
+        <p data-testid="stylus-honesty-note" className="text-xs text-fg-3 [word-break:keep-all]">
           {isEn ? exportBundle.manifest.honestyNoteEn : exportBundle.manifest.honestyNoteKo}
         </p>
         {clipboardStatus === "failed" && (
@@ -566,7 +566,7 @@ export function StudioStylusNeuralCompensationPanel(
         )}
         {notificationFailed && <p role="status" className="text-xs text-fg-2">{pick("내보내기 알림을 전달할 수 없어요.", "Could not notify the export receiver.")}</p>}
         {showJsonPreview ? (
-          <pre data-testid="stylus-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="stylus-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {exportBundle.json}
           </pre>
         ) : null}

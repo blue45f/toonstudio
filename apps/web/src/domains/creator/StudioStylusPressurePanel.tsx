@@ -492,15 +492,15 @@ export function StudioStylusPressurePanel({
     >
       <summary
         className={cn(
-          "flex cursor-pointer list-none items-center justify-between gap-2 rounded-md text-[0.62rem] font-bold text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-accent/45 [&::-webkit-details-marker]:hidden",
+          "flex cursor-pointer list-none items-center justify-between gap-2 rounded-md text-xs font-bold text-fg-2 outline-none focus-visible:ring-2 focus-visible:ring-accent/45 [&::-webkit-details-marker]:hidden",
           touch ? "min-h-11" : "min-h-9",
         )}
       >
         <span>장치 필압 프로필 · 입력 진단</span>
-        <span className="text-[0.54rem] font-semibold text-fg-3 group-open:hidden">
+        <span className="text-xs font-semibold text-fg-3 group-open:hidden">
           다중 제어점 · 데드존 · 포화점
         </span>
-        <span className="hidden text-[0.54rem] font-semibold text-fg-3 group-open:inline">
+        <span className="hidden text-xs font-semibold text-fg-3 group-open:inline">
           접기
         </span>
       </summary>
@@ -508,8 +508,8 @@ export function StudioStylusPressurePanel({
       <div className="mt-2 border-t border-line/45 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[0.62rem] font-bold text-fg-2">장치 전처리</p>
-            <p className="mt-0.5 text-[0.54rem] leading-relaxed text-fg-3">
+            <p className="text-xs font-bold text-fg-2">장치 전처리</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               브러시별 감마보다 먼저 적용하고, 작품에는 보정된 샘플만 기록해요.
             </p>
           </div>
@@ -519,7 +519,7 @@ export function StudioStylusPressurePanel({
             aria-checked={profile.enabled}
             onClick={() => updateProfile({ ...profile, enabled: !profile.enabled })}
             className={cn(
-              "rounded-full border px-2.5 text-[0.56rem] font-bold transition-colors",
+              "rounded-full border px-2.5 text-xs font-bold transition-colors",
               touch ? "min-h-11" : "min-h-8",
               profile.enabled
                 ? "border-accent/55 bg-accent-soft text-accent"
@@ -542,7 +542,7 @@ export function StudioStylusPressurePanel({
                 setSelectedPointIndex(null);
               }}
               className={cn(
-                "rounded-md border border-line/65 bg-card/55 px-2 text-left text-[0.56rem] font-semibold text-fg-2 hover:border-accent/45 hover:bg-accent-soft/45",
+                "rounded-md border border-line/65 bg-card/55 px-2 text-left text-xs font-semibold text-fg-2 hover:border-accent/45 hover:bg-accent-soft/45",
                 touch ? "min-h-11" : "min-h-8",
               )}
             >
@@ -647,12 +647,12 @@ export function StudioStylusPressurePanel({
             );
           })}
         </svg>
-        <p className="mt-1 text-[0.52rem] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           점을 끌어 조정 · 빈 곡선을 더블클릭해 추가 · Delete로 삭제 · 화살표로 미세 조정
         </p>
 
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <label className="text-[0.56rem] font-semibold text-fg-3">
+          <label className="text-xs font-semibold text-fg-3">
             <span className="mb-1 flex justify-between gap-2">
               <span>데드존</span>
               <span className="tabular-nums">{pressurePercent(profile.deadZone)}</span>
@@ -671,7 +671,7 @@ export function StudioStylusPressurePanel({
               className="w-full accent-accent"
             />
           </label>
-          <label className="text-[0.56rem] font-semibold text-fg-3">
+          <label className="text-xs font-semibold text-fg-3">
             <span className="mb-1 flex justify-between gap-2">
               <span>포화점</span>
               <span className="tabular-nums">{pressurePercent(profile.saturation)}</span>
@@ -693,7 +693,7 @@ export function StudioStylusPressurePanel({
         </div>
 
         <div className="mt-2 flex items-center justify-between gap-2">
-          <p className="text-[0.54rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             내부 제어점 {Math.max(0, profile.points.length - 2)}개 / 최대 {STUDIO_STYLUS_PRESSURE_PROFILE_POINT_LIMIT - 2}개
           </p>
           <div className="flex gap-1">
@@ -706,7 +706,7 @@ export function StudioStylusPressurePanel({
                 setSelectedPointIndex(null);
               }}
               className={cn(
-                "rounded-md border border-line/70 px-2 text-[0.56rem] font-semibold text-fg-3 disabled:cursor-not-allowed disabled:opacity-40",
+                "rounded-md border border-line/70 px-2 text-xs font-semibold text-fg-3 disabled:cursor-not-allowed disabled:opacity-40",
                 touch ? "min-h-11" : "min-h-8",
               )}
             >
@@ -719,7 +719,7 @@ export function StudioStylusPressurePanel({
                 setSelectedPointIndex(null);
               }}
               className={cn(
-                "rounded-md border border-line/70 px-2 text-[0.56rem] font-semibold text-fg-3",
+                "rounded-md border border-line/70 px-2 text-xs font-semibold text-fg-3",
                 touch ? "min-h-11" : "min-h-8",
               )}
             >
@@ -734,8 +734,8 @@ export function StudioStylusPressurePanel({
         >
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-[0.62rem] font-bold text-fg-2">펜 뒤집기 · 배럴 버튼</p>
-              <p className="mt-0.5 text-[0.52rem] leading-relaxed text-fg-3">
+              <p className="text-xs font-bold text-fg-2">펜 뒤집기 · 배럴 버튼</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 획을 시작할 때 도구를 고정해서, 획 중간에 버튼이 바뀌어도 잉크가 섞이지 않아요.
               </p>
             </div>
@@ -749,7 +749,7 @@ export function StudioStylusPressurePanel({
                 eraserTipEnabled: !penButtonPolicy.eraserTipEnabled,
               })}
               className={cn(
-                "rounded-full border px-2.5 text-[0.56rem] font-bold",
+                "rounded-full border px-2.5 text-xs font-bold",
                 touch ? "min-h-11" : "min-h-8",
                 penButtonPolicy.eraserTipEnabled
                   ? "border-accent/55 bg-accent-soft text-accent"
@@ -760,7 +760,7 @@ export function StudioStylusPressurePanel({
             </button>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <label className="text-[0.56rem] font-semibold text-fg-3">
+            <label className="text-xs font-semibold text-fg-3">
               <span className="mb-1 block">배럴 버튼</span>
               <select
                 aria-label="펜 배럴 버튼 동작"
@@ -770,7 +770,7 @@ export function StudioStylusPressurePanel({
                   barrelAction: event.currentTarget.value,
                 })}
                 className={cn(
-                  "w-full rounded-md border border-line/70 bg-card px-2 text-[0.58rem] font-semibold text-fg-2",
+                  "w-full rounded-md border border-line/70 bg-card px-2 text-xs font-semibold text-fg-2",
                   touch ? "min-h-11" : "h-8",
                 )}
               >
@@ -778,7 +778,7 @@ export function StudioStylusPressurePanel({
                 <option value="eraser">누르는 동안 지우개</option>
               </select>
             </label>
-            <label className="text-[0.56rem] font-semibold text-fg-3">
+            <label className="text-xs font-semibold text-fg-3">
               <span className="mb-1 flex justify-between gap-2">
                 <span>순간 지우개 크기</span>
                 <span className="tabular-nums">{penButtonPolicy.eraserWidthScale.toFixed(1)}×</span>
@@ -798,7 +798,7 @@ export function StudioStylusPressurePanel({
               />
             </label>
           </div>
-          <p className="mt-1.5 text-[0.52rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             Pointer Events 표준의 배럴(button 2)과 지우개 팁(button 5)을 써요. 배럴 기본값은 우클릭과 호환되도록 컨텍스트 메뉴예요.
           </p>
         </div>
@@ -806,12 +806,12 @@ export function StudioStylusPressurePanel({
         <div className="mt-3 border-t border-line/45 pt-2">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-[0.62rem] font-bold text-fg-2">실제 펜 시험선</p>
-              <p className="mt-0.5 text-[0.52rem] text-fg-3">
+              <p className="text-xs font-bold text-fg-2">실제 펜 시험선</p>
+              <p className="mt-0.5 text-xs text-fg-3">
                 약하게 시작해 강하게 한 번에 그리면 다중점 프로필을 자동으로 맞춰요.
               </p>
             </div>
-            <span className="tabular-nums text-[0.56rem] font-semibold text-fg-3">
+            <span className="tabular-nums text-xs font-semibold text-fg-3">
               입력 {pressurePercent(latest?.rawPressure ?? 0)} → 장치 {pressurePercent(latest?.mappedPressure ?? 0)}
             </span>
           </div>
@@ -842,7 +842,7 @@ export function StudioStylusPressurePanel({
                 y={TEST_H / 2 + 3}
                 textAnchor="middle"
                 fill="currentColor"
-                className="text-fg-3 text-[10px]"
+                className="text-fg-3 text-xs"
                 aria-hidden="true"
               >
                 펜을 약하게→강하게 눌러 한 획을 그리세요
@@ -893,12 +893,12 @@ export function StudioStylusPressurePanel({
             className="mt-2 rounded-md border border-line/45 bg-card/45 p-2"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[0.58rem] font-bold text-fg-2">입력 건강도</span>
-              <span className="text-[0.58rem] font-extrabold text-accent" aria-live="polite">
+              <span className="text-xs font-bold text-fg-2">입력 건강도</span>
+              <span className="text-xs font-extrabold text-accent" aria-live="polite">
                 {grade.label}
               </span>
             </div>
-            <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-[0.52rem] text-fg-3">
+            <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-fg-3">
               <span>포인터 <b className="text-fg-2">{inputHealth.pointerType}</b></span>
               <span>샘플 <b className="tabular-nums text-fg-2">{inputHealth.sampleCount}</b></span>
               <span>전달당 코얼레싱 <b className="tabular-nums text-fg-2">{averageCoalesced.toFixed(1)}</b></span>
@@ -906,11 +906,11 @@ export function StudioStylusPressurePanel({
               <span>평균 이벤트 지연 <b className="tabular-nums text-fg-2">{averageDelay.toFixed(1)}ms</b></span>
               <span>중복/시간 역행 <b className="tabular-nums text-fg-2">{inputHealth.duplicateCount}/{inputHealth.timeRegressionCount}</b></span>
             </div>
-            <p className="mt-1.5 text-[0.52rem] leading-relaxed text-fg-3">{grade.detail}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-fg-3">{grade.detail}</p>
           </div>
 
           <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
-            <p className="min-w-0 flex-1 text-[0.54rem] leading-relaxed text-fg-3">
+            <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">
               원시 입력은 회색, 실제 장치 프로필 출력은 강조선으로 겹쳐 보여 줘요.
             </p>
             <div className="flex shrink-0 gap-1">
@@ -919,7 +919,7 @@ export function StudioStylusPressurePanel({
                 onClick={clearTest}
                 disabled={testPoints.length === 0}
                 className={cn(
-                  "rounded-md border border-line/70 px-2 text-[0.56rem] font-semibold text-fg-3 disabled:cursor-not-allowed disabled:opacity-40",
+                  "rounded-md border border-line/70 px-2 text-xs font-semibold text-fg-3 disabled:cursor-not-allowed disabled:opacity-40",
                   touch ? "min-h-11" : "min-h-8",
                 )}
               >
@@ -933,7 +933,7 @@ export function StudioStylusPressurePanel({
                   if (fittedProfile) updateProfile(fittedProfile);
                 }}
                 className={cn(
-                  "rounded-md border border-accent/45 bg-accent-soft px-2 text-[0.56rem] font-bold text-accent disabled:cursor-not-allowed disabled:opacity-40",
+                  "rounded-md border border-accent/45 bg-accent-soft px-2 text-xs font-bold text-accent disabled:cursor-not-allowed disabled:opacity-40",
                   touch ? "min-h-11" : "min-h-8",
                 )}
               >

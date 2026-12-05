@@ -43,7 +43,7 @@ type Translate = ReturnType<typeof useT>;
 type Copy = readonly [key: string, ko: string];
 
 const CARD_CLASS = "space-y-2 rounded-lg border border-line bg-card px-2.5 py-2.5";
-const NOTE_CLASS = "text-[0.7rem] leading-relaxed text-fg-3";
+const NOTE_CLASS = "text-xs leading-relaxed text-fg-3";
 const BUTTON_BASE = cx(
   "inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors",
   "disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45",
@@ -55,7 +55,7 @@ const SELECT_CLASS = cx(
   "min-h-11 w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg disabled:cursor-not-allowed disabled:opacity-45",
   STUDIO_FOCUS_RING,
 );
-const CHECK_ROW_CLASS = "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-[0.7rem] leading-relaxed text-fg-2 hover:bg-raised";
+const CHECK_ROW_CLASS = "flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-1 py-1 text-xs leading-relaxed text-fg-2 hover:bg-raised";
 const CHECKBOX_CLASS = cx("size-4 shrink-0 cursor-pointer accent-accent", STUDIO_FOCUS_RING);
 const SPINNER_CLASS = "shrink-0 animate-spin motion-reduce:animate-none";
 
@@ -303,7 +303,7 @@ export function StudioDialogueOcrDeviceControls({ device }: StudioDialogueOcrDev
         <p className={NOTE_CLASS}>{t("studio.dialogueOcr.scan.none", "이 페이지에 읽을 수 있는 그림이 없어요.")}</p>
       ) : (
         <div className="space-y-1">
-          <label htmlFor={pickId} className="block text-[0.7rem] font-medium text-fg-2">
+          <label htmlFor={pickId} className="block text-xs font-medium text-fg-2">
             {t("studio.dialogueOcr.scan.pick", "읽을 그림")}
           </label>
           <select
@@ -325,7 +325,7 @@ export function StudioDialogueOcrDeviceControls({ device }: StudioDialogueOcrDev
           </select>
         </div>
       )}
-      <p id={reasonId} role="status" className={cx("text-[0.7rem] leading-relaxed text-warn", !reasonText && "sr-only")}>
+      <p id={reasonId} role="status" className={cx("text-xs leading-relaxed text-warn", !reasonText && "sr-only")}>
         {reasonText}
       </p>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -360,7 +360,7 @@ export function StudioDialogueOcrDeviceControls({ device }: StudioDialogueOcrDev
       <p
         aria-hidden="true"
         className={cx(
-          "flex items-center gap-1.5 text-[0.7rem] leading-relaxed",
+          "flex items-center gap-1.5 text-xs leading-relaxed",
           status.tone === "warn" ? "text-warn" : "text-fg-2",
           !status.text && "hidden",
         )}
@@ -430,7 +430,7 @@ export function StudioDialogueOcrDeviceTranslateControls({ device }: StudioDialo
         {translate.busy ? <Loader2 size={13} className={SPINNER_CLASS} aria-hidden /> : <Globe2 size={13} aria-hidden />}
         {t("studio.dialogueOcr.translate.run", { locale: targetName }, "무료 AI로 번역하기 ({locale})")}
       </button>
-      <p role="status" aria-live="polite" aria-atomic="true" className={cx("text-[0.7rem] leading-relaxed text-fg-2", !status && "sr-only")}>
+      <p role="status" aria-live="polite" aria-atomic="true" className={cx("text-xs leading-relaxed text-fg-2", !status && "sr-only")}>
         {status}
       </p>
       {translate.error ? (
@@ -503,7 +503,7 @@ export function StudioDialogueOcrDeviceImportOptions({ device }: StudioDialogueO
         {t("studio.dialogueOcr.import.target", { locale: format.localeName(importer.locale, importer.localeLabel) }, "번역문을 넣을 언어: {locale}")}
       </p>
       {importer.otherLocales.map((entry) => (
-        <p key={entry.locale} className="px-1 text-[0.7rem] leading-relaxed text-warn">
+        <p key={entry.locale} className="px-1 text-xs leading-relaxed text-warn">
           {t("studio.dialogueOcr.import.otherLocales", { count: format.integer(entry.count), locale: format.localeName(entry.locale, entry.localeLabel) }, "승인 초안 {count}개는 {locale} 번역이라 이번에는 넣지 않아요. 넣으려면 번역 화면에서 대상 언어를 바꿔 주세요.")}
         </p>
       ))}
@@ -560,7 +560,7 @@ export function StudioDialogueOcrDeviceImportControls({ device, onImport }: Stud
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className={cx("text-[0.7rem] leading-relaxed", busyText ? "text-fg-2" : done ? "text-good" : "text-warn", !message && "sr-only")}
+        className={cx("text-xs leading-relaxed", busyText ? "text-fg-2" : done ? "text-good" : "text-warn", !message && "sr-only")}
       >
         {message}
       </p>

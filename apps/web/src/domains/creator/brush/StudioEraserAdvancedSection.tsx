@@ -42,7 +42,7 @@ export function StudioEraserAdvancedSection({
     >
       <summary className="flex min-h-11 cursor-pointer items-center justify-between font-semibold text-fg">
         <span>{bt("지우개 세부 동작 (자 스냅 · 다중 레이어)", "Eraser options (ruler snap · multi-layer)")}</span>
-        <span className="text-[0.65rem] text-fg-3">
+        <span className="text-xs text-fg-3">
           {bt(STUDIO_ERASER_PROFILES[normalizedAdvanced.profile].labelKo, profileLabels[normalizedAdvanced.profile]?.[1] ?? normalizedAdvanced.profile)}
         </span>
       </summary>

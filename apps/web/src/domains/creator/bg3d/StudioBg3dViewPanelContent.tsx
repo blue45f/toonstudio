@@ -261,7 +261,7 @@ export function StudioBg3dAiReferenceAction({
         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "현재 샷으로 AI 시안")}</button>
       <p
         id={descriptionId}
-        className="mt-1.5 text-[0.68rem] leading-relaxed text-fg-3"
+        className="mt-1.5 text-xs leading-relaxed text-fg-3"
       >
         {description}
       </p>
@@ -334,7 +334,7 @@ export function StudioBg3dBabylonDiagnostic({
           <div className="min-w-0">
             <h3 id={descriptionId} className="text-xs font-bold text-fg">
               {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "Babylon 렌더 진단")}</h3>
-            <p className="mt-1 text-[0.72rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "64px 캔버스를 따로 만들어 엔진 상태와 컬러, 깊이, 법선, 객체 ID, 재질 ID 패스를 확인해요. 지금 쓰는 3D 편집기나 최종 렌더러는 바꾸지 않아요. 고른 백엔드가 실패해도 다른 백엔드를 대신 실행하지 않아요.")}</p>
           </div>
         </div>
@@ -395,7 +395,7 @@ export function StudioBg3dBabylonDiagnostic({
           role={state.status === "error" ? "alert" : "status"}
           aria-live={state.status === "error" ? "assertive" : "polite"}
           className={cx(
-            "mt-2 flex min-h-11 items-start gap-2 rounded-lg border px-2.5 py-2 text-[0.72rem] leading-relaxed",
+            "mt-2 flex min-h-11 items-start gap-2 rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
             statusTone,
           )}
         >
@@ -609,7 +609,7 @@ export function StudioBg3dViewPanel({
                           });
                         }}
                         className={cx(
-                          "min-h-11 rounded-lg px-2 text-[0.68rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent sm:min-h-9",
+                          "min-h-11 rounded-lg px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent sm:min-h-9",
                           active
                             ? "bg-accent text-on-accent shadow-sm"
                             : "text-fg-3 hover:bg-raised hover:text-fg",
@@ -670,15 +670,15 @@ export function StudioBg3dViewPanel({
                   <div className="flex items-center justify-between gap-3">
                     <div>
                       <h4 className="text-xs font-bold text-fg">{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷 · 샷 보드")}</h4>
-                      <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
+                      <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "카메라 북마크는 카메라와 오브젝트 표시, 조명, 배경, LT 설정을 장면 안에 함께 기록해요. 한 장면에서 여러 웹툰 칸을 빠르게 오갈 수 있어요.")}</p>
                     </div>
-                    <span className="shrink-0 rounded-full border border-line bg-raised px-2 py-1 text-[0.62rem] font-semibold tabular-nums text-fg-3">
+                    <span className="shrink-0 rounded-full border border-line bg-raised px-2 py-1 text-xs font-semibold tabular-nums text-fg-3">
                       {sceneBaseDocument.shots?.length ?? 0}/{STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS}
                     </span>
                   </div>
 
-                  <label className="mt-3 block text-[0.68rem] font-semibold text-fg-2">
+                  <label className="mt-3 block text-xs font-semibold text-fg-2">
                     {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷 이름")}<input
                       type="text"
                       value={shotNameDraft}
@@ -729,26 +729,26 @@ export function StudioBg3dViewPanel({
                   ) : null}
                   <div className="mt-3 rounded-lg border border-line bg-panel/70 p-2.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[0.66rem] font-bold text-fg-2">
+                      <span className="text-xs font-bold text-fg-2">
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "배치 대상 ")}{shotBatchSelectedIds.length}/{savedShots.length}{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷")}</span>
                       <span className="flex gap-1">
                         <button
                           type="button"
-                          className="min-h-11 min-w-11 rounded-md border border-line bg-card px-2 text-[0.62rem] font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 sm:min-h-8 sm:min-w-0"
+                          className="min-h-11 min-w-11 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 sm:min-h-8 sm:min-w-0"
                           disabled={isCapturing || savedShots.length === 0}
                           onClick={() => setShotBatchExcludedIds(new Set())}
                         >
                           {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "전체")}</button>
                         <button
                           type="button"
-                          className="min-h-11 min-w-11 rounded-md border border-line bg-card px-2 text-[0.62rem] font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 sm:min-h-8 sm:min-w-0"
+                          className="min-h-11 min-w-11 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40 sm:min-h-8 sm:min-w-0"
                           disabled={isCapturing || savedShots.length === 0}
                           onClick={() => setShotBatchExcludedIds(new Set(savedShots.map(({ id }) => id)))}
                         >
                           {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "해제")}</button>
                       </span>
                     </div>
-                    <label className="mt-2 flex min-h-10 items-center justify-between gap-2 border-t border-line/70 pt-2 text-[0.62rem] font-semibold text-fg-3">
+                    <label className="mt-2 flex min-h-10 items-center justify-between gap-2 border-t border-line/70 pt-2 text-xs font-semibold text-fg-3">
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "배치 출력 최대 높이")}<select
                         value={String(shotBatchExportHeight)}
                         disabled={isCapturing}
@@ -757,7 +757,7 @@ export function StudioBg3dViewPanel({
                             ? "per-shot"
                             : Number(event.target.value),
                         )}
-                        className="min-h-11 rounded-lg border border-line bg-card px-2 text-[0.64rem] text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                        className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
                       >
                         <option value="per-shot">{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷별 저장 최대값")}</option>
                         {LT_EXPORT_HEIGHTS.map((height) => (
@@ -765,14 +765,14 @@ export function StudioBg3dViewPanel({
                         ))}
                       </select>
                     </label>
-                    <p className="mt-2 text-[0.62rem] leading-relaxed text-fg-3">
+                    <p className="mt-2 text-xs leading-relaxed text-fg-3">
                       {tiledCopy("Three 캡처는 큰 PNG를 타일로 분할해 최대 4096px까지 출력해요. 선·톤의 위치와 굵기를 유지해요. 큰 타일 PSD는 지원하지 않으며 출력 형식을 직접 선택해야 해요. 최대 변 길이에 따라 높이는 줄어들 수 있어요. 커스텀 셰이더, 포인트, 화면 기반 굴절은 지원하지 않아요.", "Three capture renders large PNGs in bounded tiles up to 4096 px, preserving line and tone alignment. Large tiled PSD is unsupported and requires an explicit output choice. The maximum edge can still reduce the height. Custom shaders, points and screen-space refraction are unsupported.")}
                     </p>
-                    <p className="mt-2 rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-[0.62rem] leading-relaxed text-fg-2">
+                    <p className="mt-2 rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-xs leading-relaxed text-fg-2">
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "PNG 렌더 패스에 선화를 넣고, 위 '컷 · 샷 보드'에서 현재 컷을 기록해 배치할 대상을 고른 다음, 아래 버튼으로 ZIP을 내려받으세요.")}
                     </p>
                     <fieldset className="mt-2">
-                      <legend className="text-[0.62rem] font-semibold text-fg-3">
+                      <legend className="text-xs font-semibold text-fg-3">
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "PNG 렌더 패스 ")}{selectedShotBatchPasses.length}/{STUDIO_BG3D_SHOT_BATCH_PASSES.length}
                       </legend>
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -780,7 +780,7 @@ export function StudioBg3dViewPanel({
                           <label
                             key={pass}
                             className={cx(
-                              "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-[0.62rem] font-semibold sm:min-h-9",
+                              "flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold sm:min-h-9",
                               shotBatchPasses.has(pass)
                                 ? "border-accent/60 bg-accent-soft text-accent"
                                 : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -803,7 +803,7 @@ export function StudioBg3dViewPanel({
                           </label>
                         ))}
                       </div>
-                      <label className="mt-2 flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.62rem] text-fg-2">
+                      <label className="mt-2 flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
                         <input
                           type="checkbox"
                           checked={shotBatchIncludeLayeredPsd}
@@ -817,7 +817,7 @@ export function StudioBg3dViewPanel({
                         </span>
                       </label>
                       <StudioBg3dPsdOutputNotice includeLayeredPsd={shotBatchIncludeLayeredPsd} disabled={isCapturing} onSelectPng={() => setShotBatchIncludeLayeredPsd(false)} />
-                      <label className="mt-2 flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-[0.62rem] text-fg-2">
+                      <label className="mt-2 flex min-h-10 cursor-pointer items-start gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg-2">
                         <input
                           type="checkbox"
                           checked={shotBatchIncludeContactSheet}
@@ -851,10 +851,10 @@ export function StudioBg3dViewPanel({
                     {shotBatchRecoverySummary ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "보존 작업 확인 · ") : ""}
                     {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "선택 ")}{shotBatchSelectedIds.length}{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷 · ")}{selectedShotBatchPasses.length}{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "패스")}{shotBatchIncludeContactSheet ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " + 콘택트") : ""}
                     {shotBatchIncludeLayeredPsd ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "en", " + PSD") : ""} {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "en", "ZIP")}</button>
-                  <p className="mt-1.5 text-[0.62rem] leading-relaxed text-fg-3">
+                  <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
                     {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "GPU 캡처 한 번으로 원본, LT 분리 레이어, 깊이를 만들어요. 꺼 둔 레이어는 빠진 이유를 manifest에 남겨요. 기기 한도 때문에 크기가 줄면 요청한 높이와 실제 높이를 artifact에 함께 적어요. 한 번에 최대 64컷, PNG 448장, PSD 64개, 콘택트 시트 6장(장당 12컷), 384 MiB까지 만들어요.")}</p>
                   {shotBatchRecoverySummary ? (
-                    <p className="mt-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 py-2 text-[0.62rem] leading-relaxed text-accent">
+                    <p className="mt-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 py-2 text-xs leading-relaxed text-accent">
                       {tiledCopy("산출물이 준비된 ", "Artifacts prepared for ")}{shotBatchRecoverySummary.completedShots}/{shotBatchRecoverySummary.totalShots}{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "컷을")}{shotBatchRecoverySummary.mode === "durable"
                         ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " 브라우저 복구 저장소에")
                         : translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", " 현재 탭 메모리에")} {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "보존했어요. 장면, 선택, 패스, 해상도, 엔진 및 캡처 프로필까지 같아 새 계획의 digest가 일치할 때만 완료 컷을 재사용해요.")}{shotBatchRecoverySummary.downloadRequested
@@ -869,7 +869,7 @@ export function StudioBg3dViewPanel({
                   ) : null}
                   {shotBatchProgress ? (
                     <div className="mt-2 rounded-lg border border-line bg-panel px-2.5 py-2" role="status" aria-live="polite">
-                      <div className="flex items-center justify-between gap-2 text-[0.64rem] text-fg-3">
+                      <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
                         <span className="min-w-0 truncate">
                           {shotBatchProgress.stage === "render"
                             ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "렌더")
@@ -931,12 +931,12 @@ export function StudioBg3dViewPanel({
                                   : "border-transparent text-fg-2 hover:border-line hover:bg-raised hover:text-fg",
                               )}
                             >
-                              <span className="w-5 shrink-0 text-right text-[0.62rem] tabular-nums text-fg-3">
+                              <span className="w-5 shrink-0 text-right text-xs tabular-nums text-fg-3">
                                 {index + 1}
                               </span>
                               <span className="min-w-0 flex-1 truncate">{shot.name}</span>
                               {active ? (
-                                <span className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[0.56rem] font-bold text-on-accent">
+                                <span className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent">
                                   {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "마지막 선택")}</span>
                               ) : null}
                             </button>
@@ -987,14 +987,14 @@ export function StudioBg3dViewPanel({
                       })}
                     </ul>
                   ) : (
-                    <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-2.5 text-center text-[0.66rem] leading-relaxed text-fg-3">
+                    <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-2.5 text-center text-xs leading-relaxed text-fg-3">
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "원하는 구도를 만든 뒤 현재 컷을 기록하세요. 같은 3D 장면에서 여러 웹툰 칸을 빠르게 오갈 수 있어요.")}</p>
                   )}
                 </div>
 
                 <div className="mb-1">
                   <h4 className="text-xs font-bold text-fg">{translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "카메라 앵글 프리셋")}</h4>
-                  <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
+                  <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                     {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "눌러서 바로 구도를 잡으세요. 마음에 드는 구도는 위 '컷 · 샷 보드'에서 카메라 북마크로 기록해 두면 언제든 돌아올 수 있어요.")}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -1059,7 +1059,7 @@ export function StudioBg3dViewPanel({
                     <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
                       <Aperture size={15} className="text-accent" aria-hidden />
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "렌즈 · 투영")}</h3>
-                    <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-semibold text-fg-3">
+                    <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-3">
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "35mm 환산")}</span>
                   </div>
                   <div
@@ -1090,7 +1090,7 @@ export function StudioBg3dViewPanel({
                           aria-pressed={currentFocalLengthMm === preset.focalLengthMm}
                           disabled={isCapturing || isBatchRenderingShots || isRestoringScene || physicsInteractionLocked || isMainOrtho}
                           className={cx(
-                            "rounded-full border border-line bg-card px-2.5 py-1 text-[0.64rem] font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
+                            "rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
                             currentFocalLengthMm === preset.focalLengthMm &&
                               "border-accent/60 bg-accent-soft text-accent",
                           )}
@@ -1182,7 +1182,7 @@ export function StudioBg3dViewPanel({
                         <RotateCcw size={14} aria-hidden />
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "수평 맞춤")}</button>
                     </div>
-                    <p className="mt-2 text-[0.64rem] leading-relaxed text-fg-3">
+                    <p className="mt-2 text-xs leading-relaxed text-fg-3">
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "근접 절단은 카메라 앞의 벽과 천장을 잘라 실내 구도를 잡아요. 더치 앵글은 화면만 기울이고, 컷을 저장하거나 실행 취소하거나 LT로 내보내도 그대로 유지돼요.")}</p>
                   </div>
 
@@ -1207,7 +1207,7 @@ export function StudioBg3dViewPanel({
                       className="mt-0.5 size-4 accent-accent"
                     />
                     <span className="block text-xs font-bold text-fg">
-                      {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "선화로 보기")}<span className="mt-0.5 block text-[0.68rem] font-normal leading-relaxed text-fg-3">
+                      {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "선화로 보기")}<span className="mt-0.5 block text-xs font-normal leading-relaxed text-fg-3">
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "화면용 선화 미리보기예요. 실제 추가 시에는 LT 탭 설정으로 톤, 재질선, 주선을 각각 계산해 별도 레이어로 만들어요.")}</span>
                     </span>
                   </label>
@@ -1220,7 +1220,7 @@ export function StudioBg3dViewPanel({
                       className="mt-0.5 size-4 accent-accent"
                     />
                     <span className="block text-xs font-bold text-fg">
-                      {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "오브젝트 바깥을 투명하게 추출")}<span className="mt-0.5 block text-[0.68rem] font-normal leading-relaxed text-fg-3">
+                      {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "오브젝트 바깥을 투명하게 추출")}<span className="mt-0.5 block text-xs font-normal leading-relaxed text-fg-3">
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "하늘색을 LT 입력에서 빼고 건물, 나무, 도형의 알파 외곽을 또렷하게 잡아요. 분리한 선과 톤을 다른 배경 위에 겹칠 때 좋아요.")}</span>
                     </span>
                   </label>
@@ -1231,10 +1231,10 @@ export function StudioBg3dViewPanel({
                     <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
                       <SunMoon size={15} className="text-accent" aria-hidden />
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "시간대 · 무드 리그")}</h3>
-                    <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-semibold text-fg-3">
+                    <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-3">
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "조명 연동")}</span>
                   </div>
-                  <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
                     {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "하늘, 안개, 키 조명과 필 조명, 노출을 한 번에 바꿔요. 버튼을 누를 때만 적용되고, 그 뒤에는 값을 하나씩 조정할 수 있어요.")}</p>
                   <div className="grid grid-cols-2 gap-2">
                     {STUDIO_BG3D_MOOD_RIGS.map((rig) => (
@@ -1261,7 +1261,7 @@ export function StudioBg3dViewPanel({
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2 text-[0.66rem] leading-relaxed text-fg-3" aria-live="polite">
+                  <p className="mt-2 text-xs leading-relaxed text-fg-3" aria-live="polite">
                     {appliedMoodRig?.description ??
                       translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "현재 하늘, 안개, 조명, 노출 값은 개별 조정된 사용자 설정이에요.")}
                   </p>
@@ -1284,11 +1284,11 @@ export function StudioBg3dViewPanel({
                     <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
                       <SunMoon size={15} className="text-accent" aria-hidden />
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "태양 · 시간대 릭")}</h3>
-                    <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-semibold text-fg-3">
+                    <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-3">
                       {sunLightState.mode === "sun" ? translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "태양광") : translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "달빛")}
                     </span>
                   </div>
-                  <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
                     {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "시각과 방위각에서 태양 방향, 색온도, 하늘을 절차 계산해 조명에 기록해요. 무드 리그와 달리 슬라이더로 연속 조정할 수 있어요.")}</p>
                   <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "시간대 프리셋")}>
                     {STUDIO_BG3D_SUN_TIME_PRESETS.map((preset) => (
@@ -1298,7 +1298,7 @@ export function StudioBg3dViewPanel({
                         aria-pressed={Math.abs(sunRigConfig.timeOfDayHours - preset.timeOfDayHours) < 0.01}
                         disabled={isCapturing || isRestoringScene || physicsInteractionLocked}
                         className={cx(
-                          "rounded-full border border-line bg-card px-2.5 py-1 text-[0.64rem] font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
+                          "rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
                           Math.abs(sunRigConfig.timeOfDayHours - preset.timeOfDayHours) < 0.01 &&
                             "border-accent/60 bg-accent-soft text-accent",
                         )}
@@ -1338,7 +1338,7 @@ export function StudioBg3dViewPanel({
                       onChange={(shadowsEnabled) => applySunRigConfig({ shadowsEnabled })}
                     />
                   </div>
-                  <p className="mt-1.5 text-[0.64rem] leading-relaxed text-fg-3" aria-live="polite">
+                  <p className="mt-1.5 text-xs leading-relaxed text-fg-3" aria-live="polite">
                     {sunLightState.mode === "sun"
                       ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "태양 고도 {v0}° · 색온도 {v1}K"), { v0: String(Math.round(sunLightState.sunElevationDeg)), v1: String(Math.round(sunLightState.colorTemperatureK)) })
                       : translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "해가 지평선 아래로 내려가 달빛과 밤하늘로 바뀌었어요.")}
@@ -1350,10 +1350,10 @@ export function StudioBg3dViewPanel({
                     <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
                       <Globe size={15} className="text-accent" aria-hidden />
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "360° 환경 배경")}</h3>
-                    <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-semibold text-fg-3">
+                    <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-3">
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "절차적 생성")}</span>
                   </div>
-                  <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
+                  <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
                     {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "외부 이미지 없이 생성되어 장면과 함께 안전하게 재현돼요. 투명 추출에서는 빠지고, 불투명 LT 톤에는 현재 보이는 환경이 포함돼요.")}</p>
                   <div className="grid grid-cols-2 gap-2">
                     {BG_SKY_PRESETS.map((sky) => (
@@ -1386,7 +1386,7 @@ export function StudioBg3dViewPanel({
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2 text-[0.66rem] leading-relaxed text-fg-3" aria-live="polite">
+                  <p className="mt-2 text-xs leading-relaxed text-fg-3" aria-live="polite">
                     {selectedSky.description}
                   </p>
 
@@ -1440,7 +1440,7 @@ export function StudioBg3dViewPanel({
                       <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
                         <CircleDashed size={15} className="text-accent" aria-hidden />
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "공간 안개")}</h3>
-                      <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                      <p className="mt-1 text-xs leading-relaxed text-fg-3">
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "멀어지는 건물과 소품을 대기색에 자연스럽게 섞어 웹툰 배경의 깊이감을 만들어요.")}</p>
                     </div>
                     <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 sm:min-h-9">
@@ -1489,7 +1489,7 @@ export function StudioBg3dViewPanel({
                           }}
                         >
                           {preset.label}
-                          <span className="text-[0.62rem] font-normal text-fg-3">
+                          <span className="text-xs font-normal text-fg-3">
                             {preset.near}–{preset.far}
                           </span>
                         </button>
@@ -1564,7 +1564,7 @@ export function StudioBg3dViewPanel({
                         className="mt-2 w-full accent-accent"
                       />
                     </label>
-                    <p className="text-[0.65rem] leading-relaxed text-fg-3">
+                    <p className="text-xs leading-relaxed text-fg-3">
                       {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "안개는 뷰포트와 컬러·톤 캡처에 함께 반영되며 선화 레이어의 투명 배경은 유지돼요.")}</p>
                   </div>
                 </div>
@@ -1575,7 +1575,7 @@ export function StudioBg3dViewPanel({
                       <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg">
                         <Scissors size={15} className="text-accent" aria-hidden />
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "단면 컷")}</h3>
-                      <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                      <p className="mt-1 text-xs leading-relaxed text-fg-3">
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "벽이나 천장을 잘라내 바깥에서 실내를 들여다보는 컷을 만들어요. 잘린 상태 그대로 캡처돼요.")}</p>
                     </div>
                     <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 sm:min-h-9">
@@ -1647,7 +1647,7 @@ export function StudioBg3dViewPanel({
                     />
                     <Ruler size={13} className="mt-0.5 shrink-0 text-accent" aria-hidden />
                     <span className="block text-xs font-bold text-fg">
-                      {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "160cm 인체 스케일 가이드")}<span className="mt-0.5 block text-[0.68rem] font-normal leading-relaxed text-fg-3">
+                      {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "160cm 인체 스케일 가이드")}<span className="mt-0.5 block text-xs font-normal leading-relaxed text-fg-3">
                         {translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dViewPanelContent", "ko", "기준 인물 실루엣을 원점에 세워 벽 높이·가구 크기를 즉시 가늠해요. 바닥 그리드 한 칸은 1m이며, 가이드는 캡처 결과물에 포함되지 않아요.")}</span>
                     </span>
                   </label>

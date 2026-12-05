@@ -79,6 +79,6 @@ export function DeviceTest() {
     <div className="flex gap-2"><button type="button" className={collabButton} disabled={busy} onClick={() => { void test(); }}>{bt("장치 테스트 시작", "Start device test")}</button><button type="button" className={collabButton} onClick={() => stop()}>{bt("장치 끄기", "Turn off device")}</button></div>
     {busy && <p className="my-2 text-xs">{bt("권한 창은 브라우저에서 닫아 주세요. 이전 권한 요청이 끝나기 전에는 중복 요청하지 않아요.", "Close any permission prompt in your browser. Duplicate requests wait for the current one.")}</p>}
     <p role="status" className="my-2 text-sm">{state ?? offLabel}</p>
-    <video ref={video} muted autoPlay playsInline className="max-h-48 w-full rounded bg-black" aria-label={bt("내 기기 카메라 미리보기", "On-device camera preview")} />
+    <video ref={video} muted autoPlay playsInline className="max-h-48 w-full rounded bg-scrim" aria-label={bt("내 기기 카메라 미리보기", "On-device camera preview")} />
   </details>;
 }

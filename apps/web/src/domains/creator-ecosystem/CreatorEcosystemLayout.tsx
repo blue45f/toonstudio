@@ -53,7 +53,7 @@ export function CreatorEcosystemLayout({
     <div className="creator-ecosystem-illustrated mx-auto w-full max-w-7xl space-y-5 px-4 py-5 text-fg sm:px-6 sm:py-8">
       <header className="ecosystem-masthead overflow-hidden rounded-3xl border border-line bg-panel p-4 sm:p-6">
         <p className="eyebrow text-accent">TOONSTUDIO CREATOR ECOSYSTEM</p>
-        <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
         <details className="mt-3">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-fg-2">{bt("화면 안내", "About this screen")}</summary>
           <p className="max-w-3xl text-sm leading-7 text-fg-2">{intro}</p>

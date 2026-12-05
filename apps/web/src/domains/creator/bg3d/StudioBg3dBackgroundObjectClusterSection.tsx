@@ -1,4 +1,4 @@
-import { Boxes, Search, Sparkles, X } from "lucide-react";
+import { Boxes, Search, Compass, X } from "lucide-react";
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import type { BgPrimitive } from "../studio-background-3d-metadata";
@@ -238,7 +238,7 @@ export function StudioBg3dBackgroundObjectClusterSection({
       className="mt-2.5 rounded-xl border border-line bg-card/70 p-2.5"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[0.68rem] font-bold text-fg">
+        <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
           <Boxes className="size-3.5 text-accent" aria-hidden />
           <span>고밀도 배경 오브젝트·생활감 소품 클러스터 ({STUDIO_BG3D_OBJECT_CLUSTER_ARCHETYPES.length}종)</span>
         </span>
@@ -249,7 +249,7 @@ export function StudioBg3dBackgroundObjectClusterSection({
           aria-controls={expanded ? bodyId : undefined}
           data-testid="bg3d-object-cluster-toggle"
           onClick={() => setExpanded((prev) => !prev)}
-          className="shrink-0 rounded-md border border-line bg-panel px-2 py-0.5 text-[0.6rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
+          className="shrink-0 rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
         >
           {expanded ? "소품 클러스터 접기" : "배경 소품 8종 열기"}
         </button>
@@ -283,7 +283,7 @@ export function StudioBg3dBackgroundObjectClusterSection({
                     setSearchQuery("");
                   }
                 }}
-                className="w-full rounded-md border border-line bg-panel py-1 pl-6 pr-2 text-[0.6rem] text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-45"
+                className="w-full rounded-md border border-line bg-panel py-1 pl-6 pr-2 text-xs text-fg placeholder:text-fg-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-45"
               />
             </div>
             {searchQuery.trim().length > 0 ? (
@@ -295,7 +295,7 @@ export function StudioBg3dBackgroundObjectClusterSection({
                   setSearchQuery("");
                   searchInputRef.current?.focus();
                 }}
-                className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-line bg-panel px-1.5 py-1 text-[0.58rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+                className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-line bg-panel px-1.5 py-1 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
               >
                 <X className="size-2.5" aria-hidden />
                 <span>검색 지우기</span>
@@ -304,7 +304,7 @@ export function StudioBg3dBackgroundObjectClusterSection({
             <span
               aria-live="polite"
               data-testid="bg3d-object-cluster-match-count"
-              className="shrink-0 font-mono text-[0.56rem] text-fg-3"
+              className="shrink-0 font-mono text-xs text-fg-3"
             >
               {filteredArchetypes.length}/{STUDIO_BG3D_OBJECT_CLUSTER_ARCHETYPES.length}종
             </span>
@@ -313,13 +313,13 @@ export function StudioBg3dBackgroundObjectClusterSection({
           {filteredArchetypes.length === 0 ? (
             <p
               data-testid="bg3d-object-cluster-empty"
-              className="rounded-lg border border-line/70 bg-panel px-2.5 py-2 text-[0.6rem] leading-relaxed text-fg-3"
+              className="rounded-lg border border-line/70 bg-panel px-2.5 py-2 text-xs leading-relaxed text-fg-3"
             >
               일치하는 배경 오브젝트를 찾지 못했어요. 다른 검색어를 다시 입력하거나 검색 지우기 버튼을 눌러 주세요.
             </p>
           ) : (
             <>
-              <p className="text-[0.62rem] leading-relaxed text-fg-3">
+              <p className="text-xs leading-relaxed text-fg-3">
                 {activeMeta.descriptionKo}
               </p>
 
@@ -350,8 +350,8 @@ export function StudioBg3dBackgroundObjectClusterSection({
                           : "border-line bg-panel text-fg-2 hover:bg-raised"
                       }`}
                     >
-                      <span className="block truncate text-[0.62rem]">{item.labelKo}</span>
-                      <span className="block text-[0.55rem] font-normal text-fg-3">{item.genreTagKo}</span>
+                      <span className="block truncate text-xs">{item.labelKo}</span>
+                      <span className="block text-xs font-normal text-fg-3">{item.genreTagKo}</span>
                     </button>
                   );
                 })}
@@ -360,7 +360,7 @@ export function StudioBg3dBackgroundObjectClusterSection({
           )}
 
           <div className="grid grid-cols-2 gap-1.5">
-            <label className="rounded border border-line bg-panel px-2 py-1.5 text-[0.6rem] font-semibold text-fg-2">
+            <label className="rounded border border-line bg-panel px-2 py-1.5 text-xs font-semibold text-fg-2">
               <span className="flex items-center justify-between">
                 <span>연속 모듈 수</span>
                 <span className="font-mono text-accent">{moduleCount}모듈</span>
@@ -379,7 +379,7 @@ export function StudioBg3dBackgroundObjectClusterSection({
               />
             </label>
 
-            <label className="rounded border border-line bg-panel px-2 py-1.5 text-[0.6rem] font-semibold text-fg-2">
+            <label className="rounded border border-line bg-panel px-2 py-1.5 text-xs font-semibold text-fg-2">
               <span>표면·조명 테마</span>
               <select
                 aria-label="배경 오브젝트 배색 테마"
@@ -387,7 +387,7 @@ export function StudioBg3dBackgroundObjectClusterSection({
                 disabled={disabled}
                 value={surfaceTheme}
                 onChange={(event) => setSurfaceTheme(event.target.value as Bg3dObjectSurfaceTheme)}
-                className="mt-1 w-full rounded border border-line bg-card px-1.5 py-0.5 text-[0.6rem] text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+                className="mt-1 w-full rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
               >
                 {THEME_LABELS.map((theme) => (
                   <option key={theme.id} value={theme.id}>
@@ -416,7 +416,7 @@ export function StudioBg3dBackgroundObjectClusterSection({
                     data-testid={`bg3d-object-cluster-density-${item.id}`}
                     onClick={() => setClutterDensity(item.id)}
                     onKeyDown={(event) => handleDensityKeyDown(event, index)}
-                    className={`rounded border px-2 py-0.5 text-[0.58rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
+                    className={`rounded border px-2 py-0.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
                       selected
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-panel text-fg-3"
@@ -445,7 +445,7 @@ export function StudioBg3dBackgroundObjectClusterSection({
                     data-testid={`bg3d-object-cluster-arr-${arr.id}`}
                     onClick={() => setArrangement(arr.id)}
                     onKeyDown={(event) => handleArrangementKeyDown(event, index)}
-                    className={`rounded border px-2 py-0.5 text-[0.58rem] font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
+                    className={`rounded border px-2 py-0.5 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent ${
                       selected
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-panel text-fg-3"
@@ -463,7 +463,7 @@ export function StudioBg3dBackgroundObjectClusterSection({
               role="status"
               aria-live="polite"
               data-testid="bg3d-object-cluster-readout"
-              className="font-mono text-[0.58rem] text-fg-2"
+              className="font-mono text-xs text-fg-2"
             >
               {previewBuild.partCount}파츠 · 외곽 {previewBuild.footprintMeters[0]}×{previewBuild.footprintMeters[2]}m · 밀도 지수 {previewBuild.monotonyReliefScore}점
             </span>
@@ -472,9 +472,9 @@ export function StudioBg3dBackgroundObjectClusterSection({
               disabled={!canPlace}
               data-testid="bg3d-object-cluster-insert-btn"
               onClick={handlePlaceCluster}
-              className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-[0.62rem] font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
+              className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
             >
-              <Sparkles className="size-3" aria-hidden />
+              <Compass className="size-3" aria-hidden />
               <span>현재 3D 배경에 오브젝트 배치</span>
             </button>
           </div>

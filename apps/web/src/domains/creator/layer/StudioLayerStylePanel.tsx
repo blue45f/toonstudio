@@ -39,9 +39,9 @@ const SHADOW_FALLBACK_COLOR = "#000000";
 // 공용 라벨 + 슬라이더 한 줄. 우측 readout은 항상 같은 폭으로 정렬한다.
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-8 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 // LayerStylePatch의 6개 키 — pristine 판정은 이 키들만 본다(호출부가 엘리먼트 전체를
 // values로 캐스팅해 넘기므로 Object.values(values) 전체를 보면 절대 pristine이 안 된다).
@@ -77,7 +77,7 @@ export function StudioLayerStylePanel({
     <div className="space-y-2">
       {/* 헤더 + 원본 복귀 — outline 채널이 있으면 테두리까지 함께 지운다. */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">
           {hasOutlineChannel ? "레이어 스타일 (그림자, 모서리, 테두리)" : "레이어 스타일 (그림자·모서리)"}
         </p>
         <button
@@ -231,7 +231,7 @@ export function StudioLayerStylePanel({
       {/* 이중 외곽선 — 안쪽 링(color/width) + 바깥 링(secondColor/secondWidth). outline 채널 필요. */}
       {hasOutlineChannel && (
         <div className="space-y-2 border-t border-line/60 pt-2">
-          <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">이중 외곽선 (스티커 테두리)</p>
+          <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">이중 외곽선 (스티커 테두리)</p>
 
           <label className="flex items-center gap-2 text-xs text-fg-2">
             안쪽 테두리 색
@@ -286,7 +286,7 @@ export function StudioLayerStylePanel({
           </label>
 
           {/* 안내 — 테두리는 실루엣 바깥으로 자라므로 투명 배경에서 효과가 또렷하다. */}
-          <p className="text-[0.6rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             투명 배경 이미지(캐릭터·스티커)에서 잘 보여요. 안쪽 흰색+바깥 검정이 웹툰 스티커 조합이에요.
           </p>
         </div>

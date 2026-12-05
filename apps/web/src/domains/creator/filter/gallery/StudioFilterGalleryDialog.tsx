@@ -161,7 +161,7 @@ function ParamControl({
   onChange: (value: StudioFilterGalleryParamValue) => void;
 }): ReactElement {
   const id = `studio-filter-gallery-param-${spec.key}`;
-  const labelClass = "text-[0.7rem] font-semibold text-fg-2";
+  const labelClass = "text-xs font-semibold text-fg-2";
   switch (spec.control) {
     case "slider": {
       const current = typeof value === "number" ? value : spec.default;
@@ -169,7 +169,7 @@ function ParamControl({
         <div className="grid gap-1">
           <div className="flex items-center justify-between gap-2">
             <label htmlFor={id} className={labelClass}>{spec.label}</label>
-            <output htmlFor={id} className="tabular-nums text-[0.7rem] text-fg-3">
+            <output htmlFor={id} className="tabular-nums text-xs text-fg-3">
               {current}{spec.suffix ?? ""}
             </output>
           </div>
@@ -500,7 +500,7 @@ export function StudioFilterGalleryDialog({
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="studio-filter-gallery-title" className="truncate text-sm font-bold tracking-tight">필터 갤러리</h2>
-            <p id="studio-filter-gallery-description" className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-3">
+            <p id="studio-filter-gallery-description" className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {targetDescription}
             </p>
           </div>
@@ -597,10 +597,10 @@ export function StudioFilterGalleryDialog({
                   >
                     <span className="flex w-full items-center justify-between gap-2">
                       <span className="truncate text-xs font-semibold text-fg">{effect.label}</span>
-                      <span className="shrink-0 text-[0.6rem] text-fg-3">{STUDIO_FILTER_GALLERY_CATEGORY_LABELS[effect.category]}</span>
+                      <span className="shrink-0 text-xs text-fg-3">{STUDIO_FILTER_GALLERY_CATEGORY_LABELS[effect.category]}</span>
                     </span>
-                    <span className="line-clamp-2 text-[0.62rem] leading-snug text-fg-3">{effect.description}</span>
-                    <span className="truncate text-[0.58rem] text-fg-3/80">{effect.references.join(" · ")}</span>
+                    <span className="line-clamp-2 text-xs leading-snug text-fg-3">{effect.description}</span>
+                    <span className="truncate text-xs text-fg-3/80">{effect.references.join(" · ")}</span>
                   </button>
                 </li>
               ))}
@@ -640,7 +640,7 @@ export function StudioFilterGalleryDialog({
                   type="button"
                   disabled={editingLocked}
                   onClick={() => commit({ stack: { ...stack, seed: nextSeed(stack.seed) } })}
-                  className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-[0.7rem]" })}
+                  className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-xs" })}
                 >
                   <Shuffle size={13} aria-hidden /> 무늬 바꾸기
                 </button>
@@ -648,14 +648,14 @@ export function StudioFilterGalleryDialog({
                   type="button"
                   aria-pressed={previewEnabled}
                   onClick={() => setPreviewEnabled((current) => !current)}
-                  className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-[0.7rem]" })}
+                  className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-xs" })}
                 >
                   {previewEnabled ? <Eye size={13} aria-hidden /> : <EyeOff size={13} aria-hidden />} 캔버스 미리보기
                 </button>
               </div>
             </div>
             {stack.entries.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-[0.7rem] text-fg-3">
+              <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs text-fg-3">
                 왼쪽에서 효과를 고르면 위에서부터 차례로 쌓여요. 아래로 갈수록 나중에 적용돼요.
               </p>
             ) : (
@@ -684,7 +684,7 @@ export function StudioFilterGalleryDialog({
                         className={cn("min-w-0 flex-1 truncate rounded-lg px-1.5 py-1 text-left text-xs font-semibold", active ? "text-fg" : "text-fg-3 line-through", STUDIO_FOCUS_RING)}
                       >
                         {index + 1}. {effect?.label ?? entry.id}
-                        {entry.opacity !== undefined ? <span className="ml-1 text-[0.62rem] font-normal text-fg-3">{Math.round(entry.opacity * 100)}%</span> : null}
+                        {entry.opacity !== undefined ? <span className="ml-1 text-xs font-normal text-fg-3">{Math.round(entry.opacity * 100)}%</span> : null}
                       </button>
                       <button type="button" aria-label={`${rowLabel} 위로 이동`} data-gallery-move={-1} disabled={editingLocked || index === 0} onClick={() => moveEntry(index, -1)} className={cn("grid size-8 place-items-center rounded-lg text-fg-3 hover:bg-raised disabled:opacity-35", STUDIO_FOCUS_RING)}>
                         <ArrowUp size={13} aria-hidden />
@@ -703,8 +703,8 @@ export function StudioFilterGalleryDialog({
             {selectedEntry && selectedEffect && selected !== null ? (
               <fieldset className="grid gap-2.5 rounded-xl border border-line bg-card/40 p-3" disabled={editingLocked}>
                 <legend className="px-1 text-xs font-bold text-fg">{selectedEffect.label}</legend>
-                <p className="text-[0.66rem] leading-relaxed text-fg-3">{selectedEffect.description}</p>
-                {selectedEffect.params.length === 0 ? <p className="text-[0.66rem] text-fg-3">조절할 값이 없는 효과예요.</p> : null}
+                <p className="text-xs leading-relaxed text-fg-3">{selectedEffect.description}</p>
+                {selectedEffect.params.length === 0 ? <p className="text-xs text-fg-3">조절할 값이 없는 효과예요.</p> : null}
                 {selectedEffect.params.map((spec) => (
                   <ParamControl
                     key={spec.key}
@@ -723,20 +723,20 @@ export function StudioFilterGalleryDialog({
                 <button
                   type="button"
                   onClick={() => updateEntry(selected, (entry) => ({ id: entry.id, params: defaultStudioFilterGalleryParams(selectedEffect) }))}
-                  className={buttonClass({ variant: "ghost", className: "min-h-9 justify-self-start gap-1 px-2 text-[0.7rem]" })}
+                  className={buttonClass({ variant: "ghost", className: "min-h-9 justify-self-start gap-1 px-2 text-xs" })}
                 >
                   <RotateCcw size={13} aria-hidden /> 기본값으로
                 </button>
               </fieldset>
             ) : null}
-            <p className="text-[0.66rem] text-fg-3">작업량: {workLabel(cost)}</p>
+            <p className="text-xs text-fg-3">작업량: {workLabel(cost)}</p>
           </section>
         </div>
 
         <div className="shrink-0 space-y-2 px-4 pt-2">
           {canUseSelectionScope ? (
             <fieldset className="grid gap-1.5">
-              <legend className="text-[0.7rem] font-semibold text-fg-2">적용 범위</legend>
+              <legend className="text-xs font-semibold text-fg-2">적용 범위</legend>
               <div className="grid grid-cols-3 gap-1.5">
                 {([["whole", "전체 이미지"], ["inside", "선택 안"], ["outside", "선택 밖"]] as const).map(([scope, label]) => (
                   <label key={scope} className={cn(studioSegmentChipClass(applicationScope === scope), "min-h-10 cursor-pointer justify-center", editingLocked && "cursor-not-allowed opacity-45")}>
@@ -745,13 +745,13 @@ export function StudioFilterGalleryDialog({
                   </label>
                 ))}
               </div>
-              <p className="text-[0.66rem] leading-relaxed text-fg-3">
+              <p className="text-xs leading-relaxed text-fg-3">
                 현재 선택{selectionInverted ? "(반전)" : ""}{selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}를 마스크로 저장해요.
               </p>
             </fieldset>
           ) : null}
           {mutationLocked ? (
-            <p id="studio-filter-gallery-lock" role="status" className="rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-[0.7rem] font-semibold text-warn">{lockMessage}</p>
+            <p id="studio-filter-gallery-lock" role="status" className="rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs font-semibold text-warn">{lockMessage}</p>
           ) : null}
           {applicationError ? (
             <p id="studio-filter-gallery-error" role="alert" className="break-words rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad">{applicationError}</p>

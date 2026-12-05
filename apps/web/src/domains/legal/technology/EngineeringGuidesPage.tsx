@@ -69,7 +69,7 @@ function GuideArticle({ guide }: { readonly guide: EngineeringGuide }) {
         </span>
         <EngineeringStatusBadge status={guide.status} />
       </div>
-      <h3 className="mt-5 text-balance break-keep text-2xl font-black tracking-tight text-fg">{bi(guide.title.ko, guide.title.en)}</h3>
+      <h3 className="mt-5 text-balance break-keep text-2xl font-bold tracking-tight text-fg">{bi(guide.title.ko, guide.title.en)}</h3>
       <p className="mt-3 max-w-4xl text-sm leading-7 text-fg-2">{bi(guide.summary.ko, guide.summary.en)}</p>
       <p className="mt-4 flex items-start gap-2 rounded-2xl border border-good/30 bg-good/10 px-4 py-3 text-sm leading-7 text-fg-2">
         <CheckCircle2 size={16} className="mt-1.5 shrink-0 text-good" aria-hidden="true" />
@@ -91,18 +91,18 @@ function GuideArticle({ guide }: { readonly guide: EngineeringGuide }) {
       >
         <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
           <section aria-labelledby={`${guide.id}-steps-title`}>
-            <h4 id={`${guide.id}-steps-title`} className="text-sm font-black text-fg">{bi("구현 순서", "Implementation sequence")}</h4>
+            <h4 id={`${guide.id}-steps-title`} className="text-sm font-bold text-fg">{bi("구현 순서", "Implementation sequence")}</h4>
             <ol className="mt-3 grid gap-2.5">
               {guide.steps.map((step, index) => (
                 <li key={step.ko} className="flex items-start gap-3 rounded-2xl border border-line/65 bg-card/65 p-3.5">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-black text-on-accent">{index + 1}</span>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-on-accent">{index + 1}</span>
                   <span className="pt-1 text-xs leading-6 text-fg-2">{bi(step.ko, step.en)}</span>
                 </li>
               ))}
             </ol>
           </section>
           <section aria-labelledby={`${guide.id}-checklist-title`}>
-            <h4 id={`${guide.id}-checklist-title`} className="text-sm font-black text-fg">{bi("완료 체크", "Completion checks")}</h4>
+            <h4 id={`${guide.id}-checklist-title`} className="text-sm font-bold text-fg">{bi("완료 체크", "Completion checks")}</h4>
             <ul className="mt-3 grid gap-2.5">
               {guide.checklist.map((item) => (
                 <li key={item.ko} className="flex items-start gap-3 rounded-2xl border border-line/65 bg-card/65 p-3.5">
@@ -190,7 +190,7 @@ export function EngineeringGuidesPage() {
           <section id="blueprints" aria-labelledby="guides-blueprints-title" className="grid gap-5">
             <header className="grid gap-3">
               <p className="eyebrow text-accent">REUSE BLUEPRINTS</p>
-              <h2 id="guides-blueprints-title" className="max-w-4xl text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
+              <h2 id="guides-blueprints-title" className="max-w-4xl text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {bi("시작 전: 서비스 유형별 첫 경계, 첫 완료, 장애 훈련", "Before you start: first boundary, milestone and failure drill by product type")}
               </h2>
             </header>
@@ -200,7 +200,7 @@ export function EngineeringGuidesPage() {
                   <span className="grid size-10 place-items-center rounded-2xl bg-accent-soft text-accent">
                     <Workflow size={18} aria-hidden="true" />
                   </span>
-                  <h3 className="mt-4 text-lg font-black text-fg">{bi(blueprint.title.ko, blueprint.title.en)}</h3>
+                  <h3 className="mt-4 text-lg font-bold text-fg">{bi(blueprint.title.ko, blueprint.title.en)}</h3>
                   <p className="mt-2 text-sm leading-7 text-fg-2">{bi(blueprint.useWhen.ko, blueprint.useWhen.en)}</p>
                   <dl className="mt-4 grid gap-2.5 text-xs leading-6">
                     {([
@@ -210,7 +210,7 @@ export function EngineeringGuidesPage() {
                       [bi("완료 증거", "Done evidence"), blueprint.doneEvidence],
                     ] as const).map(([term, value]) => (
                       <div key={term} className="rounded-2xl border border-line/60 bg-panel/65 p-3">
-                        <dt className="font-black text-accent">{term}</dt>
+                        <dt className="font-bold text-accent">{term}</dt>
                         <dd className="mt-1 text-fg-2">{bi(value.ko, value.en)}</dd>
                       </div>
                     ))}
@@ -224,7 +224,7 @@ export function EngineeringGuidesPage() {
             <header className="flex flex-wrap items-end justify-between gap-4">
               <div className="grid gap-3">
                 <p className="eyebrow text-accent">GUIDES</p>
-                <h2 id="guides-list-title" className="text-2xl font-black tracking-tight text-fg sm:text-3xl">
+                <h2 id="guides-list-title" className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                   {bi("기능별 적용 가이드", "Guides by capability")}
                 </h2>
               </div>
@@ -264,21 +264,21 @@ export function EngineeringGuidesPage() {
           <section id="boundaries" aria-label={bi("중요한 적용 경계", "Important implementation boundaries")} className="grid gap-4 lg:grid-cols-3">
             <article className="rounded-[2rem] border border-warn/30 bg-warn/8 p-6">
               <AlertTriangle size={22} className="text-warn" aria-hidden="true" />
-              <h2 className="mt-4 text-lg font-black text-fg">{bi("Toss 인증을 단순 유료 제외로 설명하지 않습니다.", "Toss authentication is not reduced to a pricing decision.")}</h2>
+              <h2 className="mt-4 text-lg font-bold text-fg">{bi("Toss 인증을 단순 유료 제외로 설명하지 않습니다.", "Toss authentication is not reduced to a pricing decision.")}</h2>
               <p className="mt-3 text-sm leading-7 text-fg-2">
                 {bi("현재 허용 공급자는 Google, Apple, Kakao, Naver와 GitHub입니다. Toss는 일반 웹 OAuth 어댑터와 적용 범위, 심사, 보안 운영 조건이 달라 지금 제품 범위에서 뺐습니다. 가격만을 이유로 들지 않습니다.", "The current allowlist is Google, Apple, Kakao, Naver and GitHub. Toss remains outside the present scope because product, review and security operations differ from a general web OAuth adapter; price alone is not presented as the reason.")}
               </p>
             </article>
             <article className="rounded-[2rem] border border-accent/25 bg-accent-soft/20 p-6">
               <ShieldCheck size={22} className="text-accent" aria-hidden="true" />
-              <h2 className="mt-4 text-lg font-black text-fg">{bi("Testifly는 CI를 대신하지 않습니다.", "Testifly does not replace CI.")}</h2>
+              <h2 className="mt-4 text-lg font-bold text-fg">{bi("Testifly는 CI를 대신하지 않습니다.", "Testifly does not replace CI.")}</h2>
               <p className="mt-3 text-sm leading-7 text-fg-2">
                 {bi("Vitest와 Playwright, 성능과 보안, 라이선스 검사가 병합 판단의 정본입니다. Testifly를 연결할 때는 기능 카탈로그와 수동 피드백을 이해하기 쉽게 보여 주는 선택형 포털로만 씁니다.", "Vitest, Playwright, performance, security and license checks remain authoritative for merge decisions. When connected, Testifly is only an optional portal for understandable feature catalogues and manual feedback.")}
               </p>
             </article>
             <article className="rounded-[2rem] border border-line/70 bg-card/65 p-6">
               <KeyRound size={22} className="text-accent" aria-hidden="true" />
-              <h2 className="mt-4 text-lg font-black text-fg">{bi("공개 예제에는 비밀값을 넣지 않습니다.", "Public examples never contain secrets.")}</h2>
+              <h2 className="mt-4 text-lg font-bold text-fg">{bi("공개 예제에는 비밀값을 넣지 않습니다.", "Public examples never contain secrets.")}</h2>
               <p className="mt-3 text-sm leading-7 text-fg-2">
                 {bi("실제 client secret, API key, 내부 endpoint, 사용자 식별자와 운영 계정 정보는 환경 비밀 저장소에만 보관합니다. 발표 자료에는 변수 이름, 책임 경계와 실패 처리만 남깁니다.", "Real client secrets, API keys, private endpoints, user identifiers and operations accounts stay in environment secret stores. Presentation material contains only variable names, responsibility boundaries and failure handling.")}
               </p>

@@ -260,7 +260,7 @@ export function AutoQaCollabHubPanel() {
                 decoding="async"
                 className="aspect-square w-full object-cover outline-1 -outline-offset-1 outline-line"
               />
-              <figcaption className="px-2 py-1.5 text-[11px] font-medium text-fg-2 [word-break:keep-all]">
+              <figcaption className="px-2 py-1.5 text-xs font-medium text-fg-2 [word-break:keep-all]">
                 {isEn ? card.titleEn : card.titleKo}
               </figcaption>
             </figure>

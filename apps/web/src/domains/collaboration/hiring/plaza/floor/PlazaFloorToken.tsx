@@ -25,10 +25,10 @@ const LABEL_CLASS =
   "pointer-events-none absolute left-1/2 top-full mt-1 max-w-24 -translate-x-1/2 truncate whitespace-nowrap text-[12px] leading-4 text-fg [paint-order:stroke_fill] [-webkit-text-stroke:2px_var(--color-canvas)]";
 
 const BUBBLE_CLASS =
-  "pointer-events-none absolute bottom-full left-1/2 z-[6] mb-1 max-w-44 -translate-x-1/2 truncate whitespace-nowrap rounded-xl border border-accent bg-raised px-2.5 py-1 text-[11px] font-medium text-fg shadow-[var(--elevation-1)]";
+  "pointer-events-none absolute bottom-full left-1/2 z-[6] mb-1 max-w-44 -translate-x-1/2 truncate whitespace-nowrap rounded-xl border border-accent bg-raised px-2.5 py-1 text-xs font-medium text-fg shadow-[var(--elevation-1)]";
 
 const SIGNBOARD_CLASS =
-  "pointer-events-none absolute bottom-full left-1/2 z-[5] mb-0.5 max-w-36 -translate-x-1/2 truncate whitespace-nowrap rounded-md border border-line-strong bg-canvas/95 px-1.5 py-0.5 text-[10px] font-medium text-fg-2";
+  "pointer-events-none absolute bottom-full left-1/2 z-[5] mb-0.5 max-w-36 -translate-x-1/2 truncate whitespace-nowrap rounded-md border border-line-strong bg-canvas/95 px-1.5 py-0.5 text-xs font-medium text-fg-2";
 
 export interface PersonTokenProps {
   readonly person: PlazaPerson;
@@ -114,7 +114,7 @@ export const PersonToken = memo(function PersonToken({
       {showLabel ? (
         <span aria-hidden="true" className={LABEL_CLASS} data-user-content={example ? undefined : "true"}>
           {label}
-          {example ? <span className="block text-center text-[10px] leading-3 text-fg-3">{exampleTag}</span> : null}
+          {example ? <span className="block text-center text-xs leading-3 text-fg-3">{exampleTag}</span> : null}
         </span>
       ) : null}
     </button>
@@ -215,7 +215,7 @@ export function NoteToken({
       {pending ? (
         <Clock aria-hidden="true" size={12} strokeWidth={1.5} className="relative mt-1 text-fg-2" />
       ) : kind === "placeholder" ? null : (
-        <span aria-hidden="true" className="relative mt-1 text-[11px] font-medium leading-none tabular-nums text-fg">
+        <span aria-hidden="true" className="relative mt-1 text-xs font-medium leading-none tabular-nums text-fg">
           {figure}
         </span>
       )}

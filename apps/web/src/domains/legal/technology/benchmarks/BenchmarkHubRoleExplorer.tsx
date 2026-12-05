@@ -113,7 +113,7 @@ export function BenchmarkHubRoleExplorer(
       >
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-2xl border border-line/75 bg-card px-4 py-3.5">
-            <dd className="font-display text-2xl font-black tabular-nums text-fg sm:text-3xl">
+            <dd className="font-display text-2xl font-bold tabular-nums text-fg sm:text-3xl">
               {totalPeerDomains}
             </dd>
             <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">
@@ -121,7 +121,7 @@ export function BenchmarkHubRoleExplorer(
             </dt>
           </div>
           <div className="rounded-2xl border border-line/75 bg-card px-4 py-3.5">
-            <dd className="font-display text-2xl font-black tabular-nums text-accent sm:text-3xl">
+            <dd className="font-display text-2xl font-bold tabular-nums text-accent sm:text-3xl">
               {totalPeerProfiles}
             </dd>
             <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">
@@ -129,7 +129,7 @@ export function BenchmarkHubRoleExplorer(
             </dt>
           </div>
           <div className="rounded-2xl border border-line/75 bg-card px-4 py-3.5">
-            <dd className="font-display text-2xl font-black tabular-nums text-fg sm:text-3xl">
+            <dd className="font-display text-2xl font-bold tabular-nums text-fg sm:text-3xl">
               {granularSuiteCount}
             </dd>
             <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">
@@ -137,7 +137,7 @@ export function BenchmarkHubRoleExplorer(
             </dt>
           </div>
           <div className="rounded-2xl border border-line/75 bg-card px-4 py-3.5">
-            <dd className="font-display text-2xl font-black tabular-nums text-good sm:text-3xl">
+            <dd className="font-display text-2xl font-bold tabular-nums text-good sm:text-3xl">
               {totalBenchmarkPages}
             </dd>
             <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">
@@ -158,7 +158,7 @@ export function BenchmarkHubRoleExplorer(
             <Users size={14} aria-hidden="true" />
             <span>{copy.roleEyebrow}</span>
           </p>
-          <h2 id="benchmark-role-focus-heading" className="break-keep text-xl font-black text-fg sm:text-2xl">
+          <h2 id="benchmark-role-focus-heading" className="break-keep text-xl font-bold text-fg sm:text-2xl">
             {copy.roleTitle}
           </h2>
           <p className="max-w-3xl break-keep text-sm leading-6 text-fg-2">{copy.roleSubtitle}</p>
@@ -186,7 +186,7 @@ export function BenchmarkHubRoleExplorer(
                 )}
               >
                 <span className="text-xs font-bold">{pickBenchmarkText(role.label, locale)}</span>
-                <span className={cn("text-[10px]", isActive ? "opacity-90" : "text-fg-3")}>
+                <span className={cn("text-xs", isActive ? "opacity-90" : "text-fg-3")}>
                   {pickBenchmarkText(role.shortHint, locale)}
                 </span>
               </button>
@@ -216,7 +216,7 @@ export function BenchmarkHubRoleExplorer(
               <Workflow size={14} aria-hidden="true" />
               <span>{copy.lifecycleEyebrow}</span>
             </p>
-            <h2 id="benchmark-lifecycle-map-heading" className="break-keep text-xl font-black text-fg sm:text-2xl">
+            <h2 id="benchmark-lifecycle-map-heading" className="break-keep text-xl font-bold text-fg sm:text-2xl">
               {copy.lifecycleTitle}
             </h2>
             <p className="max-w-3xl break-keep text-xs leading-5 text-fg-2 sm:text-sm">{copy.lifecycleSubtitle}</p>
@@ -251,13 +251,13 @@ export function BenchmarkHubRoleExplorer(
                   )}
                 >
                   <div className="space-y-1">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 font-display text-[10px] font-black tabular-nums text-accent">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 font-display text-xs font-bold tabular-nums text-accent">
                       0{stage.stepNumber}
                     </span>
-                    <p className="break-keep text-xs font-black text-fg">
+                    <p className="break-keep text-xs font-bold text-fg">
                       {pickBenchmarkText(stage.label, locale)}
                     </p>
-                    <p className="break-keep text-[11px] leading-4 text-fg-3">
+                    <p className="break-keep text-xs leading-4 text-fg-3">
                       {pickBenchmarkText(stage.scope, locale)}
                     </p>
                   </div>
@@ -275,7 +275,7 @@ export function BenchmarkHubRoleExplorer(
             <Compass size={14} aria-hidden="true" />
             <span>{copy.peerEyebrow}</span>
           </p>
-          <h2 id="benchmark-peer-domains-heading" className="break-keep text-2xl font-black text-fg sm:text-3xl">
+          <h2 id="benchmark-peer-domains-heading" className="break-keep text-2xl font-bold text-fg sm:text-3xl">
             {copy.peerTitle}
           </h2>
           <p className="max-w-3xl break-keep text-sm leading-6 text-fg-2">{copy.peerSubtitle}</p>
@@ -313,27 +313,27 @@ export function BenchmarkHubRoleExplorer(
                 >
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-fg-2">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-bold tabular-nums text-fg-2">
                         <Layers3 size={11} aria-hidden="true" />
                         {domain.serviceCount} {copy.servicesUnit} · {domain.axisCount} {copy.axesUnit}
                       </span>
                       {isHighlighted ? (
                         <span
                           data-testid={`benchmark-peer-role-badge-${domain.id}`}
-                          className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent"
+                          className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent"
                         >
                           <CheckCircle2 size={11} aria-hidden="true" />
                           {isStageMatch ? copy.stageMatchBadge : copy.roleMatchBadge}
                         </span>
                       ) : null}
                     </div>
-                    <h3 className="break-keep text-base font-black text-fg">
+                    <h3 className="break-keep text-base font-bold text-fg">
                       {pickBenchmarkText(domain.label, locale)}
                     </h3>
                     <p className="break-keep text-xs leading-5 text-fg-2">
                       {pickBenchmarkText(domain.summary, locale)}
                     </p>
-                    <p className="text-[11px] font-medium text-fg-3">{domain.samplePeers}</p>
+                    <p className="text-xs font-medium text-fg-3">{domain.samplePeers}</p>
                   </div>
 
                   <div className="flex items-center justify-end border-t border-line/60 pt-3">

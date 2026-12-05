@@ -1,4 +1,4 @@
-import { Cpu, Gauge, Layers, Play, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { Cpu, Gauge, Layers, Play, ShieldCheck, Compass, Zap } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -172,7 +172,7 @@ export function ChromeWasm64PerformancePanel({
               {bi("초고속 엔진 · 메모리64 부스트", "Turbo Engine · Memory64 Boost")}
             </h2>
             <span className="wasm64-pill wasm64-pill--turbo">
-              <Sparkles size={12} aria-hidden />
+              <Compass size={12} aria-hidden />
               {tierBadgeLabel(profile.tier)}
             </span>
           </div>
@@ -202,7 +202,7 @@ export function ChromeWasm64PerformancePanel({
       {/* 상단 실측 런타임 프로필 요약 스트립 */}
       <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
         <div className="wasm64-metric-card">
-          <p className="flex items-center gap-1.5 text-[0.72rem] font-semibold text-fg-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Cpu size={13} aria-hidden />
             {bi("활성 주소 모드", "Active Address Mode")}
           </p>
@@ -220,7 +220,7 @@ export function ChromeWasm64PerformancePanel({
         </div>
 
         <div className="wasm64-metric-card">
-          <p className="flex items-center gap-1.5 text-[0.72rem] font-semibold text-fg-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Layers size={13} aria-hidden />
             {bi("권장 타일 · 워커 구성", "Recommended Tile & Workers")}
           </p>
@@ -230,7 +230,7 @@ export function ChromeWasm64PerformancePanel({
         </div>
 
         <div className="wasm64-metric-card">
-          <p className="flex items-center gap-1.5 text-[0.72rem] font-semibold text-fg-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-fg-3">
             <Gauge size={13} aria-hidden />
             {bi("크롬 신기술 활성도", "Chrome Next-Gen Ready")}
           </p>
@@ -266,7 +266,7 @@ export function ChromeWasm64PerformancePanel({
           <>
             <div className="grid gap-2.5 sm:grid-cols-3">
               <div className="wasm64-metric-card wasm64-metric-card--highlight">
-                <p className="text-[0.72rem] font-semibold text-fg-3">
+                <p className="text-xs font-semibold text-fg-3">
                   {bi("512×512 전체 소요 시간", "Total 512×512 Elapsed")}
                 </p>
                 <p
@@ -278,7 +278,7 @@ export function ChromeWasm64PerformancePanel({
               </div>
 
               <div className="wasm64-metric-card wasm64-metric-card--highlight">
-                <p className="text-[0.72rem] font-semibold text-fg-3">
+                <p className="text-xs font-semibold text-fg-3">
                   {bi("실측 픽셀 처리량", "Measured Pixel Throughput")}
                 </p>
                 <p
@@ -290,7 +290,7 @@ export function ChromeWasm64PerformancePanel({
               </div>
 
               <div className="wasm64-metric-card">
-                <p className="text-[0.72rem] font-semibold text-fg-3">
+                <p className="text-xs font-semibold text-fg-3">
                   {bi("실행 커널 모드", "Execution Kernel Mode")}
                 </p>
                 <p
@@ -299,7 +299,7 @@ export function ChromeWasm64PerformancePanel({
                 >
                   {backendDisplayLabel(benchmark.backend)}
                 </p>
-                <p className="mt-0.5 text-[0.7rem] text-fg-3 tabular-nums">
+                <p className="mt-0.5 text-xs text-fg-3 tabular-nums">
                   {`${bi("주소 예약", "Reserved")} ${formatByteScale(benchmark.reservedAddressSpaceBytes)} · ${bi("사용", "Committed")} ${formatByteScale(benchmark.committedBytes)}`}
                 </p>
               </div>
@@ -329,7 +329,7 @@ export function ChromeWasm64PerformancePanel({
               })}
             </div>
 
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/70 pt-2.5 text-[0.72rem] text-fg-3 tabular-nums">
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/70 pt-2.5 text-xs text-fg-3 tabular-nums">
               <span className="inline-flex items-center gap-1">
                 <ShieldCheck size={13} aria-hidden className="text-good" />
                 {bi("임시 스크래치 아레나 전용 · 원본 원고 무변경", "Disposable scratch arena only · canonical work untouched")}
@@ -377,10 +377,10 @@ export function ChromeWasm64PerformancePanel({
                   {statusPillLabel(cap.status)}
                 </span>
               </div>
-              <p className="mt-1 text-[0.72rem] leading-relaxed text-fg-2 [word-break:keep-all]">
+              <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                 {cap.summary}
               </p>
-              <p className="mt-1 text-[0.7rem] text-fg-3 tabular-nums [word-break:keep-all]">
+              <p className="mt-1 text-xs text-fg-3 tabular-nums [word-break:keep-all]">
                 {cap.detail}
               </p>
             </li>

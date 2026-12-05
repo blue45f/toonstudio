@@ -33,6 +33,8 @@ import { cn } from "@/shared/lib/utils";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/core/membership-wallet";
 
+import { buildMembershipUsageCsv } from "./membership-usage-csv";
+
 ensureMonetizationI18n();
 
 export type MembershipNoticeFilter = "all" | "unseen";
@@ -55,58 +57,6 @@ function formatBytes(bytes: number, number: Intl.NumberFormat): string {
 
 function percent(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value * 100)));
-}
-
-function escapeCsvCell(value: string | number): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildMembershipUsageCsv(
-  overview: MembershipOperationsOverview,
-  isKo: boolean,
-): string {
-  const header = isKo
-    ? ["구분", "항목", "사용량", "한도", "잔여·상태"]
-    : ["Section", "Metric", "Used", "Limit", "Remaining or Status"];
-  const rows: Array<readonly [string, string, string | number, string | number, string | number]> = [
-    [
-      "membership",
-      overview.membership.planId,
-      MEMBERSHIP_PLAN_POLICIES[overview.membership.planId].label,
-      overview.membership.endsAt ?? "-",
-      overview.membership.daysUntilExpiry === null ? "unscheduled" : `${overview.membership.daysUntilExpiry}d`,
-    ],
-    [
-      "storage",
-      "bytes",
-      overview.storage.totalBytes,
-      overview.storage.limitBytes,
-      overview.storage.status,
-    ],
-    [
-      "upload",
-      "daily_bytes",
-      overview.upload.todayBytes,
-      overview.upload.dailyLimitBytes,
-      overview.upload.remainingTodayBytes,
-    ],
-    ...Object.entries(overview.activityRewards).map(
-      ([key, usage]) => ["activity", key, usage.used, usage.limit, usage.remaining] as const,
-    ),
-    [
-      "notices",
-      "unseen_count",
-      overview.notices.filter((notice) => !notice.seenAt).length,
-      overview.notices.length,
-      "ok",
-    ],
-  ];
-  return `\uFEFF${[
-    header.map(escapeCsvCell).join(","),
-    ...rows.map((row) => row.map(escapeCsvCell).join(",")),
-  ].join("\r\n")}`;
 }
 
 export function MembershipUsagePage() {
@@ -295,7 +245,7 @@ export function MembershipUsagePage() {
             <article className="rounded-3xl border border-line bg-panel p-6">
               <Database size={20} className="text-accent" aria-hidden />
               <p className="mt-4 text-xs font-bold text-fg-3">{t("저장공간", "Storage")}</p>
-              <p className="mt-1 text-2xl font-black text-fg">
+              <p className="mt-1 text-2xl font-bold text-fg">
                 {formatBytes(overview.storage.totalBytes, number)}
                 <span className="ml-2 text-sm font-semibold text-fg-3">
                   / {formatBytes(overview.storage.limitBytes, number)}
@@ -322,7 +272,7 @@ export function MembershipUsagePage() {
             <article className="rounded-3xl border border-line bg-panel p-6">
               <UploadCloud size={20} className="text-accent" aria-hidden />
               <p className="mt-4 text-xs font-bold text-fg-3">{t("오늘 업로드", "Uploaded today")}</p>
-              <p className="mt-1 text-2xl font-black text-fg">
+              <p className="mt-1 text-2xl font-bold text-fg">
                 {formatBytes(overview.upload.todayBytes, number)}
                 <span className="ml-2 text-sm font-semibold text-fg-3">
                   / {formatBytes(overview.upload.dailyLimitBytes, number)}
@@ -337,7 +287,7 @@ export function MembershipUsagePage() {
             <article className="rounded-3xl border border-line bg-panel p-6">
               <CalendarClock size={20} className="text-accent" aria-hidden />
               <p className="mt-4 text-xs font-bold text-fg-3">{t("멤버십 상태", "Membership status")}</p>
-              <p className="mt-1 text-2xl font-black uppercase text-fg">
+              <p className="mt-1 text-2xl font-bold uppercase text-fg">
                 {MEMBERSHIP_PLAN_POLICIES[overview.membership.planId].label}
               </p>
               <p className="mt-3 text-xs leading-5 text-fg-3">
@@ -376,7 +326,7 @@ export function MembershipUsagePage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Gauge size={18} className="text-accent" aria-hidden />
-                  <h2 id="membership-activity-title" className="text-xl font-black text-fg">{t("오늘의 활동 포인트", "Today's activity points")}</h2>
+                  <h2 id="membership-activity-title" className="text-xl font-bold text-fg">{t("오늘의 활동 포인트", "Today's activity points")}</h2>
                 </div>
                 {Object.keys(overview.activityRewards).length > 0 ? (
                   <button
@@ -416,7 +366,7 @@ export function MembershipUsagePage() {
                         <span className="text-sm font-bold text-fg">
                           {activityLabels[key] ?? key}
                         </span>
-                        <span className="text-xs font-black text-accent">
+                        <span className="text-xs font-bold text-accent">
                           {t(`${usage.remaining}회 남음`, `${usage.remaining} left`)}
                         </span>
                       </div>
@@ -433,7 +383,7 @@ export function MembershipUsagePage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Bell size={18} className="text-accent" aria-hidden />
-                  <h2 id="membership-notices-title" className="text-xl font-black text-fg">{t("멤버십 알림", "Membership notices")}</h2>
+                  <h2 id="membership-notices-title" className="text-xl font-bold text-fg">{t("멤버십 알림", "Membership notices")}</h2>
                 </div>
                 {overview.notices.length > 0 ? (
                   <div className="flex flex-wrap items-center gap-1.5">

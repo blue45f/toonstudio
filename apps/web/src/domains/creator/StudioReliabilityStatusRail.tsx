@@ -140,7 +140,7 @@ function SignalRow({ signal }: { signal: StudioReliabilitySignal }) {
     >
       <span className="min-w-0 flex-1 font-semibold leading-relaxed">{signal.title}</span>
       {signal.detail ? (
-        <span className="min-w-0 basis-full text-[0.68rem] font-medium opacity-80">
+        <span className="min-w-0 basis-full text-xs font-medium opacity-80">
           {signal.detail}
         </span>
       ) : null}
@@ -276,7 +276,7 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
             <span className="ml-1.5 font-medium">
               그림과 문서는 그대로예요. 화질과 속도만 낮췄어요.
             </span>
-            <span className="mt-1 block text-[0.68rem] font-medium opacity-85">
+            <span className="mt-1 block text-xs font-medium opacity-85">
               {safeMode.reasons.map(describeStudioSafeModeReason).join(" · ")}
             </span>
           </span>

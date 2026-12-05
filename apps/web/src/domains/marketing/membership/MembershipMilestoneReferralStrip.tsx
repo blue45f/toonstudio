@@ -113,7 +113,7 @@ export function MembershipMilestoneReferralStrip({
             "Starter, Teammate Referral & Stability Test Bonus Credits",
           )}
         </p>
-        <span className="inline-flex items-center gap-1 text-[11px] text-fg-3">
+        <span className="inline-flex items-center gap-1 text-xs text-fg-3">
           <ShieldAlert size={12} aria-hidden />
           {bi(
             "90일 유효 · 무상 리워드(현금 환급 제외)",
@@ -132,7 +132,7 @@ export function MembershipMilestoneReferralStrip({
               <span className="text-xs font-bold tabular-nums text-accent">
                 +{formatter.format(item.amountCredits)} C
               </span>
-              <span className="text-[11px] text-fg-3">
+              <span className="text-xs text-fg-3">
                 {bi(item.capRuleKo, item.capRuleEn)}
               </span>
             </div>
@@ -153,7 +153,7 @@ export function MembershipMilestoneReferralStrip({
             )}
           </p>
           {myShareCode ? (
-            <p className="mt-0.5 text-[11px] tabular-nums text-fg-3">
+            <p className="mt-0.5 text-xs tabular-nums text-fg-3">
               {bi(`내 초대 코드: ${myShareCode}`, `Your invite code: ${myShareCode}`)}
             </p>
           ) : null}

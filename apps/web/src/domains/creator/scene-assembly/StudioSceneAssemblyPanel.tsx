@@ -275,7 +275,7 @@ export function StudioSceneAssemblyPanel({
           {draft.result.warnings.length > 0 && (
             <ul className="space-y-0.5">
               {draft.result.warnings.map((warning, index) => (
-                <li key={index} className="text-[0.7rem] text-fg-3">
+                <li key={index} className="text-xs text-fg-3">
                   주의: {warning}
                 </li>
               ))}

@@ -205,7 +205,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-card px-2.5 py-1 text-xs tabular-nums text-fg-2">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-raised/70 px-2.5 py-1 text-xs tabular-nums text-fg-2">
             <Activity className="size-3.5 shrink-0 text-fg-3" strokeWidth={1.5} aria-hidden="true" />
             JSON-RPC 2.0 · {MCP_TOOL_CATALOG.length}개 MCP 툴 · {STUDIO_ECOSYSTEM_COMMAND_IDS.length}개 커맨드 ·{" "}
             {stream.status === "connected" ? "실시간 연결" : "로컬"}
@@ -213,7 +213,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
           {showGuideLink && (
             <Link
               href="/studio/mcp"
-              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent sm:min-h-8"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised/70 px-3 text-xs font-medium text-accent transition-colors duration-150 hover:bg-raised sm:min-h-8"
             >
               연동 안내 보기
               <ArrowUpRight className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
@@ -238,20 +238,20 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                 role="option"
                 aria-selected={active}
                 onClick={() => handleSelectTool(tool)}
-                className={`min-h-12 w-56 shrink-0 snap-start rounded-lg border px-3 py-2 text-left text-xs transition-colors duration-150 lg:min-h-10 lg:w-auto ${
+                className={`min-h-12 w-56 shrink-0 snap-start rounded-lg px-3 py-2 text-left text-xs transition-colors duration-150 lg:min-h-10 lg:w-auto ${
                   active
-                    ? "border-accent bg-accent-soft/60 font-medium text-fg"
-                    : "border-line bg-card text-fg-2 hover:border-accent/45 hover:text-fg"
+                    ? "bg-accent-soft/75 font-medium text-fg ring-1 ring-inset ring-accent"
+                    : "bg-raised/65 text-fg-2 hover:bg-raised hover:text-fg"
                 }`}
               >
-                <div className="truncate font-mono text-[11px]">{tool.name}</div>
-                <div className="mt-0.5 text-[11px] text-fg-3">{tool.groupKo}</div>
+                <div className="truncate font-mono text-xs">{tool.name}</div>
+                <div className="mt-0.5 text-xs text-fg-3">{tool.groupKo}</div>
               </button>
             );
           })}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-card p-3.5 text-xs sm:p-4">
+        <div className="flex min-w-0 flex-col gap-3 rounded-lg bg-card/90 p-3.5 text-xs sm:p-4">
           <div className="min-w-0">
             <p className="truncate font-mono text-xs font-medium text-fg">{selectedTool.name}</p>
             <p className="mt-1 leading-[1.55] text-fg-2">{selectedTool.descriptionKo}</p>
@@ -264,7 +264,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
               value={argsText}
               onChange={(e) => setArgsText(e.target.value)}
               spellCheck={false}
-              className="rounded-lg border border-line bg-panel px-3 py-2 font-mono text-[11px] text-fg [word-break:normal]"
+              className="rounded-lg border border-line bg-panel px-3 py-2 font-mono text-xs text-fg [word-break:normal]"
             />
           </label>
 
@@ -283,7 +283,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
             {runOutput && (
               <pre
                 role="status"
-                className="max-h-40 max-w-full overflow-auto rounded-lg border border-line bg-panel p-2.5 font-mono text-[11px] text-fg [word-break:normal]"
+                className="max-h-40 max-w-full overflow-auto rounded-lg bg-panel/80 p-2.5 font-mono text-xs text-fg [word-break:normal]"
               >
                 {runOutput}
               </pre>
@@ -298,7 +298,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                 onClick={() => {
                   void handleCopy("cli", cliCommand);
                 }}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-8"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised/70 px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg sm:min-h-8"
               >
                 {copiedTarget === "cli" ? (
                   <Check className="size-3.5 text-good" strokeWidth={1.5} aria-hidden="true" />
@@ -308,7 +308,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                 {copiedTarget === "cli" ? "CLI 명령 복사됨" : "CLI 명령 복사"}
               </button>
             </div>
-            <pre className="max-w-full overflow-x-auto rounded-lg border border-line bg-panel p-2.5 font-mono text-[11px] text-fg [word-break:normal]">
+            <pre className="max-w-full overflow-x-auto rounded-lg bg-panel/80 p-2.5 font-mono text-xs text-fg [word-break:normal]">
               {cliCommand}
             </pre>
           </div>
@@ -321,7 +321,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                 onClick={() => {
                   void handleCopy("mcp", MCP_CLIENT_CONFIG);
                 }}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-8"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised/70 px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg sm:min-h-8"
               >
                 {copiedTarget === "mcp" ? (
                   <Check className="size-3.5 text-good" strokeWidth={1.5} aria-hidden="true" />
@@ -331,7 +331,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
                 {copiedTarget === "mcp" ? "MCP 설정 복사됨" : "MCP 설정 복사"}
               </button>
             </div>
-            <pre className="max-w-full overflow-x-auto rounded-lg border border-line bg-panel p-2.5 font-mono text-[11px] text-fg-2 [word-break:normal]">
+            <pre className="max-w-full overflow-x-auto rounded-lg bg-panel/80 p-2.5 font-mono text-xs text-fg-2 [word-break:normal]">
               {MCP_CLIENT_CONFIG}
             </pre>
           </div>
@@ -339,7 +339,7 @@ export function StudioMcpCliBridgePanel({ showGuideLink = false }: StudioMcpCliB
           {stream.events.length > 0 && (
             <div className="flex flex-col gap-1 border-t border-line pt-2.5">
               <span className="font-medium text-fg-2">실시간 생태계 SSE 이벤트 ({stream.events.length}건)</span>
-              <ul className="space-y-1 font-mono text-[11px] text-fg-3 [word-break:normal]">
+              <ul className="space-y-1 font-mono text-xs text-fg-3 [word-break:normal]">
                 {stream.events.slice(0, 5).map((evt) => (
                   <li key={evt.id} className="truncate">
                     [{evt.type}] {JSON.stringify(evt.payload)}

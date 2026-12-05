@@ -58,8 +58,8 @@ export function StudioMagicResizePanel({
   return (
     <div className="space-y-2.5" data-studio-magic-resize-panel="true">
       <div>
-        <p className="text-[0.7rem] font-bold text-fg">매직 리사이즈</p>
-        <p className="mt-0.5 text-[0.62rem] leading-snug text-fg-3">
+        <p className="text-xs font-bold text-fg">매직 리사이즈</p>
+        <p className="mt-0.5 text-xs leading-snug text-fg-3">
           규격을 고르면 요소를 새 비율에 맞춰 다시 배치해요. 실수해도 Ctrl+Z로 되돌릴 수 있어요.
         </p>
       </div>
@@ -85,7 +85,7 @@ export function StudioMagicResizePanel({
       />
 
       <div>
-        <p className="mb-1 text-[0.64rem] font-semibold text-fg-2">기본 비율</p>
+        <p className="mb-1 text-xs font-semibold text-fg-2">기본 비율</p>
         <div className="grid grid-cols-2 gap-1.5">
         {MAGIC_RESIZE_PRESETS.map((preset) => {
           const Icon = PRESET_ICONS[preset.id] ?? Square;
@@ -133,11 +133,11 @@ export function StudioMagicResizePanel({
                 />
               </svg>
               <span className="min-w-0">
-                <span className="flex items-center gap-1 text-[0.7rem] font-bold">
+                <span className="flex items-center gap-1 text-xs font-bold">
                   <Icon className="size-3.5 shrink-0 opacity-80" aria-hidden />
                   {preset.label}
                 </span>
-                <span className="block text-[0.58rem] tabular-nums text-fg-3">
+                <span className="block text-xs tabular-nums text-fg-3">
                   {size.width}×{size.height}
                 </span>
               </span>

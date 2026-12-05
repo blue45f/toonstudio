@@ -1,6 +1,6 @@
 import "./studio-voice-coach.css";
 
-import { Music2, Play, Sparkles, Square, Volume2 } from "lucide-react";
+import { Music2, Play, Compass, Square, Volume2 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -434,7 +434,7 @@ export function StudioVoiceCoachPanel({
         <header className="vc-header">
           <div className="vc-header-copy">
             <span className="vc-kicker">
-              <Sparkles size={14} aria-hidden="true" />
+              <Compass size={14} aria-hidden="true" />
               {bt("아틀리에 감정 음성 코치", "Atelier Expressive Voice Coach")}
             </span>
             <h2 id={panelTitleId} className="vc-title">
@@ -573,7 +573,7 @@ export function StudioVoiceCoachPanel({
         <div className="vc-section">
           <div className="vc-section-head">
             <h3 className="vc-section-title">
-              <Sparkles size={16} aria-hidden="true" />
+              <Compass size={16} aria-hidden="true" />
               {bt("코치 페르소나 (3종)", "Coach Persona (3 Styles)")}
             </h3>
             <span className="vc-badge" data-tone="cool">

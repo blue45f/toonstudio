@@ -12,7 +12,7 @@ import {
   PenTool,
   Server,
   WalletCards,
-  WandSparkles,
+  Compass,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -234,9 +234,9 @@ export function AiCapabilityStatusBoard({
       <header className="flex flex-col gap-4 border-b border-line p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="eyebrow flex items-center gap-2 text-accent">
-            <WandSparkles size={14} aria-hidden /> CAPABILITY STATUS
+            <Compass size={14} aria-hidden /> CAPABILITY STATUS
           </p>
-          <h3 id="ai-capability-status-title" className="mt-1 text-lg font-black">
+          <h3 id="ai-capability-status-title" className="mt-1 text-lg font-bold">
             기능별 AI 사용 상태
           </h3>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">
@@ -245,11 +245,11 @@ export function AiCapabilityStatusBoard({
         </div>
         <div className="grid grid-cols-2 gap-2 text-center">
           <div className="min-w-24 rounded-xl border border-good/25 bg-good/10 px-3 py-2">
-            <span className="block text-[11px] text-fg-3">바로 사용</span>
+            <span className="block text-xs text-fg-3">바로 사용</span>
             <strong className="text-lg text-good">{readyCount}</strong>
           </div>
           <div className="min-w-24 rounded-xl border border-warn/25 bg-warn/10 px-3 py-2">
-            <span className="block text-[11px] text-fg-3">연결 필요</span>
+            <span className="block text-xs text-fg-3">연결 필요</span>
             <strong className="text-lg text-warn">{setupCount}</strong>
           </div>
         </div>
@@ -264,7 +264,7 @@ export function AiCapabilityStatusBoard({
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent" aria-hidden>
                   <Icon size={19} />
                 </span>
-                <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] font-bold ${statusClasses(item.availability)}`}>
+                <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-bold ${statusClasses(item.availability)}`}>
                   <StatusIcon status={item.availability} />
                   {t(STATUS_LABEL_KEYS[item.availability], STATUS_LABELS[item.availability])}
                 </span>
@@ -276,7 +276,7 @@ export function AiCapabilityStatusBoard({
                 {metadata(item).map((label, index) => {
                   const MetaIcon = index === 0 ? Cloud : index === 1 ? WalletCards : HardDrive;
                   return (
-                    <span key={label} className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-1 text-[10px] text-fg-3">
+                    <span key={label} className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-1 text-xs text-fg-3">
                       <MetaIcon size={11} aria-hidden /> {label}
                     </span>
                   );

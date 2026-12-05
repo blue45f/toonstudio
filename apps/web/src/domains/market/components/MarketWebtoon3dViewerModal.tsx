@@ -1,9 +1,8 @@
-/* eslint-disable shadcn/no-raw-colors -- 3D 뷰어 조명 프리셋(sky·amber·rose·indigo 등)의 색 자체가 프리셋 데이터이고 스테이지 배경도 렌더 표면이라 UI 토큰으로 바꾸면 프리셋 의미가 달라진다. 예외 원장: docs/SHADCN_RAW_COLORS_EXCEPTIONS.md */
 import {
   Box,
   Moon,
   RotateCcw,
-  Sparkles,
+  Compass,
   Sun,
   Sunset,
   X,
@@ -134,7 +133,7 @@ export function MarketWebtoon3dViewerModal({
         tabIndex={-1}
         data-testid="market-webtoon-3d-viewer-backdrop"
         onClick={onClose}
-        className="absolute inset-0 min-h-11 min-w-11 bg-black/75 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]"
+        className="absolute inset-0 min-h-11 min-w-11 bg-scrim/75 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]"
       />
       <div className="relative z-10 flex max-h-[88dvh] w-full max-w-5xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card shadow-2xl sm:h-[88vh]">
         {/* Header */}
@@ -145,7 +144,7 @@ export function MarketWebtoon3dViewerModal({
               <h2 id="market-3d-viewer-title" className="text-sm font-bold text-fg [word-break:keep-all]">
                 {assetTitle} · 3D 렌더 모드 예시
               </h2>
-              <p className="text-[0.68rem] text-fg-3 [word-break:keep-all]">
+              <p className="text-xs text-fg-3 [word-break:keep-all]">
                 아래 도형은 렌더 모드를 설명하는 예시이며 이 소재의 실제 메시가 아니에요. 실제 모델과 지원 기능은 Studio에서 확인하세요.
               </p>
             </div>
@@ -162,7 +161,7 @@ export function MarketWebtoon3dViewerModal({
         </div>
 
         {/* Illustrative controls, explicitly not an asset renderer. */}
-        <div className="relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden bg-gradient-to-b from-neutral-900 to-neutral-950">
+        <div className="relative flex min-h-[260px] flex-1 items-center justify-center overflow-hidden bg-gradient-to-b from-panel to-panel">
           {/* Render-mode illustration; never presented as the publisher mesh. */}
           <div
             className="relative flex flex-col items-center justify-center p-8 transition-transform duration-200 motion-reduce:transition-none"
@@ -172,18 +171,18 @@ export function MarketWebtoon3dViewerModal({
             <div
               className={cn(
                 "relative flex h-56 w-56 items-center justify-center rounded-2xl border-2 shadow-2xl transition-[background-color,border-color,color,box-shadow] duration-300 motion-reduce:transition-none",
-                renderMode === "line-art" && "border-white bg-black/90 text-white font-mono",
-                renderMode === "cel-shade" && "border-sky-400 bg-sky-950/70 text-sky-200",
-                renderMode === "monochrome" && "border-neutral-500 bg-neutral-800 text-neutral-300",
-                renderMode === "texture-color" && lighting === "day" && "border-amber-400/80 bg-amber-950/40 text-amber-200",
-                renderMode === "texture-color" && lighting === "sunset" && "border-rose-500/80 bg-rose-950/60 text-rose-200",
-                renderMode === "texture-color" && lighting === "night" && "border-indigo-400/80 bg-indigo-950/70 text-indigo-200",
+                renderMode === "line-art" && "border-on-scrim bg-scrim/90 text-on-scrim font-mono",
+                renderMode === "cel-shade" && "border-cool bg-cool/70 text-cool",
+                renderMode === "monochrome" && "border-line bg-canvas text-fg-3",
+                renderMode === "texture-color" && lighting === "day" && "border-warn/80 bg-warn/40 text-warn",
+                renderMode === "texture-color" && lighting === "sunset" && "border-bad/80 bg-bad/60 text-bad",
+                renderMode === "texture-color" && lighting === "night" && "border-cool/80 bg-panel/90 text-cool",
               )}
             >
               {showWireframe && (
-                <div className="absolute inset-0 grid grid-cols-6 grid-rows-6 border border-white/20 pointer-events-none opacity-40">
+                <div className="absolute inset-0 grid grid-cols-6 grid-rows-6 border border-on-scrim/20 pointer-events-none opacity-40">
                   {Array.from({ length: 36 }).map((_, i) => (
-                    <div key={i} className="border border-white/10" />
+                    <div key={i} className="border border-on-scrim/10" />
                   ))}
                 </div>
               )}
@@ -196,7 +195,7 @@ export function MarketWebtoon3dViewerModal({
                   {renderMode === "monochrome" && "모노크롬 명암 (Monochrome)"}
                   {renderMode === "texture-color" && "풀컬러 텍스처 (Full Texture)"}
                 </span>
-                <span className="text-[0.62rem] opacity-70 mt-0.5">
+                <span className="text-xs opacity-70 mt-0.5">
                   조명: {lighting === "day" ? "주간 자연광" : lighting === "sunset" ? "노을 골든아워" : "야경 달빛"}
                 </span>
               </div>
@@ -213,7 +212,7 @@ export function MarketWebtoon3dViewerModal({
           </div>
 
           {/* Floating HUD Bottom Info */}
-          <div className="absolute bottom-4 left-4 rounded-xl border border-white/10 bg-black/70 px-3.5 py-2 text-[0.68rem] text-white/80 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]">
+          <div className="absolute bottom-4 left-4 rounded-xl border border-on-scrim/10 bg-scrim/70 px-3.5 py-2 text-xs text-on-scrim/80 backdrop-blur-md [-webkit-backdrop-filter:blur(12px)]">
             <div className="flex flex-wrap items-center gap-3 tabular-nums [word-break:keep-all]">
               {validTriangleCount !== undefined ? (
                 <span>삼각형 {formatNumber(validTriangleCount)}개</span>
@@ -233,7 +232,7 @@ export function MarketWebtoon3dViewerModal({
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line bg-card p-4 text-xs">
           {/* Render Mode Switcher */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[0.68rem] font-bold text-fg-3 [word-break:keep-all]">렌더 모드:</span>
+            <span className="text-xs font-bold text-fg-3 [word-break:keep-all]">렌더 모드:</span>
             <div className="flex flex-wrap gap-1">
               {(
                 [
@@ -249,7 +248,7 @@ export function MarketWebtoon3dViewerModal({
                   aria-pressed={renderMode === mode.id}
                   onClick={() => setRenderMode(mode.id)}
                   className={cn(
-                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-1.5 text-[0.68rem] font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 py-1.5 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                     renderMode === mode.id
                       ? "border-accent bg-accent text-on-accent shadow-sm"
                       : "border-line bg-panel text-fg hover:bg-raised",
@@ -263,15 +262,15 @@ export function MarketWebtoon3dViewerModal({
 
           {/* Lighting Atmosphere */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[0.68rem] font-bold text-fg-3 [word-break:keep-all]">조명 환경:</span>
+            <span className="text-xs font-bold text-fg-3 [word-break:keep-all]">조명 환경:</span>
             <div className="flex flex-wrap gap-1">
               <button
                 type="button"
                 aria-pressed={lighting === "day"}
                 onClick={() => setLighting("day")}
                 className={cn(
-                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-3 py-1.5 text-[0.68rem] font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                  lighting === "day" ? "border-amber-400 bg-amber-400/20 text-amber-500" : "border-line bg-panel text-fg",
+                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  lighting === "day" ? "border-warn bg-warn/20 text-warn" : "border-line bg-panel text-fg",
                 )}
               >
                 <Sun className="size-3" aria-hidden="true" />
@@ -282,8 +281,8 @@ export function MarketWebtoon3dViewerModal({
                 aria-pressed={lighting === "sunset"}
                 onClick={() => setLighting("sunset")}
                 className={cn(
-                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-3 py-1.5 text-[0.68rem] font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                  lighting === "sunset" ? "border-rose-400 bg-rose-400/20 text-rose-500" : "border-line bg-panel text-fg",
+                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  lighting === "sunset" ? "border-bad bg-bad/20 text-bad" : "border-line bg-panel text-fg",
                 )}
               >
                 <Sunset className="size-3" aria-hidden="true" />
@@ -294,8 +293,8 @@ export function MarketWebtoon3dViewerModal({
                 aria-pressed={lighting === "night"}
                 onClick={() => setLighting("night")}
                 className={cn(
-                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-3 py-1.5 text-[0.68rem] font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                  lighting === "night" ? "border-indigo-400 bg-indigo-400/20 text-indigo-400" : "border-line bg-panel text-fg",
+                  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  lighting === "night" ? "border-cool bg-info-soft text-cool" : "border-line bg-panel text-fg",
                 )}
               >
                 <Moon className="size-3" aria-hidden="true" />
@@ -319,7 +318,7 @@ export function MarketWebtoon3dViewerModal({
               />
             </div>
 
-            <label className="flex min-h-11 cursor-pointer items-center gap-1.5 text-[0.68rem] font-semibold [word-break:keep-all]">
+            <label className="flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-semibold [word-break:keep-all]">
               <input
                 type="checkbox"
                 checked={showWireframe}
@@ -343,7 +342,7 @@ export function MarketWebtoon3dViewerModal({
                 onClick={onImportToStudio}
                 className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 font-bold text-on-accent shadow-sm [word-break:keep-all] transition-[background-color,color,transform] duration-150 hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
               >
-                <Sparkles className="size-3.5" aria-hidden="true" />
+                <Compass className="size-3.5" aria-hidden="true" />
                 <span>Studio에서 확인하기</span>
               </button>
             )}

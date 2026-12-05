@@ -145,7 +145,7 @@ export function AnimationXSheetParallaxTabView({
                         Z={layer.zDepthMeters}m · 배율 {layer.parallaxMultiplier}x
                       </span>
                     </div>
-                    <p className="osmu-num mt-1 text-[0.6875rem] text-fg-3">
+                    <p className="osmu-num mt-1 text-xs text-fg-3">
                       이동 Δ({layer.endOffsetPx.x}px, {layer.endOffsetPx.y}px) · 스케일{" "}
                       {layer.scaleStart} → {layer.scaleEnd}
                     </p>
@@ -178,25 +178,25 @@ export function AnimationXSheetParallaxTabView({
               <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
                 <div className="rounded-xl border border-line bg-panel p-2.5">
                   <dt className="text-fg-3">원화 (Key)</dt>
-                  <dd className="osmu-num mt-1 text-sm font-black text-fg" data-testid="osmu-anime-key-count">
+                  <dd className="osmu-num mt-1 text-sm font-bold text-fg" data-testid="osmu-anime-key-count">
                     {activeCut.divisionWorkOrder.keyAnimationCount}매
                   </dd>
                 </div>
                 <div className="rounded-xl border border-line bg-panel p-2.5">
                   <dt className="text-fg-3">동화 (In-between)</dt>
-                  <dd className="osmu-num mt-1 text-sm font-black text-fg" data-testid="osmu-anime-inbetween-count">
+                  <dd className="osmu-num mt-1 text-sm font-bold text-fg" data-testid="osmu-anime-inbetween-count">
                     {activeCut.divisionWorkOrder.inBetweenCount}매
                   </dd>
                 </div>
                 <div className="rounded-xl border border-line bg-panel p-2.5">
                   <dt className="text-fg-3">채색 (Paint)</dt>
-                  <dd className="osmu-num mt-1 text-sm font-black text-fg">
+                  <dd className="osmu-num mt-1 text-sm font-bold text-fg">
                     {activeCut.divisionWorkOrder.paintCelCount}셀
                   </dd>
                 </div>
                 <div className="rounded-xl border border-line bg-panel p-2.5">
                   <dt className="text-fg-3">전체 예상 공수</dt>
-                  <dd className="osmu-num mt-1 text-sm font-black text-fg">
+                  <dd className="osmu-num mt-1 text-sm font-bold text-fg">
                     {packet.departmentSummary.estimatedTotalHours}h
                   </dd>
                 </div>

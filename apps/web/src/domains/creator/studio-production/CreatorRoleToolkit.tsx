@@ -1,4 +1,4 @@
-import { CheckSquare2, Plus, Sparkles } from "lucide-react";
+import { CheckSquare2, Plus, Compass } from "lucide-react";
 import { useMemo } from "react";
 
 import {
@@ -67,10 +67,10 @@ export function CreatorRoleToolkit({
     <section className="rounded-2xl border border-line bg-card p-4" aria-labelledby="creator-role-toolkit-title">
       <header>
         <div className="flex items-center gap-2 text-accent">
-          <Sparkles size={16} aria-hidden="true" />
-          <p className="text-[0.68rem] font-black uppercase tracking-[0.14em]">ROLE TOOLKIT</p>
+          <Compass size={16} aria-hidden="true" />
+          <p className="text-xs font-bold uppercase tracking-[0.14em]">ROLE TOOLKIT</p>
         </div>
-        <h2 id="creator-role-toolkit-title" className="mt-1 text-sm font-black text-fg">
+        <h2 id="creator-role-toolkit-title" className="mt-1 text-sm font-bold text-fg">
           직무별 작업 템플릿
         </h2>
         <p className="mt-1 text-xs leading-5 text-fg-2">
@@ -83,14 +83,14 @@ export function CreatorRoleToolkit({
           <article key={template.id} className="rounded-xl border border-line bg-panel p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-xs font-black text-fg">{template.label}</h3>
-                <p className="mt-1 text-[0.7rem] leading-5 text-fg-2">{template.description}</p>
+                <h3 className="text-xs font-bold text-fg">{template.label}</h3>
+                <p className="mt-1 text-xs leading-5 text-fg-2">{template.description}</p>
               </div>
               <CheckSquare2 size={16} className="shrink-0 text-accent" aria-hidden="true" />
             </div>            <ol className="mt-3 space-y-1.5">
               {template.steps.map((step, index) => (
-                <li key={step.title} className="flex items-start gap-2 text-[0.7rem] leading-5 text-fg-2">
-                  <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-raised text-[0.58rem] font-black text-accent">
+                <li key={step.title} className="flex items-start gap-2 text-xs leading-5 text-fg-2">
+                  <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-raised text-xs font-bold text-accent">
                     {index + 1}
                   </span>
                   <span>{step.title}</span>

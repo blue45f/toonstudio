@@ -300,7 +300,7 @@ export function ThreeDCompetitorBenchmarkDeck(
                 )}
               >
                 <span>{pickThreeDText(item.label, locale)}</span>
-                <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", isCurrent ? "bg-white/20" : "tdb-linen tdb-subtle")}>
+                <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", isCurrent ? "tdb-nav-pill-active-badge" : "bg-raised text-fg-2")}>
                   {pickThreeDText(item.badge, locale)}
                 </span>
               </Link>
@@ -316,7 +316,7 @@ export function ThreeDCompetitorBenchmarkDeck(
             <Box size={15} aria-hidden="true" />
             <span>{copy.eyebrow}</span>
           </p>
-          <h1 className="tdb-ink max-w-4xl text-2xl font-black tracking-tight [text-wrap:balance] sm:text-4xl">
+          <h1 className="tdb-ink max-w-4xl text-2xl font-bold tracking-tight [text-wrap:balance] sm:text-4xl">
             {copy.title}
           </h1>
           <p className="tdb-muted max-w-4xl text-sm leading-7 sm:text-base">{copy.subtitle}</p>
@@ -325,25 +325,25 @@ export function ThreeDCompetitorBenchmarkDeck(
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="tdb-kpi-card tdb-card-lift flex flex-col-reverse rounded-xl px-4 py-3.5">
             <dt className="tdb-subtle mt-1 text-xs font-semibold">{copy.statServices}</dt>
-            <dd className="tdb-eyebrow font-display text-2xl font-black tabular-nums">
+            <dd className="tdb-eyebrow font-display text-2xl font-bold tabular-nums">
               {THREE_D_BENCHMARK_SERVICES.length}
             </dd>
           </div>
           <div className="tdb-kpi-card tdb-card-lift flex flex-col-reverse rounded-xl px-4 py-3.5">
             <dt className="tdb-subtle mt-1 text-xs font-semibold">{copy.statWebtoonCore}</dt>
-            <dd className="tdb-ink font-display text-2xl font-black tabular-nums">
+            <dd className="tdb-ink font-display text-2xl font-bold tabular-nums">
               {webtoonCoreCount}
             </dd>
           </div>
           <div className="tdb-kpi-card tdb-card-lift flex flex-col-reverse rounded-xl px-4 py-3.5">
             <dt className="tdb-subtle mt-1 text-xs font-semibold">{copy.statAxes}</dt>
-            <dd className="tdb-ink font-display text-2xl font-black tabular-nums">
+            <dd className="tdb-ink font-display text-2xl font-bold tabular-nums">
               {THREE_D_BENCHMARK_AXES.length}
             </dd>
           </div>
           <div className="tdb-kpi-card tdb-card-lift flex flex-col-reverse rounded-xl px-4 py-3.5">
             <dt className="tdb-subtle mt-1 text-xs font-semibold">{copy.statTakeaways}</dt>
-            <dd className="tdb-ink font-display text-2xl font-black tabular-nums">
+            <dd className="tdb-ink font-display text-2xl font-bold tabular-nums">
               {THREE_D_INTERNALIZATION_TAKEAWAYS.length}
             </dd>
           </div>
@@ -351,7 +351,7 @@ export function ThreeDCompetitorBenchmarkDeck(
 
         <details data-testid="three-d-factory-honesty-banner" className="tdb-disclosure tdb-linen rounded-xl">
           <summary className="flex min-h-11 items-center justify-between gap-3 px-4 py-3">
-            <span className="tdb-ink inline-flex items-center gap-2 text-xs font-black sm:text-sm">
+            <span className="tdb-ink inline-flex items-center gap-2 text-xs font-bold sm:text-sm">
               <Factory size={15} className="tdb-eyebrow shrink-0" aria-hidden="true" />
               <span>{copy.honestyTitle}</span>
             </span>
@@ -376,7 +376,7 @@ export function ThreeDCompetitorBenchmarkDeck(
       <section aria-labelledby="three-d-catalog-heading" className="space-y-5">
         <div className="space-y-1.5">
           <p className="tdb-eyebrow font-display text-xs font-bold uppercase">{copy.catalogEyebrow}</p>
-          <h2 id="three-d-catalog-heading" className="tdb-ink text-xl font-black tracking-tight sm:text-2xl">
+          <h2 id="three-d-catalog-heading" className="tdb-ink text-xl font-bold tracking-tight sm:text-2xl">
             {copy.catalogTitle}
           </h2>
           <p className="tdb-muted max-w-3xl text-xs leading-6 sm:text-sm">{copy.catalogSubtitle}</p>
@@ -467,7 +467,7 @@ export function ThreeDCompetitorBenchmarkDeck(
                     </div>
 
                     <div>
-                      <h3 className="tdb-ink text-base font-black tracking-tight">
+                      <h3 className="tdb-ink text-base font-bold tracking-tight">
                         {service.name}
                         {locale === "ko" ? (
                           <span className="tdb-subtle ml-1.5 text-xs font-semibold">({service.koSubtitle})</span>
@@ -546,7 +546,7 @@ export function ThreeDCompetitorBenchmarkDeck(
         >
           <div className="space-y-1.5">
             <p className="tdb-eyebrow font-display text-xs font-bold uppercase">{copy.positionEyebrow}</p>
-            <h2 id="three-d-self-position-heading" className="tdb-ink text-xl font-black tracking-tight sm:text-2xl">
+            <h2 id="three-d-self-position-heading" className="tdb-ink text-xl font-bold tracking-tight sm:text-2xl">
               {copy.positionTitle}
             </h2>
           </div>
@@ -578,7 +578,7 @@ export function ThreeDCompetitorBenchmarkDeck(
           </div>
 
           <div className="tdb-linen rounded-xl p-4 space-y-2.5">
-            <p className="tdb-ink inline-flex items-center gap-1.5 text-xs font-black">
+            <p className="tdb-ink inline-flex items-center gap-1.5 text-xs font-bold">
               <Factory size={14} className="tdb-eyebrow shrink-0" aria-hidden="true" />
               <span>{copy.factoryHeading}</span>
             </p>
@@ -586,11 +586,11 @@ export function ThreeDCompetitorBenchmarkDeck(
               {pickThreeDText(toonStudioService.currentVsTarget.internalFactoryPrinciple, locale)}
             </p>
             <div className="pt-1 space-y-1">
-              <p className="tdb-subtle inline-flex items-center gap-1.5 text-[11px] font-bold">
+              <p className="tdb-subtle inline-flex items-center gap-1.5 text-xs font-bold">
                 <FileCode2 size={12} aria-hidden="true" />
                 <span>{copy.evidenceHeading}</span>
               </p>
-              <ul className="flex flex-wrap gap-2 font-mono text-[10.5px] tdb-muted">
+              <ul className="flex flex-wrap gap-2 font-mono text-xs tdb-muted">
                 {toonStudioService.currentVsTarget.evidencePaths.map((repoPath) => (
                   <li key={repoPath} className="tdb-card rounded-md px-2 py-1">{repoPath}</li>
                 ))}
@@ -611,7 +611,7 @@ export function ThreeDCompetitorBenchmarkDeck(
             <Layers size={14} aria-hidden="true" />
             <span>{copy.insightsEyebrow}</span>
           </p>
-          <h2 id="three-d-insights-heading" className="tdb-ink text-xl font-black tracking-tight sm:text-2xl">
+          <h2 id="three-d-insights-heading" className="tdb-ink text-xl font-bold tracking-tight sm:text-2xl">
             {copy.insightsTitle}
           </h2>
           <p className="tdb-muted max-w-3xl text-xs leading-6 sm:text-sm">{copy.insightsSubtitle}</p>
@@ -633,7 +633,7 @@ export function ThreeDCompetitorBenchmarkDeck(
                     {copy.sourcePeersLabel}: {insight.sourcePeers}
                   </span>
                 </div>
-                <h3 className="tdb-ink text-base font-black tracking-tight">
+                <h3 className="tdb-ink text-base font-bold tracking-tight">
                   {pickThreeDText(insight.title, locale)}
                 </h3>
                 <p className="tdb-muted leading-6">
@@ -646,7 +646,7 @@ export function ThreeDCompetitorBenchmarkDeck(
                 </div>
               </div>
 
-              <ul className="flex flex-wrap gap-1.5 border-t tdb-divider pt-2.5 font-mono text-[10.5px] tdb-subtle">
+              <ul className="flex flex-wrap gap-1.5 border-t tdb-divider pt-2.5 font-mono text-xs tdb-subtle">
                 {insight.evidencePaths.map((repoPath) => (
                   <li key={repoPath} className="truncate" title={repoPath}>{repoPath}</li>
                 ))}

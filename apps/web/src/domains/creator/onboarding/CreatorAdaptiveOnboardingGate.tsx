@@ -12,7 +12,7 @@ import {
   Check,
   LayoutDashboard,
   Loader2,
-  Sparkles,
+  Compass,
   UserRound,
   UsersRound,
   X,
@@ -459,7 +459,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
   return (
     <Dialog.Root open={visible} onOpenChange={(open) => { if (!open) dismiss(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[220] flex items-center justify-center bg-black/65 p-3 backdrop-blur-sm sm:p-6">
+        <Dialog.Overlay className="fixed inset-0 z-[220] flex items-center justify-center bg-scrim/65 p-3 backdrop-blur-sm sm:p-6">
       <Dialog.Content
         ref={dialogRef}
         aria-busy={saving || undefined}
@@ -481,10 +481,10 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-7">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-accent">
-              <Sparkles size={15} aria-hidden="true" />
-              <p className="text-[0.68rem] font-black uppercase tracking-[0.16em]">{translateCurrentStaticSourceText("shared.components.CreatorAdaptiveOnboardingGate", "en", "ADAPTIVE WORKSPACE")}</p>
+              <Compass size={15} aria-hidden="true" />
+              <p className="text-xs font-bold uppercase tracking-[0.16em]">{translateCurrentStaticSourceText("shared.components.CreatorAdaptiveOnboardingGate", "en", "ADAPTIVE WORKSPACE")}</p>
             </div>
-            <Dialog.Title asChild><h1 className="mt-1 text-xl font-black tracking-tight text-fg sm:text-2xl">
+            <Dialog.Title asChild><h1 className="mt-1 text-xl font-bold tracking-tight text-fg sm:text-2xl">
               {localized(locale, "나에게 맞는 작업 환경 만들기", "Build a workspace around how you create")}
             </h1></Dialog.Title>
             <Dialog.Description asChild><p className="mt-1 text-xs leading-5 text-fg-2 sm:text-sm">
@@ -511,7 +511,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                   index <= step ? "bg-accent" : "bg-raised",
                 )} />
                 <p className={cn(
-                  "mt-1 truncate text-center text-[0.62rem] font-bold",
+                  "mt-1 truncate text-center text-xs font-bold",
                   index === step ? "text-accent" : "text-fg-3",
                 )}>
                   {localized(locale, label.ko, label.en)}
@@ -524,7 +524,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">
           {step === 0 ? (
             <section aria-labelledby="creator-context-title">
-              <h2 id="creator-context-title" className="text-lg font-black text-fg">
+              <h2 id="creator-context-title" className="text-lg font-bold text-fg">
                 {localized(locale, "어떤 환경에서 창작하나요?", "What kind of environment do you create in?")}
               </h2>
               <p className="mt-1 text-sm text-fg-2">
@@ -545,11 +545,11 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                         selected ? "border-accent bg-accent-soft" : "border-line bg-panel hover:border-accent/35",
                       )}
                     >
-                      <span className={cn("flex items-center justify-between gap-2 text-sm font-black", selected ? "text-accent" : "text-fg")}>
+                      <span className={cn("flex items-center justify-between gap-2 text-sm font-bold", selected ? "text-accent" : "text-fg")}>
                         {localized(locale, copy.ko, copy.en)}
                         {selected ? <Check size={16} aria-hidden="true" /> : null}
                       </span>
-                      <span className="mt-2 block text-[0.72rem] leading-5 text-fg-2">
+                      <span className="mt-2 block text-xs leading-5 text-fg-2">
                         {localized(locale, copy.descriptionKo, copy.descriptionEn)}
                       </span>
                     </button>
@@ -557,7 +557,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 })}
               </div>
 
-              <h3 className="mt-7 text-sm font-black text-fg">
+              <h3 className="mt-7 text-sm font-bold text-fg">
                 {localized(locale, "제작 경험은 어느 정도인가요?", "How much creation experience do you have?")}
               </h3>
               <p className="mt-1 text-xs leading-5 text-fg-2">
@@ -586,11 +586,11 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                         selected ? "border-accent bg-accent-soft" : "border-line bg-panel hover:border-accent/35",
                       )}
                     >
-                      <span className={cn("flex items-center justify-between gap-2 text-sm font-black", selected ? "text-accent" : "text-fg")}>
+                      <span className={cn("flex items-center justify-between gap-2 text-sm font-bold", selected ? "text-accent" : "text-fg")}>
                         {localized(locale, copy.ko, copy.en)}
                         {selected ? <Check size={16} aria-hidden="true" /> : null}
                       </span>
-                      <span className="mt-2 block text-[0.72rem] leading-5 text-fg-2">
+                      <span className="mt-2 block text-xs leading-5 text-fg-2">
                         {localized(locale, copy.descriptionKo, copy.descriptionEn)}
                       </span>
                     </button>
@@ -602,7 +602,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
 
           {step === 1 ? (
             <section aria-labelledby="creator-role-title">
-              <h2 id="creator-role-title" className="text-lg font-black text-fg">
+              <h2 id="creator-role-title" className="text-lg font-bold text-fg">
                 {localized(locale, "어떤 역할을 하고 있나요?", "What roles do you work in?")}
               </h2>
               <p className="mt-1 text-sm text-fg-2">
@@ -625,10 +625,10 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                   )}
                 >
                   <span>
-                    <span className={cn("block text-sm font-black", rolesUndecided ? "text-accent" : "text-fg")}>
+                    <span className={cn("block text-sm font-bold", rolesUndecided ? "text-accent" : "text-fg")}>
                       {localized(locale, "아직 정하지 않음", "Not decided yet")}
                     </span>
-                    <span className="mt-1 block text-[0.72rem] leading-5 text-fg-2">
+                    <span className="mt-1 block text-xs leading-5 text-fg-2">
                       {localized(locale, "역할 없이 전체 도구를 사용해요. 이 상태 그대로 다음으로 건너뛸 수 있어요.", "Use all tools without a role. You can skip ahead exactly as you are.")}
                     </span>
                   </span>
@@ -649,8 +649,8 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                         selected ? "border-accent bg-accent-soft" : "border-line bg-panel hover:border-accent/35",
                       )}
                     >
-                      <span className={cn("text-sm font-black", selected ? "text-accent" : "text-fg")}>{creatorText(definition.label, locale)}</span>
-                      <span className="mt-1.5 block text-[0.72rem] leading-5 text-fg-2">{creatorText(definition.description, locale)}</span>
+                      <span className={cn("text-sm font-bold", selected ? "text-accent" : "text-fg")}>{creatorText(definition.label, locale)}</span>
+                      <span className="mt-1.5 block text-xs leading-5 text-fg-2">{creatorText(definition.description, locale)}</span>
                     </button>
                   );
                 })}
@@ -672,7 +672,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
 
           {step === 2 ? (
             <section aria-labelledby="creator-goal-title">
-              <h2 id="creator-goal-title" className="text-lg font-black text-fg">
+              <h2 id="creator-goal-title" className="text-lg font-bold text-fg">
                 {localized(locale, "ToonStudio에서 무엇을 하고 싶나요?", "What do you want to do in ToonStudio?")}
               </h2>
               <p className="mt-1 text-sm text-fg-2">
@@ -703,7 +703,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
 
           {step === 2 ? (
             <section aria-labelledby="creator-collaboration-mode-title" className="mt-8">
-              <h2 id="creator-collaboration-mode-title" className="text-lg font-black text-fg">
+              <h2 id="creator-collaboration-mode-title" className="text-lg font-bold text-fg">
                 {localized(locale, "주로 혼자 작업하나요, 함께 작업하나요?", "Do you mostly create solo or with a team?")}
               </h2>
               <p className="mt-1 text-sm text-fg-2">
@@ -742,7 +742,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                       )}
                     >
                       <Icon size={22} className={selected ? "text-accent" : "text-fg-3"} aria-hidden="true" />
-                      <span className={cn("mt-4 block text-base font-black", selected ? "text-accent" : "text-fg")}>
+                      <span className={cn("mt-4 block text-base font-bold", selected ? "text-accent" : "text-fg")}>
                         {localized(locale, option.titleKo, option.titleEn)}
                       </span>
                       <span className="mt-2 block text-xs leading-5 text-fg-2">
@@ -760,7 +760,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
 
           {step === 3 ? (
             <section aria-labelledby="creator-workspace-mode-title">
-              <h2 id="creator-workspace-mode-title" className="text-lg font-black text-fg">
+              <h2 id="creator-workspace-mode-title" className="text-lg font-bold text-fg">
                 {localized(locale, "어떤 작업 화면을 선호하나요?", "What kind of workspace do you prefer?")}
               </h2>
               <p className="mt-1 text-sm text-fg-2">
@@ -788,12 +788,12 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                       <div className="flex items-center justify-between gap-2">
                         <LayoutDashboard size={20} className={selected ? translateCurrentStaticSourceText("shared.components.CreatorAdaptiveOnboardingGate", "en", "text-accent") : translateCurrentStaticSourceText("shared.components.CreatorAdaptiveOnboardingGate", "en", "text-fg-3")} aria-hidden="true" />
                         {recommended ? (
-                          <span className="rounded-full border border-accent/30 bg-card px-2 py-1 text-[0.62rem] font-black text-accent">
+                          <span className="rounded-full border border-accent/30 bg-card px-2 py-1 text-xs font-bold text-accent">
                             {localized(locale, "추천", "Recommended")}
                           </span>
                         ) : null}
                       </div>
-                      <span className={cn("mt-4 block text-base font-black", selected ? "text-accent" : "text-fg")}>{localized(locale, copy.ko, copy.en)}</span>
+                      <span className={cn("mt-4 block text-base font-bold", selected ? "text-accent" : "text-fg")}>{localized(locale, copy.ko, copy.en)}</span>
                       <span className="mt-2 block text-xs leading-5 text-fg-2">{localized(locale, copy.descriptionKo, copy.descriptionEn)}</span>
                     </button>
                   );
@@ -804,7 +804,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
 
           {step === 4 ? (
             <section aria-labelledby="creator-preview-title">
-              <h2 id="creator-preview-title" className="text-lg font-black text-fg">
+              <h2 id="creator-preview-title" className="text-lg font-bold text-fg">
                 {localized(locale, "내 작업 환경 미리보기", "Preview your workspace")}
               </h2>
               <p className="mt-1 text-sm text-fg-2">
@@ -812,7 +812,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
               </p>
               <div className="mt-5 overflow-hidden rounded-3xl border border-accent/30 bg-panel">
                 <div className="border-b border-line bg-accent-soft/40 p-5 sm:p-6">
-                  <div className="flex flex-wrap gap-2 text-[0.7rem] font-bold">
+                  <div className="flex flex-wrap gap-2 text-xs font-bold">
                     <span className="rounded-full bg-card px-3 py-1 text-fg-2">{localized(locale, ACCOUNT_CONTEXT_COPY[accountContext].ko, ACCOUNT_CONTEXT_COPY[accountContext].en)}</span>
                     {experienceLevel ? <span className="rounded-full bg-card px-3 py-1 text-fg-2">{localized(locale, EXPERIENCE_COPY[experienceLevel].ko, EXPERIENCE_COPY[experienceLevel].en)}</span> : null}
                     <span className="rounded-full bg-card px-3 py-1 text-fg-2">
@@ -823,7 +823,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                     {primaryDefinition ? <span className="rounded-full bg-accent px-3 py-1 text-on-accent">{creatorText(primaryDefinition.label, locale)}</span> : <span className="rounded-full bg-card px-3 py-1 text-fg-2">{localized(locale, "역할 아직 정하지 않음 · 전체 도구 사용", "Role not decided yet · all tools available")}</span>}
                     <span className="rounded-full bg-card px-3 py-1 text-fg-2">{bi((MODE_COPY[workspaceMode]).ko, (MODE_COPY[workspaceMode]).en)}</span>
                   </div>
-                  <h3 className="mt-4 text-xl font-black text-fg">
+                  <h3 className="mt-4 text-xl font-bold text-fg">
                     {primaryDefinition ? creatorText(primaryDefinition.workspaceTitle, locale) : localized(locale, "내 작업실", "My workspace")}
                   </h3>
                   <p className="mt-1 text-sm leading-6 text-fg-2">
@@ -832,15 +832,15 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 </div>
                 <div className={cn("grid gap-3 p-4 sm:p-5", workspaceMode === "production" ? "lg:grid-cols-[0.8fr_1.2fr]" : "lg:grid-cols-[1fr_1.4fr]")}>
                   <div className="rounded-2xl border border-accent/30 bg-accent-soft/30 p-4">
-                    <p className="text-[0.66rem] font-black uppercase tracking-[0.14em] text-accent">{translateCurrentStaticSourceText("shared.components.CreatorAdaptiveOnboardingGate", "en", "PRIMARY ACTION")}</p>
-                    <p className="mt-2 text-sm font-black text-fg">{localized(locale, experience.primaryAction.labelKo, experience.primaryAction.labelEn)}</p>
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">{translateCurrentStaticSourceText("shared.components.CreatorAdaptiveOnboardingGate", "en", "PRIMARY ACTION")}</p>
+                    <p className="mt-2 text-sm font-bold text-fg">{localized(locale, experience.primaryAction.labelKo, experience.primaryAction.labelEn)}</p>
                     {workspaceMode !== "production" ? <p className="mt-1 text-xs leading-5 text-fg-2">{localized(locale, experience.primaryAction.descriptionKo, experience.primaryAction.descriptionEn)}</p> : null}
                   </div>
                   <div className={cn("grid gap-2", workspaceMode === "production" ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
                     {experience.navigation.slice(0, workspaceMode === "production" ? 6 : 4).map((item) => (
                       <div key={item.id} className="rounded-xl border border-line bg-card p-3">
-                        <p className="text-xs font-black text-fg">{localized(locale, item.labelKo, item.labelEn)}</p>
-                        {workspaceMode === "guided" ? <p className="mt-1 text-[0.68rem] leading-5 text-fg-3">{localized(locale, item.descriptionKo, item.descriptionEn)}</p> : null}
+                        <p className="text-xs font-bold text-fg">{localized(locale, item.labelKo, item.labelEn)}</p>
+                        {workspaceMode === "guided" ? <p className="mt-1 text-xs leading-5 text-fg-3">{localized(locale, item.descriptionKo, item.descriptionEn)}</p> : null}
                       </div>
                     ))}
                   </div>
@@ -918,7 +918,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
                 onClick={() => void complete()}
                 className={buttonClass({ size: "sm", className: "gap-1.5" })}
               >
-                {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
+                {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Compass size={14} aria-hidden="true" />}
                 {localized(locale, "이 작업실로 시작", "Start with this workspace")}
               </button>
             )}

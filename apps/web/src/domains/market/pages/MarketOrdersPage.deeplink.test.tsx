@@ -7,10 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import {
-  MarketOrdersPage,
-  buildMarketOrdersCsv,
-} from "./MarketOrdersPage";
+import { buildMarketOrdersCsv } from "../models/market-orders-csv";
+import { MarketOrdersPage } from "./MarketOrdersPage";
 
 const mocks = vi.hoisted(() => ({
   orders: [] as CommerceOrderPublicEntry[],

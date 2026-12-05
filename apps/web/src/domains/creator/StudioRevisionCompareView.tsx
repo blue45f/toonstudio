@@ -261,7 +261,7 @@ export function StudioRevisionCompareView({
             서버 r{targetRevision}와 현재 편집본 · 기준 r{baseRevision}
           </p>
         </div>
-        <span className="hidden rounded-full border border-accent/25 bg-accent-soft/20 px-2.5 py-1 text-[0.68rem] font-semibold text-accent sm:inline-flex">
+        <span className="hidden rounded-full border border-accent/25 bg-accent-soft/20 px-2.5 py-1 text-xs font-semibold text-accent sm:inline-flex">
           복원 전 안전 확인
         </span>
       </div>
@@ -343,8 +343,8 @@ export function StudioRevisionCompareView({
               ].map(({ label, count, icon: Icon }) => (
                 <div key={label} className="rounded-xl border border-line bg-card/45 px-2.5 py-3 text-center">
                   <Icon size={15} className="mx-auto text-fg-3" aria-hidden />
-                  <p className="mt-1.5 text-lg font-black tabular-nums text-fg">{count.toLocaleString("ko-KR")}</p>
-                  <p className="text-[0.65rem] font-semibold text-fg-3">{label}</p>
+                  <p className="mt-1.5 text-lg font-bold tabular-nums text-fg">{count.toLocaleString("ko-KR")}</p>
+                  <p className="text-xs font-semibold text-fg-3">{label}</p>
                 </div>
               ))}
             </div>
@@ -391,7 +391,7 @@ export function StudioRevisionCompareView({
                             onClick={() => onNavigateChange?.(navigationLocation)}
                             disabled={restoring}
                             aria-label={`${changeContext(change, pageLabels)} 위치로 이동`}
-                            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-[0.68rem] font-semibold text-accent hover:bg-accent-soft/35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-accent hover:bg-accent-soft/35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                           >
                             <MapPin size={13} aria-hidden /> 이동 <ChevronRight size={12} aria-hidden />
                           </button>
@@ -454,7 +454,7 @@ export function StudioRevisionCompareView({
                   type="button"
                   onClick={onConfirmRestore}
                   disabled={restoring}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-bad px-3 text-xs font-bold text-white hover:brightness-105 disabled:cursor-wait disabled:opacity-55"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-bad px-3 text-xs font-bold text-on-scrim hover:brightness-105 disabled:cursor-wait disabled:opacity-55"
                 >
                   {restoring ? <LoaderCircle size={14} className="animate-spin" aria-hidden /> : <RotateCcw size={14} aria-hidden />}
                   {restoring ? "복원 중…" : `r${targetRevision} 복원 확정`}

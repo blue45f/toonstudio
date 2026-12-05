@@ -93,10 +93,10 @@ function CameraAngleThumbnail({
           strokeWidth={1.5}
         />
       </svg>
-      <span className="absolute bottom-1 left-1 rounded-full bg-black/45 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-white">
+      <span className="absolute bottom-1 left-1 rounded-full bg-scrim/45 px-1.5 py-0.5 text-xs font-semibold text-on-scrim">
         {preset.thumbnail.framingLabelKo} · {preset.camera.fovDegrees}°
       </span>
-      <span className="absolute right-1 top-1 rounded-full bg-black/45 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-white">
+      <span className="absolute right-1 top-1 rounded-full bg-scrim/45 px-1.5 py-0.5 text-xs font-semibold text-on-scrim">
         {preset.thumbnail.elevationDeg}°
       </span>
     </span>
@@ -164,7 +164,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
             <Camera size={13} aria-hidden />
             {copy("장르 씬팩 · 카메라 구도 프리셋", "Genre scene packs · Camera framing presets")}
           </h3>
-          <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             {copy(
               "씬 카드를 고르면 카메라 앵글과 어울리는 조명·노출이 함께 적용돼요.",
               "Pick a scene card to apply its camera angle together with matching lighting and exposure.",
@@ -178,7 +178,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
               ? `번들 정합성 검증 완료 · 씬팩 ${genreBundleLinks.length}종 연동`
               : genreBundleLinkErrors.join(", ")
           }
-          className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-[0.5625rem] font-semibold text-fg-3"
+          className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-3"
         >
           {copy(
             `카메라+조명 · 번들 ${genreTotalPlaceable.toLocaleString("ko-KR")}종`,
@@ -194,7 +194,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
           disabled={disabled}
           onClick={() => setGenreId(null)}
           className={cx(
-            "rounded-full border border-line bg-panel px-2 py-1 text-[0.625rem] font-semibold text-fg-2",
+            "rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-2",
             genreId === null && "border-accent/60 bg-accent-soft text-accent",
           )}
         >
@@ -208,7 +208,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
             disabled={disabled}
             onClick={() => setGenreId(genre.id)}
             className={cx(
-              "rounded-full border border-line bg-panel px-2 py-1 text-[0.625rem] font-semibold text-fg-2",
+              "rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-2",
               genreId === genre.id && "border-accent/60 bg-accent-soft text-accent",
             )}
           >
@@ -249,12 +249,12 @@ export function StudioBg3dSceneCompositionPresetPanel({
                 </span>
                 {selected ? <Check size={12} className="shrink-0" aria-hidden /> : null}
               </span>
-              <span className="line-clamp-2 min-h-7 text-[0.625rem] leading-snug text-fg-3">
+              <span className="line-clamp-2 min-h-7 text-xs leading-snug text-fg-3">
                 {copy(preset.descriptionKo, preset.descriptionEn)}
               </span>
               <span className="flex flex-wrap items-center gap-1">
                 {lightingPreset ? (
-                  <span className="w-fit rounded-full border border-line bg-card px-1.5 py-0.5 text-[0.5625rem] font-semibold text-fg-3">
+                  <span className="w-fit rounded-full border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-3">
                     {copy(
                       `조명: ${lightingPreset.labelKo}`,
                       `Lighting: ${lightingPreset.labelEn}`,
@@ -265,7 +265,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
                   <span
                     data-testid={`bg3d-scene-pack-bundle-link-${preset.id}`}
                     title={bundleLink.packs.map((pack) => pack.packTitle).join(" · ")}
-                    className="w-fit rounded-full border border-accent/35 bg-accent/10 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-accent"
+                    className="w-fit rounded-full border border-accent/35 bg-accent/10 px-1.5 py-0.5 text-xs font-semibold text-accent"
                   >
                     {copy(
                       `번들 팩 ${bundleLink.packs.length}종 · 소재 ${bundleLink.totalPlaceable}개`,
@@ -277,7 +277,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
                   <span
                     data-testid={`bg3d-scene-pack-backdrop-${preset.id}`}
                     title={backdropPlates.map((plate) => plate.labelKo).join(" · ")}
-                    className="w-fit rounded-full border border-line bg-card px-1.5 py-0.5 text-[0.5625rem] font-semibold text-fg-3"
+                    className="w-fit rounded-full border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-3"
                   >
                     {copy(
                       `2K 배경 플레이트 ${backdropPlates.length}종`,
@@ -297,7 +297,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
         className="mt-2.5 rounded-lg border border-line/80 bg-panel/75 p-2"
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[0.625rem] font-bold text-fg-2">
+          <span className="text-xs font-bold text-fg-2">
             {copy(
               `Poly Haven 2K 환경 배경 플레이트 (${STUDIO_BG3D_CC0_BACKDROP_PLATE_CATALOG.length}종 · 8K HDRI 90° 투영)`,
               `Poly Haven 2K backdrop plates (${STUDIO_BG3D_CC0_BACKDROP_PLATE_CATALOG.length} · 8K HDRI 90° projection)`,
@@ -309,7 +309,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
             aria-expanded={backdropOpen}
             data-testid="bg3d-cc0-backdrop-plate-toggle"
             onClick={() => setBackdropOpen((prev) => !prev)}
-            className="rounded border border-line bg-card px-2 py-0.5 text-[0.58rem] font-semibold text-fg-2 hover:bg-raised"
+            className="rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised"
           >
             {backdropOpen ? copy("접기", "Hide") : copy("플레이트 보기", "Browse plates")}
           </button>
@@ -324,7 +324,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
                 aria-pressed={backdropCategory === null}
                 onClick={() => setBackdropCategory(null)}
                 className={cx(
-                  "rounded-full border px-2 py-0.5 text-[0.58rem] font-semibold",
+                  "rounded-full border px-2 py-0.5 text-xs font-semibold",
                   backdropCategory === null
                     ? "border-accent/60 bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3",
@@ -341,7 +341,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
                   data-testid={`bg3d-cc0-backdrop-cat-${cat.id}`}
                   onClick={() => setBackdropCategory(cat.id)}
                   className={cx(
-                    "rounded-full border px-2 py-0.5 text-[0.58rem] font-semibold",
+                    "rounded-full border px-2 py-0.5 text-xs font-semibold",
                     backdropCategory === cat.id
                       ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-3",
@@ -375,8 +375,8 @@ export function StudioBg3dSceneCompositionPresetPanel({
                       loading="lazy"
                       className="h-12 w-full rounded object-cover"
                     />
-                    <span className="truncate text-[0.6rem] font-bold">{plate.labelKo}</span>
-                    <span className="text-[0.54rem] text-fg-3">
+                    <span className="truncate text-xs font-bold">{plate.labelKo}</span>
+                    <span className="text-xs text-fg-3">
                       2048×1152 · FOV 90° · {plate.recommendedLightingPresetId}
                     </span>
                   </button>
@@ -387,7 +387,7 @@ export function StudioBg3dSceneCompositionPresetPanel({
         ) : null}
       </div>
 
-      <p className="mt-1.5 text-[0.625rem] leading-relaxed text-fg-3">
+      <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
         {copy(
           "적용 후 카메라나 조명을 직접 바꾸면 '사용자 설정'으로 표시돼요. 환경 이미지: Poly Haven (CC0)",
           "Editing the camera or lighting afterwards marks the setup as custom. Environment images: Poly Haven (CC0)",

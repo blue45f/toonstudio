@@ -67,7 +67,7 @@ export function WorldWikiSection({
             의 설정만 담고 있어요.
           </p>
         </div>
-        <span className="inline-flex min-h-7 shrink-0 items-center rounded-md bg-card px-2.5 text-[0.7rem] font-medium tabular-nums text-fg-2">
+        <span className="inline-flex min-h-7 shrink-0 items-center rounded-md bg-card px-2.5 text-xs font-medium tabular-nums text-fg-2">
           공개 설정 {wiki.publicCount}개
         </span>
       </header>
@@ -162,12 +162,12 @@ export function WorldWikiSection({
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                           <span className="text-sm font-semibold leading-[1.35] text-fg">{entry.name}</span>
                           {entry.aliases.map((alias) => (
-                            <span key={alias} className="text-[0.7rem] text-fg-3">
+                            <span key={alias} className="text-xs text-fg-3">
                               {alias}
                             </span>
                           ))}
                           {entry.revealEpisode !== null && (
-                            <span className="ml-auto text-[0.7rem] tabular-nums text-fg-3">
+                            <span className="ml-auto text-xs tabular-nums text-fg-3">
                               {entry.revealEpisode}화 공개
                             </span>
                           )}
@@ -187,7 +187,7 @@ export function WorldWikiSection({
                             {entry.related.map((target) => (
                               <span
                                 key={target.id}
-                                className="inline-flex min-h-6 items-center rounded-md bg-panel px-2 text-[0.7rem] text-fg-2"
+                                className="inline-flex min-h-6 items-center rounded-md bg-panel px-2 text-xs text-fg-2"
                               >
                                 {target.name}
                               </span>

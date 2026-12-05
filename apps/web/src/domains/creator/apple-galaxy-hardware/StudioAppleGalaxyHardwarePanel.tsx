@@ -4,7 +4,7 @@
  * Calm Atelier 시맨틱 토큰 전용 · 460줄 이하 · 순수 메모리 상태 · 명시적 transition 속성 · 모든 props 선택형 · KO/EN.
  */
 
-import { Box, CheckCircle2, Footprints, Laptop, Layers, Sliders, Smartphone, Sparkles, Watch } from "lucide-react";
+import { Box, CheckCircle2, Footprints, Laptop, Layers, Sliders, Smartphone, Compass, Watch } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -38,7 +38,7 @@ export interface StudioAppleGalaxyHardwarePanelProps {
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const BTN_PRIMARY = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-accent bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-2 ${FOCUS_RING}`;
 const BTN_OUTLINE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised ${FOCUS_RING}`;
-const BTN_PILL = `min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING}`;
+const BTN_PILL = `min-h-11 cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none ${FOCUS_RING}`;
 const BTN_ACTIVE = "border-accent bg-accent-soft text-accent";
 const BTN_IDLE = "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg";
 
@@ -217,8 +217,8 @@ export function StudioAppleGalaxyHardwarePanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
-            <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+            <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>{pick("Apple · Galaxy · 3D 물리 · Web MIDI · 3-페달", "Apple · Galaxy · 3D Physics · Web MIDI · 3-Pedal")}</span>
           </div>
           <h2 className="text-base font-bold text-fg">{pick("디바이스 생태계 · 3D 간섭 물리 · 핸즈프리 컨트롤 허브", "Device Ecosystem, 3D Collision Physics & Hands-Free Hub")}</h2>
@@ -258,12 +258,12 @@ export function StudioAppleGalaxyHardwarePanel({
             <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs tabular-nums">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="flex items-center gap-1.5 font-bold text-fg"><Laptop className="h-4 w-4 text-accent" aria-hidden="true" /><span>{pick("Display-P3 · ProMotion · Force Touch", "Display-P3 · ProMotion · Force Touch")}</span></h3>
-                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">{pick(`캔버스 ${applePlan.canvasViewportRatioPct}%`, `Canvas ${applePlan.canvasViewportRatioPct}%`)}</span>
+                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">{pick(`캔버스 ${applePlan.canvasViewportRatioPct}%`, `Canvas ${applePlan.canvasViewportRatioPct}%`)}</span>
               </div>
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-[10px] text-fg-3">Color Space</div><div className="mt-0.5 font-bold text-fg">{applePlan.colorSurface.colorSpace}</div></div>
-                <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-[10px] text-fg-3">ProMotion</div><div className="mt-0.5 font-bold text-accent">{applePlan.proMotion.targetHz}Hz ({applePlan.proMotion.frameBudgetMs}ms)</div></div>
-                <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-[10px] text-fg-3">Universal Ctrl</div><div className="mt-0.5 font-bold text-good">{applePlan.universalControlBridge.enabled ? pick("활성", "ON") : pick("대기", "IDLE")}</div></div>
+                <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-xs text-fg-3">Color Space</div><div className="mt-0.5 font-bold text-fg">{applePlan.colorSurface.colorSpace}</div></div>
+                <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-xs text-fg-3">ProMotion</div><div className="mt-0.5 font-bold text-accent">{applePlan.proMotion.targetHz}Hz ({applePlan.proMotion.frameBudgetMs}ms)</div></div>
+                <div className="rounded-lg border border-line bg-canvas p-2.5"><div className="text-xs text-fg-3">Universal Ctrl</div><div className="mt-0.5 font-bold text-good">{applePlan.universalControlBridge.enabled ? pick("활성", "ON") : pick("대기", "IDLE")}</div></div>
               </div>
               <label htmlFor={`${uid}-force-slider`} className="flex items-center justify-between font-semibold text-fg-2">
                 <span>{pick("macOS Force Touch 트랙패드 압력", "macOS Force Touch Trackpad Force")}</span>
@@ -282,8 +282,8 @@ export function StudioAppleGalaxyHardwarePanel({
 
             <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs tabular-nums">
               <h3 className="flex items-center gap-1.5 font-bold text-fg"><Layers className="h-4 w-4 text-accent" aria-hidden="true" /><span>{pick("toonstudio:// 단축어·Handoff & Vision Pro 3-창", "toonstudio:// Shortcuts/Handoff & Vision Pro 3-Window")}</span></h3>
-              <label htmlFor={`${uid}-deeplink-input`} className="text-[11px] font-semibold text-fg-2">{pick("Handoff / 단축어 딥링크 검증", "Handoff / Shortcuts Deep-Link Parser")}</label>
-              <input id={`${uid}-deeplink-input`} type="text" value={deepLinkText} onChange={(e) => setDeepLinkText(e.target.value)} className={`min-h-11 rounded-lg border border-line bg-canvas px-3 py-2 font-mono text-[11px] text-fg ${FOCUS_RING}`} />
+              <label htmlFor={`${uid}-deeplink-input`} className="text-xs font-semibold text-fg-2">{pick("Handoff / 단축어 딥링크 검증", "Handoff / Shortcuts Deep-Link Parser")}</label>
+              <input id={`${uid}-deeplink-input`} type="text" value={deepLinkText} onChange={(e) => setDeepLinkText(e.target.value)} className={`min-h-11 rounded-lg border border-line bg-canvas px-3 py-2 font-mono text-xs text-fg ${FOCUS_RING}`} />
               <div data-testid="deeplink-status" className={`rounded-lg border p-2.5 ${applePlan.handoffSession?.valid ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}>
                 {applePlan.handoffSession?.valid
                   ? pick(applePlan.handoffSession.restorePlan?.summaryKo ?? "", applePlan.handoffSession.restorePlan?.summaryEn ?? "")
@@ -294,7 +294,7 @@ export function StudioAppleGalaxyHardwarePanel({
                   {applePlan.visionProLayout.windows.map((win) => (
                     <div key={win.windowId} className="rounded-lg border border-accent bg-accent-soft p-2 text-fg">
                       <div className="font-bold text-accent">{pick(win.titleKo, win.titleEn)}</div>
-                      <div className="mt-0.5 text-[10px] text-fg-2">{win.widthMeters}m × {win.heightMeters}m · Yaw {win.yawDeg}°</div>
+                      <div className="mt-0.5 text-xs text-fg-2">{win.widthMeters}m × {win.heightMeters}m · Yaw {win.yawDeg}°</div>
                     </div>
                   ))}
                 </div>
@@ -303,7 +303,7 @@ export function StudioAppleGalaxyHardwarePanel({
                   {applePlan.windows.map((win) => (
                     <div key={win.windowId} className="rounded-lg border border-line bg-canvas p-2">
                       <div className="font-bold text-fg">{win.windowId}</div>
-                      <div className="text-[10px] text-fg-2">{win.displayTarget} · {win.widthPx}×{win.heightPx}px</div>
+                      <div className="text-xs text-fg-2">{win.displayTarget} · {win.widthPx}×{win.heightPx}px</div>
                     </div>
                   ))}
                 </div>
@@ -363,7 +363,7 @@ export function StudioAppleGalaxyHardwarePanel({
               <div data-testid="quick-share-summary" className="space-y-1.5 rounded-lg border border-line bg-canvas p-2.5">
                 <div className="font-bold text-fg">{pick(galaxyPlan.shareIntake.summaryKo, galaxyPlan.shareIntake.summaryEn)}</div>
                 {galaxyPlan.shareIntake.acceptedFiles.map((f) => (
-                  <div key={f.safeName} className="flex items-center justify-between text-[11px] text-fg-2">
+                  <div key={f.safeName} className="flex items-center justify-between text-xs text-fg-2">
                     <span>{f.safeName}</span><span className="rounded-full bg-good-soft px-2 py-0.5 font-semibold text-good">{f.targetRoute}</span>
                   </div>
                 ))}
@@ -418,12 +418,12 @@ export function StudioAppleGalaxyHardwarePanel({
           <article className="flex flex-col gap-3 rounded-xl border border-line bg-card p-3.5 text-xs tabular-nums">
             <div className="flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 font-bold text-fg"><Sliders className="h-4 w-4 text-accent" aria-hidden="true" /><span>{pick("Web MIDI 8채널 믹서 & 3-페달 풋 스위치", "Web MIDI 8-Ch Mixer & 3-Pedal Switch")}</span></h3>
-              <span data-testid="midi-feedback-bytes" className="font-mono text-[10px] text-fg-3">{lastMidiFeedback}</span>
+              <span data-testid="midi-feedback-bytes" className="font-mono text-xs text-fg-3">{lastMidiFeedback}</span>
             </div>
             <div className="grid grid-cols-2 gap-2">
               {DEFAULT_MIDI_CHANNEL_MAP.map((ch) => (
                 <label key={ch.controlId} className="flex flex-col gap-1 rounded-lg border border-line bg-canvas p-2">
-                  <span className="flex items-center justify-between text-[11px] font-semibold text-fg">
+                  <span className="flex items-center justify-between text-xs font-semibold text-fg">
                     <span>CC{ch.cc} {pick(ch.labelKo, ch.labelEn)}</span>
                     <span className="text-accent">{midiValues[ch.controlId]}{ch.unit}</span>
                   </span>
@@ -434,7 +434,7 @@ export function StudioAppleGalaxyHardwarePanel({
             <div className="space-y-2 rounded-lg border border-line bg-canvas p-2.5">
               <div className="flex items-center justify-between font-bold text-fg">
                 <span className="flex items-center gap-1.5"><Footprints className="h-4 w-4 text-accent" aria-hidden="true" />{pick("USB/BLE 3-페달 핸즈프리", "USB/BLE 3-Pedal Hands-Free")}</span>
-                <span data-testid="pedal-state-badge" className="text-[11px] text-accent">
+                <span data-testid="pedal-state-badge" className="text-xs text-accent">
                   {pedalState.activeTool} · Undo {pedalState.undoCount} · {pedalState.canvasFlippedH ? "FLIP" : "NORM"}
                 </span>
               </div>
@@ -445,7 +445,7 @@ export function StudioAppleGalaxyHardwarePanel({
                 </button>
                 <button type="button" onClick={() => handlePedalTap("right")} className={pedalState.canvasFlippedH ? BTN_PRIMARY : BTN_OUTLINE}>{pick("우: 좌우 반전", "R: Flip H")}</button>
               </div>
-              {pedalLog ? <div data-testid="pedal-route-log" className="text-[11px] text-fg-2">{pedalLog}</div> : null}
+              {pedalLog ? <div data-testid="pedal-route-log" className="text-xs text-fg-2">{pedalLog}</div> : null}
             </div>
           </article>
         </div>

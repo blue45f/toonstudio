@@ -57,10 +57,10 @@ export function FortuneGlobalHoroscope({ signId, signKo }: FortuneGlobalHoroscop
   return (
     <div className="rounded-xl border border-line/45 bg-card/20 p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-fg-3">
+        <p className="text-xs font-bold uppercase tracking-wider text-fg-3">
           {tx("글로벌 점성술")} · {signKo}
         </p>
-        <span className={`text-[11px] font-bold ${sentimentColor}`}>
+        <span className={`text-xs font-bold ${sentimentColor}`}>
           {gist.sentiment === "positive" ? tx("긍정적") : gist.sentiment === "caution" ? tx("신중") : tx("균형")}
         </span>
       </div>
@@ -68,7 +68,7 @@ export function FortuneGlobalHoroscope({ signId, signKo }: FortuneGlobalHoroscop
       {gist.keywordsKo.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {gist.keywordsKo.map((k) => (
-            <span key={k} className="rounded-full border border-line/60 px-2 py-0.5 text-[10px] font-semibold text-fg-2">
+            <span key={k} className="rounded-full border border-line/60 px-2 py-0.5 text-xs font-semibold text-fg-2">
               #{k}
             </span>
           ))}
@@ -78,14 +78,14 @@ export function FortuneGlobalHoroscope({ signId, signKo }: FortuneGlobalHoroscop
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        className="mt-2 text-[11px] font-semibold text-accent hover:underline"
+        className="mt-2 text-xs font-semibold text-accent hover:underline"
       >
         {expanded ? tx("원문 닫기") : tx("영문 원문 보기")}
       </button>
       {expanded && (
         <blockquote className="mt-2 border-l-2 border-line pl-3 text-xs italic leading-relaxed text-fg-3">
           {horoscope.text}
-          <footer className="mt-1 text-[10px] not-italic">— {tx("출처")}: horoscope-app-api ({horoscope.date})</footer>
+          <footer className="mt-1 text-xs not-italic">— {tx("출처")}: horoscope-app-api ({horoscope.date})</footer>
         </blockquote>
       )}
     </div>

@@ -40,7 +40,7 @@ export function StudioMannequinFramingHud({
     <div className="space-y-2.5">
       <div
         data-testid="mannequin-vrm-blendai-camera-hud"
-        className="space-y-1.5 rounded-lg border border-line/70 bg-card/80 p-2 text-[0.72rem]"
+        className="space-y-1.5 rounded-lg border border-line/70 bg-card/80 p-2 text-xs"
       >
         <div className="font-semibold text-fg">
           4방향 인물 구도 · 실측 비율 · 3점 조명
@@ -53,17 +53,17 @@ export function StudioMannequinFramingHud({
               data-testid={`mannequin-vrm-cam-${preset.id}`}
               onClick={() => onCameraPreset(preset.mannequinAngle)}
               title={preset.descriptionKo}
-              className="min-h-6 rounded-md border border-line bg-panel px-2 py-0.5 text-[0.7rem] text-fg-2 transition-colors hover:border-accent hover:bg-accent-soft hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11 pointer-coarse:px-2.5"
+              className="min-h-6 rounded-md border border-line bg-panel px-2 py-0.5 text-xs text-fg-2 transition-colors hover:border-accent hover:bg-accent-soft hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11 pointer-coarse:px-2.5"
             >
               {preset.labelKo} ({preset.fovDeg}°)
             </button>
           ))}
         </div>
-        <div className="text-[0.7rem] text-fg-3">
+        <div className="text-xs text-fg-3">
           배경 스케일 기준:{" "}
           {BLEND_AI_SCALE_GUIDES.map((g) => `${g.labelKo} ${g.meters}m`).join(" · ")}
         </div>
-        <details className="rounded-md border border-line/60 px-2 py-1 text-[0.68rem] text-fg-3">
+        <details className="rounded-md border border-line/60 px-2 py-1 text-xs text-fg-3">
           <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
           <p className="mt-1">4방향 사면도 규격 · 주광:보조광:역광 조명 비율 = 3:1:1.5</p>
         </details>
@@ -78,7 +78,7 @@ export function StudioMannequinFramingHud({
           >
             <Grid2x2 size={12} aria-hidden /> 4분할 사면도 {quadView ? "ON" : "OFF"}
           </StudioToggleChip>
-          <span role="status" aria-live="polite" className="text-[0.7rem] text-fg-3">
+          <span role="status" aria-live="polite" className="text-xs text-fg-3">
             {quadView ? "각 사분면에서 직접 관절·IK 조작 가능" : "단일 뷰포트 모드"}
           </span>
         </div>

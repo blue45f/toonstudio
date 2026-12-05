@@ -174,7 +174,7 @@ export const StudioToolBeltCreateModeUtilityButtons = memo(function StudioToolBe
           {openStudioCommentCount > 0 ? (
             <span
               aria-hidden
-              className="absolute -right-1.5 -top-1.5 min-w-4 rounded-full bg-accent px-1 text-[0.58rem] font-bold leading-4 text-on-accent"
+              className="absolute -right-1.5 -top-1.5 min-w-4 rounded-full bg-accent px-1 text-xs font-bold leading-4 text-on-accent"
             >
               {openStudioCommentCount > 99 ? "99+" : openStudioCommentCount}
             </span>
@@ -203,7 +203,7 @@ export const StudioToolBeltCreateModeUtilityButtons = memo(function StudioToolBe
             aria-hidden
             className={studioToolIconClass({ tone: "accent" })}
           />
-          <span className="hidden sm:inline font-semibold text-[0.7rem] text-accent">팀 &amp; 실시간 공유</span>
+          <span className="hidden sm:inline font-semibold text-xs text-accent">팀 &amp; 실시간 공유</span>
           <span aria-hidden="true" className="inline-flex size-2 shrink-0 rounded-full bg-accent" />
         </button>
       </StudioToolBeltHintTarget>

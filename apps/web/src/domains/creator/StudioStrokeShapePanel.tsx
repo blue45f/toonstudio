@@ -118,7 +118,7 @@ export function StudioStrokeShapePanel({
     <div className="space-y-2.5">
       {/* 헤더 + 기본값 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">선 스타일</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">선 스타일</p>
         <button
           type="button"
           onClick={() => {
@@ -180,7 +180,7 @@ export function StudioStrokeShapePanel({
       {/* 화살촉 — 선 전용. 시작/끝을 각각 없음·화살촉·점으로 지정. */}
       {showArrowHeads && (
         <div className="space-y-2 border-t border-line/40 pt-2.5">
-          <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">화살촉</p>
+          <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">화살촉</p>
           <ArrowHeadRow
             label="시작"
             value={strokeStyle.arrowStart}
@@ -197,7 +197,7 @@ export function StudioStrokeShapePanel({
       {/* 도형 파라미터 — 별 꼭짓점/내부 반경, 다각형 변 수, 사각형 모서리 반경. */}
       {showShapeSection && (
         <div className="space-y-2 border-t border-line/40 pt-2.5">
-          <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">도형 파라미터</p>
+          <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">도형 파라미터</p>
 
           {kind === "star" && (
             <div className="flex items-center gap-3">
@@ -261,7 +261,7 @@ export function StudioStrokeShapePanel({
       {/* 손그림 스케치 — rough.js 렌더 토글 + 거칠기/휘어짐 + 채우기 질감. */}
       <div className="space-y-2 border-t border-line/40 pt-2.5">
         <div className={PANEL_LABEL_ROW}>
-          <span className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
+          <span className="text-xs font-semibold text-fg-3 uppercase tracking-wider">
             손그림 스케치
           </span>
           <StudioToggleChip

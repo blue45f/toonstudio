@@ -19,13 +19,11 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 function OfflineHeroArt() {
   return (
-    <>
-      {/* eslint-disable shadcn/no-raw-colors -- 오프라인 안내 히어로 SVG 아트워크(브랜드 그라디언트 마크 포함)의 색은 그림 데이터라 UI 토큰 대상이 아니다. 예외 원장: docs/SHADCN_RAW_COLORS_EXCEPTIONS.md */}
     <svg viewBox="0 0 240 160" aria-hidden="true" className="pwa-offline__hero-art">
       <defs>
         <linearGradient id="pwa-offline-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#818cf8" />
-          <stop offset="1" stopColor="#c084fc" />
+          <stop offset="0" stopColor="var(--spectrum-pigment-3d, oklch(0.62 0.14 245))" />
+          <stop offset="1" stopColor="var(--spectrum-pigment-character, oklch(0.74 0.14 74))" />
         </linearGradient>
       </defs>
       {/* 구름 */}
@@ -38,19 +36,17 @@ function OfflineHeroArt() {
         className="pwa-offline__cloud"
       />
       {/* 끊김 표시 */}
-      <path d="M78 96l84-52M162 96L78 44" stroke="#fb7185" strokeWidth="7" strokeLinecap="round" />
+      <path d="M78 96l84-52M162 96L78 44" stroke="var(--spectrum-pigment-draw, oklch(0.62 0.17 28))" strokeWidth="7" strokeLinecap="round" />
       {/* 펜 */}
       <g transform="rotate(-24 120 128)">
         <rect x="112" y="104" width="16" height="52" rx="8" fill="url(#pwa-offline-g)" />
-        <path d="M112 156l8 12 8-12z" fill="#c084fc" />
+        <path d="M112 156l8 12 8-12z" fill="var(--spectrum-pigment-character, oklch(0.74 0.14 74))" />
       </g>
       {/* 반짝이 */}
       <circle cx="40" cy="120" r="5" className="pwa-offline__spark" />
       <circle cx="200" cy="120" r="4" className="pwa-offline__spark pwa-offline__spark--late" />
       <circle cx="200" cy="40" r="5" className="pwa-offline__spark pwa-offline__spark--late" />
     </svg>
-      {/* eslint-enable shadcn/no-raw-colors */}
-    </>
   );
 }
 

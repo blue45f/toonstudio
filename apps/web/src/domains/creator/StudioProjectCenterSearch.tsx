@@ -44,7 +44,7 @@ function StudioProjectCenterFileControlHost({
           fallback={(
             <div
               data-studio-file-control-center-loading="true"
-              className="mt-2 rounded-2xl border border-line bg-canvas/55 px-4 py-5 text-center text-[0.66rem] text-fg-3"
+              className="mt-2 rounded-2xl border border-line bg-canvas/55 px-4 py-5 text-center text-xs text-fg-3"
             >
               {frozenStatus5Text("studio.frozenStatus5.search.fileControlLoading", "파일 제어 센터를 불러오는 중…")}
             </div>
@@ -238,10 +238,10 @@ export function StudioProjectCenterSection({
       )}
     >
       <div className="min-w-0">
-        <h2 className="text-[0.72rem] font-bold tracking-tight text-fg">
+        <h2 className="text-xs font-bold tracking-tight text-fg">
           {title}
         </h2>
-        <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3 text-pretty">
+        <p className="mt-0.5 text-xs leading-relaxed text-fg-3 text-pretty">
           {description}
         </p>
       </div>
@@ -753,7 +753,7 @@ export function StudioProjectCenterSearch(): ReactElement {
           <span
             role="status"
             aria-live="polite"
-            className="shrink-0 text-[0.62rem] font-semibold tabular-nums text-fg-3"
+            className="shrink-0 text-xs font-semibold tabular-nums text-fg-3"
           >
             {scopeStatus}
           </span>
@@ -772,7 +772,7 @@ export function StudioProjectCenterSearch(): ReactElement {
               <X size={14} aria-hidden />
             </button>
           ) : (
-            <kbd className="hidden shrink-0 rounded border border-line/70 bg-card px-1.5 py-0.5 text-[0.58rem] font-semibold text-fg-3 sm:inline-flex">
+            <kbd className="hidden shrink-0 rounded border border-line/70 bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-3 sm:inline-flex">
               /
             </kbd>
           )}
@@ -794,7 +794,7 @@ export function StudioProjectCenterSearch(): ReactElement {
               setScope("all");
             }}
             className={cn(
-              "min-h-8 shrink-0 rounded-full border px-2.5 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              "min-h-8 shrink-0 rounded-full border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               scope === "all"
                 ? "border-accent/40 bg-accent/12 text-accent"
                 : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -813,7 +813,7 @@ export function StudioProjectCenterSearch(): ReactElement {
               setScope("favorites");
             }}
             className={cn(
-              "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               scope === "favorites"
                 ? "border-accent/40 bg-accent/12 text-accent"
                 : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -832,7 +832,7 @@ export function StudioProjectCenterSearch(): ReactElement {
               setScope("recent");
             }}
             className={cn(
-              "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               scope === "recent"
                 ? "border-accent/40 bg-accent/12 text-accent"
                 : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -852,7 +852,7 @@ export function StudioProjectCenterSearch(): ReactElement {
                 setScope("file-control");
               }}
               className={cn(
-                "min-h-8 shrink-0 rounded-full border px-2.5 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                "min-h-8 shrink-0 rounded-full border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 scope === "file-control"
                   ? "border-accent/40 bg-accent/12 text-accent"
                   : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -874,7 +874,7 @@ export function StudioProjectCenterSearch(): ReactElement {
                 setScope(section.id);
               }}
               className={cn(
-                "min-h-8 shrink-0 rounded-full border px-2.5 text-[0.62rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                "min-h-8 shrink-0 rounded-full border px-2.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 scope === section.id
                   ? "border-accent/40 bg-accent/12 text-accent"
                   : "border-line bg-card text-fg-3 hover:bg-raised hover:text-fg",
@@ -894,7 +894,7 @@ export function StudioProjectCenterSearch(): ReactElement {
           >
             {favoriteActions.length > 0 ? (
               <div className="min-w-0">
-                <p className="px-1 text-[0.56rem] font-black uppercase tracking-[0.13em] text-fg-3">
+                <p className="px-1 text-xs font-bold uppercase tracking-[0.13em] text-fg-3">
                   즐겨찾기
                 </p>
                 <div className="mt-1 flex gap-1 overflow-x-auto">
@@ -906,7 +906,7 @@ export function StudioProjectCenterSearch(): ReactElement {
                       data-project-center-control="true"
                       disabled={action.disabled}
                       onClick={() => invokeAction(action)}
-                      className="min-h-8 shrink-0 rounded-lg bg-card px-2 text-[0.61rem] font-bold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="min-h-8 shrink-0 rounded-lg bg-card px-2 text-xs font-bold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                       {action.label}
                     </button>
@@ -916,7 +916,7 @@ export function StudioProjectCenterSearch(): ReactElement {
             ) : null}
             {recentActions.length > 0 ? (
               <div className="min-w-0">
-                <p className="px-1 text-[0.56rem] font-black uppercase tracking-[0.13em] text-fg-3">
+                <p className="px-1 text-xs font-bold uppercase tracking-[0.13em] text-fg-3">
                   최근 사용
                 </p>
                 <div className="mt-1 flex gap-1 overflow-x-auto">
@@ -928,7 +928,7 @@ export function StudioProjectCenterSearch(): ReactElement {
                       data-project-center-control="true"
                       disabled={action.disabled}
                       onClick={() => invokeAction(action)}
-                      className="min-h-8 shrink-0 rounded-lg bg-card px-2 text-[0.61rem] font-bold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="min-h-8 shrink-0 rounded-lg bg-card px-2 text-xs font-bold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                       {action.label}
                     </button>
@@ -978,10 +978,10 @@ export function StudioProjectCenterSearch(): ReactElement {
                         className="min-w-0 px-3 py-2.5 text-left disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                       >
                         <span className="flex items-center justify-between gap-2">
-                          <span className="truncate text-[0.72rem] font-black text-fg">{action.label}</span>
-                          <span className="shrink-0 rounded-full border border-line bg-card px-1.5 py-0.5 text-[0.54rem] font-bold text-fg-3">{action.sectionLabel}</span>
+                          <span className="truncate text-xs font-bold text-fg">{action.label}</span>
+                          <span className="shrink-0 rounded-full border border-line bg-card px-1.5 py-0.5 text-xs font-bold text-fg-3">{action.sectionLabel}</span>
                         </span>
-                        <span className="mt-1 line-clamp-2 block text-[0.61rem] leading-relaxed text-fg-3">{action.description}</span>
+                        <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-fg-3">{action.description}</span>
                       </button>
                       <button
                         type="button"
@@ -1023,7 +1023,7 @@ export function StudioProjectCenterSearch(): ReactElement {
                       setQuery("");
                       setScope("all");
                     }}
-                    className="min-h-9 rounded-lg border border-line bg-card px-3 text-[0.7rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="min-h-9 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     전체 도구 보기
                   </button>
@@ -1031,7 +1031,7 @@ export function StudioProjectCenterSearch(): ReactElement {
               />
             )}
             {visibleResults.length > 0 ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 px-3 py-2 text-[0.56rem] text-fg-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 px-3 py-2 text-xs text-fg-3">
                 <span>
                   {rankedActions.length > RESULT_LIMIT
                     ? `상위 ${RESULT_LIMIT}개 표시 · 검색어를 더 구체화하세요.`

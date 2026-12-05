@@ -9,7 +9,7 @@ import {
   Mic2,
   MousePointerClick,
   Palette,
-  Sparkles,
+  Compass,
   Stamp,
   Users,
   Volume2,
@@ -240,7 +240,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
     <Dialog.Portal>
     <Dialog.Overlay
       data-space-interactive="true"
-      className="pointer-events-auto fixed inset-0 z-[1200] flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-6"
+      className="pointer-events-auto fixed inset-0 z-[1200] flex items-center justify-center bg-scrim/55 p-3 backdrop-blur-sm sm:p-6"
     >
     <Dialog.Content asChild aria-describedby={undefined}
       onOpenAutoFocus={() => {
@@ -268,7 +268,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
           />
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent">
+              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
                 개인 작업대
               </span>
               <Dialog.Title asChild><h2 className="text-sm font-bold text-fg">{station.titleKo}</h2></Dialog.Title>
@@ -366,7 +366,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
           </button>
         </div>
 
-        <span className="text-[11px] font-semibold text-accent">
+        <span className="text-xs font-semibold text-accent">
           ✦ 2D 스튜디오 효과 · 사운드 실시간 연동 중
         </span>
       </div>
@@ -393,7 +393,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                       onClick={() =>
                         setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
                       }
-                      className={`rounded-md border px-2 py-1 text-[11px] font-semibold ${
+                      className={`rounded-md border px-2 py-1 text-xs font-semibold ${
                         layers[key]
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-panel text-fg-2"
@@ -415,7 +415,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                       key={item.color}
                       type="button"
                       onClick={() => setPenColor(item.color)}
-                      className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                      className={`rounded-md border px-2 py-0.5 text-xs font-bold ${
                         penColor === item.color
                           ? "border-fg bg-panel text-fg"
                           : "border-line text-fg-2"
@@ -444,7 +444,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                   onLostPointerCapture={finishStroke}
                   className="block h-auto w-full cursor-crosshair touch-none"
                 />
-                <div className="flex items-center justify-between border-t border-line bg-card/90 px-3 py-1.5 text-[11px] text-fg-2">
+                <div className="flex items-center justify-between border-t border-line bg-card/90 px-3 py-1.5 text-xs text-fg-2">
                   <span>
                     <MousePointerClick className="mr-1 inline h-3.5 w-3.5 text-accent" />
                     캔버스 위에 직접 마우스/펜으로 레드라인 피드백을 그리세요 (누적 피드백 획수: {strokes.length}회)
@@ -502,12 +502,12 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                         />
                         <div>
                           <div className="flex items-center gap-1.5">
-                            <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[10px] font-bold text-accent">
+                            <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-bold text-accent">
                               #{cut.cutNumber}컷
                             </span>
                             <strong className="text-xs text-fg">{cut.titleKo}</strong>
                           </div>
-                          <p className="text-[11px] text-fg-2">
+                          <p className="text-xs text-fg-2">
                             담당: {assignee.nameKo.split(" (")[0]} · 공정:{" "}
                             <span className="font-bold text-accent">
                               {STAGE_LABEL_KO[cut.stage]}
@@ -520,7 +520,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                         type="button"
                         data-testid={`kanban-advance-${cut.id}-btn`}
                         onClick={() => advanceCutStage(cut.id)}
-                        className="shrink-0 rounded-lg border border-accent bg-accent-soft px-2.5 py-1 text-[11px] font-bold text-accent hover:opacity-90"
+                        className="shrink-0 rounded-lg border border-accent bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent hover:opacity-90"
                       >
                         {cut.stage === "done" ? bt("콘티로 되돌리기", "Return to storyboard") : bt("다음 공정으로", "Advance stage")}
                       </button>
@@ -546,7 +546,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                       className="h-16 w-16 rounded-xl border border-line bg-card object-contain p-1"
                     />
                     <div className="flex-1 space-y-1.5 text-xs">
-                      <label className="block text-[11px] text-fg-2">
+                      <label className="block text-xs text-fg-2">
                         턴테이블 회전각: <strong className="text-fg">{cameraYaw}°</strong>
                         <input
                           type="range"
@@ -563,7 +563,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                             key={fov}
                             type="button"
                             onClick={() => setCameraFov(fov)}
-                            className={`rounded border px-2 py-0.5 text-[10px] font-bold ${
+                            className={`rounded border px-2 py-0.5 text-xs font-bold ${
                               cameraFov === fov
                                 ? "border-accent bg-accent-soft text-accent"
                                 : "border-line bg-card text-fg-2"
@@ -589,7 +589,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                           setLightingPreset(preset);
                           triggerWorldSfxBurst(`조명: ${preset}`, "slash", 0x38bdf8);
                         }}
-                        className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${
                           lightingPreset === preset
                             ? "border-accent bg-accent-soft text-accent"
                             : "border-line bg-card text-fg-2"
@@ -606,7 +606,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                     <Mic2 className="h-3.5 w-3.5 text-accent" />
                     웹툰 효과음 · {effectNotice}
                   </strong>
-                  <p className="text-[11px] text-fg-2">
+                  <p className="text-xs text-fg-2">
                     클릭 시 실시간 효과음과 함께 2D 캐릭터 머리 위에 역동적인 코믹 효과음 스탬프·파티클이 터져요.
                   </p>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -692,7 +692,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                     alt={label}
                     className="h-12 w-12 object-contain"
                   />
-                  <span className="mt-1 line-clamp-1 text-[10px] font-semibold text-fg">
+                  <span className="mt-1 line-clamp-1 text-xs font-semibold text-fg">
                     {label}
                   </span>
                 </button>
@@ -702,10 +702,10 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
 
           <div className="rounded-xl border border-line bg-card p-3">
             <strong className="mb-2 flex items-center gap-1.5 text-xs font-bold text-fg">
-              <Sparkles className="h-3.5 w-3.5 text-accent" />
+              <Compass className="h-3.5 w-3.5 text-accent" />
               작업대 기록
             </strong>
-            <ul className="space-y-1.5 text-[11px] text-fg-2">
+            <ul className="space-y-1.5 text-xs text-fg-2">
               {!collabLog.length ? <li>{bt("아직 스케치, 검수, 공정 기록이 없어요.", "No sketches, stamps or stage changes yet.")}</li> : null}
               {collabLog.map((entry, idx) => (
                 <li

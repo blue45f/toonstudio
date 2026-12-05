@@ -143,7 +143,7 @@ export function CompareReviewEnergyAndBriefCard(props: CompareReviewEnergyAndBri
             {bt("에너지 맞춤 배정 · 30초 비교 검수 브리프", "Energy Triage · 30s Compare Brief")}
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums ${
+            className={`rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
               report.approvalLocked ? "bg-bad-soft text-bad" : "bg-raised text-fg-2"
             }`}
           >
@@ -237,7 +237,7 @@ export function CompareReviewEnergyAndBriefCard(props: CompareReviewEnergyAndBri
             </button>
           </div>
 
-          <p className="text-[11px] text-fg-2" data-testid="crv-energy-coaching">
+          <p className="text-xs text-fg-2" data-testid="crv-energy-coaching">
             {report.energyCoachingLine}
           </p>
 
@@ -248,12 +248,12 @@ export function CompareReviewEnergyAndBriefCard(props: CompareReviewEnergyAndBri
             >
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-bold text-accent-contrast">
+                  <span className="rounded bg-accent px-1.5 py-0.5 text-xs font-bold text-accent-contrast">
                     DO NOW · {report.doNowAction.estimatedMinutes}m
                   </span>
                   <span className="font-semibold text-fg">{report.doNowAction.title}</span>
                 </div>
-                <p className="text-[11px] text-fg-2">{report.doNowAction.microStarterStep}</p>
+                <p className="text-xs text-fg-2">{report.doNowAction.microStarterStep}</p>
               </div>
               <button
                 type="button"
@@ -267,11 +267,11 @@ export function CompareReviewEnergyAndBriefCard(props: CompareReviewEnergyAndBri
           ) : null}
 
           <div className="rounded-lg border border-line bg-raised p-2.5">
-            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] font-semibold text-fg">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-xs font-semibold text-fg">
               <span>{report.headerLine}</span>
               <span className="text-fg-2">{bt("최신 답글 합의 우선", "Latest reply wins")}</span>
             </div>
-            <div className="grid gap-1.5 text-[11px] sm:grid-cols-2">
+            <div className="grid gap-1.5 text-xs sm:grid-cols-2">
               <div>
                 <p className="font-semibold text-accent">[01 Must Do]</p>
                 <ul className="list-disc pl-4 text-fg-2">
@@ -344,7 +344,7 @@ export function CompareReviewEnergyAndBriefCard(props: CompareReviewEnergyAndBri
               </button>
             </div>
             {feedback ? (
-              <p role="status" className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-medium text-good">
+              <p role="status" className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-good">
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
                 <span>{feedback}</span>
               </p>

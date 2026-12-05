@@ -162,7 +162,7 @@ function FeedbackRow({
                 {reviewLaneLabel(entry.lane, bt)} · {reviewDecisionLabel(entry.value, bt)}
               </ProductionPill>
             )}
-            <span className="text-[0.6875rem] text-fg-3">{formatProductionRelative(entry.at, now, bt)}</span>
+            <span className="text-xs text-fg-3">{formatProductionRelative(entry.at, now, bt)}</span>
           </span>
           <span className="mt-1 line-clamp-2 block text-xs leading-5 text-fg-2">
             {entry.kind === "question" ? entry.text : entry.conditions[0] ?? bt("조건 없이 기록된 결정이에요.", "Recorded without conditions.")}
@@ -289,9 +289,9 @@ export function ProductionProjectDashboard({
                         <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-raised" aria-hidden="true">
                           <span className="block h-full rounded-full bg-accent" style={{ width: `${episode.progressPercent}%` }} />
                         </span>
-                        <span className="text-[0.6875rem] tabular-nums text-fg-3">{episode.progressPercent}%</span>
+                        <span className="text-xs tabular-nums text-fg-3">{episode.progressPercent}%</span>
                       </span>
-                      <span className="mt-1 block text-[0.6875rem] tabular-nums text-fg-3">
+                      <span className="mt-1 block text-xs tabular-nums text-fg-3">
                         {bt(`열린 작업 ${episode.openTaskCount}`, `${episode.openTaskCount} open`)}
                         {episode.overdueCount ? <span className="text-bad"> · {bt(`기한 지남 ${episode.overdueCount}`, `${episode.overdueCount} overdue`)}</span> : null}
                       </span>
@@ -337,7 +337,7 @@ export function ProductionProjectDashboard({
         icon={Inbox}
         className="xl:col-span-12"
         aside={
-          <span className="text-[0.6875rem] text-fg-3">
+          <span className="text-xs text-fg-3">
             {dashboard.todoScope === "role"
               ? bt(`${lens.ko} 관점 · 위 "내 역할"에서 바꿀 수 있어요`, `${lens.en} view · change it in "My role" above`)
               : bt("내가 담당하거나 검수할 작업", "Assigned to me or waiting for my review")}

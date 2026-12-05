@@ -19,7 +19,7 @@ import {
 export function attachStudioBg3dEditorPlacementHost(h: Record<string, any>) {
   const {
     THREE, OrbitControls, OrthographicCamera, PerspectiveCamera, TransformControls, View,
-    Scissors, Trash2, SunMoon, Undo2, Unlock, Upload, WandSparkles, X, ZoomIn, ZoomOut,
+    Scissors, Trash2, SunMoon, Undo2, Unlock, Upload, SlidersVertical, X, ZoomIn, ZoomOut,
     instantiateCompositePreset, cloneBgCustomModelInstances, createBgCustomModelInstance,
     measureBg3dObjectSize, parseBg3dSceneWithModelsFromDataUrl, StudioBg3dThreeOperationError,
     createStudioGeneric3dPoseProxies, mergeStudioGeneric3dWorkflowMaps,

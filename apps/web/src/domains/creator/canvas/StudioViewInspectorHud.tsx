@@ -237,7 +237,7 @@ function ViewToggle({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-bold text-fg">{label}</span>
-        <span className="mt-0.5 block text-[11px] leading-4 text-fg-3">
+        <span className="mt-0.5 block text-xs leading-4 text-fg-3">
           {description}
         </span>
       </span>
@@ -264,10 +264,10 @@ function Metric({
 }) {
   return (
     <div className="min-w-0 rounded-lg bg-raised/70 px-2 py-1.5">
-      <dt className="truncate text-[9px] font-semibold uppercase tracking-wide text-fg-3">
+      <dt className="truncate text-xs font-semibold uppercase tracking-wide text-fg-3">
         {label}
       </dt>
-      <dd className="mt-0.5 truncate font-mono text-[11px] font-bold tabular-nums text-fg">
+      <dd className="mt-0.5 truncate font-mono text-xs font-bold tabular-nums text-fg">
         {value}
       </dd>
     </div>
@@ -306,7 +306,7 @@ function PerformanceCard({
           <Gauge size={15} aria-hidden />
           렌더 성능
         </div>
-        <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-[10px] font-bold text-fg-2">
+        <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-bold text-fg-2">
           {getPerformanceQuality(metrics)}
         </span>
       </div>
@@ -325,7 +325,7 @@ function PerformanceCard({
           value={hasSamples ? `${metrics.slowFramePercent.toFixed(1)}%` : "—"}
         />
       </dl>
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-line/70 pt-2 text-[10px] text-fg-3">
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-line/70 pt-2 text-xs text-fg-3">
         <span>DPR {dpr}</span>
         <span>
           뷰포트{" "}
@@ -339,7 +339,7 @@ function PerformanceCard({
       </div>
       {gpuNextSummary ? (
         <p
-          className="mt-1.5 truncate border-t border-line/60 pt-1.5 font-mono text-[10px] tabular-nums text-fg-3"
+          className="mt-1.5 truncate border-t border-line/60 pt-1.5 font-mono text-xs tabular-nums text-fg-3"
           data-studio-gpu-next-telemetry
         >
           {gpuNextSummary}
@@ -444,7 +444,7 @@ export function StudioViewInspectorHud({
                   보기 진단
                 </h2>
               </div>
-              <p className="mt-1 text-[11px] leading-4 text-fg-3">
+              <p className="mt-1 text-xs leading-4 text-fg-3">
                 선택, 배율, 회전, 픽셀, 렌더 상태를 한곳에서 점검해요. 문서와
                 내보내기 결과는 바뀌지 않아요.
               </p>
@@ -459,7 +459,7 @@ export function StudioViewInspectorHud({
             </button>
           </header>
 
-          <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold text-fg-2">
+          <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-semibold text-fg-2">
             <span className="rounded-full border border-line bg-raised/70 px-2 py-1">
               확대 {zoomPercent}%
             </span>
@@ -553,7 +553,7 @@ export function StudioViewInspectorHud({
             />
           </div>
 
-          <p className="mt-2 text-[10px] leading-4 text-fg-3">
+          <p className="mt-2 text-xs leading-4 text-fg-3">
             픽셀 경계 모드는 래스터 표시 보간만 바꾸며 벡터·텍스트 원본이나
             저장 데이터에는 영향을 주지 않아요.
           </p>
@@ -563,7 +563,7 @@ export function StudioViewInspectorHud({
       {!snapshot.panelOpen && snapshot.pixelPreviewEnabled ? (
         <button
           type="button"
-          className="pointer-events-auto absolute right-3 top-3 inline-flex items-center gap-2 rounded-full border border-accent/50 bg-panel/95 px-3 py-1.5 text-[11px] font-bold text-accent shadow-lg backdrop-blur focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="pointer-events-auto absolute right-3 top-3 inline-flex items-center gap-2 rounded-full border border-accent/50 bg-panel/95 px-3 py-1.5 text-xs font-bold text-accent shadow-lg backdrop-blur focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={toggleStudioPixelPreview}
           title="래스터 픽셀 경계 끄기"
         >

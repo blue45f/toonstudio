@@ -44,7 +44,7 @@ export function StudioInspectorEmptyCoachSection({
               className="rounded-xl border border-line bg-panel/40 p-3"
             >
               <p className="text-xs font-bold tracking-tight text-fg">캔버스에서 바로 시작</p>
-              <p className="mt-1 text-[0.6875rem] leading-snug text-fg-3">
+              <p className="mt-1 text-xs leading-snug text-fg-3">
                 빈 화면에 바로 그려도 돼요. V로 선택하고 모서리 핸들로 크기를 바꿀 수 있어요. 레이어는 위 탭에서 바로 열려요.
               </p>
               {/*
@@ -65,7 +65,7 @@ export function StudioInspectorEmptyCoachSection({
                   }}
                 >
                   펜으로 그리기
-                  <span className="mt-0.5 block text-[0.6875rem] font-medium text-fg-3">단축키 B</span>
+                  <span className="mt-0.5 block text-xs font-medium text-fg-3">단축키 B</span>
                 </button>
                 <button
                   ref={imageEditButtonRef}
@@ -84,7 +84,7 @@ export function StudioInspectorEmptyCoachSection({
                   }}
                 >
                   이미지 편집
-                  <span className="mt-0.5 block text-[0.6875rem] font-medium text-fg-3">가져오기·선택·합성본 준비</span>
+                  <span className="mt-0.5 block text-xs font-medium text-fg-3">가져오기·선택·합성본 준비</span>
                 </button>
               </div>
               <button
@@ -96,7 +96,7 @@ export function StudioInspectorEmptyCoachSection({
                 onClick={() => openFeatureTutorial(null)}
               >
                 처음이라면 사용법 따라 하기
-                <span className="mt-0.5 block text-[0.6875rem] font-medium text-fg-3">
+                <span className="mt-0.5 block text-xs font-medium text-fg-3">
                   핵심 도구를 화면에서 차례로 안내해요
                 </span>
               </button>

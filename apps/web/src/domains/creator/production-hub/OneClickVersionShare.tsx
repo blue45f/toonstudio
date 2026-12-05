@@ -11,7 +11,7 @@ import {
   Settings2,
   Share2,
   ShieldCheck,
-  Sparkles,
+  Compass,
   Trash2,
   Wand2,
   type LucideIcon,
@@ -673,7 +673,7 @@ export function OneClickVersionShare({
         >
           {busy
             ? <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
-            : <Sparkles className="size-5" aria-hidden="true" />}
+            : <Compass className="size-5" aria-hidden="true" />}
           {busy
             ? bt("버전 만드는 중…", "Creating version…")
             : bt("새 버전 만들고 공유하기", "New version & share")}
@@ -773,7 +773,7 @@ export function OneClickVersionShare({
           disabled={!canEdit || busy || headMissing}
           className={cn(buttonClass(), "mt-4")}
         >
-          <Sparkles className="size-4" aria-hidden="true" />
+          <Compass className="size-4" aria-hidden="true" />
           {bt("첫 버전 만들기", "Create first version")}
         </button>
       </div>}

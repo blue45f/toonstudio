@@ -21,10 +21,10 @@ export function StudioProductionCocreatorBridgePanel({
     <section className="rounded-2xl border border-accent/30 bg-accent-soft p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-3xl">
-          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
             {bi("함께 제작하기", "Create together")}
           </p>
-          <h2 className="mt-2 text-lg font-black tracking-tight text-fg">
+          <h2 className="mt-2 text-lg font-bold tracking-tight text-fg">
             {bi("이야기·그림·검토·이용 조건을 한곳에서 확인", "Story, artwork, review and usage terms in one place")}
           </h2>
           <p className="mt-2 text-xs leading-6 text-fg-2">

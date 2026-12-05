@@ -59,10 +59,10 @@ export function OnboardingPackagePanel({
       className="mt-3 rounded-xl border border-accent/40 bg-accent-soft/30 p-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-black">
+        <h3 className="text-sm font-bold">
           {bt(`온보딩 패키지 · ${pkg.roleLabel.ko}`, `Onboarding package · ${pkg.roleLabel.en}`)}
         </h3>
-        <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.6875rem] font-bold text-fg-2">
+        <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-2">
           {bt(`담당 공정: ${pkg.processScope.ko}`, `Stage: ${pkg.processScope.en}`)}
         </span>
       </div>
@@ -75,7 +75,7 @@ export function OnboardingPackagePanel({
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div>
-          <h4 className="text-xs font-black text-fg">{bt("역할 규칙", "Role rules")}</h4>
+          <h4 className="text-xs font-bold text-fg">{bt("역할 규칙", "Role rules")}</h4>
           <ul className="mt-1 space-y-1 text-xs leading-5 text-fg-2">
             {pkg.allowedActions.map((action) => (
               <li key={`allow-${action}`}>✓ {action}</li>
@@ -89,7 +89,7 @@ export function OnboardingPackagePanel({
           </ul>
         </div>
         <div>
-          <h4 className="text-xs font-black text-fg">{bt("참조 컷", "Reference cuts")}</h4>
+          <h4 className="text-xs font-bold text-fg">{bt("참조 컷", "Reference cuts")}</h4>
           <ul className="mt-1 space-y-1 text-xs leading-5 text-fg-2">
             {pkg.referenceGuide.map((guide) => (
               <li key={guide.ko}>· {bt(guide.ko, guide.en)}</li>
@@ -99,7 +99,7 @@ export function OnboardingPackagePanel({
             ))}
           </ul>
           {pkg.referenceCutsMissing && (
-            <p className="mt-1 text-[0.6875rem] leading-5 text-warn">
+            <p className="mt-1 text-xs leading-5 text-warn">
               {bt(
                 "연결된 참조 컷이 아직 없어요. 작품 참조 보드에서 위 안내에 맞는 컷을 골라 주세요. 없는 컷을 패키지가 지어내지 않아요.",
                 "No reference cuts are linked yet. Pick cuts matching the guide from the project reference board — the package never invents cuts.",
@@ -108,7 +108,7 @@ export function OnboardingPackagePanel({
           )}
         </div>
         <div>
-          <h4 className="text-xs font-black text-fg">{bt("일정 규칙", "Schedule rules")}</h4>
+          <h4 className="text-xs font-bold text-fg">{bt("일정 규칙", "Schedule rules")}</h4>
           <ul className="mt-1 space-y-1 text-xs leading-5 text-fg-2">
             {pkg.scheduleRules.map((rule) => (
               <li key={rule.ko}>· {bt(rule.ko, rule.en)}</li>
@@ -116,7 +116,7 @@ export function OnboardingPackagePanel({
           </ul>
         </div>
         <div>
-          <h4 className="text-xs font-black text-fg">{bt("첫 작업 브리프", "First-task brief")}</h4>
+          <h4 className="text-xs font-bold text-fg">{bt("첫 작업 브리프", "First-task brief")}</h4>
           <dl className="mt-1 space-y-1 text-xs leading-5 text-fg-2">
             {pkg.briefFields.map((field) => (
               <div key={field.label.ko} className="flex gap-2">
@@ -130,7 +130,7 @@ export function OnboardingPackagePanel({
               {bt("브리프 열고 첫 작업 확인", "Open the brief & first task")}
             </Link>
           ) : (
-            <p className="mt-1 text-[0.6875rem] leading-5 text-fg-3">
+            <p className="mt-1 text-xs leading-5 text-fg-3">
               {bt(
                 "작품을 함께 초대하면 브리프가 그 작품의 제작 보드로 바로 이어져요.",
                 "Invite with a project and the brief links straight to that project's production board.",

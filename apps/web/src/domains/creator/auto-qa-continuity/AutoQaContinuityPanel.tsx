@@ -3,7 +3,7 @@
  * Calm Atelier 시맨틱 토큰 전용(원시 색상 미사용 · 명시적 전이 속성만 사용 · 모든 props optional · KO/EN 지원).
  */
 
-import { CheckCircle2, Palette, RotateCcw, Sparkles, Type, Wrench } from "lucide-react";
+import { CheckCircle2, Palette, RotateCcw, Compass, Type, Wrench } from "lucide-react";
 import { useId, useMemo, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -234,7 +234,7 @@ export function AutoQaContinuityPanel({
           <h2 className="text-sm font-bold text-fg">
             {pick("연재 연속성 자동 QA · 컬러 스크립트 · 설정집 대조", "Continuity Auto-QA · Color Script & Bible Audit")}
           </h2>
-          <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-[0.7rem] text-fg-3">
+          <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs text-fg-3">
             {pick("로컬 OKLCH · 즉시 보정", "Local OKLCH · 1-Click Fix")}
           </span>
         </div>
@@ -250,12 +250,12 @@ export function AutoQaContinuityPanel({
         <button id={colorTabId} type="button" role="tab" aria-selected={activeTab === "color-script"} aria-controls={colorPanelId} data-testid="tab-color-script" onClick={() => setActiveTab("color-script")} className={`${TAB_BASE} ${activeTab === "color-script" ? "bg-accent text-on-accent" : "bg-transparent text-fg-2 hover:bg-raised hover:text-fg"}`}>
           <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{pick("컷 간 컬러 스크립트 감사", "Color Script Diff Audit")}</span>
-          <span className="rounded-full bg-panel/30 px-1.5 py-0.5 text-[0.68rem] tabular-nums">{colorReport.driftCount}</span>
+          <span className="rounded-full bg-panel/30 px-1.5 py-0.5 text-xs tabular-nums">{colorReport.driftCount}</span>
         </button>
         <button id={bibleTabId} type="button" role="tab" aria-selected={activeTab === "bible-qa"} aria-controls={biblePanelId} data-testid="tab-bible-qa" onClick={() => setActiveTab("bible-qa")} className={`${TAB_BASE} ${activeTab === "bible-qa" ? "bg-accent text-on-accent" : "bg-transparent text-fg-2 hover:bg-raised hover:text-fg"}`}>
           <Type className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{pick("설정집 고유명사·존댓말 대조", "Bible Term & Register Audit")}</span>
-          <span className="rounded-full bg-panel/30 px-1.5 py-0.5 text-[0.68rem] tabular-nums">{bibleReport.findingCount}</span>
+          <span className="rounded-full bg-panel/30 px-1.5 py-0.5 text-xs tabular-nums">{bibleReport.findingCount}</span>
         </button>
       </div>
 
@@ -265,13 +265,13 @@ export function AutoQaContinuityPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-xs font-bold text-fg">{pick(initialBaseline.sceneTitleKo, initialBaseline.sceneTitleEn)}</h3>
-                <p className="text-[0.72rem] text-fg-3">
+                <p className="text-xs text-fg-3">
                   {pick("기준 조명:", "Scene Lighting:")} {pick(initialBaseline.lightingMoodKo, initialBaseline.lightingMoodEn)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <button type="button" className={BTN_ACCENT} data-testid="restore-all-drifts-btn" disabled={colorReport.driftCount === 0} onClick={handleRestoreAllDrifts}>
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{pick(`이탈 ${colorReport.driftCount}건 기준색 복원`, `Restore ${colorReport.driftCount} Drifted`)}</span>
                 </button>
                 <button type="button" className={BTN} data-testid="toggle-drifts-only-btn" aria-pressed={showDriftsOnly} onClick={() => setShowDriftsOnly((prev) => !prev)}>
@@ -287,16 +287,16 @@ export function AutoQaContinuityPanel({
             <div className="grid grid-cols-2 gap-2 border-t border-line/70 pt-2.5 sm:grid-cols-4">
               {colorMetrics.map((m) => (
                 <div key={m.id} className="rounded-md bg-panel px-2.5 py-2">
-                  <span className="text-[0.68rem] text-fg-3">{m.label}</span>
+                  <span className="text-xs text-fg-3">{m.label}</span>
                   <p data-testid={m.id} className={`text-sm font-bold tabular-nums ${m.cls}`}>{m.value}</p>
                 </div>
               ))}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 border-t border-line/70 pt-2.5">
-              <span className="text-[0.7rem] font-semibold text-fg-3">{pick("기준 팔레트:", "Baseline Palette:")}</span>
+              <span className="text-xs font-semibold text-fg-3">{pick("기준 팔레트:", "Baseline Palette:")}</span>
               {initialBaseline.signatures.map((sig) => (
-                <span key={`${sig.characterId}-${sig.slot}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2 py-0.5 text-[0.7rem] text-fg-2">
+                <span key={`${sig.characterId}-${sig.slot}`} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2 py-0.5 text-xs text-fg-2">
                   <OklchSwatch color={sig.baselineColor} label={`${sig.characterName} ${pick(sig.itemLabelKo, sig.itemLabelEn)}`} />
                   <span>{sig.characterName} · {pick(sig.itemLabelKo, sig.itemLabelEn)}</span>
                 </span>
@@ -326,11 +326,11 @@ export function AutoQaContinuityPanel({
                         <strong className="text-fg">{entry.characterName}</strong>
                         <span className="text-fg-3">{slotLabel} · {itemLabel}</span>
                       </div>
-                      <span className={`rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold ${badge.cls}`}>{pick(badge.ko, badge.en)}</span>
+                      <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${badge.cls}`}>{pick(badge.ko, badge.en)}</span>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2">
-                      <div className="flex flex-wrap items-center gap-3 text-[0.72rem] tabular-nums text-fg-2">
+                      <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums text-fg-2">
                         {entry.baselineColor ? (
                           <span className="inline-flex items-center gap-1.5">
                             <OklchSwatch color={entry.baselineColor} label={pick("기준색", "Baseline")} />
@@ -366,11 +366,11 @@ export function AutoQaContinuityPanel({
                     </div>
 
                     {entry.lightingOverride ? (
-                      <p className="text-[0.72rem] text-cool">
+                      <p className="text-xs text-cool">
                         {pick("조명/연출 사유:", "Lighting Override:")} {pick(entry.lightingOverride.reasonKo, entry.lightingOverride.reasonEn)}
                       </p>
                     ) : null}
-                    {entry.finding ? <p className="text-[0.72rem] text-bad">{pick(entry.finding.summaryKo, entry.finding.summaryEn)}</p> : null}
+                    {entry.finding ? <p className="text-xs text-bad">{pick(entry.finding.summaryKo, entry.finding.summaryEn)}</p> : null}
                   </li>
                 );
               })}
@@ -385,13 +385,13 @@ export function AutoQaContinuityPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-xs font-bold text-fg">{pick(initialBibleRules.titleKo, initialBibleRules.titleEn)}</h3>
-                <p className="text-[0.72rem] tabular-nums text-fg-3">
+                <p className="text-xs tabular-nums text-fg-3">
                   {pick(`정본 고유명사 ${initialBibleRules.terms.length}종 · 캐릭터 화법 규칙 ${initialBibleRules.pairRules.length}쌍 적용 중`, `${initialBibleRules.terms.length} canon terms · ${initialBibleRules.pairRules.length} speech-register pairs active`)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 <button type="button" className={BTN_ACCENT} data-testid="batch-bible-fix-btn" disabled={bibleReport.autoFixableCount === 0} onClick={handleBatchBibleFix}>
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{pick(`고유명사·호칭 ${bibleReport.autoFixableCount}건 일괄 치환`, `Batch Replace ${bibleReport.autoFixableCount} Term/Address`)}</span>
                 </button>
                 <button type="button" className={BTN} data-testid="reset-bible-demo-btn" onClick={() => { setDialogueLines(initialDialogueLines); setFixHistory([]); setBibleNotice(pick("대사 초안을 초기 상태로 되돌렸어요.", "Reset dialogue draft to defaults.")); onDialogueLinesChange?.(initialDialogueLines); }}>
@@ -404,7 +404,7 @@ export function AutoQaContinuityPanel({
             <div className="grid grid-cols-2 gap-2 border-t border-line/70 pt-2.5 sm:grid-cols-4">
               {bibleMetrics.map((m) => (
                 <div key={m.id} className="rounded-md bg-panel px-2.5 py-2">
-                  <span className="text-[0.68rem] text-fg-3">{m.label}</span>
+                  <span className="text-xs text-fg-3">{m.label}</span>
                   <p data-testid={m.id} className={`text-sm font-bold tabular-nums ${m.cls}`}>{m.value}</p>
                 </div>
               ))}
@@ -415,7 +415,7 @@ export function AutoQaContinuityPanel({
             <div role="status" data-testid="bible-fix-status" className="flex flex-col gap-1 rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg-2">
               <p className="font-semibold text-fg">{bibleNotice}</p>
               {fixHistory.length > 0 ? (
-                <p className="text-[0.72rem] tabular-nums text-fg-3">
+                <p className="text-xs tabular-nums text-fg-3">
                   {fixHistory.slice(0, 5).map((item) => `${item.cutNumber}컷 '${item.before}'→'${item.after}'`).join(" · ")}
                 </p>
               ) : null}
@@ -434,12 +434,12 @@ export function AutoQaContinuityPanel({
                       <span className="rounded-md bg-raised px-2 py-0.5 font-bold tabular-nums text-fg">{pick(`${line.cutNumber}컷`, `Cut ${line.cutNumber}`)}</span>
                       <strong className="text-fg">{line.speaker} → {line.listener}</strong>
                       {pairRule ? (
-                        <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[0.68rem] text-fg-3">
+                        <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs text-fg-3">
                           {pick(`${SPEECH_REGISTER_LABELS[pairRule.expectedRegister].ko} · 정본 호칭 '${pairRule.canonAddressTitle}'`, `${SPEECH_REGISTER_LABELS[pairRule.expectedRegister].en} · Title '${pairRule.canonAddressTitle}'`)}
                         </span>
                       ) : null}
                     </div>
-                    <span className={`rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold tabular-nums ${lineFindings.length === 0 ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
+                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${lineFindings.length === 0 ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
                       {lineFindings.length === 0 ? pick("설정 일치", "Clean") : pick(`오류 ${lineFindings.length}건`, `${lineFindings.length} issue(s)`)}
                     </span>
                   </div>
@@ -458,9 +458,9 @@ export function AutoQaContinuityPanel({
                       {lineFindings.map((finding) => {
                         const meta = FINDING_BADGE[finding.kind];
                         return (
-                          <div key={finding.id} className="flex flex-wrap items-center justify-between gap-2 text-[0.72rem]">
+                          <div key={finding.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className={`rounded-full border px-2 py-0.5 text-[0.66rem] font-semibold ${meta.badgeCls}`}>{pick(meta.ko, meta.en)}</span>
+                              <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${meta.badgeCls}`}>{pick(meta.ko, meta.en)}</span>
                               <span className="text-fg-2">{pick(finding.messageKo, finding.messageEn)}</span>
                             </div>
                             {finding.autoFixable && finding.suggestedReplacement ? (

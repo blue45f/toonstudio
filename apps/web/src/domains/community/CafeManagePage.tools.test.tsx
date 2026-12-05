@@ -57,14 +57,14 @@ const cafeFixture: CommunityCafe = {
 };
 
 const memberFixtures: CommunityCafeMember[] = [
-  { userId: "owner-1", name: "길드장", role: "owner", joinedAt: "2026-11-01T00:00:00Z" },
-  { userId: "mod-1", name: "부운영자", role: "moderator", joinedAt: "2026-11-02T00:00:00Z" },
-  { userId: "mem-1", name: "신입작가", role: "member", joinedAt: "2026-11-03T00:00:00Z" },
+  { userId: "owner-1", name: "길드장", avatar: null, role: "owner", joinedAt: "2026-11-01T00:00:00Z" },
+  { userId: "mod-1", name: "부운영자", avatar: null, role: "moderator", joinedAt: "2026-11-02T00:00:00Z" },
+  { userId: "mem-1", name: "신입작가", avatar: null, role: "member", joinedAt: "2026-11-03T00:00:00Z" },
 ];
 
 const logFixtures: CommunityCafeModerationLog[] = [
-  { id: "log-1", cafeId: "c1", actorId: "owner-1", actorName: "길드장", action: "ROLE_UPDATE", targetUserId: "mod-1", detail: null, createdAt: "2026-11-05T00:00:00Z" },
-  { id: "log-2", cafeId: "c1", actorId: "mod-1", actorName: "부운영자", action: "POST_REMOVE", targetUserId: "mem-9", detail: null, createdAt: "2026-11-06T00:00:00Z" },
+  { id: "log-1", actorId: "owner-1", actorName: "길드장", action: "ROLE_UPDATE", targetUserId: "mod-1", targetPostId: null, metadata: {}, createdAt: "2026-11-05T00:00:00Z" },
+  { id: "log-2", actorId: "mod-1", actorName: "부운영자", action: "POST_REMOVE", targetUserId: "mem-9", targetPostId: null, metadata: {}, createdAt: "2026-11-06T00:00:00Z" },
 ];
 
 beforeEach(() => {

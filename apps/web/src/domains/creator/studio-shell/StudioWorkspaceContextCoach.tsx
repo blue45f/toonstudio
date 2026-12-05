@@ -1,5 +1,5 @@
 import { translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { Boxes, CheckCircle2, Move3d, Sparkles, X } from "lucide-react";
+import { Boxes, CheckCircle2, Move3d, Compass, X } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -98,7 +98,7 @@ export function StudioWorkspaceContextCoach({ surface }: { readonly surface: Coa
             <img src={surface === "bg3d" ? "/brand/production-os-workspace.svg" : surface === "poser" ? "/brand/theme-scenes/graphite-studio.svg" : "/brand/theme-scenes/blossom-studio.svg"} alt="" />
           </div>
           <div className="studio-context-coach__body">
-            <p><Sparkles size={13} aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.studio.shell.StudioWorkspaceContextCoach", "en", "JUST-IN-TIME GUIDE")}</p>
+            <p><Compass size={13} aria-hidden="true" /> {translateCurrentStaticSourceText("domains.creator.studio.shell.StudioWorkspaceContextCoach", "en", "JUST-IN-TIME GUIDE")}</p>
             <strong>{content.title}</strong>
             <span>{content.body}</span>
             <ol>

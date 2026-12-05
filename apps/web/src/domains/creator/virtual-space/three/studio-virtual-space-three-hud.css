@@ -9,8 +9,8 @@
   --surface-raised: var(--color-raised, oklch(0.253 0.038 264.4));
   --ink-primary: var(--color-fg, oklch(0.968 0.015 273.9));
   --ink-secondary: var(--color-fg-2, oklch(0.849 0.024 262.1));
-  --ink-on-accent: var(--color-on-accent, oklch(0.194 0.04 282));
-  --accent-primary: var(--color-accent, oklch(0.75 0.142 293.7));
+  --ink-on-accent: var(--color-on-accent, oklch(0.194 0.04 245));
+  --accent-primary: var(--color-accent, oklch(0.75 0.142 198));
   --accent-secondary: var(--color-cool, oklch(0.838 0.112 223.1));
   --border-subtle: var(--color-line, oklch(0.354 0.046 265.8));
   --border-strong: var(--color-line-strong, oklch(0.567 0.052 262.3));
@@ -46,6 +46,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
   background: var(--surface-hud);
+  -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
 
@@ -143,6 +144,7 @@
   white-space: nowrap;
   pointer-events: none;
   cursor: default;
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
@@ -185,7 +187,7 @@
 
 .studio-vspace-three-overlay-sublabel {
   color: var(--ink-secondary);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 

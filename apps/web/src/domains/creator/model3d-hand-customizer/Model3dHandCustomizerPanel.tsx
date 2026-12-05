@@ -38,9 +38,9 @@ export interface Model3dHandCustomizerPanelProps {
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-canvas";
 const BTN = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised hover:text-fg ${FOCUS_RING}`;
 const BTN_ACTIVE = `inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-accent bg-accent px-3 py-2 text-xs font-semibold text-on-accent transition-colors motion-reduce:transition-none hover:bg-accent-2 ${FOCUS_RING}`;
-const BADGE_GOOD = "inline-flex items-center rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-[11px] font-semibold text-good";
-const BADGE_WARN = "inline-flex items-center rounded-full border border-warn/40 bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warn";
-const BADGE_INFO = "inline-flex items-center rounded-full border border-cool/40 bg-info-soft px-2 py-0.5 text-[11px] font-semibold text-cool";
+const BADGE_GOOD = "inline-flex items-center rounded-full border border-good/40 bg-good-soft px-2 py-0.5 text-xs font-semibold text-good";
+const BADGE_WARN = "inline-flex items-center rounded-full border border-warn/40 bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warn";
+const BADGE_INFO = "inline-flex items-center rounded-full border border-cool/40 bg-info-soft px-2 py-0.5 text-xs font-semibold text-cool";
 
 function fingerAverageCurlPercent(pose: HandPose3d, finger: FingerName): number {
   const f = pose.fingers[finger];
@@ -215,7 +215,7 @@ export function Model3dHandCustomizerPanel({
                   <span>{pick("좌우 미러링", "Mirror Pose")}</span>
                 </button>
               </div>
-              <span data-testid="hand-joint-count" className="rounded-md bg-raised px-2 py-1 text-[11px] font-bold text-fg tabular-nums">
+              <span data-testid="hand-joint-count" className="rounded-md bg-raised px-2 py-1 text-xs font-bold text-fg tabular-nums">
                 {pick(`${solvedHand.summary.jointCount}관절 · ${handedness === "right" ? "우" : "좌"}`, `${solvedHand.summary.jointCount} Joints · ${handedness}`)}
               </span>
             </div>
@@ -246,15 +246,15 @@ export function Model3dHandCustomizerPanel({
 
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-md bg-panel px-2 py-1.5">
-                <span className="text-[10px] text-fg-3">{pick("NPR 외곽선", "NPR Outline")}</span>
+                <span className="text-xs text-fg-3">{pick("NPR 외곽선", "NPR Outline")}</span>
                 <p data-testid="hand-npr-width" className="text-xs font-bold text-fg tabular-nums">{solvedHand.summary.averageNprOutlinePx}px</p>
               </div>
               <div className="rounded-md bg-panel px-2 py-1.5">
-                <span className="text-[10px] text-fg-3">{pick("3점 광원 음영", "3-Point Shade")}</span>
+                <span className="text-xs text-fg-3">{pick("3점 광원 음영", "3-Point Shade")}</span>
                 <p data-testid="hand-shade-intensity" className="text-xs font-bold text-fg tabular-nums">{Math.round(solvedHand.summary.meanShadeIntensity * 100)}%</p>
               </div>
               <div className="rounded-md bg-panel px-2 py-1.5">
-                <span className="text-[10px] text-fg-3">{pick("깊이 캡슐", "Depth Capsules")}</span>
+                <span className="text-xs text-fg-3">{pick("깊이 캡슐", "Depth Capsules")}</span>
                 <p className="text-xs font-bold text-fg tabular-nums">{solvedHand.summary.capsuleCount}</p>
               </div>
             </div>
@@ -320,7 +320,7 @@ export function Model3dHandCustomizerPanel({
                 <input id={`${uid}-smooth-lambda`} type="range" min={20} max={80} value={Math.round(smoothLambda * 100)} data-testid="slider-smooth-lambda" onChange={(e) => setSmoothLambda(Number(e.currentTarget.value) / 100)} className="h-2 w-full cursor-pointer accent-accent" />
               </div>
             </div>
-            <div className="mt-auto grid grid-cols-2 gap-2 rounded-lg bg-panel p-2 text-[11px] tabular-nums">
+            <div className="mt-auto grid grid-cols-2 gap-2 rounded-lg bg-panel p-2 text-xs tabular-nums">
               <div><span className="text-fg-3">{pick("초기 분산", "Before Var")}</span><p className="font-bold text-fg">{smoothResult.beforeVariance.toFixed(4)}</p></div>
               <div><span className="text-fg-3">{pick("보정 분산", "After Var")}</span><p data-testid="weight-after-variance" className="font-bold text-good">{smoothResult.afterVariance.toFixed(4)}</p></div>
             </div>
@@ -329,7 +329,7 @@ export function Model3dHandCustomizerPanel({
           <article className="flex flex-col gap-2.5 rounded-xl border border-line bg-card p-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-bold text-fg">{pick("2×2×2 FFD 래티스 상체 변형", "2×2×2 FFD Upper-Body Lattice")}</h3>
-              <span data-testid="ffd-max-disp" className="text-[11px] font-bold text-cool tabular-nums">Δ{(ffdResult.maxDisplacementMeters * 100).toFixed(1)}cm</span>
+              <span data-testid="ffd-max-disp" className="text-xs font-bold text-cool tabular-nums">Δ{(ffdResult.maxDisplacementMeters * 100).toFixed(1)}cm</span>
             </div>
             <div className="space-y-2 text-xs">
               <div className="flex flex-col gap-1">
@@ -354,7 +354,7 @@ export function Model3dHandCustomizerPanel({
                 <input id={`${uid}-ffd-waist`} type="range" min={75} max={125} value={Math.round(waistTaperScale * 100)} data-testid="slider-ffd-waist" onChange={(e) => setWaistTaperScale(Number(e.currentTarget.value) / 100)} className="h-2 w-full cursor-pointer accent-accent" />
               </div>
             </div>
-            <div className="mt-auto grid grid-cols-2 gap-2 rounded-lg bg-panel p-2 text-[11px] tabular-nums">
+            <div className="mt-auto grid grid-cols-2 gap-2 rounded-lg bg-panel p-2 text-xs tabular-nums">
               <div><span className="text-fg-3">{pick("어깨 폭(원→변형)", "Span (Orig→New)")}</span><p data-testid="ffd-span-readout" className="font-bold text-fg">{ffdOrigW.toFixed(2)}→{ffdNextW.toFixed(2)}m</p></div>
               <div><span className="text-fg-3">{pick("변형 상체 높이", "New Height")}</span><p className="font-bold text-fg">{ffdNextH.toFixed(2)}m</p></div>
             </div>
@@ -374,7 +374,7 @@ export function Model3dHandCustomizerPanel({
               </div>
               <input id={`${uid}-lod-crowd`} type="range" min={2} max={24} value={crowdCount} data-testid="slider-lod-crowd" onChange={(e) => setCrowdCount(Number(e.currentTarget.value))} className="h-2 w-full cursor-pointer accent-accent" />
             </div>
-            <ul className="space-y-1 text-[11px] tabular-nums" data-testid="lod-tier-list">
+            <ul className="space-y-1 text-xs tabular-nums" data-testid="lod-tier-list">
               {(["LOD0", "LOD1", "LOD2"] as const).map((tier) => (
                 <li key={tier} className="flex items-center justify-between rounded-md bg-panel px-2 py-1">
                   <span className="font-semibold text-fg">{tier} ({Math.round(lodPlan.tierSummary[tier].triangleRatio * 100)}%)</span>
@@ -382,7 +382,7 @@ export function Model3dHandCustomizerPanel({
                 </li>
               ))}
             </ul>
-            <div className="mt-auto grid grid-cols-2 gap-2 rounded-lg bg-panel p-2 text-[11px] tabular-nums">
+            <div className="mt-auto grid grid-cols-2 gap-2 rounded-lg bg-panel p-2 text-xs tabular-nums">
               <div><span className="text-fg-3">{pick("Instancing 콜", "Instanced Calls")}</span><p data-testid="lod-draw-calls" className="font-bold text-good">{lodPlan.naiveDrawCalls}→{lodPlan.instancedDrawCalls}</p></div>
               <div><span className="text-fg-3">{pick("삼각형 절감", "Tri Savings")}</span><p className="font-bold text-fg">-{lodPlan.triangleReductionPercent}%</p></div>
             </div>
@@ -411,10 +411,10 @@ export function Model3dHandCustomizerPanel({
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2 rounded-lg bg-panel p-2.5 text-xs tabular-nums">
-              <div><span className="text-[11px] text-fg-3">{pick("포맷 · 정점/면", "Format · V/T")}</span><p data-testid="stl-format-summary" className="font-bold text-fg">{stlAudit.normalizedMesh.format} · {stlAudit.rawAudit.vertexCount}v / {stlAudit.rawAudit.triangleCount}t</p></div>
-              <div><span className="text-[11px] text-fg-3">{pick("비매니폴드 · 퇴화", "Non-Manifold · Degen")}</span><p data-testid="stl-defect-counts" className="font-bold text-fg">{stlAudit.rawAudit.nonManifoldEdgeCount} / {stlAudit.rawAudit.degenerateTriangleCount}</p></div>
-              <div><span className="text-[11px] text-fg-3">{pick("미터 스케일 배율", "Metric Scale")}</span><p className="font-bold text-fg">×{stlAudit.appliedScaleFactor}</p></div>
-              <div><span className="text-[11px] text-fg-3">{pick("정규화 바닥 Z", "Grounded Min Z")}</span><p data-testid="stl-min-z" className="font-bold text-good">{stlAudit.normalizedAudit.bounds.min.z.toFixed(3)}m</p></div>
+              <div><span className="text-xs text-fg-3">{pick("포맷 · 정점/면", "Format · V/T")}</span><p data-testid="stl-format-summary" className="font-bold text-fg">{stlAudit.normalizedMesh.format} · {stlAudit.rawAudit.vertexCount}v / {stlAudit.rawAudit.triangleCount}t</p></div>
+              <div><span className="text-xs text-fg-3">{pick("비매니폴드 · 퇴화", "Non-Manifold · Degen")}</span><p data-testid="stl-defect-counts" className="font-bold text-fg">{stlAudit.rawAudit.nonManifoldEdgeCount} / {stlAudit.rawAudit.degenerateTriangleCount}</p></div>
+              <div><span className="text-xs text-fg-3">{pick("미터 스케일 배율", "Metric Scale")}</span><p className="font-bold text-fg">×{stlAudit.appliedScaleFactor}</p></div>
+              <div><span className="text-xs text-fg-3">{pick("정규화 바닥 Z", "Grounded Min Z")}</span><p data-testid="stl-min-z" className="font-bold text-good">{stlAudit.normalizedAudit.bounds.min.z.toFixed(3)}m</p></div>
             </div>
           </article>
 
@@ -467,7 +467,7 @@ export function Model3dHandCustomizerPanel({
               </svg>
             </div>
 
-            <ul className="space-y-1 text-[11px] tabular-nums" data-testid="shadow-pairs-list">
+            <ul className="space-y-1 text-xs tabular-nums" data-testid="shadow-pairs-list">
               {groupEval.castShadowPairs.length > 0 ? (
                 groupEval.castShadowPairs.map((hit) => (
                   <li key={`${hit.casterId}-${hit.receiverId}`} className="flex items-center justify-between rounded-md bg-panel px-2 py-1 text-fg-2">

@@ -36,7 +36,7 @@ export function CommandPaletteBeginnerQuickStart({
 }) {
   return (
     <div data-slot="command-palette-beginner-quickstart" className="px-3 pb-2 pt-1">
-      <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-fg-3 break-keep">
+      <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-fg-3 break-keep">
         <Compass size={12} className="text-accent" aria-hidden="true" />
         <span>처음이라면 바로 시작 · CSP·포토샵·스케치업·프로크리에이트 용어도 그대로 검색</span>
       </div>
@@ -53,7 +53,7 @@ export function CommandPaletteBeginnerQuickStart({
           >
             <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${item.dot}`} />
             <span>{item.label}</span>
-            <span className="text-[10px] font-normal text-fg-3">({item.hint})</span>
+            <span className="text-xs font-normal text-fg-3">({item.hint})</span>
           </button>
         ))}
       </div>
@@ -84,7 +84,7 @@ export function CompetitorAliasChip({
       data-competitor-vendor={alias.vendor}
       data-competitor-term={alias.term}
       style={{ animationDelay: `${Math.min(staggerIndex, 6) * 28}ms` }}
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-tight break-keep motion-safe:animate-[command-alias-shimmer_0.22s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none ${VENDOR_BADGE_CLASSES[alias.vendor]}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tracking-tight break-keep motion-safe:animate-[command-alias-shimmer_0.22s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none ${VENDOR_BADGE_CLASSES[alias.vendor]}`}
     >
       <span>{vendorLabel}</span>
       <span aria-hidden="true" className="opacity-65">·</span>
@@ -105,7 +105,7 @@ export function CommandPaletteCommandsGroup({
     <Command.Group
       forceMount
       heading={
-        <div className="px-2 py-1 text-[11px] font-medium text-fg-3 break-keep">
+        <div className="px-2 py-1 text-xs font-medium text-fg-3 break-keep">
           시스템 및 명령어
         </div>
       }
@@ -128,7 +128,7 @@ export function CommandPaletteCommandsGroup({
               <div className="flex items-center gap-2">
                 <span className="font-medium text-fg break-keep">{cmd.title}</span>
                 {state && (
-                  <span className="rounded bg-panel px-1.5 py-0.5 text-[10px] text-fg-3">
+                  <span className="rounded bg-panel px-1.5 py-0.5 text-xs text-fg-3">
                     {state.label}
                   </span>
                 )}
@@ -140,7 +140,7 @@ export function CommandPaletteCommandsGroup({
                 {cmd.shortcut.map((k) => (
                   <kbd
                     key={k}
-                    className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] text-fg-3"
+                    className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-3"
                   >
                     {k}
                   </kbd>
@@ -169,10 +169,10 @@ export function CommandPaletteStudioToolsGroup({
     <Command.Group
       forceMount
       heading={
-        <div className="flex items-center justify-between px-2 py-1 text-[11px] font-medium text-fg-3 break-keep">
+        <div className="flex items-center justify-between px-2 py-1 text-xs font-medium text-fg-3 break-keep">
           <span>스튜디오 도구 · 기능</span>
           {aliasMatchById.size > 0 ? (
-            <span className="text-[10px] text-accent">다른 앱 용어 매칭 · Enter 즉시 실행</span>
+            <span className="text-xs text-accent">다른 앱 용어 매칭 · Enter 즉시 실행</span>
           ) : null}
         </div>
       }
@@ -203,7 +203,7 @@ export function CommandPaletteStudioToolsGroup({
               <p className="truncate text-xs text-fg-3">{tool.tip}</p>
             </div>
             {tool.shortcutKey ? (
-              <kbd className="shrink-0 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[10px] font-semibold text-accent">
+              <kbd className="shrink-0 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
                 {tool.shortcutKey}
               </kbd>
             ) : (

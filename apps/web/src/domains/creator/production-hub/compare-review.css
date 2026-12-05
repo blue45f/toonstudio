@@ -27,7 +27,7 @@
   border: 2px solid rgba(255, 255, 255, 0.9);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
   color: #fff;
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1;
   transform: translate(-50%, -50%);
@@ -36,7 +36,7 @@
 }
 
 .crv-pin--open {
-  background: var(--accent, #4f46e5);
+  background: var(--accent, oklch(0.62 0.19 245));
 }
 
 .crv-pin--urgent {

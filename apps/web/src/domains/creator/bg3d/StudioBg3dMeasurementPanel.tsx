@@ -189,11 +189,11 @@ export function StudioBg3dMeasurementPanel({
             <Ruler size={15} className="shrink-0 text-accent" aria-hidden />
             줄자 · 추론 가이드
           </h3>
-          <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             뷰포트의 두 점을 재고 축, 평행, 수직 방향을 확인한 뒤 영구 가이드로 남겨요.
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-bold tabular-nums text-fg-3">
+        <span className="shrink-0 rounded-full border border-line bg-card px-2 py-1 text-xs font-bold tabular-nums text-fg-3">
           {document.guides.length}/{STUDIO_BG3D_MEASUREMENT_MAX_GUIDES}
         </span>
       </div>
@@ -227,7 +227,7 @@ export function StudioBg3dMeasurementPanel({
         <div className="mt-3 overflow-hidden rounded-xl border border-line bg-card/70">
           <div className="flex items-end justify-between gap-3 border-b border-line/70 px-3 py-2.5">
             <div>
-              <p className="text-[0.64rem] font-semibold text-fg-3">현재 두 점 거리</p>
+              <p className="text-xs font-semibold text-fg-3">현재 두 점 거리</p>
               <output
                 aria-label="현재 측정 거리"
                 className="mt-0.5 block text-lg font-bold tabular-nums tracking-[-0.02em] text-fg"
@@ -237,7 +237,7 @@ export function StudioBg3dMeasurementPanel({
             </div>
             <span
               className={cx(
-                "inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-[0.62rem] font-bold",
+                "inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-xs font-bold",
                 inference?.primary.kind && inference.primary.kind !== "free"
                   ? "border-accent/45 bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-3",
@@ -251,15 +251,15 @@ export function StudioBg3dMeasurementPanel({
           <dl className="grid grid-cols-3 divide-x divide-line/70 border-b border-line/70">
             {(["x", "y", "z"] as const).map((axis, index) => (
               <div key={axis} className="min-w-0 px-2 py-2 text-center">
-                <dt className="text-[0.6rem] font-bold uppercase text-fg-3">Δ{axis}</dt>
-                <dd className="mt-0.5 truncate text-[0.68rem] font-semibold tabular-nums text-fg-2">
+                <dt className="text-xs font-bold uppercase text-fg-3">Δ{axis}</dt>
+                <dd className="mt-0.5 truncate text-xs font-semibold tabular-nums text-fg-2">
                   {formatSignedCoordinate(draftMeasurement.deltaWorld[index], document.unit)}
                 </dd>
               </div>
             ))}
           </dl>
 
-          <p className="px-3 py-2 text-[0.64rem] tabular-nums text-fg-3">
+          <p className="px-3 py-2 text-xs tabular-nums text-fg-3">
             중점&nbsp;
             {draftMeasurement.midpointWorld.map((value) =>
               formatSignedCoordinate(value, document.unit)
@@ -270,7 +270,7 @@ export function StudioBg3dMeasurementPanel({
         <div className="mt-3 rounded-xl border border-dashed border-line bg-card/45 px-3 py-4 text-center">
           <Ruler size={20} className="mx-auto text-fg-3" aria-hidden />
           <p className="mt-2 text-xs font-semibold text-fg-2">뷰포트에서 시작점과 끝점을 찍어 주세요.</p>
-          <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             두 번째 점을 움직이는 동안 거리와 XYZ 변화량, 방향 추론이 실시간으로 표시돼요.
           </p>
         </div>
@@ -345,7 +345,7 @@ export function StudioBg3dMeasurementPanel({
           aria-label="측정 가이드 알림"
           aria-live={notice.tone === "error" ? "assertive" : "polite"}
           className={cx(
-            "mt-2 rounded-lg border px-2.5 py-2 text-[0.68rem] leading-relaxed",
+            "mt-2 rounded-lg border px-2.5 py-2 text-xs leading-relaxed",
             notice.tone === "error"
               ? "border-bad/40 bg-bad/10 text-bad"
               : "border-good/40 bg-good/10 text-good",
@@ -357,11 +357,11 @@ export function StudioBg3dMeasurementPanel({
 
       <div className="mt-4 flex items-center justify-between gap-2">
         <h4 className="text-xs font-bold text-fg">영구 가이드</h4>
-        <span className="text-[0.62rem] text-fg-3">캡처 제외 · 장면에 저장</span>
+        <span className="text-xs text-fg-3">캡처 제외 · 장면에 저장</span>
       </div>
 
       {resolvedGuides.length === 0 ? (
-        <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-3 text-center text-[0.68rem] leading-relaxed text-fg-3">
+        <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-3 text-center text-xs leading-relaxed text-fg-3">
           {t("studio.bg3dPanelStatus.measurement.guidesEmpty", "저장된 가이드가 없어요. 자주 쓰는 벽 높이·문 폭·가구 간격을 남겨 보세요.")}
         </p>
       ) : (
@@ -381,10 +381,10 @@ export function StudioBg3dMeasurementPanel({
                   <span className="absolute -right-0.5 -top-1 size-2 rounded-full border border-accent bg-card" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[0.68rem] font-bold tabular-nums text-fg">
+                  <span className="block truncate text-xs font-bold tabular-nums text-fg">
                     {label}
                   </span>
-                  <span className="block truncate text-[0.6rem] text-fg-3">
+                  <span className="block truncate text-xs text-fg-3">
                     가이드 {String(index + 1).padStart(2, "0")}
                     {guide.lockedLengthMeters !== null ? " · 길이 잠금" : ""}
                   </span>

@@ -60,7 +60,7 @@ export function StudioBrushV6RecipeShelf({ selectedId, onChoose, dedupeCanonical
     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-3">
       <p role="status" aria-live="polite">{recipes.length} / {inventory.length}개 레시피</p>
       {dedupeCanonical && collapsedCount > 0 ? (
-        <span data-testid="brush-v6-dedupe-summary" className="rounded-full border border-line bg-bg-2/70 px-2.5 py-0.5 text-[0.68rem] font-medium text-fg-3">
+        <span data-testid="brush-v6-dedupe-summary" className="rounded-full border border-line bg-bg-2/70 px-2.5 py-0.5 text-xs font-medium text-fg-3">
           중복 변형 {collapsedCount}종 정본 통합 · 기존 ID 호환
         </span>
       ) : null}
@@ -73,11 +73,11 @@ export function StudioBrushV6RecipeShelf({ selectedId, onChoose, dedupeCanonical
       const entries = recipes.filter((recipe) => recipe.group === name);
       if (!entries.length) return null;
       return <section key={name} aria-label={`${name} 레시피`}>
-        <h3 className="mb-2 text-xs font-black text-fg-2">{name} · {entries.length}</h3>
+        <h3 className="mb-2 text-xs font-bold text-fg-2">{name} · {entries.length}</h3>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{entries.map((recipe) =>
           <button key={recipe.id} type="button" aria-pressed={resolvedSelectedId === recipe.id} onClick={() => onChoose(recipe.id)}
             className={`min-h-[108px] rounded-xl border p-3 text-left hover:border-accent/50 hover:bg-accent/10 ${resolvedSelectedId === recipe.id ? "border-accent/60 bg-accent/10" : "border-line bg-bg-2/55"} ${STUDIO_FOCUS_RING}`}>
-            <span className="text-sm font-black text-fg">{recipe.label}</span>
+            <span className="text-sm font-bold text-fg">{recipe.label}</span>
             <span className="mt-2 block text-xs leading-relaxed text-fg-3">{recipe.description}</span>
           </button>)}
         </div>

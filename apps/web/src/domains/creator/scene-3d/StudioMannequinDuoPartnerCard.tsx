@@ -89,7 +89,7 @@ export function StudioMannequinDuoPartnerCard({ duo }: { readonly duo: DuoView }
   const targetLabelId = useId();
   const { partner, placement } = duo;
   if (!partner) return null;
-  const actionClass = buttonClass({ size: "sm", variant: "quiet", className: "gap-1 text-[0.7rem]" });
+  const actionClass = buttonClass({ size: "sm", variant: "quiet", className: "gap-1 text-xs" });
   return (
     <section
       aria-labelledby={titleId}
@@ -99,12 +99,12 @@ export function StudioMannequinDuoPartnerCard({ duo }: { readonly duo: DuoView }
       <h3 id={titleId} className="text-xs font-bold text-fg">
         {t("studio.mannequinDuo.title", "2인 구도: 상대 인형")}
       </h3>
-      <p role="status" className="text-[0.7rem] leading-relaxed text-fg-2">
+      <p role="status" className="text-xs leading-relaxed text-fg-2">
         {placement
           ? describeStudioMannequinDuoPlacement(placement)
           : t("studio.mannequinDuo.restored", "저장된 2인 구도예요. 상대 인형도 함께 그려지고 캡처에 담겨요.")}
       </p>
-      <p className="text-[0.66rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {t(
           "studio.mannequinDuo.position",
           { z: partner.offset[2].toFixed(2), x: partner.offset[0].toFixed(2) },
@@ -113,12 +113,12 @@ export function StudioMannequinDuoPartnerCard({ duo }: { readonly duo: DuoView }
         {placement?.warnings[0] ? ` — ${placement.warnings[0]}` : ""}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <span id={targetLabelId} className="text-[0.66rem] font-semibold text-fg-2">
+        <span id={targetLabelId} className="text-xs font-semibold text-fg-2">
           {t("studio.mannequinDuo.target", "조작할 인형")}
         </span>
         <FigureToggle duo={duo} labelId={targetLabelId} />
       </div>
-      <p className="text-[0.66rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {t(
           "studio.mannequinDuo.hint",
           "상대를 고르면 뷰포트의 IK 핸들·관절 드래그와 1인 포즈 프리셋이 상대에게 적용돼요. 뷰포트에서 인형을 눌러도 바뀌어요.",

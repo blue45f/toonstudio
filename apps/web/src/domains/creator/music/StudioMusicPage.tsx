@@ -7,9 +7,9 @@ import {
   ArrowLeft,
   Headphones,
   Music4,
-  Sparkles,
+  Compass,
   Square,
-  WandSparkles,
+  Layers,
   X,
 } from "lucide-react";
 import {
@@ -492,7 +492,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
         >
           <div>
             <h2 className="flex items-center gap-2 text-xl font-semibold">
-              <Sparkles size={20} aria-hidden />{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "오리지널 애니 OST 만들기")}</h2>
+              <Compass size={20} aria-hidden />{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "오리지널 애니 OST 만들기")}</h2>
             <p className="mt-1 text-sm text-fg-3">{translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "먼저 보컬 OST인지 장면 BGM인지 정하고, 작품의 감정선과 노래 구조를 다듬으세요.")}</p>
             <p className="mt-2 break-all text-xs text-fg-3" aria-live="polite">{routeScope}</p>
           </div>
@@ -646,7 +646,7 @@ function StudioMusicWorkspace({ ownerId }: { readonly ownerId: string }) {
                   disabled={lyricsBusy || busy || !brief.scene.trim()}
                   onClick={() => void generateLyrics()}
                 >
-                  <WandSparkles size={17} aria-hidden />
+                  <Layers size={17} aria-hidden />
                   {lyricsBusy ? translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "AI 가사 작성 중…") : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "장면으로 AI 가사 초안")}
                 </button>
                 {lyricsBusy ? (

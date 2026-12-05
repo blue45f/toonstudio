@@ -103,7 +103,7 @@ export function StudioUnifiedStageCastSection({
           <h3 id="unified-stage-cast-heading" className="text-xs font-bold text-fg [word-break:keep-all]">
             {bt("현재 공간 출연진", "Characters in Current Stage")}
           </h3>
-          <span className="text-[11px] font-semibold tabular-nums text-accent">
+          <span className="text-xs font-semibold tabular-nums text-accent">
             {bt(`${totalCastCount}명 배치됨`, `${totalCastCount} in stage`)}
           </span>
         </div>
@@ -179,7 +179,7 @@ export function StudioUnifiedStageCastSection({
                   )}
                 >
                   <span>{sc.label}</span>
-                  <span className="text-[10px] text-fg-3">{bt("컷 연결", "Linked")}</span>
+                  <span className="text-xs text-fg-3">{bt("컷 연결", "Linked")}</span>
                 </button>
               );
             })}
@@ -215,7 +215,7 @@ export function StudioUnifiedStageCastSection({
                 type="button"
                 aria-pressed={characterSubMode === "pose"}
                 onClick={() => onCharacterSubModeChange("pose")}
-                className="min-h-8 rounded-md px-2.5 text-[11px] font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                className="min-h-8 rounded-md px-2.5 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
               >
                 {bt("포즈·표정", "Pose & Face")}
               </button>
@@ -223,7 +223,7 @@ export function StudioUnifiedStageCastSection({
                 type="button"
                 aria-pressed={characterSubMode === "arrange"}
                 onClick={() => onCharacterSubModeChange("arrange")}
-                className="min-h-8 rounded-md px-2.5 text-[11px] font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
+                className="min-h-8 rounded-md px-2.5 text-xs font-semibold text-fg-2 aria-pressed:bg-accent-soft aria-pressed:text-accent"
               >
                 {bt("신장·배치", "Height & Place")}
               </button>
@@ -254,7 +254,7 @@ export function StudioUnifiedStageCastSection({
                       type="button"
                       onClick={() => onApplyHeightCm(cm)}
                       className={cn(
-                        "min-h-8 rounded-md border px-2 text-[11px] font-semibold tabular-nums transition-colors",
+                        "min-h-8 rounded-md border px-2 text-xs font-semibold tabular-nums transition-colors",
                         heightDraftCm === cm
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -270,13 +270,13 @@ export function StudioUnifiedStageCastSection({
             <div className="space-y-3.5">
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-fg-2">
+                  <span className="text-xs font-semibold text-fg-2">
                     {bt("원클릭 웹툰 연기 포즈", "1-Click Acting Poses")}
                   </span>
                   <button
                     type="button"
                     onClick={onResetPose}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[11px] font-medium text-fg-3 hover:bg-raised hover:text-fg"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-3 hover:bg-raised hover:text-fg"
                   >
                     <RotateCcw size={11} aria-hidden />
                     {bt("포즈 초기화", "Reset")}
@@ -304,7 +304,7 @@ export function StudioUnifiedStageCastSection({
               </div>
 
               <div className="border-t border-line pt-3">
-                <span className="mb-1.5 block text-[11px] font-semibold text-fg-2">
+                <span className="mb-1.5 block text-xs font-semibold text-fg-2">
                   {bt("부위별 관절 미세 조절", "Fine-Tune Body Part")}
                 </span>
                 <div className="flex flex-wrap gap-1">
@@ -315,7 +315,7 @@ export function StudioUnifiedStageCastSection({
                       aria-pressed={selectedBoneSlot === part.slot}
                       onClick={() => onSelectBoneSlot(part.slot)}
                       className={cn(
-                        "min-h-8 rounded-md border px-2 text-[11px] font-medium transition-colors [word-break:keep-all]",
+                        "min-h-8 rounded-md border px-2 text-xs font-medium transition-colors [word-break:keep-all]",
                         selectedBoneSlot === part.slot
                           ? "border-accent bg-accent-soft text-accent font-semibold"
                           : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -337,7 +337,7 @@ export function StudioUnifiedStageCastSection({
                       const sliderId = `${controlIdPrefix}-joint-${slider.axis}`;
                       return (
                         <div key={slider.axis}>
-                          <label htmlFor={sliderId} className="flex items-center justify-between text-[11px] text-fg-2">
+                          <label htmlFor={sliderId} className="flex items-center justify-between text-xs text-fg-2">
                             <span>{bt(slider.ko, slider.en)}</span>
                             <span className="font-semibold tabular-nums text-fg">{val}°</span>
                           </label>
@@ -362,7 +362,7 @@ export function StudioUnifiedStageCastSection({
 
               {selectedModelMorphTargets.length > 0 ? (
                 <div className="border-t border-line pt-3">
-                  <span className="mb-1.5 block text-[11px] font-semibold text-fg-2">
+                  <span className="mb-1.5 block text-xs font-semibold text-fg-2">
                     {bt("얼굴 감정 표정", "Facial Expressions")}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -406,7 +406,7 @@ export function StudioUnifiedStageCastSection({
             type="button"
             disabled={busy}
             onClick={onOpenFilePicker}
-            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2 text-[11px] font-semibold text-fg-2 hover:bg-raised hover:text-fg"
+            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg"
           >
             <Upload size={11} aria-hidden />
             .VRM/.GLB
@@ -443,7 +443,7 @@ export function StudioUnifiedStageCastSection({
                 onClick={() => onSpawnCatalogEntry(actor)}
                 className="flex min-h-14 flex-col items-start justify-between rounded-lg border border-line bg-card px-2.5 py-2 text-left transition-colors hover:border-accent/60 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
               >
-                <span className="text-[10px] font-semibold text-accent">
+                <span className="text-xs font-semibold text-accent">
                   {bt(actor.badgeKo, actor.badgeEn)}
                 </span>
                 <span className="mt-0.5 text-xs font-bold text-fg">

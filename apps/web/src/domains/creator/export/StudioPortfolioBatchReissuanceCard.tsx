@@ -118,7 +118,7 @@ export function StudioPortfolioBatchReissuanceCard({
         </div>
         <span
           data-testid="portfolio-batch-status-badge"
-          className="inline-flex items-center gap-1 rounded bg-warn/10 px-2 py-0.5 text-[0.62rem] font-bold text-warn"
+          className="inline-flex items-center gap-1 rounded bg-warn/10 px-2 py-0.5 text-xs font-bold text-warn"
         >
           {statusLabel}
         </span>
@@ -126,13 +126,13 @@ export function StudioPortfolioBatchReissuanceCard({
 
       <p
         data-testid="portfolio-batch-sample-note"
-        className="text-[0.64rem] leading-relaxed text-fg-2 [word-break:keep-all]"
+        className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
       >
         {t("studio.portfolioBatchReissue.note", "샘플 회차 3개와 샘플 철회 기록으로 계산한 예시예요. 실제 작품의 인증을 철회하거나 재발급하지 않아요. 독자 페이지에는 운영자가 발급한 인증만 보여요.")}
       </p>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2">
-        <span className="font-mono text-[0.6rem] text-fg-3 [overflow-wrap:anywhere]">
+        <span className="font-mono text-xs text-fg-3 [overflow-wrap:anywhere]">
           {t("studio.portfolioBatchReissue.hash", { hash: batchResult.batchReissuanceDigestHash }, "예시 배치 해시 · {hash}")}
         </span>
         <button
@@ -140,7 +140,7 @@ export function StudioPortfolioBatchReissuanceCard({
           data-testid="portfolio-batch-reissue-btn"
           onClick={() => setBatchExecuted(true)}
           className={cn(
-            "inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[0.64rem] font-bold text-fg hover:bg-raised",
+            "inline-flex items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg hover:bg-raised",
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
             STUDIO_TOUCH_TARGET,

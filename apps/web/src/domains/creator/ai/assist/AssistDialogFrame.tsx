@@ -107,7 +107,7 @@ export function AssistDialogFrame({
           : "inset-0 items-center justify-center p-2 sm:p-4",
       )}
     >
-      {sheet ? null : <div aria-hidden="true" className="absolute inset-0 bg-black/50" />}
+      {sheet ? null : <div aria-hidden="true" className="absolute inset-0 bg-scrim/50" />}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- 모달 대화상자가 안쪽 입력칸의 Ctrl/⌘+Enter(주 행동)와 이미지 붙여넣기를 받는다. 포커스·활성화는 안쪽 컨트롤이 그대로 맡는다. */}
       <div
         ref={dialogRef}
@@ -155,7 +155,7 @@ export function AssistShortcutHint({ action }: { readonly action: string }) {
   const t = useT();
   const modifier = primaryModifierLabel();
   return (
-    <span className="text-[0.6875rem] text-fg-3 pointer-coarse:hidden" data-claude-shortcut-hint="true">
+    <span className="text-xs text-fg-3 pointer-coarse:hidden" data-claude-shortcut-hint="true">
       <span aria-hidden="true">
         <kbd className="rounded border border-line bg-card px-1.5 py-px font-sans">{modifier}</kbd>
         {" + "}

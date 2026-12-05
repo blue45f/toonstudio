@@ -119,11 +119,11 @@ export function StudioCommentPinPreviewPortal({
         visibility: position ? "visible" : "hidden",
       }}
     >
-      <span className="block truncate text-[0.68rem] font-bold text-fg">{author}</span>
-      <span className="mt-1 block line-clamp-3 text-[0.68rem] font-medium leading-relaxed text-fg-2">
+      <span className="block truncate text-xs font-bold text-fg">{author}</span>
+      <span className="mt-1 block line-clamp-3 text-xs font-medium leading-relaxed text-fg-2">
         {body}
       </span>
-      <span className="mt-1.5 block text-[0.62rem] font-semibold text-accent">
+      <span className="mt-1.5 block text-xs font-semibold text-accent">
         {reanchorable
           ? "드래그·Alt+방향키로 위치 이동 · 클릭·Enter로 열기"
           : "클릭·Enter로 열기 · ←/→ 핀 이동"}

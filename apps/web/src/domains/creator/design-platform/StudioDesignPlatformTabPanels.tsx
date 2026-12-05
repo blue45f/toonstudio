@@ -117,17 +117,17 @@ export function StudioDesignPlatformBrandTabPanel({
         <div className="rounded-xl border border-line bg-card p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-black text-fg">
+              <p className="text-xs font-bold text-fg">
                 {currentStylePack.label} ({currentStylePack.moodTag})
               </p>
-              <p className="text-[0.7rem] text-fg-3">
+              <p className="text-xs text-fg-3">
                 타이틀: {currentStylePack.typography.displayFont} · 대사:{" "}
                 {currentStylePack.typography.bodyFont}
               </p>
             </div>
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[0.68rem] font-bold",
+                "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold",
                 wcagPassAa
                   ? "border-good/40 bg-good/10 text-fg"
                   : "border-warning/40 bg-warning/10 text-fg",
@@ -155,8 +155,8 @@ export function StudioDesignPlatformBrandTabPanel({
                   style={{ backgroundColor: swatch.hex }}
                   aria-hidden="true"
                 />
-                <p className="mt-1 text-[0.65rem] font-bold text-fg">{swatch.label}</p>
-                <p className="font-mono text-[0.62rem] text-fg-3">{swatch.hex}</p>
+                <p className="mt-1 text-xs font-bold text-fg">{swatch.label}</p>
+                <p className="font-mono text-xs text-fg-3">{swatch.hex}</p>
               </div>
             ))}
           </div>
@@ -165,7 +165,7 @@ export function StudioDesignPlatformBrandTabPanel({
             <button
               type="button"
               onClick={() => onApplyStylePackToSeriesKit(currentStylePack)}
-              className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-accent bg-accent-soft/40 px-3 text-xs font-black text-accent transition-colors hover:bg-accent-soft"
+              className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-accent bg-accent-soft/40 px-3 text-xs font-bold text-accent transition-colors hover:bg-accent-soft"
             >
               현재 Series Kit 색상·글자 스타일에 즉시 반영
             </button>
@@ -241,7 +241,7 @@ export function StudioDesignPlatformBrandTabPanel({
               : "border-warning/40 bg-warning/10",
           )}
         >
-          <p className="flex items-center gap-1.5 text-xs font-black text-fg">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
             {guardrailEval.compliant ? (
               <CheckCircle2 size={15} className="text-good" aria-hidden="true" />
             ) : (
@@ -322,12 +322,12 @@ export function StudioDesignPlatformBulkMockupTabPanel({
                 <span>
                   {row.episodeNumber}화 · {row.episodeTitle}
                 </span>
-                <span className="font-mono text-[0.65rem] text-fg-3">{row.releaseDate}</span>
+                <span className="font-mono text-xs text-fg-3">{row.releaseDate}</span>
               </div>
-              <p className="mt-0.5 text-[0.7rem] text-fg-2">
+              <p className="mt-0.5 text-xs text-fg-2">
                 주역: {row.featuredCharacter} ({row.ageRating})
               </p>
-              <p className="mt-0.5 truncate text-[0.68rem] text-fg-3">“{row.hookCopy}”</p>
+              <p className="mt-0.5 truncate text-xs text-fg-3">“{row.hookCopy}”</p>
             </div>
           ))}
         </div>
@@ -337,7 +337,7 @@ export function StudioDesignPlatformBulkMockupTabPanel({
             Polotno 호환 다중 페이지 JSON ({bulkManifest.totalGenerated}페이지 ·{" "}
             {bulkManifest.polotnoDocument.width}×{bulkManifest.polotnoDocument.height}px)
           </p>
-          <p className="mt-1 text-[0.7rem] text-fg-3">
+          <p className="mt-1 text-xs text-fg-3">
             총 생성 레이어 노드:{" "}
             {bulkManifest.polotnoDocument.pages.reduce((sum, p) => sum + p.children.length, 0)}개
           </p>
@@ -369,12 +369,12 @@ export function StudioDesignPlatformBulkMockupTabPanel({
 
         <div className="rounded-xl border border-line bg-card p-3 text-xs">
           <div className="flex items-center justify-between">
-            <span className="font-black text-fg">{goodsSpec.preset.label}</span>
-            <span className="rounded-md bg-accent-soft px-2 py-0.5 font-mono text-[0.65rem] font-bold text-accent">
+            <span className="font-bold text-fg">{goodsSpec.preset.label}</span>
+            <span className="rounded-md bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold text-accent">
               {goodsSpec.preset.recommendedDpi}DPI
             </span>
           </div>
-          <dl className="mt-2 grid grid-cols-2 gap-1.5 text-[0.7rem]">
+          <dl className="mt-2 grid grid-cols-2 gap-1.5 text-xs">
             <div className="rounded-lg bg-panel p-2">
               <dt className="text-fg-3">인쇄 규격</dt>
               <dd className="font-bold text-fg">
@@ -389,7 +389,7 @@ export function StudioDesignPlatformBulkMockupTabPanel({
               </dd>
             </div>
           </dl>
-          <p className="mt-2 text-[0.7rem] leading-4 text-fg-2">{goodsSpec.preset.productionNote}</p>
+          <p className="mt-2 text-xs leading-4 text-fg-2">{goodsSpec.preset.productionNote}</p>
         </div>
       </div>
 
@@ -418,7 +418,7 @@ export function StudioDesignPlatformBulkMockupTabPanel({
               : "border-danger/40 bg-danger-soft/15",
           )}
         >
-          <p className="flex items-center gap-1.5 font-black text-fg">
+          <p className="flex items-center gap-1.5 font-bold text-fg">
             {preflightReport.overallStatus === "ready" ? (
               <CheckCircle2 size={15} className="text-good" aria-hidden="true" />
             ) : (
@@ -426,7 +426,7 @@ export function StudioDesignPlatformBulkMockupTabPanel({
             )}
             프리플라이트 점수 {preflightReport.score}점 ({preflightReport.overallStatus.toUpperCase()})
           </p>
-          <ul className="mt-2 space-y-1 text-[0.7rem] text-fg-2">
+          <ul className="mt-2 space-y-1 text-xs text-fg-2">
             {preflightReport.checks.slice(0, 5).map((check) => (
               <li key={check.id}>
                 • [{check.status.toUpperCase()}] {check.label}: {check.detail}

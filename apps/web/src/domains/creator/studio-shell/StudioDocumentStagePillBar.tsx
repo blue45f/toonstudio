@@ -64,7 +64,7 @@ export function StudioDocumentStagePillBar({
               data-studio-allow-press-feedback="true"
               onClick={() => onSelectWorkspace(stage.workspace)}
               className={cn(
-                "inline-flex min-h-11 shrink-0 snap-start items-center rounded-full border px-3 text-[0.72rem] font-bold tracking-tight break-keep transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100",
+                "inline-flex min-h-11 shrink-0 snap-start items-center rounded-full border px-3 text-xs font-bold tracking-tight break-keep transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] motion-reduce:transition-none motion-reduce:active:scale-100",
                 active
                   ? STAGE_ACTIVE_CLASSES[stage.id]
                   : "border-transparent text-fg-2 hover:bg-raised hover:text-fg",

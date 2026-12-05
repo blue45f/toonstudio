@@ -88,9 +88,9 @@ function BibleMetricCard(props: {
   const { label, value, subtext, testId, valueTone = "text-fg" } = props;
   return (
     <div className="rounded-xl border border-line bg-raised px-3.5 py-2.5">
-      <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{label}</div>
+      <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{label}</div>
       <div data-testid={testId} className={`mt-0.5 text-base font-bold tabular-nums ${valueTone}`}>{value}</div>
-      <div className="mt-0.5 text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">{subtext}</div>
+      <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{subtext}</div>
     </div>
   );
 }
@@ -123,7 +123,7 @@ function LabeledTextInput(props: {
   const { id, testId, label, value, onChange, labelTone = "text-fg-2" } = props;
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className={`block text-[11px] font-semibold [word-break:keep-all] ${labelTone}`}>{label}</label>
+      <label htmlFor={id} className={`block text-xs font-semibold [word-break:keep-all] ${labelTone}`}>{label}</label>
       <input id={id} data-testid={testId} type="text" maxLength={10000} value={value} onChange={(e) => onChange(e.target.value)} className={INPUT_BASE} />
     </div>
   );
@@ -324,11 +324,11 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("상업 연재 캐릭터 바이블", "Character Bible Studio")}
             </span>
-            <span data-testid="bible-grade-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${gradeBadgeClass(audit.totalScore)}`}>
+            <span data-testid="bible-grade-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums ${gradeBadgeClass(audit.totalScore)}`}>
               {audit.totalScore >= 90 ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               {`${gradeLabel} · ${audit.totalScore}/100`}
             </span>
@@ -387,7 +387,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
             >
               <span className="inline-block h-2.5 w-2.5 rounded-full border border-line-strong" style={{ backgroundColor: formatOklchCss(preset.accentOklch) }} aria-hidden="true" />
               <span>{isEn ? `${preset.code} ${preset.nameEn}` : `${preset.code} ${preset.nameKo}`}</span>
-              <span className="text-[11px] text-fg-3 tabular-nums">{`${preset.heightCm}cm`}</span>
+              <span className="text-xs text-fg-3 tabular-nums">{`${preset.heightCm}cm`}</span>
             </button>
           );
         })}
@@ -428,7 +428,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
               <Ruler className="h-4 w-4 text-accent" aria-hidden="true" />
               {pick("등신비 · 신장 3면도 눈금 계산기", "Turnaround Height & Ratio Calculator")}
             </h3>
-            <span className="text-[11px] font-medium text-fg-3 tabular-nums">{`${sheet.nameKo} · ${sheet.ageLabel}`}</span>
+            <span className="text-xs font-medium text-fg-3 tabular-nums">{`${sheet.nameKo} · ${sheet.ageLabel}`}</span>
           </div>
 
           <div className="space-y-2.5">
@@ -455,9 +455,9 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
           <div className="grid grid-cols-2 gap-2 pt-1">
             {heightMetrics.landmarks.map((lm) => (
               <div key={lm.id} data-testid={`bible-landmark-${lm.id}`} className="rounded-lg border border-line bg-card px-2.5 py-2">
-                <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{isEn ? lm.labelEn : lm.labelKo}</div>
+                <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{isEn ? lm.labelEn : lm.labelKo}</div>
                 <div className="mt-0.5 text-sm font-bold text-fg tabular-nums">{`${lm.heightFromFloorCm.toFixed(1)} cm`}</div>
-                <div className="text-[11px] text-fg-2 tabular-nums">
+                <div className="text-xs text-fg-2 tabular-nums">
                   {`${(lm.ratioFromFloor * 100).toFixed(1)}% · ${lm.headUnitsFromCrown.toFixed(1)}H`}
                 </div>
               </div>
@@ -471,7 +471,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
               <Users className="h-4 w-4 text-accent" aria-hidden="true" />
               {pick("다인 캐스트 키 비교 눈금자 · 투샷 시선 보정", "Cast Height Comparison Ruler & Two-Shot Framing")}
             </h3>
-            <span className="text-[11px] text-fg-3 tabular-nums">
+            <span className="text-xs text-fg-3 tabular-nums">
               {pick(`평균 ${castComparison.averageEffectiveHeightCm.toFixed(1)} cm`, `Avg ${castComparison.averageEffectiveHeightCm.toFixed(1)} cm`)}
             </span>
           </div>
@@ -487,7 +487,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
                     {m.isReference ? pick("기준", "REF") : `${m.deltaFromReferenceCm >= 0 ? "+" : ""}${m.deltaFromReferenceCm.toFixed(1)}cm`}
                   </span>
                 </div>
-                <div className="mt-0.5 text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? m.framingGuideEn : m.framingGuideKo}</div>
+                <div className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">{isEn ? m.framingGuideEn : m.framingGuideKo}</div>
               </div>
             ))}
           </div>
@@ -500,7 +500,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
             <Smile className="h-4 w-4 text-accent" aria-hidden="true" />
             {pick("표정 9궁도 작화 지침 매트릭스", "Expression 9-Grid Drawing Matrix")}
           </h3>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">
+          <span className="text-xs text-fg-3 [word-break:keep-all]">
             {pick("카드를 눌러 눈썹·눈매·입꼬리·홍조/땀 노트를 편집하세요.", "Select a cell to edit eyebrow, eye, mouth, and blush/sweat notes.")}
           </span>
         </div>
@@ -523,12 +523,12 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
                 >
                   <div className="flex w-full items-center justify-between gap-1">
                     <span className="text-xs font-bold">{isEn ? cell.labelEn : cell.labelKo}</span>
-                    <span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${filled === 4 ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
+                    <span className={`rounded-full border px-1.5 py-0.5 text-xs font-semibold tabular-nums ${filled === 4 ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
                       {`${filled}/4`}
                     </span>
                   </div>
-                  <p className="mt-1 line-clamp-2 text-[11px] text-fg-2">{cell.eyeNote || pick("눈매 노트 비어 있음", "Eye note empty")}</p>
-                  <span className="mt-1 text-[10px] text-fg-3">{`${cell.gridRow + 1}행 ${cell.gridCol + 1}열`}</span>
+                  <p className="mt-1 line-clamp-2 text-xs text-fg-2">{cell.eyeNote || pick("눈매 노트 비어 있음", "Eye note empty")}</p>
+                  <span className="mt-1 text-xs text-fg-3">{`${cell.gridRow + 1}행 ${cell.gridCol + 1}열`}</span>
                 </button>
               );
             })}
@@ -541,9 +541,9 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
                   <div className="text-sm font-bold text-fg [word-break:keep-all]">
                     {isEn ? `${activeExpression.labelEn} (${activeExpression.labelKo})` : `${activeExpression.labelKo} · ${activeExpression.labelEn}`}
                   </div>
-                  <div className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? activeExpression.usageContextEn : activeExpression.usageContextKo}</div>
+                  <div className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? activeExpression.usageContextEn : activeExpression.usageContextKo}</div>
                 </div>
-                <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">
+                <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
                   {`${countFilledExpressionNotes(activeExpression)}/4`}
                 </span>
               </div>
@@ -576,7 +576,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
               <Shirt className="h-4 w-4 text-accent" aria-hidden="true" />
               {pick("의상 연속성 5슬롯 가이드", "Outfit Continuity Slots (5)")}
             </h3>
-            <span className="text-[11px] text-fg-3">uniform · casual · combat · damaged · winter</span>
+            <span className="text-xs text-fg-3">uniform · casual · combat · damaged · winter</span>
           </div>
 
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={pick("의상 슬롯 선택", "Outfit slots")}>
@@ -668,10 +668,10 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
                       />
                       <div>
                         <div className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? chipItem.partEn : chipItem.partKo}</div>
-                        <div className="text-[11px] text-fg-3 tabular-nums">{`${formatOklchSpec(chipItem.oklch)} · ${chipItem.slotScope}`}</div>
+                        <div className="text-xs text-fg-3 tabular-nums">{`${formatOklchSpec(chipItem.oklch)} · ${chipItem.slotScope}`}</div>
                       </div>
                     </div>
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold [word-break:keep-all] ${gamutBadgeClass(gamut.level)}`}>
+                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all] ${gamutBadgeClass(gamut.level)}`}>
                       {isEn ? gamut.labelEn : gamut.labelKo}
                     </span>
                   </div>
@@ -698,7 +698,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
               <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
               {pick("전역 채색 금지 규칙 (어시스턴트·외주 필독)", "Global Do-Not-Color Rules")}
             </div>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[11px] text-fg [word-break:keep-all]">
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-fg [word-break:keep-all]">
               {sheet.globalColoringProhibitions.map((rule) => (
                 <li key={rule}>{rule}</li>
               ))}
@@ -724,7 +724,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
               const sc = audit.sectionScores[sec.key];
               return (
                 <div key={sec.key} className="rounded-lg border border-line bg-card px-3 py-2">
-                  <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick(sec.labelKo, sec.labelEn)}</div>
+                  <div className="text-xs text-fg-3 [word-break:keep-all]">{pick(sec.labelKo, sec.labelEn)}</div>
                   <div className="mt-0.5 text-sm font-bold text-fg tabular-nums">{`${sc.earned} / ${sc.max}`}</div>
                 </div>
               );
@@ -778,7 +778,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
           {exportMode !== "hidden" ? (
             <pre
               data-testid="bible-export-preview"
-              className="max-h-60 overflow-auto rounded-xl border border-line bg-canvas p-3 text-[11px] leading-relaxed text-fg-2 tabular-nums"
+              className="max-h-60 overflow-auto rounded-xl border border-line bg-canvas p-3 text-xs leading-relaxed text-fg-2 tabular-nums"
             >
               {exportMode === "markdown" ? markdownDoc : jsonDoc}
             </pre>

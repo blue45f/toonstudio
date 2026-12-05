@@ -66,11 +66,11 @@ const DUOTONE_FALLBACK_HIGHLIGHT = "#ffffff";
 // 공용 라벨 + 슬라이더 한 줄. 우측 readout은 항상 같은 폭으로 정렬한다.
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-5 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-5 text-right text-xs tabular-nums text-fg-3";
 const CHECK_CLASS = "size-3.5 accent-accent";
 const CHECK_LABEL = "flex items-center gap-1.5 text-xs text-fg-2 cursor-pointer";
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 export function StudioImageFilterPanel({
   values,
@@ -89,7 +89,7 @@ export function StudioImageFilterPanel({
     <div className="space-y-3">
       {/* 헤더 + 원본 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">이미지 필터 효과</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">이미지 필터 효과</p>
         <button
           type="button"
           onClick={() => onPatch(imageFilterResetPatch())}
@@ -387,7 +387,7 @@ export function StudioImageFilterPanel({
         {duotoneOn && (
           <>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-1.5 text-[0.6rem] text-fg-3">
+              <label className="flex items-center gap-1.5 text-xs text-fg-3">
                 어둠
                 <input
                   type="color"
@@ -396,7 +396,7 @@ export function StudioImageFilterPanel({
                   className="size-5 cursor-pointer rounded border border-line bg-card"
                 />
               </label>
-              <label className="flex items-center gap-1.5 text-[0.6rem] text-fg-3">
+              <label className="flex items-center gap-1.5 text-xs text-fg-3">
                 빛
                 <input
                   type="color"

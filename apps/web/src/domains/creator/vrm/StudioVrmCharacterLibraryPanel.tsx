@@ -7,7 +7,7 @@ import {
   Loader2,
   Paintbrush,
   Search,
-  Sparkles,
+  Compass,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -218,7 +218,7 @@ export function StudioVrmCharacterLibraryPanel({
           <Upload size={15} className="text-accent" aria-hidden />
           캐릭터 라이브러리
         </h3>
-        <span className="text-[0.68rem] text-fg-3" aria-live="polite">
+        <span className="text-xs text-fg-3" aria-live="polite">
           표시 {visibleEntries.length}/{filteredEntries.length}명
         </span>
       </div>
@@ -248,11 +248,11 @@ export function StudioVrmCharacterLibraryPanel({
 
       <details className="group mt-3 rounded-xl border border-line bg-accent-soft/30 p-3">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs font-bold text-accent [&::-webkit-details-marker]:hidden">
-          <Sparkles size={13} aria-hidden />
+          <Compass size={13} aria-hidden />
           무료 VRM·의상 찾기
           <ChevronDown size={13} className="ml-auto transition-transform group-open:rotate-180" aria-hidden />
         </summary>
-        <p className="mt-1 text-[0.68rem] leading-normal text-fg-2">
+        <p className="mt-1 text-xs leading-normal text-fg-2">
           아래 공식/커뮤니티 허브에서 무료 배포 모델을 다운로드해 보세요. 다운로드한 .vrm 파일을 ToonStudio에 자유롭게 추가할 수 있어요.
         </p>
         <div className="mt-2.5 space-y-2">
@@ -263,10 +263,10 @@ export function StudioVrmCharacterLibraryPanel({
             className="flex items-center justify-between rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <span className="flex min-w-0 flex-col">
-              <span className="flex items-center gap-1 text-[0.72rem] font-bold text-fg">
+              <span className="flex items-center gap-1 text-xs font-bold text-fg">
                 VRoid Hub <ExternalLink size={10} className="opacity-60" aria-hidden />
               </span>
-              <span className="truncate text-[0.68rem] text-fg-3">
+              <span className="truncate text-xs text-fg-3">
                 'Free' 태그가 달린 수많은 고품질 무료 3D 캐릭터 다운로드
               </span>
             </span>
@@ -278,10 +278,10 @@ export function StudioVrmCharacterLibraryPanel({
             className="flex items-center justify-between rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <span className="flex min-w-0 flex-col">
-              <span className="flex items-center gap-1 text-[0.72rem] font-bold text-fg">
+              <span className="flex items-center gap-1 text-xs font-bold text-fg">
                 BOOTH (무료 VRM 아바타) <ExternalLink size={10} className="opacity-60" aria-hidden />
               </span>
-              <span className="truncate text-[0.68rem] text-fg-3">
+              <span className="truncate text-xs text-fg-3">
                 의상, 헤어, 악세사리 등 3D 소스 무료 배포 카탈로그
               </span>
             </span>
@@ -295,11 +295,11 @@ export function StudioVrmCharacterLibraryPanel({
           더 깊은 원본 모델 제작 · VRoid 가져오기
           <ChevronDown size={13} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
         </summary>
-        <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-2">
+        <p className="mt-1 text-xs leading-relaxed text-fg-2">
           ToonStudio의 조형 탭은 현재 VRM 리그를 보존한 빠른 비파괴 편집에 적합해요. 새 스킨 메시·직접 그린 텍스처·VRM 파일 내보내기까지 필요하면 VRoid Studio에서 원본을 만든 뒤 가져오세요.
         </p>
 
-        <div className="mt-2.5 space-y-1.5 rounded-lg border border-line bg-panel p-2 text-[0.68rem] text-fg-3">
+        <div className="mt-2.5 space-y-1.5 rounded-lg border border-line bg-panel p-2 text-xs text-fg-3">
           <div className="flex items-center gap-1 font-bold text-fg"><Lightbulb size={13} className="text-accent" aria-hidden />툰스튜디오 적용 가이드:</div>
           <ul className="list-decimal space-y-1 pl-3.5">
             <li>PC/Mac 버전 VRoid Studio를 다운로드하여 설치해요.</li>
@@ -313,7 +313,7 @@ export function StudioVrmCharacterLibraryPanel({
           href="https://vroid.com/studio"
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-raised px-2.5 py-1.5 text-[0.68rem] font-bold text-fg transition-colors hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-lg bg-raised px-2.5 py-1.5 text-xs font-bold text-fg transition-colors hover:bg-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           VRoid Studio 공식 다운로드 <ExternalLink size={10} className="opacity-70" aria-hidden />
         </a>
@@ -361,7 +361,7 @@ export function StudioVrmCharacterLibraryPanel({
 
       {recentEntries.length > 0 ? (
         <div className="mt-3">
-          <p className="mb-1.5 text-[0.65rem] font-bold uppercase tracking-wider text-fg-3">최근 캐릭터</p>
+          <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-fg-3">최근 캐릭터</p>
           <div className="flex flex-wrap gap-1.5">
             {recentEntries.map((entry) => {
               const isActive = entry.id === activeModelId;
@@ -373,7 +373,7 @@ export function StudioVrmCharacterLibraryPanel({
                   aria-pressed={isActive}
                   disabled={modelStatus === "loading" && isActive}
                   className={cx(
-                    "min-h-9 rounded-full border px-2.5 text-[0.68rem] font-semibold transition-colors",
+                    "min-h-9 rounded-full border px-2.5 text-xs font-semibold transition-colors",
                     isActive
                       ? "border-accent/55 bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -442,7 +442,7 @@ export function StudioVrmCharacterLibraryPanel({
                   <span className="block truncate text-xs font-bold text-fg">{displayName}</span>
                   <span
                     className={cx(
-                      "mt-0.5 inline-flex rounded-full px-1.5 py-0.5 text-[0.68rem] font-bold",
+                      "mt-0.5 inline-flex rounded-full px-1.5 py-0.5 text-xs font-bold",
                       isActive ? "bg-accent text-on-accent" : "bg-raised text-fg-3",
                     )}
                   >
@@ -457,7 +457,7 @@ export function StudioVrmCharacterLibraryPanel({
 
               {licensePresentation ? (
                 <details
-                  className="group/license mx-2.5 mb-2 rounded-lg border border-line/80 bg-panel/70 px-2 py-1.5 text-[0.68rem]"
+                  className="group/license mx-2.5 mb-2 rounded-lg border border-line/80 bg-panel/70 px-2 py-1.5 text-xs"
                   data-studio-vrm-license-authority={licensePresentation.tone}
                 >
                   <summary
@@ -501,7 +501,7 @@ export function StudioVrmCharacterLibraryPanel({
 
               {bundledLicenseNotice ? (
                 <details
-                  className="group/license mx-2.5 mb-2 rounded-lg border border-line/80 bg-panel/70 px-2 py-1.5 text-[0.68rem]"
+                  className="group/license mx-2.5 mb-2 rounded-lg border border-line/80 bg-panel/70 px-2 py-1.5 text-xs"
                   data-studio-vrm-bundled-license-notice={entry.id}
                 >
                   <summary
@@ -554,7 +554,7 @@ export function StudioVrmCharacterLibraryPanel({
           className="mt-3 space-y-2"
           data-studio-character-library-load-more
         >
-          <p className="text-center text-[0.68rem] text-fg-3" aria-live="polite">
+          <p className="text-center text-xs text-fg-3" aria-live="polite">
             {isLoadingMore
               ? t("studio.vrmPanelStatus.characterLibrary.loadingMore", "다음 캐릭터를 불러오는 중…")
               : canExpandLocal

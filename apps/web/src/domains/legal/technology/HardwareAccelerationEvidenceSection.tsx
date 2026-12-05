@@ -228,7 +228,7 @@ export function HardwareAccelerationEvidenceSection({
           </p>
           <h2
             id="hardware-acceleration-evidence-title"
-            className="mt-2 font-display text-2xl font-black tracking-tight text-fg [text-wrap:balance] sm:text-3xl"
+            className="mt-2 font-display text-2xl font-bold tracking-tight text-fg [text-wrap:balance] sm:text-3xl"
           >
             {isEn
               ? "Measured SIMD/WASM64 throughput, heterogeneous GPU/NPU roadmap & 10-stage workflow parity"
@@ -306,20 +306,20 @@ export function HardwareAccelerationEvidenceSection({
                   <h3 className="text-xs font-bold text-fg">
                     {isEn ? item.layerEn : item.layerKo}
                   </h3>
-                  <span className="rounded-md border border-good/35 bg-good/10 px-2 py-0.5 text-[11px] font-bold text-good">
+                  <span className="rounded-md border border-good/35 bg-good/10 px-2 py-0.5 text-xs font-bold text-good">
                     {isEn ? "Current · Measured" : "현재 실측"}
                   </span>
                 </div>
                 <p className="text-xs text-fg-2">{isEn ? item.workloadEn : item.workloadKo}</p>
                 <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line/60 pt-2">
-                  <span className="font-display text-sm font-black tabular-nums text-accent">
+                  <span className="font-display text-sm font-bold tabular-nums text-accent">
                     {isEn ? (item.measuredEn ?? item.measured) : item.measured}
                   </span>
                   <span className="text-xs font-semibold tabular-nums text-fg">
                     {isEn ? item.speedupEn : item.speedup}
                   </span>
                 </div>
-                <p className="truncate font-mono text-[10px] text-fg-3">{item.evidencePath}</p>
+                <p className="truncate font-mono text-xs text-fg-3">{item.evidencePath}</p>
               </article>
             ))}
           </div>
@@ -327,7 +327,7 @@ export function HardwareAccelerationEvidenceSection({
           <div className="overflow-x-auto rounded-2xl border border-line/75 bg-card">
             <table className="w-full min-w-[640px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-line bg-panel/70 text-[11px] font-bold text-fg-2">
+                <tr className="border-b border-line bg-panel/70 text-xs font-bold text-fg-2">
                   <th className="px-4 py-2.5">{isEn ? "Status" : "구분"}</th>
                   <th className="px-4 py-2.5">{isEn ? "Execution Tier" : "실행 계층 · 플랫폼"}</th>
                   <th className="px-4 py-2.5">{isEn ? "Hardware / API Stack" : "핵심 명령어·API 스택"}</th>
@@ -339,7 +339,7 @@ export function HardwareAccelerationEvidenceSection({
                   <tr key={row.id}>
                     <td className="whitespace-nowrap px-4 py-3">
                       <span
-                        className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                        className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-bold ${
                           row.tier === "current"
                             ? "border-good/35 bg-good/10 text-good"
                             : "border-line bg-panel text-fg-2"
@@ -357,7 +357,7 @@ export function HardwareAccelerationEvidenceSection({
                     <td className="px-4 py-3 font-semibold text-fg">
                       {isEn ? row.platformEn : row.platformKo}
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11px] text-fg-2">{row.techStack}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-fg-2">{row.techStack}</td>
                     <td className="px-4 py-3 leading-5 text-fg-2">
                       {isEn ? row.roleEn : row.roleKo}
                     </td>
@@ -371,7 +371,7 @@ export function HardwareAccelerationEvidenceSection({
         <div className="mt-5 overflow-x-auto rounded-2xl border border-line/75 bg-card">
           <table className="w-full min-w-[660px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line bg-panel/70 text-[11px] font-bold text-fg-2">
+              <tr className="border-b border-line bg-panel/70 text-xs font-bold text-fg-2">
                 <th className="px-4 py-2.5">{isEn ? "Stage" : "단계"}</th>
                 <th className="px-4 py-2.5">{isEn ? "Webtoon Process" : "실제 웹툰 공정"}</th>
                 <th className="px-4 py-2.5">{isEn ? "Parity Tier" : "정합성 등급"}</th>
@@ -389,7 +389,7 @@ export function HardwareAccelerationEvidenceSection({
                     {isEn ? row.nameEn : row.nameKo}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3">
-                    <span className="inline-flex items-center gap-1 rounded-md border border-accent/35 bg-accent-soft px-2 py-0.5 text-[10px] font-bold text-accent">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-accent/35 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
                       <ShieldCheck className="size-3 shrink-0" aria-hidden="true" />
                       {isEn ? row.levelEn : row.levelKo}
                     </span>

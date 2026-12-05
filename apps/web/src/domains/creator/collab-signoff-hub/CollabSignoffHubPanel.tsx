@@ -199,7 +199,7 @@ export function CollabSignoffHubPanel({
           <div className="flex flex-wrap items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-base font-bold text-fg">{pick("사람 협업 검수 허브", "Human Collab Sign-off Hub")}</h2>
-            <span className="rounded-full bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+            <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2">
               {initialWorkTitle?.trim() || pick(board.workTitle, "Moonlight Atelier Contract")} · {initialEpisodeTitle?.trim() || pick(board.episodeTitle, "EP.14 Seal Fracture")}
             </span>
           </div>
@@ -253,10 +253,10 @@ export function CollabSignoffHubPanel({
                 <button key={stageId} type="button" aria-pressed={selected} onClick={() => setSelectedStageId(stageId)} className={`flex min-h-11 cursor-pointer flex-col items-start gap-1 rounded-xl border p-2.5 text-left text-xs transition-colors motion-reduce:transition-none ${FOCUS_RING} ${selected ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-raised"}`}>
                   <div className="flex w-full items-center justify-between gap-1">
                     <span className="font-bold text-fg">{pick(meta.labelKo, meta.labelEn)}</span>
-                    <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-semibold text-fg-2">{p.mode === "parallel" ? pick("병렬", "PAR") : pick("순차", "SEQ")}</span>
+                    <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">{p.mode === "parallel" ? pick("병렬", "PAR") : pick("순차", "SEQ")}</span>
                   </div>
-                  <span className="text-[11px] text-fg-3">{pick(meta.roleKo, meta.roleEn)}</span>
-                  <span className={`mt-auto rounded px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${badgeCls}`}>
+                  <span className="text-xs text-fg-3">{pick(meta.roleKo, meta.roleEn)}</span>
+                  <span className={`mt-auto rounded px-1.5 py-0.5 text-xs font-bold tabular-nums ${badgeCls}`}>
                     {p.approvedCount}/{p.totalCuts}{p.rejectedCount > 0 ? pick(` · 반려 ${p.rejectedCount}`, ` · ${p.rejectedCount} Rej`) : ""}
                   </span>
                 </button>
@@ -342,9 +342,9 @@ export function CollabSignoffHubPanel({
                   <article key={cut.cutId} data-cut-card={cut.cutId} className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-fg tabular-nums">{cut.cutId.toUpperCase()} · {pick(cut.sceneTitleKo, cut.sceneTitleEn)}</span>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${badge.cls}`}>{badge.label}</span>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-bold ${badge.cls}`}>{badge.label}</span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-fg-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-2">
                       {state.decisionSource === "external-pd" ? <span className="rounded bg-warning-soft px-1.5 py-0.5 font-semibold text-warn">{pick("외부 PD", "External PD")}</span> : null}
                       {state.reasonTags.map((tag) => <span key={tag} className="rounded bg-bad-soft px-1.5 py-0.5 font-semibold text-bad">{pick(REJECTION_REASON_META[tag].labelKo, REJECTION_REASON_META[tag].labelEn)}</span>)}
                       {state.comment ? <span className="line-clamp-1 text-fg-3">{isEn && state.decisionSource === "studio-internal" ? "Studio review note" : state.comment}</span> : null}
@@ -398,7 +398,7 @@ export function CollabSignoffHubPanel({
 
           <div className="flex flex-col gap-3 rounded-xl bg-canvas p-4">
             <p className="text-xs font-semibold text-fg-2">{pick(`워터마크 패턴: ${blindPackage.tokenSpec.watermarkText}`, `Watermark pattern: ${blindPackage.tokenSpec.watermarkText}`)}</p>
-            <p className="text-[11px] text-fg-3">{pick(blindPackage.tokenSpec.honestyNoticeKo, blindPackage.tokenSpec.honestyNoticeEn)}</p>
+            <p className="text-xs text-fg-3">{pick(blindPackage.tokenSpec.honestyNoticeKo, blindPackage.tokenSpec.honestyNoticeEn)}</p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={BTN_SOLID} onClick={() => { triggerLocalDownload(blindPackage.htmlFilename, blindPackage.html, "text/html;charset=utf-8"); setStatusNotice(pick(`${blindPackage.htmlFilename} 블라인드 HTML 다운로드를 시작했어요.`, `Downloaded ${blindPackage.htmlFilename}.`)); }}>
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />{pick("정적 블라인드 HTML 다운로드", "Download Blind HTML")}
@@ -410,7 +410,7 @@ export function CollabSignoffHubPanel({
                 <Code2 className="h-3.5 w-3.5" aria-hidden="true" />{showHtmlPreview ? pick("HTML 코드 접기", "Hide HTML") : pick("HTML 코드 점검", "Inspect HTML")}
               </button>
             </div>
-            {showHtmlPreview ? <pre className="max-h-48 overflow-auto rounded-lg border border-line bg-panel p-3 text-[11px] text-fg-2"><code>{blindPackage.html}</code></pre> : null}
+            {showHtmlPreview ? <pre className="max-h-48 overflow-auto rounded-lg border border-line bg-panel p-3 text-xs text-fg-2"><code>{blindPackage.html}</code></pre> : null}
           </div>
 
           <div className="flex flex-col gap-3 border-t border-line pt-4">
@@ -433,10 +433,10 @@ export function CollabSignoffHubPanel({
       {activeTab === "round-sla" ? (
         <div id={`${uid}-panel-round-sla`} role="tabpanel" aria-labelledby={`${uid}-tab-round-sla`} className="flex flex-col gap-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 tabular-nums">
-            <article className="rounded-xl bg-card p-3.5"><span className="text-[11px] font-semibold text-fg-3">{pick("회귀 적발 핀 (v1→v3)", "Regressed Pins (v1-v3)")}</span><p className="mt-1 text-xl font-extrabold text-bad">{pick(`${slaReport.regressedPinCount}건`, `${slaReport.regressedPinCount}`)}</p></article>
-            <article className="rounded-xl bg-card p-3.5"><span className="text-[11px] font-semibold text-fg-3">{pick("전체 1차 통과율", "Overall 1st-Pass Rate")}</span><p className="mt-1 text-xl font-extrabold text-good">{`${slaReport.overallFirstPassApprovalRatePct}%`}</p></article>
-            <article className="rounded-xl bg-card p-3.5"><span className="text-[11px] font-semibold text-fg-3">{pick("병목 공정 1위", "#1 Bottleneck Stage")}</span><p className="mt-1 text-base font-extrabold text-fg">{slaReport.topBottleneckStage ? pick(SIGNOFF_STAGE_META[slaReport.topBottleneckStage.stageId].labelKo, SIGNOFF_STAGE_META[slaReport.topBottleneckStage.stageId].labelEn) : "-"}</p></article>
-            <article className="rounded-xl bg-card p-3.5"><span className="text-[11px] font-semibold text-fg-3">{pick("최다 반려 사유", "Top Rejection Reason")}</span><p className="mt-1 text-base font-extrabold text-warn">{slaReport.topRejectionReason ? `${pick(REJECTION_REASON_META[slaReport.topRejectionReason.reasonTag].labelKo, REJECTION_REASON_META[slaReport.topRejectionReason.reasonTag].labelEn)} (${slaReport.topRejectionReason.count})` : "-"}</p></article>
+            <article className="rounded-xl bg-card p-3.5"><span className="text-xs font-semibold text-fg-3">{pick("회귀 적발 핀 (v1→v3)", "Regressed Pins (v1-v3)")}</span><p className="mt-1 text-xl font-extrabold text-bad">{pick(`${slaReport.regressedPinCount}건`, `${slaReport.regressedPinCount}`)}</p></article>
+            <article className="rounded-xl bg-card p-3.5"><span className="text-xs font-semibold text-fg-3">{pick("전체 1차 통과율", "Overall 1st-Pass Rate")}</span><p className="mt-1 text-xl font-extrabold text-good">{`${slaReport.overallFirstPassApprovalRatePct}%`}</p></article>
+            <article className="rounded-xl bg-card p-3.5"><span className="text-xs font-semibold text-fg-3">{pick("병목 공정 1위", "#1 Bottleneck Stage")}</span><p className="mt-1 text-base font-extrabold text-fg">{slaReport.topBottleneckStage ? pick(SIGNOFF_STAGE_META[slaReport.topBottleneckStage.stageId].labelKo, SIGNOFF_STAGE_META[slaReport.topBottleneckStage.stageId].labelEn) : "-"}</p></article>
+            <article className="rounded-xl bg-card p-3.5"><span className="text-xs font-semibold text-fg-3">{pick("최다 반려 사유", "Top Rejection Reason")}</span><p className="mt-1 text-base font-extrabold text-warn">{slaReport.topRejectionReason ? `${pick(REJECTION_REASON_META[slaReport.topRejectionReason.reasonTag].labelKo, REJECTION_REASON_META[slaReport.topRejectionReason.reasonTag].labelEn)} (${slaReport.topRejectionReason.count})` : "-"}</p></article>
           </div>
 
           <div className="flex flex-col gap-2.5 border-t border-line pt-4">
@@ -449,7 +449,7 @@ export function CollabSignoffHubPanel({
                   <li key={pin.pinId} className="flex flex-col gap-1.5 rounded-xl border border-bad bg-bad-soft p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold text-bad tabular-nums">{pin.cutId.toUpperCase()} · {pick(SIGNOFF_STAGE_META[pin.stageId].labelKo, SIGNOFF_STAGE_META[pin.stageId].labelEn)} · {pick(REJECTION_REASON_META[pin.reasonTag].labelKo, REJECTION_REASON_META[pin.reasonTag].labelEn)}</span>
-                      <span className="rounded-full bg-panel px-2 py-0.5 text-[11px] font-bold text-bad tabular-nums">{pick(`${pin.resolvedInRound} 해결 → ${pin.reopenedInRound} 회귀`, `${pin.resolvedInRound} resolved -> ${pin.reopenedInRound} regressed`)}</span>
+                      <span className="rounded-full bg-panel px-2 py-0.5 text-xs font-bold text-bad tabular-nums">{pick(`${pin.resolvedInRound} 해결 → ${pin.reopenedInRound} 회귀`, `${pin.resolvedInRound} resolved -> ${pin.reopenedInRound} regressed`)}</span>
                     </div>
                     <p className="text-fg">{pick(pin.summaryKo, pin.summaryEn)}</p>
                   </li>
@@ -465,7 +465,7 @@ export function CollabSignoffHubPanel({
                 <article key={stage.stageId} className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3 text-xs tabular-nums">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-fg">{pick(SIGNOFF_STAGE_META[stage.stageId].labelKo, SIGNOFF_STAGE_META[stage.stageId].labelEn)}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${stage.isOverSla ? "bg-bad-soft text-bad" : "bg-good-soft text-good"}`}>{stage.isOverSla ? pick(`SLA +${stage.slaDeltaMinutes}분 초과`, `SLA +${stage.slaDeltaMinutes}m over`) : pick("SLA 정상", "Within SLA")}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${stage.isOverSla ? "bg-bad-soft text-bad" : "bg-good-soft text-good"}`}>{stage.isOverSla ? pick(`SLA +${stage.slaDeltaMinutes}분 초과`, `SLA +${stage.slaDeltaMinutes}m over`) : pick("SLA 정상", "Within SLA")}</span>
                   </div>
                   <div className="flex flex-wrap justify-between gap-2 text-fg-2">
                     <span>{pick(`평균 ${stage.avgReviewDurationMinutes}분 / 목표 ${stage.slaTargetMinutes}분`, `Avg ${stage.avgReviewDurationMinutes}m / Target ${stage.slaTargetMinutes}m`)}</span>

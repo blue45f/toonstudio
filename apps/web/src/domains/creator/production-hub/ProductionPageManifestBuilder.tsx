@@ -191,12 +191,12 @@ export function ProductionPageManifestBuilder({
   };
 
   if (!targetProcess) {
-    return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center"><FileArchive className="mx-auto size-8 text-fg-3" aria-hidden="true" /><h2 className="mt-3 text-lg font-black text-fg">버전을 구성할 원고를 먼저 선택하세요</h2><p className="mt-1 text-sm text-fg-2">공정·원고에서 이미지 원고를 선택하면 고정 검수 페이지를 조립할 수 있어요.</p></section>;
+    return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center"><FileArchive className="mx-auto size-8 text-fg-3" aria-hidden="true" /><h2 className="mt-3 text-lg font-bold text-fg">버전을 구성할 원고를 먼저 선택하세요</h2><p className="mt-1 text-sm text-fg-2">공정·원고에서 이미지 원고를 선택하면 고정 검수 페이지를 조립할 수 있어요.</p></section>;
   }
 
   return <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="page-manifest-title" data-page-manifest-builder="">
     <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-      <div><p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">PAGE MANIFEST VERSION BUILDER</p><h2 id="page-manifest-title" className="mt-2 text-xl font-black text-fg">수정한 페이지만 바꾸어 새 원고 버전을 구성해요</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">기존 고정 검수 페이지를 재사용하고 변경 페이지를 삽입, 교체, 정렬해요. 결과는 CBZ로 검증한 뒤 기존 Studio 가져오기·저장 흐름에 전달해요.</p></div>
+      <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">PAGE MANIFEST VERSION BUILDER</p><h2 id="page-manifest-title" className="mt-2 text-xl font-bold text-fg">수정한 페이지만 바꾸어 새 원고 버전을 구성해요</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">기존 고정 검수 페이지를 재사용하고 변경 페이지를 삽입, 교체, 정렬해요. 결과는 CBZ로 검증한 뒤 기존 Studio 가져오기·저장 흐름에 전달해요.</p></div>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={!pages.length || Boolean(busy)} onClick={() => void build("download")} className={buttonClass({ variant: "outline", size: "sm" })}>{busy === "download" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <FileArchive className="size-4" aria-hidden="true" />} CBZ 빠른 출력</button>
         <button type="button" disabled={!canEdit || !editorHref || !pages.length || Boolean(busy)} onClick={() => void build("import")} className={buttonClass({ size: "sm" })}>{busy === "import" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Import className="size-4" aria-hidden="true" />} 편집기로 가져와 새 버전 만들기</button>
@@ -228,31 +228,31 @@ export function ProductionPageManifestBuilder({
             return <article key={item.sha256} className="rounded-xl border border-line bg-card p-2">
               <StudioReviewImage preview={item} label={`${item.ordinal + 1}페이지`} className="block h-32 w-full rounded-lg object-contain" figureClassName="" />
               <p className="mt-2 text-xs font-bold text-fg">{item.ordinal + 1}페이지</p>
-              <div className="mt-2 flex flex-wrap gap-1"><button type="button" onClick={() => append([page])} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-[0.625rem] font-bold text-fg-2"><FilePlus2 className="mr-1 size-3.5" aria-hidden="true" /> 추가</button><button type="button" onClick={() => replace(page)} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-[0.625rem] font-bold text-fg-2"><Replace className="mr-1 size-3.5" aria-hidden="true" /> 선택 위치 교체</button></div>
+              <div className="mt-2 flex flex-wrap gap-1"><button type="button" onClick={() => append([page])} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-xs font-bold text-fg-2"><FilePlus2 className="mr-1 size-3.5" aria-hidden="true" /> 추가</button><button type="button" onClick={() => replace(page)} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-xs font-bold text-fg-2"><Replace className="mr-1 size-3.5" aria-hidden="true" /> 선택 위치 교체</button></div>
             </article>;
           })}
         </div> : preview.result && !preview.result.ok ? <p className="mt-4 rounded-xl border border-warn/35 bg-warn/10 p-3 text-xs text-fg-2" role="alert">{t("productionHub.pageManifest.pagesUnavailable", "현재 계정에서 이 고정 검수본의 페이지를 사용할 수 없어요.")}</p> : null}
       </div>
 
       <div className="min-w-0 rounded-2xl border border-line bg-panel p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-black text-fg">새 페이지 구성 · {pages.length}장</h3><p className="mt-1 text-xs text-fg-3">선택 위치 {pages.length ? `${selectedIndex + 1}번째` : "없음"}</p></div>{pages.length ? <button type="button" onClick={() => { setPages([]); setBaseline([]); setLastArchive(null); setNotice("구성을 비웠어요."); }} className={buttonClass({ variant: "quiet", size: "sm" })}><Trash2 className="size-4" aria-hidden="true" /> 전체 비우기</button> : null}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-bold text-fg">새 페이지 구성 · {pages.length}장</h3><p className="mt-1 text-xs text-fg-3">선택 위치 {pages.length ? `${selectedIndex + 1}번째` : "없음"}</p></div>{pages.length ? <button type="button" onClick={() => { setPages([]); setBaseline([]); setLastArchive(null); setNotice("구성을 비웠어요."); }} className={buttonClass({ variant: "quiet", size: "sm" })}><Trash2 className="size-4" aria-hidden="true" /> 전체 비우기</button> : null}</div>
         {baseline.length > 0 ? <div className="mt-3 flex flex-wrap gap-2" aria-label="페이지 구성 변경 요약">
-          {(["reused", "changed", "new", "duplicate", "missing"] as const).map((state) => <span key={state} className={cn("inline-flex min-h-7 items-center rounded-full border px-2 text-[0.625rem] font-bold", stateClass(state))}>{STATE_LABELS[state]} {summary[state]}</span>)}
+          {(["reused", "changed", "new", "duplicate", "missing"] as const).map((state) => <span key={state} className={cn("inline-flex min-h-7 items-center rounded-full border px-2 text-xs font-bold", stateClass(state))}>{STATE_LABELS[state]} {summary[state]}</span>)}
         </div> : null}
         {summary.missing > 0 ? <p className="mt-3 rounded-xl border border-bad/35 bg-bad/10 p-3 text-xs font-bold text-bad" role="alert">기준 버전에서 빠진 페이지가 {summary.missing}장 있어요. 출력하거나 편집기로 넘기기 전에 의도한 제거인지 확인하세요.</p> : null}
         {pages.length === 0 ? <div className="mt-4 rounded-xl border border-dashed border-line p-8 text-center"><CopyPlus className="mx-auto size-7 text-fg-3" aria-hidden="true" /><p className="mt-2 text-sm font-bold text-fg">왼쪽의 고정 검수 페이지를 추가하세요</p><p className="mt-1 text-xs text-fg-2">첫 구성은 비교 기준으로 보존되고 이후 교체·삽입 결과를 신규/변경/재사용으로 표시해요.</p></div> : <ol className="mt-4 space-y-2" aria-label="새 버전 페이지 순서">
           {pages.map((page, index) => {
             const state = productionManifestPageState(page, index, baseline, pages);
             return <li key={`${page.id}:${index}`}><button type="button" onClick={() => setSelectedIndex(index)} className={cn("flex min-h-16 w-full items-center gap-3 rounded-xl border p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", selectedIndex === index ? "border-accent bg-accent-soft/20" : "border-line bg-card")}>
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-panel text-xs font-black text-fg">{index + 1}</span>
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-fg">원본 {page.sourceOrdinal + 1}페이지 · {page.sourceReviewId}</span><span className="mt-0.5 block truncate text-[0.625rem] text-fg-3">{page.sha256.slice(0, 12)}… · {(page.byteLength / 1024).toFixed(1)} KB</span></span>
-              <span className={cn("inline-flex min-h-7 shrink-0 items-center rounded-full border px-2 text-[0.625rem] font-bold", stateClass(state))}>{state === "reused" ? <Check className="mr-1 size-3" aria-hidden="true" /> : null}{STATE_LABELS[state]}</span>
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-panel text-xs font-bold text-fg">{index + 1}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-fg">원본 {page.sourceOrdinal + 1}페이지 · {page.sourceReviewId}</span><span className="mt-0.5 block truncate text-xs text-fg-3">{page.sha256.slice(0, 12)}… · {(page.byteLength / 1024).toFixed(1)} KB</span></span>
+              <span className={cn("inline-flex min-h-7 shrink-0 items-center rounded-full border px-2 text-xs font-bold", stateClass(state))}>{state === "reused" ? <Check className="mr-1 size-3" aria-hidden="true" /> : null}{STATE_LABELS[state]}</span>
             </button><div className="mt-1 flex justify-end gap-1"><button type="button" disabled={index === 0} onClick={() => setPages(moveProductionManifestPage(pages, index, index - 1))} aria-label={`${index + 1}페이지 위로`} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-fg-2 disabled:opacity-40"><ArrowUp className="size-4" aria-hidden="true" /></button><button type="button" disabled={index === pages.length - 1} onClick={() => setPages(moveProductionManifestPage(pages, index, index + 1))} aria-label={`${index + 1}페이지 아래로`} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-fg-2 disabled:opacity-40"><ArrowDown className="size-4" aria-hidden="true" /></button><button type="button" onClick={() => setPages(removeProductionManifestPage(pages, index))} aria-label={`${index + 1}페이지 제거`} className="grid size-10 place-items-center rounded-lg border border-line bg-card text-bad"><Trash2 className="size-4" aria-hidden="true" /></button></div></li>;
           })}
         </ol>}
         {busy ? <div className="mt-4 rounded-xl border border-accent/30 bg-accent-soft/20 p-3 text-xs text-fg-2" role="status"><LoaderCircle className="mr-2 inline size-4 animate-spin text-accent" aria-hidden="true" /> {busy === "load" ? "고정 검수본의 전체 페이지 목록을 확인하는 중…" : `페이지 바이트·SHA-256 검증 및 archive 구성 중 · ${progress}%`}</div> : null}
         {notice ? <p className="mt-4 rounded-xl border border-line bg-card p-3 text-xs text-fg-2" role="status">{notice}</p> : null}
-        {lastArchive ? <p className="mt-2 text-[0.625rem] text-fg-3">최근 생성: {lastArchive.fileName} · {lastArchive.manifest.pageCount}페이지 · {(lastArchive.blob.size / 1024).toFixed(1)} KB</p> : null}
+        {lastArchive ? <p className="mt-2 text-xs text-fg-3">최근 생성: {lastArchive.fileName} · {lastArchive.manifest.pageCount}페이지 · {(lastArchive.blob.size / 1024).toFixed(1)} KB</p> : null}
       </div>
     </div>
   </section>;

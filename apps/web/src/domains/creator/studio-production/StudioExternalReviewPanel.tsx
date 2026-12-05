@@ -143,7 +143,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
     return (
       <div className="rounded-2xl border border-bad/30 bg-bad/10 p-6" role="alert">
         <AlertTriangle className="size-8 text-bad" aria-hidden="true" />
-        <h2 className="mt-3 text-base font-black">{r3c04StatusText("studio.r3c04Status.production.externalReview.cannotOpen", "검토 원고를 열 수 없어요")}</h2>
+        <h2 className="mt-3 text-base font-bold">{r3c04StatusText("studio.r3c04Status.production.externalReview.cannotOpen", "검토 원고를 열 수 없어요")}</h2>
         <p className="mt-1 text-sm text-fg-2">{state.message}</p>
         <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-4")} onClick={() => void load()}>
           {r3c04StatusText("studio.r3c04Status.production.externalReview.retry", "다시 시도")}
@@ -160,8 +160,8 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
         <header className="mb-5 border-b border-line pb-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-[0.6875rem] font-black uppercase tracking-[0.16em] text-accent">External review</p>
-              <h1 className="mt-1 text-xl font-black tracking-tight">{snapshot.work.title}</h1>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">External review</p>
+              <h1 className="mt-1 text-xl font-bold tracking-tight">{snapshot.work.title}</h1>
               {snapshot.work.description ? (
                 <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">{snapshot.work.description}</p>
               ) : null}
@@ -196,7 +196,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
                     </a>
                   ) : null}
                 </div>
-                <div className="relative overflow-hidden rounded-xl border border-line bg-black/5">
+                <div className="relative overflow-hidden rounded-xl border border-line bg-scrim/5">
                   <img
                     src={page.source}
                     alt={`${snapshot.work.title} ${index + 1}페이지`}
@@ -225,7 +225,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
                     feedback.anchor?.x !== undefined && feedback.anchor.y !== undefined ? (
                       <span
                         key={`marker-${feedback.id}`}
-                        className="pointer-events-none absolute z-20 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-accent text-[0.6875rem] font-black text-on-accent shadow-lg"
+                        className="pointer-events-none absolute z-20 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-on-scrim bg-accent text-xs font-bold text-on-accent shadow-lg"
                         style={{
                           left: `${feedback.anchor.x * 100}%`,
                           top: `${feedback.anchor.y * 100}%`,
@@ -238,7 +238,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
                   ))}
                   {selectedAnchor?.pageId === page.id ? (
                     <span
-                      className="pointer-events-none absolute z-20 size-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-bad shadow-lg"
+                      className="pointer-events-none absolute z-20 size-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-on-scrim bg-bad shadow-lg"
                       style={{
                         left: `${selectedAnchor.x * 100}%`,
                         top: `${selectedAnchor.y * 100}%`,
@@ -251,7 +251,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
                       className="pointer-events-none absolute inset-0 grid place-items-center overflow-hidden"
                       aria-hidden="true"
                     >
-                      <span className="-rotate-12 select-none whitespace-nowrap text-2xl font-black uppercase tracking-[0.3em] text-black/15 dark:text-white/15 sm:text-4xl">
+                      <span className="-rotate-12 select-none whitespace-nowrap text-2xl font-bold uppercase tracking-[0.3em] text-scrim/15 dark:text-on-scrim/15 sm:text-4xl">
                         Toon Studio Review
                       </span>
                     </div>
@@ -274,7 +274,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
         <section className="rounded-2xl border border-line bg-card p-4">
           <div className="flex items-center gap-2">
             <MessageSquare className="size-5 text-accent" aria-hidden="true" />
-            <h2 className="text-sm font-black">검토 의견</h2>
+            <h2 className="text-sm font-bold">검토 의견</h2>
           </div>
           {!commenter ? (
             <p className="mt-3 rounded-xl border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
@@ -365,7 +365,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
 
         {(groupedFeedback.get("project") ?? []).length > 0 ? (
           <section className="rounded-2xl border border-line bg-card p-4">
-            <h2 className="text-sm font-black">프로젝트 전체 의견</h2>
+            <h2 className="text-sm font-bold">프로젝트 전체 의견</h2>
             <div className="mt-3 space-y-2">
               {(groupedFeedback.get("project") ?? []).map((item) => (
                 <FeedbackItem key={item.id} feedback={item} />
@@ -399,7 +399,7 @@ function FeedbackItem({ feedback }: { readonly feedback: StudioExternalReviewFee
         <span className="text-fg-3">{new Date(feedback.createdAt).toLocaleString("ko-KR")}</span>
       </div>
       {feedback.anchor?.x !== undefined && feedback.anchor.y !== undefined ? (
-        <p className="mt-1 text-[0.6875rem] font-semibold text-accent">
+        <p className="mt-1 text-xs font-semibold text-accent">
           위치 {Math.round(feedback.anchor.x * 100)}% · {Math.round(feedback.anchor.y * 100)}%
         </p>
       ) : null}

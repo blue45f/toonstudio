@@ -135,7 +135,7 @@ export function StudioCreativeHoursCard({
           <span>내 창작 시간 · 웰니스</span>
         </div>
         <span
-          className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold ${
+          className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
             stats.isCurrentlyIdle
               ? "bg-warn/20 text-warn"
               : "bg-good/20 text-good"
@@ -155,7 +155,7 @@ export function StudioCreativeHoursCard({
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 text-[0.72rem]">
+      <div className="grid grid-cols-2 gap-2 text-xs">
         <div className="rounded-lg bg-panel/70 p-2.5">
           <span className="text-fg-3">총 누적 시간</span>
           <div className="mt-0.5 text-sm font-semibold tabular-nums text-fg">
@@ -192,13 +192,13 @@ export function StudioCreativeHoursCard({
             <HeartPulse className="size-3.5 text-accent" strokeWidth={1.5} aria-hidden="true" />
             자세·손목 예방 체크
           </span>
-          <span className="tabular-nums text-[0.68rem] text-fg-3">
+          <span className="tabular-nums text-xs text-fg-3">
             {checkedIds.length}/{POSTURE_CHECKS.length} 완료
           </span>
         </div>
         {breakRecommended ? (
           <p
-            className="rounded-lg bg-warn/15 px-2.5 py-2 text-[0.72rem] font-medium leading-[1.55] tracking-[-0.01em] text-warn"
+            className="rounded-lg bg-warn/15 px-2.5 py-2 text-xs font-medium leading-[1.55] tracking-[-0.01em] text-warn"
             role="status"
           >
             {sessionMinutes}분째 쉬지 않고 작업하고 있어요. 5분쯤 손목과 목을 스트레칭해 보세요.
@@ -213,7 +213,7 @@ export function StudioCreativeHoursCard({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleCheck(item.id)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-[0.72rem] leading-[1.4] transition-colors duration-150 sm:min-h-9 ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-xs leading-[1.4] transition-colors duration-150 sm:min-h-9 ${
                   active
                     ? "bg-accent-soft text-accent font-semibold"
                     : "bg-panel/60 text-fg-2 hover:bg-raised"
@@ -234,12 +234,12 @@ export function StudioCreativeHoursCard({
           aria-expanded={promoKitOpen}
           aria-controls={promoSectionId}
           onClick={() => setPromoKitOpen((open) => !open)}
-          className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-panel/70 px-2.5 py-2 text-left text-[0.72rem] font-semibold text-fg transition-colors duration-150 hover:bg-raised"
+          className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg bg-panel/70 px-2.5 py-2 text-left text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised"
         >
           <span>연재 마감 버퍼 · 숏폼 큐 · 시연 카드</span>
           <span className="inline-flex items-center gap-1.5">
             <span
-              className={`rounded-full px-2 py-0.5 text-[0.65rem] font-semibold ${BUFFER_ALERT_BADGE_CLASS[bufferPlan.alertLevel]}`}
+              className={`rounded-full px-2 py-0.5 text-xs font-semibold ${BUFFER_ALERT_BADGE_CLASS[bufferPlan.alertLevel]}`}
             >
               {bufferPlan.alertLabelKo}
             </span>
@@ -253,7 +253,7 @@ export function StudioCreativeHoursCard({
 
         {promoKitOpen ? (
           <div id={promoSectionId} data-creator-promo-kit-panel="true" className="flex flex-col gap-2.5">
-            <div className="rounded-lg bg-panel/60 p-2.5 text-[0.72rem] leading-[1.5]">
+            <div className="rounded-lg bg-panel/60 p-2.5 text-xs leading-[1.5]">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-fg">2주 전 마감 버퍼</span>
                 <span className="tabular-nums text-fg-3">
@@ -262,10 +262,10 @@ export function StudioCreativeHoursCard({
                 </span>
               </div>
               <p className="mt-1 text-fg-2">{bufferPlan.alertHeadlineKo}</p>
-              <p className="mt-1 text-[0.68rem] text-fg-3">{bufferPlan.noticeDraft.title}</p>
+              <p className="mt-1 text-xs text-fg-3">{bufferPlan.noticeDraft.title}</p>
             </div>
 
-            <div className="rounded-lg bg-panel/60 p-2.5 text-[0.72rem] leading-[1.5]">
+            <div className="rounded-lg bg-panel/60 p-2.5 text-xs leading-[1.5]">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-fg">9:16 숏폼 · 로컬 오디오 큐</span>
                 <span className="tabular-nums text-fg-3">

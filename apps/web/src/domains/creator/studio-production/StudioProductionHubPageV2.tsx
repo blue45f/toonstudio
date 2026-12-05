@@ -192,20 +192,20 @@ function Pill({
   readonly children: ReactNode;
   readonly tone?: "neutral" | "success" | "warning" | "danger" | "accent";
 }) {
-  let toneClass = "border-line bg-raised text-fg-2";
+  let toneClass = "bg-raised text-fg-2";
   if (tone === "success") {
-    toneClass = "border-success/30 bg-success/10 text-success";
+    toneClass = "bg-success/12 text-success";
   }
   if (tone === "warning") {
-    toneClass = "border-warn/30 bg-warn/10 text-warn";
+    toneClass = "bg-warn/12 text-warn";
   }
   if (tone === "danger") {
-    toneClass = "border-danger/30 bg-danger/10 text-danger";
+    toneClass = "bg-danger/12 text-danger";
   }
-  if (tone === "accent") toneClass = "border-accent/30 bg-accent-soft text-accent";
+  if (tone === "accent") toneClass = "bg-accent-soft text-accent";
   return (
     <span className={cn(
-      "inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold tabular-nums",
+      "inline-flex min-h-6 items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums",
       toneClass,
     )}>
       {children}
@@ -250,7 +250,7 @@ function EmptyState({
   readonly action?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-line p-6 text-center">
+    <div className="rounded-xl bg-raised/65 p-6 text-center">
       <p className="text-sm font-bold text-fg">{title}</p>
       <p className="mx-auto mt-1 max-w-xl text-xs leading-relaxed text-fg-2">{description}</p>
       {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
@@ -894,7 +894,7 @@ function StudioProductionHubWorkspace({
       </header>
 
       <div className="mx-auto max-w-[1920px] space-y-4 px-3 py-4 sm:px-5 sm:py-5">
-        <ProductionSurfaceGuide surface="studio" />
+        <div className="[&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:rounded-lg [&_a]:px-3 [&_a]:hover:bg-accent-soft"><ProductionSurfaceGuide surface="studio" /></div>
 
         <ModeNotice mode={mode} />
 
@@ -932,7 +932,7 @@ function StudioProductionHubWorkspace({
             role="status"
           >
             <span>{notice}</span>
-            <button type="button" className="font-semibold text-accent" onClick={() => setNotice(null)}>
+            <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2.5 font-semibold text-accent hover:bg-raised" onClick={() => setNotice(null)}>
               {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "닫기")}</button>
           </div>
         ) : null}
@@ -1004,10 +1004,10 @@ function StudioProductionHubWorkspace({
                 : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "현재 기기의 체크리스트예요. 원고의 최종 승인이나 팀 전달 완료를 뜻하지 않아요.")}
             >
               <div className={cn(
-                "rounded-2xl border p-4 text-center",
+                "rounded-2xl p-4 text-center",
                 releaseReady
-                  ? "border-success/30 bg-success/10"
-                  : "border-warn/30 bg-warn/10",
+                  ? "bg-success/10"
+                  : "bg-warn/10",
               )}>
                 {releaseReady ? (
                   <ShieldCheck className="mx-auto size-9 text-success" aria-hidden="true" />
@@ -1095,7 +1095,7 @@ function StudioProductionHubWorkspace({
                   {workspace.versions.map((version) => (
                     <article
                       key={version.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised/65 p-3"
                     >
                       <div>
                         <h3 className="text-sm font-semibold">{version.name}</h3>
@@ -1157,10 +1157,10 @@ function StudioProductionHubWorkspace({
             description={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "초대 링크는 서버가 난수 토큰을 발급하고 권한, 만료, 폐기 여부를 검증해야 해요.")}
           >
             <div className={cn(
-              "rounded-2xl border p-5",
+              "rounded-2xl p-5",
               capabilities.canInvite
-                ? "border-success/30 bg-success/10"
-                : "border-warn/30 bg-warn/10",
+                ? "bg-success/10"
+                : "bg-warn/10",
             )}>
               {capabilities.canInvite ? (
                 <Server className="size-8 text-success" aria-hidden="true" />
@@ -1175,9 +1175,9 @@ function StudioProductionHubWorkspace({
               <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">
                 {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "브라우저에 저장된 문자열이나 작품 ID에서 계산한 값은 인증 토큰으로 인정하지 않아요. 현재 작업 목록은")}{mode === "server-work" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 프로젝트") : mode === "read-only-cache" ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "읽기 전용 사본") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "이 기기")}{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "에 있으며 팀 권한을 부여하지 않아요.")}</p>
               <div className="mt-4 grid gap-2 text-xs text-fg-2 sm:grid-cols-3">
-                <div className="rounded-xl border border-line bg-panel p-3">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "초대 권한: ")}{capabilities.canInvite ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 검증") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "사용 불가")}</div>
-                <div className="rounded-xl border border-line bg-panel p-3">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "승인 권한: ")}{capabilities.canApprove ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 검증") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "사용 불가")}</div>
-                <div className="rounded-xl border border-line bg-panel p-3">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "출판 권한: ")}{capabilities.canPublish ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 검증") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "사용 불가")}</div>
+                <div className="rounded-xl bg-card/85 p-3">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "초대 권한: ")}{capabilities.canInvite ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 검증") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "사용 불가")}</div>
+                <div className="rounded-xl bg-card/85 p-3">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "승인 권한: ")}{capabilities.canApprove ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 검증") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "사용 불가")}</div>
+                <div className="rounded-xl bg-card/85 p-3">{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "출판 권한: ")}{capabilities.canPublish ? translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버 검증") : translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "사용 불가")}</div>
               </div>
             </div>
           </Card>
@@ -1189,7 +1189,7 @@ function StudioProductionHubWorkspace({
             title={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "참여 링크 검증")}
             description={translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "서버가 발급하고 서명하며 폐기할 수 있는 초대만 프로젝트 권한으로 인정해요.")}
           >
-            <div className="rounded-2xl border border-warn/30 bg-warn/10 p-5">
+            <div className="rounded-2xl bg-warn/10 p-5">
               <AlertTriangle className="size-8 text-warn" aria-hidden="true" />
               <h2 className="mt-3 text-base font-semibold">
                 {inviteParameter
@@ -1199,7 +1199,7 @@ function StudioProductionHubWorkspace({
               <p className="mt-2 max-w-3xl text-sm leading-relaxed text-fg-2">
                 {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "로컬 ProductionHub 토큰이나 URL 파라미터만으로 멤버를 추가하지 않아요. 유효한 서버 초대 API가 연결되기 전에는 참여 요청을 처리하지 않고 안전하게 막아 둬요.")}</p>
               {inviteParameter ? (
-                <p className="mt-3 break-all rounded-xl border border-line bg-panel p-3 font-mono text-xs text-fg-2">
+                <p className="mt-3 break-all rounded-xl bg-card/85 p-3 font-mono text-xs text-fg-2">
                   {translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "수신 토큰: ")}{inviteParameter.slice(0, 12)}{translateCurrentStaticSourceText("domains.creator.studio.production.StudioProductionHubPageV2", "ko", "… · 권한 부여 안 됨")}</p>
               ) : null}
             </div>

@@ -1,4 +1,4 @@
-import { Download, Grid3x3, Lightbulb, PenTool, Printer, RefreshCw, Sparkles } from "lucide-react";
+import { Download, Grid3x3, Lightbulb, PenTool, Printer, RefreshCw, Compass } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore, type PointerEvent } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -302,7 +302,7 @@ export function ProCraftEnginesPanel() {
           </p>
         </div>
         <span className="pro-craft-badge">
-          <Sparkles size={14} aria-hidden="true" />
+          <Compass size={14} aria-hidden="true" />
           {isEn ? "Local Math Engine" : "로컬 연산 엔진"}
         </span>
       </header>

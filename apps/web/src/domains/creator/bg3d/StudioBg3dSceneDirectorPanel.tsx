@@ -5,7 +5,7 @@ import {
   PackageOpen,
   ScanLine,
   SlidersHorizontal,
-  Sparkles,
+  Compass,
   UserRound,
 } from "lucide-react";
 
@@ -80,8 +80,8 @@ export function StudioBg3dSceneDirectorPanel({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[0.58rem] font-bold uppercase tracking-[0.12em] text-accent">
-            <Sparkles size={12} aria-hidden />
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-accent">
+            <Compass size={12} aria-hidden />
             3D를 배울 필요 없이
           </p>
           <h3
@@ -90,13 +90,13 @@ export function StudioBg3dSceneDirectorPanel({
           >
             어떤 장면을 만들까요?
           </h3>
-          <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="mt-1 text-xs leading-relaxed text-fg-3">
             필요한 작업을 고르면 관련 도구만 바로 열어드려요. 장면을 잡은 뒤 작화에 적용하면 돼요.
           </p>
         </div>
         <button
           type="button"
-          className="flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-[0.58rem] font-bold text-fg-2 hover:border-accent/45 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:border-accent/45 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={onOpenPro}
         >
           <SlidersHorizontal size={12} aria-hidden />
@@ -123,12 +123,12 @@ export function StudioBg3dSceneDirectorPanel({
                 <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-panel text-accent">
                   <Icon size={14} aria-hidden />
                 </span>
-                <span className="min-w-0 text-[0.65rem] font-extrabold">
+                <span className="min-w-0 text-xs font-extrabold">
                   {goal.label}
                 </span>
                 <ChevronRight className="ml-auto size-3.5 shrink-0 opacity-45 transition-transform group-hover:translate-x-0.5" aria-hidden />
               </span>
-              <span className="mt-1.5 block text-[0.54rem] leading-relaxed text-fg-3">
+              <span className="mt-1.5 block text-xs leading-relaxed text-fg-3">
                 {goal.description}
               </span>
             </button>
@@ -137,7 +137,7 @@ export function StudioBg3dSceneDirectorPanel({
       </div>
 
       <div className="mt-3 rounded-xl border border-line bg-panel/75 px-2.5 py-2">
-        <div className="flex flex-wrap items-center gap-1 text-[0.52rem] font-bold text-fg-3">
+        <div className="flex flex-wrap items-center gap-1 text-xs font-bold text-fg-3">
           <span className="rounded-full bg-card px-2 py-1 text-fg-2">1 장면 구성</span>
           <ChevronRight size={11} aria-hidden />
           <span className="rounded-full bg-card px-2 py-1 text-fg-2">2 구도·포즈</span>
@@ -152,7 +152,7 @@ export function StudioBg3dSceneDirectorPanel({
           <ChevronRight size={11} aria-hidden />
           <span className="rounded-full bg-good/10 px-2 py-1 text-good">작화에 적용</span>
         </div>
-        <p className="mt-1.5 text-[0.52rem] leading-relaxed text-fg-3" role="status">
+        <p className="mt-1.5 text-xs leading-relaxed text-fg-3" role="status">
           {sceneHasContent
             ? `현재 장면을 편집 중이에요${savedShotCount > 0 ? ` · 저장된 컷 ${savedShotCount}개` : ""}.`
             : "처음이라면 ‘배경 만들기’에서 장소를 고르거나 ‘인물·포즈’에서 캐릭터부터 시작해보세요."}

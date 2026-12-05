@@ -41,7 +41,7 @@ export function FormStepSection({ step, titleId, title, description, children, c
           {step}
         </span>
         <div>
-          <h2 id={titleId} className="text-lg font-black text-fg">
+          <h2 id={titleId} className="text-lg font-bold text-fg">
             {title}
           </h2>
           {description != null && <p className="text-xs text-fg-2">{description}</p>}

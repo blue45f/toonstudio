@@ -219,18 +219,18 @@ export function DomainPeerDirectorySection(
 
                   <dl className="space-y-2 text-xs">
                     <div className="dpb-linen rounded-lg p-2.5">
-                      <dt className="dpb-eyebrow text-[11px] font-bold">{copy.strengthLabel}</dt>
+                      <dt className="dpb-eyebrow text-xs font-bold">{copy.strengthLabel}</dt>
                       <dd className="dpb-ink mt-0.5 leading-relaxed">
                         {pickDomainText(service.strengths, locale)}
                       </dd>
                     </div>
                     <div className="rounded-lg border dpb-divider p-2.5">
-                      <dt className="dpb-subtle text-[11px] font-bold">{copy.limitLabel}</dt>
+                      <dt className="dpb-subtle text-xs font-bold">{copy.limitLabel}</dt>
                       <dd className="dpb-muted mt-0.5 leading-relaxed">
                         {pickDomainText(service.limits, locale)}
                       </dd>
                     </div>
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-[11px] dpb-subtle">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-xs dpb-subtle">
                       <span>
                         <strong>{copy.pricingLabel}:</strong> {pickDomainText(service.pricing, locale)}
                       </span>

@@ -30,7 +30,7 @@ export function StudioBrushReferenceSample({
       data-studio-brush-preview-kind="captured-stroke"
       data-studio-brush-preview-density={density}
       className={cn(
-        "block w-full rounded-md border border-line bg-white object-contain",
+        "block w-full rounded-md border border-line bg-card object-contain",
         compact || density !== "stroke" ? "h-7" : "h-[2.125rem]",
         "[@media(max-height:32rem)]:h-7",
       )}
@@ -57,7 +57,7 @@ export function StudioBrushReferenceInspection({ source, brushName, ownerId }: {
         <button type="button" className="min-h-11 w-16 shrink-0 rounded-lg text-center focus-visible:outline-2 focus-visible:outline-accent"
           aria-label={bt(`${brushName} 프리셋 획 견본 확대`, `Inspect ${brushName} preset stroke sample`)}>
           <StudioBrushReferenceSample source={source} density="summary" />
-          <span className="mt-0.5 flex items-center justify-center gap-0.5 text-[0.58rem] font-semibold leading-tight text-fg-2">
+          <span className="mt-0.5 flex items-center justify-center gap-0.5 text-xs font-semibold leading-tight text-fg-2">
             <Maximize2 size={9} aria-hidden />{bt("프리셋 획 견본", "Preset stroke sample")}
           </span>
         </button>
@@ -88,7 +88,7 @@ export function StudioBrushReferenceInspection({ source, brushName, ownerId }: {
           </p> : (
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 원본 크기의 가로 스크롤에 키보드 포커스가 필요하다.
             <div role="region" aria-label={bt("등록된 획 이미지", "Captured stroke image")} tabIndex={actualSize ? 0 : undefined}
-              className="min-w-0 overflow-x-auto overscroll-x-contain rounded-xl border border-line bg-white focus-visible:outline-2 focus-visible:outline-accent">
+              className="min-w-0 overflow-x-auto overscroll-x-contain rounded-xl border border-line bg-card focus-visible:outline-2 focus-visible:outline-accent">
               <img src={source} width={SAMPLE_WIDTH} height={SAMPLE_HEIGHT} decoding="async" onError={() => setFailed(true)}
                 alt={bt(`${brushName}의 흰 종이 위 확정 획`, `Settled ${brushName} stroke on white paper`)}
                 className={cn("mx-auto block h-auto", actualSize ? "w-[608px] max-w-none" : "max-w-full")} />

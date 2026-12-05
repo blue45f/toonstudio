@@ -264,7 +264,7 @@ export function StudioIsometricGridPanel({
 
           {onCommitOrigin ? (
             <div className="space-y-1">
-              <p className="text-[0.68rem] font-semibold text-fg-3">기준점 좌표</p>
+              <p className="text-xs font-semibold text-fg-3">기준점 좌표</p>
               <div className="flex gap-1.5">
                 <StudioCoordinateInput
                   label="X"
@@ -295,7 +295,7 @@ export function StudioIsometricGridPanel({
             onClick={onResetOrigin}
             disabled={disabled}
             title={disabledReason ?? "기준점을 캔버스 가운데로 되돌려요."}
-            className="flex w-full items-center justify-center gap-1 rounded border border-line bg-card py-1 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
+            className="flex w-full items-center justify-center gap-1 rounded border border-line bg-card py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
           >
             <RotateCcw className="size-3" aria-hidden />
             기준점 초기화
@@ -306,7 +306,7 @@ export function StudioIsometricGridPanel({
               aria-busy={primitiveInsertPending}
               className="space-y-2 rounded border border-line/60 bg-card/55 p-2"
             >
-              <label className="block space-y-1 text-[0.68rem] font-semibold text-fg-3">
+              <label className="block space-y-1 text-xs font-semibold text-fg-3">
                 <span>입체 종류</span>
                 <select
                   aria-label="아이소메트릭 입체 종류"
@@ -323,7 +323,7 @@ export function StudioIsometricGridPanel({
               </label>
 
               <div className="grid grid-cols-3 gap-1.5">
-                <label className="space-y-1 text-[0.65rem] font-semibold text-fg-3">
+                <label className="space-y-1 text-xs font-semibold text-fg-3">
                   <span>너비(셀)</span>
                   <input
                     type="number"
@@ -337,7 +337,7 @@ export function StudioIsometricGridPanel({
                     className="min-h-8 w-full rounded border border-line bg-panel px-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
                   />
                 </label>
-                <label className="space-y-1 text-[0.65rem] font-semibold text-fg-3">
+                <label className="space-y-1 text-xs font-semibold text-fg-3">
                   <span>깊이(셀)</span>
                   <input
                     type="number"
@@ -351,7 +351,7 @@ export function StudioIsometricGridPanel({
                     className="min-h-8 w-full rounded border border-line bg-panel px-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
                   />
                 </label>
-                <label className="space-y-1 text-[0.65rem] font-semibold text-fg-3">
+                <label className="space-y-1 text-xs font-semibold text-fg-3">
                   <span>높이(셀)</span>
                   <input
                     type="number"
@@ -368,7 +368,7 @@ export function StudioIsometricGridPanel({
               </div>
 
               {primitiveKind === "stairs" ? (
-                <label className="block space-y-1 text-[0.68rem] font-semibold text-fg-3">
+                <label className="block space-y-1 text-xs font-semibold text-fg-3">
                   <span>계단 수</span>
                   <input
                     type="number"
@@ -385,7 +385,7 @@ export function StudioIsometricGridPanel({
               ) : null}
 
               {primitiveKind === "cylinder" ? (
-                <label className="block space-y-1 text-[0.68rem] font-semibold text-fg-3">
+                <label className="block space-y-1 text-xs font-semibold text-fg-3">
                   <span>곡면 분할</span>
                   <input
                     type="number"
@@ -401,7 +401,7 @@ export function StudioIsometricGridPanel({
                 </label>
               ) : null}
 
-              <p className="text-[0.62rem] leading-relaxed text-fg-3">
+              <p className="text-xs leading-relaxed text-fg-3">
                 각 면이 닫힌 벡터로 만들어져서 색상과 노드를 따로 편집할 수 있어요.
               </p>
               <p role="status" aria-live="polite" className="sr-only">
@@ -419,7 +419,7 @@ export function StudioIsometricGridPanel({
               title={primitiveInsertPending
                 ? "아이소메트릭 입체를 만들고 있어요."
                 : disabledReason ?? `지금 각도, 셀 크기, 색상으로 편집할 수 있는 ${PRIMITIVE_KIND_LABELS[primitiveKind]} 입체를 만들어요.`}
-              className="flex w-full items-center justify-center gap-1 rounded border border-accent/45 bg-accent/10 py-1.5 text-[0.68rem] font-semibold text-accent transition-colors hover:bg-accent/15 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
+              className="flex w-full items-center justify-center gap-1 rounded border border-accent/45 bg-accent/10 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
             >
               <Box className="size-3" aria-hidden />
               {primitiveInsertPending

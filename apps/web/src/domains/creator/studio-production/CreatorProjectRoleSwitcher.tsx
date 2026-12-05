@@ -92,14 +92,14 @@ export function CreatorProjectRoleSwitcher({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p id="project-role-switcher-title" className="text-xs font-black text-fg">
+            <p id="project-role-switcher-title" className="text-xs font-bold text-fg">
               {locale === "ko" ? "이 프로젝트에서 작업 중" : "Working in this project as"}
             </p>
-            <span className="inline-flex min-h-7 items-center rounded-full border border-accent/35 bg-card px-2.5 text-xs font-black text-accent">
+            <span className="inline-flex min-h-7 items-center rounded-full border border-accent/35 bg-card px-2.5 text-xs font-bold text-accent">
               {creatorText(activeDefinition.label, locale)}
             </span>
           </div>
-          <p className="mt-1 flex items-center gap-1.5 text-[0.7rem] leading-5 text-fg-3">
+          <p className="mt-1 flex items-center gap-1.5 text-xs leading-5 text-fg-3">
             <ShieldCheck size={13} className="shrink-0" aria-hidden="true" />
             {locale === "ko"
               ? "화면 정렬과 추천만 바뀌며 프로젝트 접근 권한은 변경하지 않아요."

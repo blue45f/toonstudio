@@ -290,14 +290,14 @@ export function StudioWorkspaceArrangementControls({
         </button>
       </div>
       {arranging ? (
-        <p className="px-2 text-[0.65rem] text-fg-3">
+        <p className="px-2 text-xs text-fg-3">
           제목줄을 끌어 이동 · 모서리로 크기 조절 · 가장자리 가까이 놓으면 도킹 · Esc 완료
         </p>
       ) : null}
       <p
         role="status"
         aria-live="polite"
-        className={cn("px-2 text-[0.65rem] text-fg-2", !notice && "sr-only")}
+        className={cn("px-2 text-xs text-fg-2", !notice && "sr-only")}
       >
         {notice}
       </p>

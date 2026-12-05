@@ -146,7 +146,7 @@ export function ResearchSearchPanel({
       </div>
       <div className="flex items-end justify-between gap-2 max-sm:contents">
         <label htmlFor="research-command-query" className="block text-sm font-medium max-sm:sr-only">{currentSearchMode.label} 검색</label>
-        <span className="hidden text-xs text-fg-3 sm:inline"><kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px]">⌘/Ctrl K</kbd> · <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px]">/</kbd></span>
+        <span className="hidden text-xs text-fg-3 sm:inline"><kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs">⌘/Ctrl K</kbd> · <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs">/</kbd></span>
       </div>
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">

@@ -357,15 +357,15 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span data-testid="atelier-style-brand-badge" className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span data-testid="atelier-style-brand-badge" className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               AtelierStyle · AtelierInk · ToonSilicon · PrismLight
             </span>
-            <span data-testid="atelier-style-zero-upload-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good tabular-nums [word-break:keep-all]">
+            <span data-testid="atelier-style-zero-upload-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good tabular-nums [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("미리보기 서버 전송 0B", "Preview upload: 0B")}
             </span>
-            <span data-testid="atelier-style-violet-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums [word-break:keep-all]">
+            <span data-testid="atelier-style-violet-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums [word-break:keep-all]">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden="true" />
               {pick(`바이올렛 ${snapshot.violetAudit.violetPercent}%`, `Violet ${snapshot.violetAudit.violetPercent}%`)}
             </span>
@@ -401,7 +401,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
             <Brush className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("웹툰 화풍 7종 바로 바꾸기 (AtelierStyle)", "7 Webtoon Genre Style Presets (AtelierStyle)")}
           </h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">{activeStyle.brandStack}</span>
+          <span className="font-mono text-xs text-fg-3 tabular-nums">{activeStyle.brandStack}</span>
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4" role="group" aria-label={pick("7대 웹툰 화풍 선택", "Select webtoon style preset")}>
           {ATELIER_WEBTOON_STYLES.map((preset) => {
@@ -414,7 +414,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="text-xs font-bold">{`${preset.order}. ${isEn ? preset.labelEn : preset.labelKo}`}</span>
-                  <span className="font-mono text-[10px] text-accent tabular-nums">{`${preset.shadingProfile.celBands}B`}</span>
+                  <span className="font-mono text-xs text-accent tabular-nums">{`${preset.shadingProfile.celBands}B`}</span>
                 </div>
                 <div className="flex w-full items-center gap-1" aria-hidden="true">
                   <span className="h-2.5 flex-1 rounded-sm border border-line" style={{ backgroundColor: formatOklch(preset.palette.paper) }} />
@@ -423,7 +423,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
                   <span className="h-2.5 w-5 rounded-sm border border-line" style={{ backgroundColor: formatOklch(preset.palette.accent) }} />
                   <span className="h-2.5 w-4 rounded-sm border border-line" style={{ backgroundColor: formatOklch(preset.palette.rimLight) }} />
                 </div>
-                <span className="text-[11px] text-fg-2">{isEn ? preset.signatureEn : preset.signatureKo}</span>
+                <span className="text-xs text-fg-2">{isEn ? preset.signatureEn : preset.signatureKo}</span>
               </button>
             );
           })}
@@ -509,7 +509,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
                 `Preserved ${snapshot.transform.preservedOriginalStrokes.length} raw strokes (${snapshot.transform.originalStrokeDigest}) · DNA ${snapshot.transform.styleDna.dnaFingerprint}`,
               )}
           </span>
-          <span className="font-mono text-[11px] font-semibold text-good tabular-nums">
+          <span className="font-mono text-xs font-semibold text-good tabular-nums">
             {`LINE ${snapshot.transform.styleDna.effectiveLineWidthPx}px · ${snapshot.transform.styleDna.shadingBandCount}B`}
           </span>
         </div>
@@ -522,12 +522,12 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
             <Cpu className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("기기 9종의 AI 연산 경로 계획", "Planned AI Paths Across 9 Devices")}
           </h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">{snapshot.modelKind}</span>
+          <span className="font-mono text-xs text-fg-3 tabular-nums">{snapshot.modelKind}</span>
         </div>
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           <div className="space-y-1.5 rounded-lg border border-line bg-card p-3">
-            <span className="flex items-center gap-1 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+            <span className="flex items-center gap-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
               <Smartphone className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("모바일 NPU · TPU (5종)", "Mobile NPU · TPU (5)")}
             </span>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={pick("모바일 실리콘 선택", "Select mobile silicon")}>
@@ -542,7 +542,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
             </div>
           </div>
           <div className="space-y-1.5 rounded-lg border border-line bg-card p-3">
-            <span className="flex items-center gap-1 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+            <span className="flex items-center gap-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
               <Monitor className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("PC NPU · GPU (4종)", "PC NPU · GPU (4)")}
             </span>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={pick("PC 실리콘 선택", "Select PC silicon")}>
@@ -558,14 +558,14 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
           </div>
         </div>
 
-        <p data-testid="atelier-silicon-honesty-note" className="rounded-lg border border-line bg-card px-3 py-2 text-[11px] text-fg-2 [word-break:keep-all]">
+        <p data-testid="atelier-silicon-honesty-note" className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
           {`${isEn ? snapshot.dispatchMatrix.silicon.thermalPolicyEn : snapshot.dispatchMatrix.silicon.thermalPolicyKo} — ${isEn ? snapshot.dispatchMatrix.honestyNoticeEn : snapshot.dispatchMatrix.honestyNoticeKo}`}
         </p>
 
         <div className="overflow-x-auto rounded-lg border border-line bg-card">
           <table data-testid="atelier-ondevice-ai-table" className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-line bg-raised text-[11px] text-fg-2">
+              <tr className="border-b border-line bg-raised text-xs text-fg-2">
                 <th className="px-3 py-2 font-semibold [word-break:keep-all]">{pick("온디바이스 AI 기능", "On-Device AI Task")}</th>
                 <th className="px-3 py-2 font-semibold [word-break:keep-all]">{pick("양자화", "Quant")}</th>
                 <th className="px-3 py-2 font-semibold [word-break:keep-all]">{pick("브라우저 표준 경로", "Web Standard")}</th>
@@ -580,18 +580,18 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
                   <tr key={row.task.id} data-testid={`atelier-ai-row-${row.task.id}`} className="align-top">
                     <td className="px-3 py-2.5 [word-break:keep-all]">
                       <div className="font-semibold text-fg">{isEn ? row.task.titleEn : row.task.titleKo}</div>
-                      <div className="mt-0.5 text-[11px] text-fg-2">{isEn ? row.task.summaryEn : row.task.summaryKo}</div>
-                      <span className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${tier.cls}`}>
+                      <div className="mt-0.5 text-xs text-fg-2">{isEn ? row.task.summaryEn : row.task.summaryKo}</div>
+                      <span className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${tier.cls}`}>
                         {isEn ? tier.en : tier.ko}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-[11px] font-bold text-accent tabular-nums">{row.quantization}</td>
-                    <td className="px-3 py-2.5 font-mono text-[11px] text-fg-2">{row.webStandardPath}</td>
-                    <td className="px-3 py-2.5 font-mono text-[11px] text-fg-2">{row.nativeBridgePath}</td>
+                    <td className="px-3 py-2.5 font-mono text-xs font-bold text-accent tabular-nums">{row.quantization}</td>
+                    <td className="px-3 py-2.5 font-mono text-xs text-fg-2">{row.webStandardPath}</td>
+                    <td className="px-3 py-2.5 font-mono text-xs text-fg-2">{row.nativeBridgePath}</td>
                     <td className="px-3 py-2.5">
                       <span
                         data-testid={`atelier-ai-zero-upload-${row.task.id}`}
-                        className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-good tabular-nums [word-break:keep-all]"
+                        className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2 py-0.5 font-mono text-xs font-semibold text-good tabular-nums [word-break:keep-all]"
                       >
                         {pick(`미리보기 전송 ${row.serverUploadBytes}B`, `Preview upload: ${row.serverUploadBytes}B`)}
                       </span>
@@ -611,7 +611,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
             <Code2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick(`WGSL 화풍 변환 컴퓨트 커널 템플릿 보기 (${activeStyle.labelKo})`, `Inspect WGSL Style Compute Kernel (${activeStyle.labelEn})`)}
           </span>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${snapshot.wgslKernel.split("\n").length} lines`}</span>
+          <span className="font-mono text-xs text-fg-3 tabular-nums">{`${snapshot.wgslKernel.split("\n").length} lines`}</span>
         </summary>
         <div className="mt-3 space-y-2 border-t border-line pt-3">
           <div className="flex justify-end">
@@ -619,7 +619,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
               <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{pick("WGSL 커널 복사", "Copy WGSL Kernel")}
             </button>
           </div>
-          <pre data-testid="atelier-style-wgsl-code" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg">
+          <pre data-testid="atelier-style-wgsl-code" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-fg">
             {snapshot.wgslKernel}
           </pre>
         </div>
@@ -633,7 +633,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
               {pick("닫기", "Close")}
             </button>
           </div>
-          <pre className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg">
+          <pre className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-fg">
             {jsonOutput}
           </pre>
         </div>

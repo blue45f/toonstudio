@@ -78,7 +78,7 @@ function MeasurementLine({
       >
         <span
           data-testid={`bg3d-measurement-guide-${id}`}
-          className="block whitespace-nowrap rounded-full border border-accent/45 bg-panel/95 px-2 py-1 text-[0.62rem] font-bold tabular-nums text-fg shadow-md backdrop-blur"
+          className="block whitespace-nowrap rounded-full border border-accent/45 bg-panel/95 px-2 py-1 text-xs font-bold tabular-nums text-fg shadow-md backdrop-blur"
         >
           {label}
         </span>
@@ -140,7 +140,7 @@ function MeasurementGuideOverlay({
             pointerEvents="none"
             zIndexRange={[70, 20]}
           >
-            <span className="block whitespace-nowrap rounded-full border border-cool/50 bg-panel/95 px-2 py-1 text-[0.62rem] font-bold text-fg shadow-md backdrop-blur">
+            <span className="block whitespace-nowrap rounded-full border border-cool/50 bg-panel/95 px-2 py-1 text-xs font-bold text-fg shadow-md backdrop-blur">
               시작점
             </span>
           </Html>

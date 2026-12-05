@@ -68,7 +68,7 @@ export function CreatorAiTrainingConsentField({
       className={cn("min-w-0 disabled:opacity-60", className)}
     >
       <legend className="mb-0.5 text-xs font-bold text-fg">{fieldCopy.legend}</legend>
-      <p id={hintId} className="text-[0.7rem] leading-relaxed text-fg-3">
+      <p id={hintId} className="text-xs leading-relaxed text-fg-3">
         {fieldCopy.hint}
       </p>
 
@@ -102,7 +102,7 @@ export function CreatorAiTrainingConsentField({
                 </span>
                 <span
                   id={descriptionId}
-                  className="mt-0.5 block text-[0.7rem] leading-relaxed text-fg-3"
+                  className="mt-0.5 block text-xs leading-relaxed text-fg-3"
                 >
                   {getCreatorAiTrainingOptionDescription(option, context)}
                 </span>
@@ -116,11 +116,11 @@ export function CreatorAiTrainingConsentField({
         role="status"
         aria-live="polite"
         data-ai-training-change-notice={notice ? changedTo : undefined}
-        className="mt-2 rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-2 text-[0.72rem] leading-relaxed text-fg-2 empty:hidden"
+        className="mt-2 rounded-lg border border-accent/30 bg-accent-soft/70 px-3 py-2 text-xs leading-relaxed text-fg-2 empty:hidden"
       >
         {notice}
       </p>
-      <p className="mt-2 text-[0.7rem] leading-relaxed text-fg-3">
+      <p className="mt-2 text-xs leading-relaxed text-fg-3">
         {getCreatorAiTrainingLimitNotice()}
       </p>
     </fieldset>

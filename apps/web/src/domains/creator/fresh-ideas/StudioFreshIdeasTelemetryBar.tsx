@@ -18,7 +18,7 @@ export function StudioFreshIdeasTelemetryBar({
       <div className="flex flex-wrap items-center gap-2">
         <span
           data-testid="fresh-ideas-v3-telemetry-mode"
-          className={`rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${
+          className={`rounded border px-2 py-0.5 font-mono text-xs font-medium ${
             telemetry.isEmptyDocument
               ? "border-warn/40 bg-warn/10 text-warn"
               : "border-accent/40 bg-raised text-fg"
@@ -26,9 +26,9 @@ export function StudioFreshIdeasTelemetryBar({
         >
           {telemetry.modeLabelKo}
         </span>
-        <span className="text-[11px] text-fg-3">{telemetry.diagnosticNoteKo}</span>
+        <span className="text-xs text-fg-3">{telemetry.diagnosticNoteKo}</span>
       </div>
-      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-fg-2">
+      <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums text-fg-2">
         <span data-testid="fresh-ideas-v3-metric-cuts" className="rounded border border-line bg-card px-2 py-0.5">
           컷 {telemetry.metricsDisplayKo.cutCountKo}
         </span>

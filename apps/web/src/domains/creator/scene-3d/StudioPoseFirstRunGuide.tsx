@@ -93,12 +93,12 @@ export function StudioPoseFirstRunGuide({
         aria-label={`${title} 안내`}
         data-studio-pose-guide-collapsed="true"
         className={cn(
-          "relative rounded-[var(--atelier-radius-inner,10px)] border border-line bg-card/85 shadow-[var(--atelier-specular-top)]",
+          "flex items-start gap-1 rounded-[var(--atelier-radius-inner,10px)] border border-line bg-card/85 shadow-[var(--atelier-specular-top)]",
           className,
         )}
       >
-        <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 pl-3 pr-11 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden">
+        <details className="group min-w-0 flex-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 pl-3 pr-2 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden">
             <Icon size={14} className="shrink-0 text-accent" aria-hidden />
             <span className="min-w-0 flex-1 truncate">{title}</span>
             <ChevronDown
@@ -114,7 +114,7 @@ export function StudioPoseFirstRunGuide({
           onClick={handleClose}
           aria-label={bt("가이드 닫기", "Close guide")}
           title={bt("가이드 닫기", "Close guide")}
-          className="absolute right-0.5 top-0.5 grid size-10 place-items-center rounded-md text-fg-3 transition-colors hover:bg-raised hover:text-fg pointer-coarse:size-11"
+          className="mt-0.5 mr-0.5 grid size-10 shrink-0 place-items-center rounded-md text-fg-3 transition-colors hover:bg-raised hover:text-fg pointer-coarse:size-11"
         >
           <X size={13} aria-hidden />
         </button>

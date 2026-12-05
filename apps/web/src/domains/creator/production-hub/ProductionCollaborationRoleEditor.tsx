@@ -133,7 +133,7 @@ function RoleEditorScope(props: ScopedProps) {
       const guardrail = evaluateRoleAssignmentPermissionGuardrails(assignment);
       return <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3"><div className="min-w-0"><p className="font-semibold">{name} · {roleTypeLabel(assignment.roleType, bt)}</p>
         <p className="mt-1 text-xs text-fg-2">{scopes.get(canonicalJson(assignment.scope)) ?? assignment.scope.id} · {assignmentStatusLabel(assignment.status, bt)} · {party?.accountUserId ? member ? bt("작품 팀 계정 연결", "Linked active account") : bt("연결 계정이 현재 작품 팀에 없음", "Linked account is outside this work team") : bt("계정 미연결", "No linked account")}</p>
-        <p className="mt-1 text-[0.7rem] text-fg-3">{bt(`허용 레이어 그룹: ${guardrail.profile.allowedLayerGroups.join(", ")} · 설정집 권한: ${guardrail.profile.canonWriteAccess}`, `Allowed layers: ${guardrail.profile.allowedLayerGroups.join(", ")} · Canon access: ${guardrail.profile.canonWriteAccess}`)}</p>
+        <p className="mt-1 text-xs text-fg-3">{bt(`허용 레이어 그룹: ${guardrail.profile.allowedLayerGroups.join(", ")} · 설정집 권한: ${guardrail.profile.canonWriteAccess}`, `Allowed layers: ${guardrail.profile.allowedLayerGroups.join(", ")} · Canon access: ${guardrail.profile.canonWriteAccess}`)}</p>
         {guardrail.warnings.length > 0 ? <p className="mt-1 text-xs font-semibold text-warn">{guardrail.warnings[0]}</p> : null}</div>
         <button type="button" disabled={!party || !team || loading || Boolean(recovery) || props.hasUnconfirmedCommand || recovering} className={buttonClass({ variant: "outline", size: "sm" })} aria-label={bt(`${name} ${roleTypeLabel(assignment.roleType, bt)} 역할 편집`, `Edit ${name} ${roleTypeLabel(assignment.roleType, bt)} role`)} onClick={() => open(assignment.id)}>{bt("역할 편집", "Edit role")}</button></li>;
     })}</ul>
@@ -287,7 +287,7 @@ function RoleForm({ aggregate, canManage, execute, refresh, hasUnconfirmedComman
                 ) : null}
               </div>
               <p className="leading-5 text-fg-2">{roleProfile.summaryKo}</p>
-              <p className="text-[0.7rem] text-fg-3">
+              <p className="text-xs text-fg-3">
                 {bt(
                   `권장 범위: ${roleProfile.recommendedScopeKind} · 권장 레이어 그룹: ${roleProfile.allowedLayerGroups.join(", ")} · 설정집 접근: ${roleProfile.canonWriteAccess}`,
                   `Recommended scope: ${roleProfile.recommendedScopeKind} · Recommended layers: ${roleProfile.allowedLayerGroups.join(", ")} · Canon: ${roleProfile.canonWriteAccess}`,

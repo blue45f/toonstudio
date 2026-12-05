@@ -7,7 +7,7 @@
  * 표시와 버튼만 맡는다.
  */
 
-import { AlertTriangle, CheckCircle2, HelpCircle, Loader2, Sparkles, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, HelpCircle, Loader2, Compass, XCircle } from "lucide-react";
 
 import {
   PUBLISH_SPEC_PRESET_IDS,
@@ -143,7 +143,7 @@ export function PublishSpecChecklistPanel({
         {busy ? (
           <Loader2 size={14} className="animate-spin" aria-hidden />
         ) : (
-          <Sparkles size={14} aria-hidden />
+          <Compass size={14} aria-hidden />
         )}
         {busy ? "자동 최적화 중…" : "자동 최적화: 규격에 맞게 저장"}
       </button>

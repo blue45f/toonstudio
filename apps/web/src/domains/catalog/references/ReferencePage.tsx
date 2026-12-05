@@ -12,7 +12,7 @@ import {
   ExternalLink,
   Link2,
   Search,
-  Sparkles,
+  Compass,
   Trash2,
   X,
 } from "lucide-react";
@@ -523,7 +523,7 @@ export function ReferencePage() {
           data-testid="reference-fresh-ideas-link"
           className="ref-text-link inline-flex min-h-11 items-center gap-1"
         >
-          <Sparkles size={15} aria-hidden="true" />
+          <Compass size={15} aria-hidden="true" />
           {bt("새 각도 발상실로 연결", "Remix in Fresh Ideas")}
         </Link>
         <button

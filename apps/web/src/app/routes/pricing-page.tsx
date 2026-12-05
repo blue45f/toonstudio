@@ -265,7 +265,7 @@ export function PricingPage() {
                     {isMatched ? (
                       <span
                         data-testid={`pricing-plan-matched-badge-${plan.id}`}
-                        className="pricing-plan-matched-badge inline-flex items-center rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold [word-break:keep-all]"
+                        className="pricing-plan-matched-badge inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold [word-break:keep-all]"
                       >
                         {t(COPY.matchedFit)}
                       </span>

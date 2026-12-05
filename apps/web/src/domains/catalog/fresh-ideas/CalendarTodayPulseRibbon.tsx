@@ -68,7 +68,7 @@ export function CalendarTodayPulseRibbon({
       aria-labelledby="calendar-today-pulse-heading"
       data-testid="calendar-today-pulse-ribbon"
       style={{ "--w4-spectrum": pulse.spectrumCss } as CSSProperties}
-      className="catalog-w4-card mb-4 p-3.5 sm:p-4"
+      className="relative overflow-hidden rounded-xl bg-raised/65 p-3.5 sm:p-4"
     >
       <span aria-hidden="true" className="catalog-w4-spectrum-strip" />
 

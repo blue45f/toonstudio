@@ -118,7 +118,7 @@ export function StudioToolbarDivider({
         )}
       >
         <span aria-hidden className="h-5 w-px bg-line-strong/70" />
-        <span className="select-none text-[0.55rem] font-bold uppercase tracking-[0.12em] text-fg-3">
+        <span className="select-none text-xs font-bold uppercase tracking-[0.12em] text-fg-3">
           {label}
         </span>
         <span aria-hidden className="h-5 w-px bg-line-strong/70" />
@@ -169,7 +169,7 @@ export function StudioToolbarCluster({
         {children}
       </div>
       {showCaption ? (
-        <span className="hidden select-none px-0.5 text-center text-[0.52rem] font-semibold uppercase tracking-[0.1em] text-fg-3 lg:block">
+        <span className="hidden select-none px-0.5 text-center text-xs font-semibold uppercase tracking-[0.1em] text-fg-3 lg:block">
           {label}
         </span>
       ) : null}
@@ -429,9 +429,9 @@ export function StudioMenuPopoverHeader({
         </span>
       ) : null}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[0.72rem] font-bold tracking-tight text-fg">{title}</p>
+        <p className="truncate text-xs font-bold tracking-tight text-fg">{title}</p>
         {description ? (
-          <p className="mt-0.5 text-[0.6rem] leading-snug text-fg-3 text-pretty">{description}</p>
+          <p className="mt-0.5 text-xs leading-snug text-fg-3 text-pretty">{description}</p>
         ) : null}
       </div>
     </div>
@@ -484,7 +484,7 @@ export function StudioMenuSubtabs({
             className={cn(
               studioSegmentChipClass(active),
               // 8탭 이상 에셋 메뉴에서도 라벨이 잘리지 않게 최소 터치·가독 폭 확보
-              "min-h-8 px-2 text-[0.68rem] max-lg:min-h-11 lg:min-h-9",
+              "min-h-8 px-2 text-xs max-lg:min-h-11 lg:min-h-9",
               item.disabled && "cursor-not-allowed opacity-40"
             )}
           >
@@ -546,7 +546,7 @@ export function StudioEdgeRailButton({
           className={studioChromeIconClass({ tone: "muted", disabled: false })}
         />
       ) : null}
-      <span className="text-[0.6rem] font-semibold tracking-[0.14em] text-fg-3 [writing-mode:vertical-rl] group-hover:text-fg-2">
+      <span className="text-xs font-semibold tracking-[0.14em] text-fg-3 [writing-mode:vertical-rl] group-hover:text-fg-2">
         {label}
       </span>
     </button>
@@ -601,7 +601,7 @@ export const StudioDockButton = forwardRef<
       title={hintDescription ? undefined : title}
       style={{ minWidth: 44, ...style }}
       className={cn(
-        "flex min-w-[44px] flex-none flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-[0.6875rem] font-semibold leading-none",
+        "flex min-w-[44px] flex-none flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-xs font-semibold leading-none",
         STUDIO_EASE,
         STUDIO_FOCUS_RING,
         STUDIO_TOUCH_TARGET,
@@ -681,7 +681,7 @@ export function StudioDockNavButton({
       disabled={disabled}
       style={{ minWidth: 44, ...style }}
       className={cn(
-        "flex min-h-11 min-w-[44px] flex-none flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[0.6875rem] font-medium",
+        "flex min-h-11 min-w-[44px] flex-none flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-xs font-medium",
         STUDIO_EASE,
         STUDIO_FOCUS_RING,
         active ? "bg-accent-soft/70 text-accent" : "text-fg-2 hover:bg-raised",
@@ -722,7 +722,7 @@ export function StudioContextActionButton({
     <button
       type={type}
       className={cn(
-        "flex min-h-11 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[0.62rem] font-semibold",
+        "flex min-h-11 min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-xs font-semibold",
         STUDIO_EASE,
         STUDIO_FOCUS_RING,
         active && "bg-accent text-on-accent",
@@ -901,15 +901,15 @@ export function StudioToolIdentity({
       ) : null}
       {iconFirst ? (
         detail ? (
-          <span className="hidden min-w-0 tabular-nums text-[0.62rem] font-bold tracking-tight text-fg-2 sm:block">
+          <span className="hidden min-w-0 tabular-nums text-xs font-bold tracking-tight text-fg-2 sm:block">
             {detail}
           </span>
         ) : null
       ) : (
         <span className="min-w-0 leading-tight">
-          <span className="block truncate text-[0.72rem] font-bold tracking-tight text-fg">{title}</span>
+          <span className="block truncate text-xs font-bold tracking-tight text-fg">{title}</span>
           {detail ? (
-            <span className="block truncate text-[0.58rem] font-medium text-fg-3">{detail}</span>
+            <span className="block truncate text-xs font-medium text-fg-3">{detail}</span>
           ) : null}
         </span>
       )}
@@ -933,7 +933,7 @@ export function StudioKbdBadge({
       data-studio-kbd="true"
       className={cn(
         "inline-flex shrink-0 items-center rounded-md border border-line/70 bg-canvas/55 px-1.5 py-0.5",
-        "text-[0.58rem] font-semibold tabular-nums tracking-wide text-fg-3",
+        "text-xs font-semibold tabular-nums tracking-wide text-fg-3",
         className
       )}
     >
@@ -958,7 +958,7 @@ export function StudioHudPill({ children, className, title, accent, hidden }: {
       hidden={hidden}
       className={cn(
         // 라이트·다크 테마 모두 배경 위에서 >= 4.5:1 대비를 유지한다.
-        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap [word-break:keep-all] [overflow-wrap:normal] rounded-lg border border-line-strong bg-card/95 px-2 py-0.5 backdrop-blur-md backdrop-saturate-150 shadow-[0_1px_3px_oklch(0.12_0.01_70/0.14)] text-[0.7rem] font-semibold tabular-nums tracking-tight text-fg",
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap [word-break:keep-all] [overflow-wrap:normal] rounded-lg border border-line-strong bg-card/95 px-2 py-0.5 backdrop-blur-md backdrop-saturate-150 shadow-[0_1px_3px_oklch(0.12_0.01_70/0.14)] text-xs font-semibold tabular-nums tracking-tight text-fg",
         accent && "border-accent/50 bg-accent-soft text-accent",
         className,
         hidden && "hidden"
@@ -1136,7 +1136,7 @@ export function StudioRailDivider({
         {...rest}
       >
         <span aria-hidden className="h-px w-6 shrink-0 bg-line/80" />
-        <span className="select-none text-center text-[0.5rem] font-semibold leading-tight tracking-tight text-fg-3">
+        <span className="select-none text-center text-xs font-semibold leading-tight tracking-tight text-fg-3">
           {localizedLabel}
         </span>
       </span>

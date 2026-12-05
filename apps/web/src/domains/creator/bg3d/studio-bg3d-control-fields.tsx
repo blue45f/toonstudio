@@ -50,7 +50,7 @@ export function LtRangeControl({
       )}
     >
       <span className="text-xs font-semibold text-fg-2">{label}</span>
-      <output htmlFor={id} className="min-w-12 text-right text-[0.6875rem] tabular-nums text-fg-3">
+      <output htmlFor={id} className="min-w-12 text-right text-xs tabular-nums text-fg-3">
         {valueText}
       </output>
       <input
@@ -162,7 +162,7 @@ export function LtToggleRow({ checked, label, onChange, disabled = false, descri
       labelClassName="text-xs font-semibold text-fg-2 group-hover:text-fg"
       {...(description === undefined
         ? {}
-        : { description, descriptionClassName: "text-[0.6875rem] font-normal leading-relaxed text-fg-3" })}
+        : { description, descriptionClassName: "text-xs font-normal leading-relaxed text-fg-3" })}
       onChange={onChange}
     />
   );
@@ -192,13 +192,13 @@ export function Vec3Field({
   const axisLabels = ["X", "Y", "Z"] as const;
   return (
     <div role="group" aria-label={label}>
-      <p className="mb-1 text-[0.6875rem] font-semibold text-fg-3">{label}</p>
+      <p className="mb-1 text-xs font-semibold text-fg-3">{label}</p>
       <div className="grid grid-cols-3 gap-1.5">
         {axisLabels.map((axisLabel, i) => (
           <label
             key={axisLabel}
             className={cx(
-              "flex items-center gap-1 rounded-lg border border-line bg-card px-1.5 py-1 text-[0.7rem]",
+              "flex items-center gap-1 rounded-lg border border-line bg-card px-1.5 py-1 text-xs",
               touchFriendly && "min-h-11 sm:min-h-8 pointer-coarse:min-h-11",
             )}
           >
@@ -297,7 +297,7 @@ export function BgAnimationPlayhead({
       />
       <output
         aria-label="현재 애니메이션 시간"
-        className="block text-right text-[0.6875rem] tabular-nums text-fg-3"
+        className="block text-right text-xs tabular-nums text-fg-3"
       >
         {displayTime.toFixed(2)}s / {durationSeconds.toFixed(2)}s
       </output>

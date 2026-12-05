@@ -145,7 +145,7 @@ export function StudioBlankComicProDrawingSubPanel(): ReactElement {
         <span className="font-bold text-fg">
           전문 만화·드로잉 플랫폼 호환 엔진 (BlankComic · 클립스튜디오 v5.1.5 · 메디방 · 캔바)
         </span>
-        <span className="font-mono text-[0.6rem] text-accent">REA Verified</span>
+        <span className="font-mono text-xs text-accent">REA Verified</span>
       </div>
 
       <div className="mb-2.5 flex flex-wrap gap-1">
@@ -172,7 +172,7 @@ export function StudioBlankComicProDrawingSubPanel(): ReactElement {
       </div>
 
       {mode === "blankcomic" ? (
-        <div data-testid="blankcomic-section" className="space-y-2 text-[0.66rem]">
+        <div data-testid="blankcomic-section" className="space-y-2 text-xs">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <label className="flex flex-col gap-0.5">
               <span className="font-semibold text-fg-2">페이지·인쇄 규격 (6종)</span>
@@ -241,7 +241,7 @@ export function StudioBlankComicProDrawingSubPanel(): ReactElement {
                 재단선(Trim): {printGuides.trimLineRect.w}×{printGuides.trimLineRect.h}px · 안전 영역(Safe):{" "}
                 {printGuides.safeAreaRect.w}×{printGuides.safeAreaRect.h}px
               </div>
-              <div className="font-mono text-[0.58rem] text-fg-3">
+              <div className="font-mono text-xs text-fg-3">
                 내보내기 지원: PNG · JPG · PDF · SVG · .blank ({blankProjectJson.length} bytes)
               </div>
             </div>
@@ -264,13 +264,13 @@ export function StudioBlankComicProDrawingSubPanel(): ReactElement {
       ) : null}
 
       {mode === "csp-v5" ? (
-        <div data-testid="csp-v5-section" className="space-y-2 text-[0.66rem]">
+        <div data-testid="csp-v5-section" className="space-y-2 text-xs">
           <div className="flex flex-wrap gap-1">
             {CSP_V5_NATIVE_DOCUMENT_FORMATS.map((fmt) => (
               <span
                 key={fmt.extension}
                 title={`${fmt.roleName}: ${fmt.description}`}
-                className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[0.6rem] text-fg-2"
+                className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-xs text-fg-2"
               >
                 {fmt.extension}
               </span>
@@ -332,7 +332,7 @@ export function StudioBlankComicProDrawingSubPanel(): ReactElement {
       ) : null}
 
       {mode === "medibang-paletta" ? (
-        <div data-testid="medibang-paletta-section" className="space-y-2 text-[0.66rem]">
+        <div data-testid="medibang-paletta-section" className="space-y-2 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-raised/40 p-2">
             <div>
               <div className="font-bold text-fg">메디방 클라우드 팀 프로젝트 페이지 잠금 상태</div>
@@ -358,7 +358,7 @@ export function StudioBlankComicProDrawingSubPanel(): ReactElement {
       ) : null}
 
       {mode === "canva-strip" ? (
-        <div data-testid="canva-strip-section" className="space-y-2 text-[0.66rem]">
+        <div data-testid="canva-strip-section" className="space-y-2 text-xs">
           <div className="flex flex-wrap gap-1">
             {CANVA_COMIC_STRIP_TEMPLATES.map((tpl) => (
               <button

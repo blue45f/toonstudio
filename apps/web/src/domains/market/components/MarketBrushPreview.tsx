@@ -1,4 +1,4 @@
-import { Paintbrush, RotateCcw, Sparkles } from "lucide-react";
+import { Paintbrush, RotateCcw, Compass } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { BrushPreviewData } from "../models/market-preview";
@@ -206,13 +206,13 @@ export function MarketBrushPreview({ brush, className }: MarketBrushPreviewProps
           <Paintbrush className="h-4 w-4 text-accent" aria-hidden="true" />
           <span id="market-brush-heading" className="text-xs font-semibold text-fg">{brush.name}</span>
           {brush.family ? (
-            <span className="rounded bg-raised px-1.5 py-0.5 text-[0.65rem] text-fg-3">
+            <span className="rounded bg-raised px-1.5 py-0.5 text-xs text-fg-3">
               {brush.family}
             </span>
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex min-h-8 items-center gap-1.5 text-[0.68rem] text-fg-3 pointer-coarse:min-h-11">
+          <label className="flex min-h-8 items-center gap-1.5 text-xs text-fg-3 pointer-coarse:min-h-11">
             크기
             <input
               type="range"
@@ -234,7 +234,7 @@ export function MarketBrushPreview({ brush, className }: MarketBrushPreviewProps
           <button
             type="button"
             onClick={resetCanvas}
-            className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-8 px-2 text-[0.68rem] pointer-coarse:min-h-11" })}
+            className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-8 px-2 text-xs pointer-coarse:min-h-11" })}
             title="캔버스 초기화"
           >
             <RotateCcw className="h-3 w-3 mr-1" aria-hidden="true" />
@@ -263,8 +263,8 @@ export function MarketBrushPreview({ brush, className }: MarketBrushPreviewProps
         </canvas>
         {/* eslint-enable jsx-a11y/no-interactive-element-to-noninteractive-role */}
         {strokeCount === 0 ? (
-          <span className="pointer-events-none absolute bottom-2.5 right-3 inline-flex min-h-6 items-center gap-1 rounded-full bg-canvas px-2.5 text-[0.65rem] text-fg-2 shadow-sm">
-            <Sparkles className="h-3 w-3 text-accent" aria-hidden="true" />
+          <span className="pointer-events-none absolute bottom-2.5 right-3 inline-flex min-h-6 items-center gap-1 rounded-full bg-canvas px-2.5 text-xs text-fg-2 shadow-sm">
+            <Compass className="h-3 w-3 text-accent" aria-hidden="true" />
             포인터 또는 키보드로 직접 그려보세요
           </span>
         ) : null}
@@ -275,7 +275,7 @@ export function MarketBrushPreview({ brush, className }: MarketBrushPreviewProps
         Shift와 방향키로 더 크게 움직이며, Enter나 Space로 점을 찍어요. 초기화 버튼을 누르면 참고 스트로크로 되돌아가요.
       </p>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-2 text-[0.68rem] text-fg-3 bg-panel/30">
+      <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-2 text-xs text-fg-3 bg-panel/30">
         <span>불투명도: <strong className="font-semibold text-fg-2">{Math.round((brush.opacity ?? 1) * 100)}%</strong></span>
         {brush.flow !== undefined ? <span>유량: <strong className="font-semibold text-fg-2">{Math.round(brush.flow * 100)}%</strong></span> : null}
         {brush.spacing !== undefined ? <span>간격: <strong className="font-semibold text-fg-2">{brush.spacing}</strong></span> : null}

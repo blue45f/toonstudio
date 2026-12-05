@@ -730,7 +730,7 @@ export function StudioLiveCanvasOverlay({
                 : undefined}
               tabIndex={pin.key === tabbableCommentPinKey ? 0 : -1}
               className={cn(
-                "group pointer-events-auto absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-[0.65rem] font-black tabular-nums text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                "group pointer-events-auto absolute grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-xs font-bold tabular-nums text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 "[&>[data-pin-marker]]:transition-transform [&>[data-pin-marker]]:duration-200 motion-reduce:[&>[data-pin-marker]]:transition-none hover:[&>[data-pin-marker]]:scale-110",
                 reanchorable ? "touch-none cursor-grab active:cursor-grabbing" : null,
                 reanchoring ? "z-10 cursor-grabbing [&>[data-pin-marker]]:scale-110 [&>[data-pin-marker]]:ring-4 [&>[data-pin-marker]]:ring-accent/35" : null,
@@ -967,7 +967,7 @@ export function StudioLiveCanvasOverlay({
                   strokeLinejoin={isPixelTrail ? "miter" : "round"}
                   strokeDasharray={isEraserTrail ? `${dash} ${gap}` : undefined}
                   opacity={isEraserTrail ? 0.95 : (cursor.strokeOpacity ?? 0.9)}
-                  className="motion-safe:transition-all motion-safe:duration-75"
+                  className="motion-safe:transition-[background-color,border-color,color,transform,opacity] motion-safe:duration-75"
                 />
               </svg>
             ) : null}
@@ -1011,13 +1011,13 @@ export function StudioLiveCanvasOverlay({
                   </span>
                 ) : null}
                 <span
-                  className="ml-3 -mt-0.5 block max-w-40 truncate rounded-md px-2 py-1 text-[0.65rem] font-bold leading-none text-white shadow-lg"
+                  className="ml-3 -mt-0.5 block max-w-40 truncate rounded-md px-2 py-1 text-xs font-bold leading-none text-on-scrim shadow-lg"
                   style={{ backgroundColor: color }}
                 >
                   {participant.displayName}
                   {toolLabel ? <span className="ml-1 font-medium opacity-80">· {toolLabel}</span> : null}
                   {activityLabel ? (
-                    <span className="ml-1 text-[0.6rem] font-bold">
+                    <span className="ml-1 text-xs font-bold">
                       {activityLabel === "그리는 중" ? `✏️ ${activityLabel}` : activityLabel}
                     </span>
                   ) : null}
@@ -1100,7 +1100,7 @@ export function StudioRemoteCursorOverlay({
           style={{ borderColor: followedColor }}
         >
           <span
-            className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full border bg-panel/95 px-2.5 py-0.5 text-[11px] font-bold text-fg shadow-md"
+            className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full border bg-panel/95 px-2.5 py-0.5 text-xs font-bold text-fg shadow-md"
             data-testid="studio-spotlight-follow-banner"
             style={{ borderColor: followedColor }}
           >
@@ -1263,7 +1263,7 @@ export function StudioLivePresenceDock({
           // status copy at 412px covered the 430px project/save/publish controls because immersive
           // Studio deliberately overlays both chrome rows at the canvas top. The full label and
           // secondary team controls have room only from the desktop `sm` layout onward.
-          "inline-flex size-11 min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border p-0 text-[0.7rem] font-bold transition-colors duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none sm:w-[16.5rem] sm:justify-start sm:px-3",
+          "inline-flex size-11 min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border p-0 text-xs font-bold transition-colors duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none sm:w-[16.5rem] sm:justify-start sm:px-3",
           syncToneClass(syncPresentation.tone)
         )}
         onClick={onOpenTeam}
@@ -1281,7 +1281,7 @@ export function StudioLivePresenceDock({
           title={cursorQualityPresentation.detail}
           data-studio-cursor-quality={cursorQuality.tier}
           className={cn(
-            "hidden min-h-11 max-w-44 items-center gap-1.5 rounded-full border px-2.5 text-[0.66rem] font-bold tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent xl:inline-flex",
+            "hidden min-h-11 max-w-44 items-center gap-1.5 rounded-full border px-2.5 text-xs font-bold tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent xl:inline-flex",
             syncToneClass(cursorQualityPresentation.tone)
           )}
           onClick={onOpenTeam}
@@ -1302,7 +1302,7 @@ export function StudioLivePresenceDock({
           data-studio-presence-lock-label={lockLabel ?? undefined}
           aria-label={`${lockLabel ?? `활성 편집 잠금 ${lockCount}개`}, 팀 작업 공간 열기`}
           title={lockLabel ?? undefined}
-          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2.5 text-[0.68rem] font-bold tabular-nums text-accent transition-colors hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2.5 text-xs font-bold tabular-nums text-accent transition-colors hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={onOpenTeam}
         >
           <ShieldCheck size={14} strokeWidth={2} aria-hidden />
@@ -1330,7 +1330,7 @@ export function StudioLivePresenceDock({
               }
               aria-pressed={following}
               className={cn(
-                "relative grid size-11 shrink-0 place-items-center rounded-full border-2 text-xs font-black shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none",
+                "relative grid size-11 shrink-0 place-items-center rounded-full border-2 text-xs font-bold shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none",
                 // Peer hue is data color; cream ink for contrast (DESIGN: no raw white on accent surfaces).
                 "text-[oklch(0.96_0.01_85)]",
                 following ? "z-10 border-accent ring-2 ring-accent/30" : "border-panel",
@@ -1362,7 +1362,7 @@ export function StudioLivePresenceDock({
         <button
           type="button"
           aria-label={`추가 팀원 ${desktopHiddenPeerCount}명, 팀 작업 공간 열기`}
-          className="hidden size-11 shrink-0 place-items-center rounded-full border border-line bg-raised text-[0.65rem] font-bold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:grid"
+          className="hidden size-11 shrink-0 place-items-center rounded-full border border-line bg-raised text-xs font-bold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:grid"
           onClick={onOpenTeam}
         >
           {desktopOverflow}
@@ -1373,7 +1373,7 @@ export function StudioLivePresenceDock({
         <button
           type="button"
           aria-label={`${followedPeer.displayName} 따라가기 중지`}
-          className="order-last ml-auto hidden min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 text-[0.68rem] font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:ml-1 sm:inline-flex sm:max-w-40"
+          className="order-last ml-auto hidden min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 text-xs font-bold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:ml-1 sm:inline-flex sm:max-w-40"
           onClick={() => onToggleFollow(followedPeer.sessionId)}
         >
           <span className="truncate">{followedPeer.displayName} 따라가기</span>

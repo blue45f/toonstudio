@@ -417,7 +417,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-fg-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">
                       {t("이용 비용", "Price")}
                     </p>
                     <p className="mt-0.5 text-lg font-extrabold text-fg">
@@ -431,7 +431,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                       <ShieldCheck className="size-3.5 text-good" aria-hidden="true" />
                       {license.label}
                     </p>
-                    <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
                       {license.summary}
                     </p>
                   </div>
@@ -442,7 +442,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                 <p className="text-xs font-semibold text-fg">
                   {t("현재 운영 정책", "Current operation policy")} · {quote.operationMode === "free" ? t("무료", "Free") : t("유료", "Paid")}
                 </p>
-                <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-2">
+                <p className="mt-1 text-xs leading-relaxed text-fg-2">
                   {quote.policyNotice}
                 </p>
               </section>
@@ -455,13 +455,13 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                       {quote.paymentMethods.map((method) => (
                         <span
                           key={method}
-                          className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[0.68rem] font-medium text-fg-2"
+                          className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-fg-2"
                         >
                           {paymentMethodLabel(method, t)}
                         </span>
                       ))}
                     </div>
-                    <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">
+                    <p className="mt-2 text-xs leading-relaxed text-fg-3">
                       {t("실제 표시되는 간편결제는 PG 계약, 브라우저·기기, 카드사 지원 여부에 따라 달라질 수 있어요.", "The express payment options actually shown may vary depending on the PG contract, browser/device, and card issuer support.")}
                     </p>
                   </section>

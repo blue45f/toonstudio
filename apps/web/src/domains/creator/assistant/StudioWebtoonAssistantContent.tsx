@@ -14,7 +14,7 @@ import {
   Scissors,
   Search,
   Smartphone,
-  Sparkles,
+  Compass,
   Timer,
   Type,
   X,
@@ -148,7 +148,7 @@ function clampSliceHeight(value: number, maxPx: number): number {
 /** 픽스처 파생 수치임을 알리는 배지. 경고 토큰을 쓴다 — 신뢰도에 대한 경고이기 때문. */
 function SampleDataBadge({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 text-[0.58rem] font-bold text-warn">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded border border-warn/35 bg-warn/10 px-1.5 py-0.5 text-xs font-bold text-warn">
       <AlertTriangle size={11} aria-hidden />
       {children}
     </span>
@@ -420,7 +420,7 @@ export function StudioWebtoonAssistantModal({
   const perspectiveGuide = PERSPECTIVE_GUIDES[selectedPerspective];
   const cardClass = "rounded-xl border border-line bg-card/60 p-3";
   const chipClass = cn(
-    "inline-flex items-center justify-center rounded-lg border px-2.5 text-[0.65rem] font-bold",
+    "inline-flex items-center justify-center rounded-lg border px-2.5 text-xs font-bold",
     STUDIO_EASE,
     STUDIO_FOCUS_RING,
     STUDIO_TOUCH_TARGET,
@@ -452,12 +452,12 @@ export function StudioWebtoonAssistantModal({
         {/* Modal Header */}
         <header className="flex shrink-0 items-start justify-between gap-2 border-b border-line bg-raised px-3 py-2.5 sm:px-4 sm:py-3">
           <div className="flex min-w-0 items-center gap-2">
-            <Sparkles className="size-5 shrink-0 text-accent" aria-hidden />
+            <Compass className="size-5 shrink-0 text-accent" aria-hidden />
             <div className="min-w-0">
               <h2 id={TITLE_ID} className="text-sm font-bold text-fg">
                 웹툰 창작 보조 센터 (Webtoon Creator Assistant)
               </h2>
-              <p className="text-[0.68rem] text-fg-3">
+              <p className="text-xs text-fg-3">
                 플랫폼 규격 검사 · 스크롤 페이싱 · 텐션 맵 · 효과음 · 컬러 · 포커스 타이머 · 크로키 · 작업 맥락 학습
               </p>
             </div>
@@ -527,7 +527,7 @@ export function StudioWebtoonAssistantModal({
                       )}
                     >
                       <span className="font-bold">{spec.name}</span>
-                      <span className="text-[0.65rem] text-fg-3">
+                      <span className="text-xs text-fg-3">
                         가로 {spec.recommendedWidthPx}px · 세로 최대{" "}
                         {formatNumber(spec.maxSliceHeightPx)}px
                       </span>
@@ -557,12 +557,12 @@ export function StudioWebtoonAssistantModal({
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <span className="text-[0.8rem] font-bold">{auditResult.summary}</span>
-                    <span className="font-mono text-[0.68rem] text-fg-3">
+                    <span className="font-mono text-xs text-fg-3">
                       현재 캔버스 {canvasWidth}px × {formatNumber(canvasHeight)}px · JPG 내보내기 기준
                     </span>
                   </div>
                   {auditResult.issues.length > 0 && (
-                    <ul className="mt-2 flex flex-col gap-1 text-[0.68rem]">
+                    <ul className="mt-2 flex flex-col gap-1 text-xs">
                       {auditResult.issues.map((issue, idx) => (
                         <li key={idx} className="flex flex-col">
                           <span className="font-semibold">• {issue.message}</span>
@@ -581,18 +581,18 @@ export function StudioWebtoonAssistantModal({
                     <Scissors className="size-4 text-accent" aria-hidden />
                     <span>ToonSlicer 컷 안전 분할 계획 (Auto Slice Plan)</span>
                   </div>
-                  <span className="rounded bg-accent/20 px-2 py-0.5 font-mono text-[0.68rem] font-bold text-accent">
+                  <span className="rounded bg-accent/20 px-2 py-0.5 font-mono text-xs font-bold text-accent">
                     안전 분할 성공률 {slicePlan.safeSplitSuccessRate}%
                   </span>
                 </div>
-                <p className="text-[0.65rem] text-fg-3">
+                <p className="text-xs text-fg-3">
                   인물 얼굴, 대사 말풍선, 컷 테두리가 절단되지 않도록 컷 사이 빈 여백(Gutter)을 자동 감지하여 분할해요.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-card p-2">
                   <label
                     htmlFor="studio-assistant-slice-height"
-                    className="text-[0.68rem] font-semibold text-fg-2"
+                    className="text-xs font-semibold text-fg-2"
                   >
                     분할 목표 높이
                   </label>
@@ -613,7 +613,7 @@ export function StudioWebtoonAssistantModal({
                       STUDIO_FOCUS_RING,
                     )}
                   />
-                  <span className="font-mono text-[0.68rem] font-bold text-fg">
+                  <span className="font-mono text-xs font-bold text-fg">
                     {formatNumber(sliceTargetHeight)}px · {slicePlan.sliceCount}개 파일
                   </span>
                   <button
@@ -634,13 +634,13 @@ export function StudioWebtoonAssistantModal({
 
                 <div className="flex flex-wrap items-center gap-2">
                   {protectedRegions.length > 0 ? (
-                    <span className="inline-flex shrink-0 items-center gap-1 rounded border border-good/35 bg-good/10 px-1.5 py-0.5 text-[0.58rem] font-bold text-good">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded border border-good/35 bg-good/10 px-1.5 py-0.5 text-xs font-bold text-good">
                       <CheckCircle2 size={11} aria-hidden /> 실제 원고 컷 {protectedRegions.length}곳 분석
                     </span>
                   ) : (
                     <SampleDataBadge>현재 원고에서 컷을 찾지 못함</SampleDataBadge>
                   )}
-                  <span className="text-[0.6rem] text-fg-3">
+                  <span className="text-xs text-fg-3">
                     {protectedRegions.length > 0
                       ? "현재 페이지의 컷 경계를 보호 영역으로 사용해 절단 위치를 계산해요."
                       : "컷 경계가 없으므로 캔버스 높이만 기준으로 분할해요."}
@@ -651,19 +651,19 @@ export function StudioWebtoonAssistantModal({
                   {slicePlan.slices.map((slice) => (
                     <div
                       key={slice.sliceIndex}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-line bg-card p-2 text-[0.68rem]"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-line bg-card p-2 text-xs"
                     >
                       <div className="flex min-w-0 flex-col">
                         <span className="font-bold">
                           #{slice.sliceIndex} 파일 ({formatNumber(slice.heightPx)}px)
                         </span>
-                        <span className="font-mono text-[0.62rem] text-fg-3">
+                        <span className="font-mono text-xs text-fg-3">
                           Y: {formatNumber(slice.topY)} ~ {formatNumber(slice.bottomY)}
                         </span>
                       </div>
                       <span
                         className={cn(
-                          "shrink-0 rounded px-1.5 py-0.5 text-[0.6rem] font-bold",
+                          "shrink-0 rounded px-1.5 py-0.5 text-xs font-bold",
                           slice.isGutterCut ? "bg-good/10 text-good" : "bg-warn/10 text-warn",
                         )}
                       >
@@ -681,13 +681,13 @@ export function StudioWebtoonAssistantModal({
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap items-center gap-2">
                 {panels.length > 0 ? (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded border border-good/35 bg-good/10 px-1.5 py-0.5 text-[0.58rem] font-bold text-good">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded border border-good/35 bg-good/10 px-1.5 py-0.5 text-xs font-bold text-good">
                     <CheckCircle2 size={11} aria-hidden /> 실제 원고 컷 {panels.length}개 분석
                   </span>
                 ) : (
                   <SampleDataBadge>현재 원고에서 컷을 찾지 못함</SampleDataBadge>
                 )}
-                <span className="text-[0.6rem] text-fg-3">
+                <span className="text-xs text-fg-3">
                   {panels.length > 0
                     ? "현재 페이지의 실제 컷 위치와 컷 안의 대사 요소를 기준으로 페이싱을 계산해요."
                     : "컷을 추가하면 현재 페이지 기준 페이싱 분석이 자동으로 활성화돼요."}
@@ -696,22 +696,22 @@ export function StudioWebtoonAssistantModal({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-card/60 p-3 text-center">
-                  <span className="text-[0.68rem] text-fg-3">페이싱 건강도 점수</span>
-                  <span className="mt-1 font-mono text-2xl font-black text-accent">
+                  <span className="text-xs text-fg-3">페이싱 건강도 점수</span>
+                  <span className="mt-1 font-mono text-2xl font-bold text-accent">
                     {pacingResult.pacingHealthScore}점
                   </span>
                 </div>
                 <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-card/60 p-3 text-center">
-                  <span className="text-[0.68rem] text-fg-3">평균 컷 간격</span>
-                  <span className="mt-1 font-mono text-2xl font-black text-fg">
+                  <span className="text-xs text-fg-3">평균 컷 간격</span>
+                  <span className="mt-1 font-mono text-2xl font-bold text-fg">
                     {pacingResult.averageGutterPx}px
                   </span>
                 </div>
                 <div className="flex flex-col items-center justify-center rounded-xl border border-line bg-card/60 p-3 text-center">
-                  <span className="text-[0.68rem] text-fg-3">
+                  <span className="text-xs text-fg-3">
                     {activeReaderProfile.label} 완독 예상 시간
                   </span>
-                  <span className="mt-1 font-mono text-2xl font-black text-fg">
+                  <span className="mt-1 font-mono text-2xl font-bold text-fg">
                     약 {pacingResult.estimatedReadingSeconds[readerSpeed]}초
                   </span>
                 </div>
@@ -722,7 +722,7 @@ export function StudioWebtoonAssistantModal({
                   {pacingResult.warnings.map((warning) => (
                     <li
                       key={warning}
-                      className="flex items-start gap-2 rounded-lg border border-warn/35 bg-warn/10 p-2 text-[0.68rem] text-warn"
+                      className="flex items-start gap-2 rounded-lg border border-warn/35 bg-warn/10 p-2 text-xs text-warn"
                     >
                       <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                       <span>{warning}</span>
@@ -730,7 +730,7 @@ export function StudioWebtoonAssistantModal({
                   ))}
                 </ul>
               )}
-              <p className="text-[0.65rem] text-fg-3">{pacingResult.summary}</p>
+              <p className="text-xs text-fg-3">{pacingResult.summary}</p>
 
               {/* Reading Profile Comparison */}
               <div className={cardClass}>
@@ -738,7 +738,7 @@ export function StudioWebtoonAssistantModal({
                 <div
                   role="group"
                   aria-label="독자 독서 성향"
-                  className="mt-2 grid grid-cols-1 gap-2 text-center text-[0.68rem] sm:grid-cols-3"
+                  className="mt-2 grid grid-cols-1 gap-2 text-center text-xs sm:grid-cols-3"
                 >
                   {READER_SPEED_PROFILES.map((profile) => {
                     const isSelected = readerSpeed === profile.id;
@@ -763,7 +763,7 @@ export function StudioWebtoonAssistantModal({
                         </span>
                         <span
                           className={cn(
-                            "mt-1 font-mono font-black",
+                            "mt-1 font-mono font-bold",
                             isSelected ? "text-accent" : "text-fg",
                           )}
                         >
@@ -782,16 +782,16 @@ export function StudioWebtoonAssistantModal({
                   {pacingResult.beats.map((beat, idx) => (
                     <div
                       key={idx}
-                      className="flex flex-col gap-1 rounded-lg border border-line bg-card p-2 text-[0.68rem] sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-1 rounded-lg border border-line bg-card p-2 text-xs sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-[0.6rem] font-bold">
+                        <span className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs font-bold">
                           #{beat.fromPanelIndex} → #{beat.toPanelIndex}
                         </span>
                         <span className="font-bold text-fg">{beat.label}</span>
                         <span className="text-fg-3">({beat.gutterDistancePx}px)</span>
                       </div>
-                      <span className="text-[0.62rem] text-fg-3">{beat.guidance}</span>
+                      <span className="text-xs text-fg-3">{beat.guidance}</span>
                     </div>
                   ))}
                 </div>
@@ -843,7 +843,7 @@ export function StudioWebtoonAssistantModal({
                   />
                 </div>
 
-                <p aria-live="polite" className="text-[0.62rem] text-fg-3">
+                <p aria-live="polite" className="text-xs text-fg-3">
                   검색 결과 {filteredSfx.length}건
                 </p>
               </div>
@@ -884,7 +884,7 @@ export function StudioWebtoonAssistantModal({
                         <div>
                           <div className="flex items-center justify-between gap-2">
                             <span
-                              className="text-xl font-black tracking-tight"
+                              className="text-xl font-bold tracking-tight"
                               style={{
                                 color: item.recommendedColor,
                                 textShadow: `0 0 1px ${item.strokeColor}, 1px 1px 0 ${item.strokeColor}`,
@@ -892,16 +892,16 @@ export function StudioWebtoonAssistantModal({
                             >
                               {item.text}
                             </span>
-                            <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[0.6rem] font-bold text-fg-3">
+                            <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-3">
                               {item.categoryLabel}
                             </span>
                           </div>
-                          <p className="mt-1.5 text-[0.65rem] text-fg-2">{item.meaning}</p>
+                          <p className="mt-1.5 text-xs text-fg-2">{item.meaning}</p>
                           <div className="mt-2 flex flex-wrap gap-1">
                             {item.tags.map((t) => (
                               <span
                                 key={t}
-                                className="rounded bg-line/50 px-1 text-[0.58rem] text-fg-3"
+                                className="rounded bg-line/50 px-1 text-xs text-fg-3"
                               >
                                 #{t}
                               </span>
@@ -987,8 +987,8 @@ export function StudioWebtoonAssistantModal({
                             : "border-line bg-card text-fg hover:bg-raised",
                         )}
                       >
-                        <span className="text-[0.7rem] font-bold">{pal.name}</span>
-                        <span className="mt-0.5 text-[0.62rem] text-fg-3">{pal.description}</span>
+                        <span className="text-xs font-bold">{pal.name}</span>
+                        <span className="mt-0.5 text-xs text-fg-3">{pal.description}</span>
                         <div className="mt-2 flex h-5 w-full overflow-hidden rounded-md border border-line">
                           <div className="flex-1" style={{ backgroundColor: pal.highlight }} title="하이라이트" />
                           <div className="flex-1" style={{ backgroundColor: pal.base }} title="기본 밑색" />
@@ -1009,18 +1009,18 @@ export function StudioWebtoonAssistantModal({
                     <Palette className="size-4 text-accent" aria-hidden />
                     <span>만화 색상환 쿨톤 음영 자동 생성기 (Hue-Shift Shadow Generator)</span>
                   </div>
-                  <span className="rounded bg-accent/20 px-2 py-0.5 text-[0.62rem] font-bold text-accent">
+                  <span className="rounded bg-accent/20 px-2 py-0.5 text-xs font-bold text-accent">
                     탁한 회색 방지 (Anti-Muddy)
                   </span>
                 </div>
-                <p className="text-[0.65rem] text-fg-3">
+                <p className="text-xs text-fg-3">
                   기본 밑색을 기준으로 채도를 올리고 색상환을 파랑/보라 방향으로 자연스럽게 회전시켜 맑은 그림자를 생성해요.
                 </p>
 
                 <div className="mt-2 flex items-center gap-2">
                   <label
                     htmlFor="studio-assistant-base-color"
-                    className="text-[0.68rem] font-semibold text-fg-2"
+                    className="text-xs font-semibold text-fg-2"
                   >
                     밑색 선택
                   </label>
@@ -1035,7 +1035,7 @@ export function StudioWebtoonAssistantModal({
                       STUDIO_TOUCH_TARGET,
                     )}
                   />
-                  <span className="font-mono text-[0.68rem] font-bold">{customBaseColor}</span>
+                  <span className="font-mono text-xs font-bold">{customBaseColor}</span>
                 </div>
 
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -1049,12 +1049,12 @@ export function StudioWebtoonAssistantModal({
                       key={swatch.label}
                       className="flex flex-col rounded-lg border border-line bg-card p-2 text-center"
                     >
-                      <span className="text-[0.62rem] text-fg-3">{swatch.label}</span>
+                      <span className="text-xs text-fg-3">{swatch.label}</span>
                       <div
                         className="my-1.5 h-6 w-full rounded border border-line/40"
                         style={{ backgroundColor: swatch.value }}
                       />
-                      <span className="font-mono text-[0.62rem] font-bold">{swatch.value}</span>
+                      <span className="font-mono text-xs font-bold">{swatch.value}</span>
                     </div>
                   ))}
                 </div>
@@ -1067,11 +1067,11 @@ export function StudioWebtoonAssistantModal({
                   {SCENE_MOOD_PALETTES.map((mood) => (
                     <div
                       key={mood.id}
-                      className="rounded-lg border border-line bg-card p-2 text-[0.68rem]"
+                      className="rounded-lg border border-line bg-card p-2 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-fg">{mood.name}</span>
-                        <span className="text-[0.6rem] text-fg-3">{mood.genre}</span>
+                        <span className="text-xs text-fg-3">{mood.genre}</span>
                       </div>
                       <div className="mt-1.5 flex h-4 w-full overflow-hidden rounded border border-line">
                         <div className="flex-1" style={{ backgroundColor: mood.skyTint }} title="하늘" />
@@ -1115,8 +1115,8 @@ export function StudioWebtoonAssistantModal({
                             : "border-line bg-card text-fg-3 hover:text-fg",
                         )}
                       >
-                        <span className="text-[0.68rem]">{st.label}</span>
-                        <span className="mt-0.5 font-mono text-[0.6rem]">
+                        <span className="text-xs">{st.label}</span>
+                        <span className="mt-0.5 font-mono text-xs">
                           {Math.floor(timerState.stageSecondsMap[st.id] / 60)}분 기록
                         </span>
                       </button>
@@ -1129,14 +1129,14 @@ export function StudioWebtoonAssistantModal({
               <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-card/70 p-6 text-center shadow-inner">
                 <span
                   className={cn(
-                    "rounded-full px-2.5 py-0.5 text-[0.68rem] font-bold",
+                    "rounded-full px-2.5 py-0.5 text-xs font-bold",
                     timerState.isResting ? "bg-warn/10 text-warn" : "bg-good/10 text-good",
                   )}
                 >
                   {timerState.isResting ? "휴식 시간 (Rest Cycle)" : "집중 작업 중 (Focus Mode)"}
                 </span>
 
-                <div className="my-3 font-mono text-5xl font-black tracking-wider text-fg">
+                <div className="my-3 font-mono text-5xl font-bold tracking-wider text-fg">
                   {String(Math.floor(timerState.currentSecondsRemaining / 60)).padStart(2, "0")}:
                   {String(timerState.currentSecondsRemaining % 60).padStart(2, "0")}
                 </div>
@@ -1201,7 +1201,7 @@ export function StudioWebtoonAssistantModal({
                   ))}
                 </div>
 
-                <p className="mt-3 max-w-[38ch] text-[0.6rem] leading-relaxed text-fg-3">
+                <p className="mt-3 max-w-[38ch] text-xs leading-relaxed text-fg-3">
                   타이머는 보조 센터를 닫아도 계속 흘러 공정별 작업 시간을 적립해요.
                 </p>
               </div>
@@ -1241,7 +1241,7 @@ export function StudioWebtoonAssistantModal({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-base font-black text-accent">
+                  <span className="font-mono text-base font-bold text-accent">
                     {croquisSecondsRemaining}s
                   </span>
                   <button
@@ -1274,12 +1274,12 @@ export function StudioWebtoonAssistantModal({
                   <span className="text-[0.8rem] font-bold text-accent">
                     추천 크로키 포즈: {currentPosePrompt.title}
                   </span>
-                  <span className="rounded bg-card px-2 py-0.5 font-mono text-[0.62rem] font-bold text-fg">
+                  <span className="rounded bg-card px-2 py-0.5 font-mono text-xs font-bold text-fg">
                     핵심 동세선: {currentPosePrompt.lineOfActionCurve}
                   </span>
                 </div>
-                <p className="mt-1 text-[0.68rem] text-fg">{currentPosePrompt.description}</p>
-                <div className="mt-2 text-[0.62rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg">{currentPosePrompt.description}</p>
+                <div className="mt-2 text-xs text-fg-3">
                   <span className="font-bold text-accent">해부학/구조 주의점:</span>{" "}
                   {currentPosePrompt.keyAnatomyFocus}
                 </div>
@@ -1308,8 +1308,8 @@ export function StudioWebtoonAssistantModal({
                             : "border-line bg-card text-fg hover:bg-raised",
                         )}
                       >
-                        <span className="text-[0.72rem] font-bold">{g.label}</span>
-                        <span className="mt-1 text-[0.62rem] text-fg-3">{g.tip}</span>
+                        <span className="text-xs font-bold">{g.label}</span>
+                        <span className="mt-1 text-xs text-fg-3">{g.tip}</span>
                       </button>
                     );
                   })}

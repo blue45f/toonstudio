@@ -255,12 +255,12 @@ export function StudioBg3dModelingProDrawer({
           </span>
           <span
             data-testid="bg3d-modeling-manifold-status"
-            className="text-[11px] font-semibold text-good tabular-nums"
+            className="text-xs font-semibold text-good tabular-nums"
           >
             {inspection.statusKo}
           </span>
         </div>
-        <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-[11px] text-fg-3 tabular-nums sm:grid-cols-4">
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5 text-xs text-fg-3 tabular-nums sm:grid-cols-4">
           <span>버텍스 {m.uniqueVertexCount}</span>
           <span>트라이앵글 {m.triangleCount}</span>
           <span>비다양체 {m.nonManifoldEdgeCount} · 퇴화 {m.degenerateTriangleCount}</span>
@@ -275,7 +275,7 @@ export function StudioBg3dModelingProDrawer({
             <Box size={14} className="shrink-0 text-accent" aria-hidden />
             SketchUp 건축 직관 모델링 (4종)
           </span>
-          <span className="text-[11px] text-fg-3">압출, 스윕, 단면, 배열</span>
+          <span className="text-xs text-fg-3">압출, 스윕, 단면, 배열</span>
         </summary>
         <div className="space-y-2.5 border-t border-line p-2.5">
           <div className="grid grid-cols-2 gap-1.5">
@@ -319,7 +319,7 @@ export function StudioBg3dModelingProDrawer({
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label className="space-y-1 text-[11px] text-fg-2 tabular-nums">
+            <label className="space-y-1 text-xs text-fg-2 tabular-nums">
               <span>압출 거리 {pushPullMeters.toFixed(2)}m</span>
               <input
                 type="range"
@@ -332,7 +332,7 @@ export function StudioBg3dModelingProDrawer({
                 className="w-full accent-accent"
               />
             </label>
-            <label className="space-y-1 text-[11px] text-fg-2 tabular-nums">
+            <label className="space-y-1 text-xs text-fg-2 tabular-nums">
               <span>단면 절단 높이 {sectionHeightM.toFixed(2)}m</span>
               <input
                 type="range"
@@ -374,7 +374,7 @@ export function StudioBg3dModelingProDrawer({
             </label>
           </div>
           {lastArraySummary ? (
-            <p data-testid="bg3d-op-array-readout" className="text-[11px] text-accent tabular-nums">
+            <p data-testid="bg3d-op-array-readout" className="text-xs text-accent tabular-nums">
               {lastArraySummary}
             </p>
           ) : null}
@@ -385,7 +385,7 @@ export function StudioBg3dModelingProDrawer({
       <details className="rounded-xl border border-line bg-card">
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-2.5 py-2 font-semibold text-fg">
           <span>Blender 정밀 메시 연산 (4종)</span>
-          <span className="text-[11px] text-fg-3">베벨, 대칭, 세분화, 불리언</span>
+          <span className="text-xs text-fg-3">베벨, 대칭, 세분화, 불리언</span>
         </summary>
         <div className="space-y-2.5 border-t border-line p-2.5">
           <div className="grid grid-cols-2 gap-1.5">
@@ -428,7 +428,7 @@ export function StudioBg3dModelingProDrawer({
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label className="space-y-1 text-[11px] text-fg-2 tabular-nums">
+            <label className="space-y-1 text-xs text-fg-2 tabular-nums">
               <span>베벨 폭 {bevelMm}mm · {bevelSegments}단</span>
               <input
                 type="range"

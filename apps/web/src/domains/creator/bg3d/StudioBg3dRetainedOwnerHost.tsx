@@ -76,11 +76,11 @@ function Bg3DRetainedLoadingOverlay({ onReturnTo2d }: { readonly onReturnTo2d?: 
           {stages.map((label, index) => (
             <li key={label} className={`rounded-xl border px-3 py-2.5 text-xs font-semibold [word-break:keep-all] ${index <= stage ? "border-accent/35 bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`}>
               <span className="mr-1.5 font-bold tabular-nums">{index + 1}</span>{label}
-              <span className={`mt-1 block text-[0.6875rem] font-medium ${index <= stage ? "text-fg-2" : "text-fg-3"}`}>{index < stage ? "준비됨" : index === stage ? t("studio.bg3dPanelStatus.retainedOwnerHost.preparingStage", "준비 중") : "대기"}</span>
+              <span className={`mt-1 block text-xs font-medium ${index <= stage ? "text-fg-2" : "text-fg-3"}`}>{index < stage ? "준비됨" : index === stage ? t("studio.bg3dPanelStatus.retainedOwnerHost.preparingStage", "준비 중") : "대기"}</span>
             </li>
           ))}
         </ol>
-        {stage >= 2 ? <p className="relative mt-4 rounded-xl border border-warning/25 bg-warning-soft px-3 py-2 text-[0.68rem] leading-5 text-fg-2">첫 실행은 브라우저와 그래픽 장치에 따라 조금 더 걸릴 수 있어요. 화면이 열리면 장면 프리셋을 바로 선택할 수 있어요.</p> : null}
+        {stage >= 2 ? <p className="relative mt-4 rounded-xl border border-warning/25 bg-warning-soft px-3 py-2 text-xs leading-5 text-fg-2">첫 실행은 브라우저와 그래픽 장치에 따라 조금 더 걸릴 수 있어요. 화면이 열리면 장면 프리셋을 바로 선택할 수 있어요.</p> : null}
         {onReturnTo2d ? (
           <div className="relative mt-4 flex justify-end">
             <button

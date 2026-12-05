@@ -116,7 +116,7 @@ type ContainedImageRect = {
 
 const toolButtonClass = cn(
   "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border px-2",
-  "text-[0.68rem] font-semibold outline-none",
+  "text-xs font-semibold outline-none",
   "transition-[border-color,background-color,color] duration-150 motion-reduce:transition-none",
   "focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-panel",
   "disabled:cursor-not-allowed disabled:opacity-40"
@@ -1160,7 +1160,7 @@ export function StudioCompanionReferenceDisplay({
           <h2 id={titleId} className="truncate text-sm font-semibold text-fg">
             분리 레퍼런스 캔버스
           </h2>
-          <p id={helpId} className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+          <p id={helpId} className="mt-0.5 text-xs leading-relaxed text-fg-3">
             <span className="[@media(pointer:coarse)]:hidden">
               휠 확대 · 더블 클릭 맞춤/100% · Space+드래그 이동 · I 스포이드
             </span>
@@ -1171,7 +1171,7 @@ export function StudioCompanionReferenceDisplay({
         </div>
         <span
           className={cn(
-            "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border px-2 text-[0.65rem] font-semibold",
+            "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border px-2 text-xs font-semibold",
             connectionStatus === "connected" && "border-good/35 bg-good/10 text-good",
             connectionStatus === "reconnecting" && "border-warn/35 bg-warn/10 text-warn",
             connectionStatus === "disconnected" && "border-line bg-raised text-fg-3"
@@ -1326,7 +1326,7 @@ export function StudioCompanionReferenceDisplay({
 
         {showStateOverlay ? (
           <span className="relative z-10 flex max-w-64 flex-col items-center px-5 text-center">
-            <span className="grid size-11 place-items-center rounded-xl border border-line bg-card text-fg-3">
+            <span className="grid size-11 place-items-center rounded-xl border border-scrim-line bg-scrim text-on-scrim">
               {displayState === "disconnected" ? (
                 <Unplug className="size-5" aria-hidden />
               ) : displayState === "reconnecting" ? (
@@ -1335,8 +1335,8 @@ export function StudioCompanionReferenceDisplay({
                 <ImageIcon className="size-5" aria-hidden />
               )}
             </span>
-            <strong className="mt-3 text-xs font-semibold text-fg-2">{copy.title}</strong>
-            <span className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">{copy.detail}</span>
+            <strong className="mt-3 text-xs font-semibold text-on-scrim">{copy.title}</strong>
+            <span className="mt-1 text-xs leading-relaxed text-on-scrim/85">{copy.detail}</span>
             {displayState === "loading" ? (
               <span
                 aria-hidden
@@ -1354,7 +1354,7 @@ export function StudioCompanionReferenceDisplay({
           aria-live="polite"
           aria-atomic="true"
           className={cn(
-            "min-w-0 flex-1 text-[0.68rem] leading-relaxed",
+            "min-w-0 flex-1 text-xs leading-relaxed",
             displayState === "partial" ? "text-warn" : "text-fg-3"
           )}
         >
@@ -1372,7 +1372,7 @@ export function StudioCompanionReferenceDisplay({
         {colorResult ? (
           <output
             aria-label={`최근 선택 색상 ${colorResult.color.toUpperCase()}`}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line bg-card px-2 text-[0.65rem] font-semibold text-fg-2"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2"
           >
             <span
               aria-hidden
@@ -1382,7 +1382,7 @@ export function StudioCompanionReferenceDisplay({
             <span className="max-[359px]:sr-only">{colorResult.color.toUpperCase()}</span>
           </output>
         ) : (
-          <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-[0.65rem] text-fg-3">
+          <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-xs text-fg-3">
             <Move className="size-3.5" aria-hidden />
             <span className="max-[359px]:sr-only">보기 전용</span>
           </span>

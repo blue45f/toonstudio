@@ -268,7 +268,7 @@ export function ExclusiveCapabilitiesPage(
               <Compass size={15} aria-hidden="true" />
               <span>{copy.eyebrow}</span>
             </p>
-            <h1 className="eb-ink max-w-4xl text-2xl font-black tracking-tight [text-wrap:balance] sm:text-4xl">
+            <h1 className="eb-ink max-w-4xl text-2xl font-bold tracking-tight [text-wrap:balance] sm:text-4xl">
               {copy.title}
             </h1>
             <p className="eb-muted max-w-3xl text-sm leading-7 sm:text-base">{copy.subtitle}</p>
@@ -277,26 +277,26 @@ export function ExclusiveCapabilitiesPage(
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div className="eb-card flex flex-col-reverse rounded-xl px-4 py-3.5">
               <dt className="eb-subtle mt-1 text-xs font-semibold">{copy.statCurrent}</dt>
-              <dd className="eb-eyebrow font-display text-2xl font-black tabular-nums">{currentCount}</dd>
+              <dd className="eb-eyebrow font-display text-2xl font-bold tabular-nums">{currentCount}</dd>
             </div>
             <div className="eb-card flex flex-col-reverse rounded-xl px-4 py-3.5">
               <dt className="eb-subtle mt-1 text-xs font-semibold">{copy.statProgress}</dt>
-              <dd className="eb-ink font-display text-2xl font-black tabular-nums">{progressCount}</dd>
+              <dd className="eb-ink font-display text-2xl font-bold tabular-nums">{progressCount}</dd>
             </div>
             <div className="eb-card flex flex-col-reverse rounded-xl px-4 py-3.5">
               <dt className="eb-subtle mt-1 text-xs font-semibold">{copy.statTarget}</dt>
-              <dd className="eb-ink font-display text-2xl font-black tabular-nums">{targetCount}</dd>
+              <dd className="eb-ink font-display text-2xl font-bold tabular-nums">{targetCount}</dd>
             </div>
             <div className="eb-card flex flex-col-reverse rounded-xl px-4 py-3.5">
               <dt className="eb-subtle mt-1 text-xs font-semibold">{copy.statEvidence}</dt>
-              <dd className="eb-ink font-display text-2xl font-black tabular-nums">{uniqueEvidenceCount}</dd>
+              <dd className="eb-ink font-display text-2xl font-bold tabular-nums">{uniqueEvidenceCount}</dd>
             </div>
           </dl>
         </header>
 
         <section aria-labelledby="exclusive-architecture-heading" className="eb-shell rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <h2 id="exclusive-architecture-heading" className="eb-ink text-lg font-black sm:text-xl">
+            <h2 id="exclusive-architecture-heading" className="eb-ink text-lg font-bold sm:text-xl">
               {copy.diagramTitle}
             </h2>
             <p className="eb-muted text-xs leading-6 sm:text-sm">{copy.diagramNote}</p>
@@ -373,7 +373,7 @@ export function ExclusiveCapabilitiesPage(
               <article key={item.id} data-testid={`exclusive-card-${item.id}`} className="eb-card flex flex-col justify-between gap-4 rounded-2xl p-5 text-xs sm:p-6">
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="eb-linen rounded-full px-3 py-1 font-mono text-[11px] font-bold eb-ink">
+                    <span className="eb-linen rounded-full px-3 py-1 font-mono text-xs font-bold eb-ink">
                       {pick(item.badge, locale)}
                     </span>
                     <span className={statusClass(item.status)}>
@@ -382,7 +382,7 @@ export function ExclusiveCapabilitiesPage(
                     </span>
                   </div>
 
-                  <h3 className="eb-ink text-base font-black tracking-tight sm:text-lg">{pick(item.title, locale)}</h3>
+                  <h3 className="eb-ink text-base font-bold tracking-tight sm:text-lg">{pick(item.title, locale)}</h3>
 
                   <div className="space-y-2.5 leading-6">
                     <p className="eb-muted"><strong className="eb-eyebrow">{copy.whyUniqueLabel}: </strong>{pick(item.whyUnique, locale)}</p>
@@ -396,11 +396,11 @@ export function ExclusiveCapabilitiesPage(
 
                 <div className="space-y-3 border-t eb-divider pt-3">
                   <div className="space-y-1">
-                    <p className="eb-subtle inline-flex items-center gap-1.5 text-[11px] font-bold">
+                    <p className="eb-subtle inline-flex items-center gap-1.5 text-xs font-bold">
                       <FileCode2 size={13} aria-hidden="true" />
                       <span>{copy.evidenceLabel}</span>
                     </p>
-                    <ul className="space-y-0.5 font-mono text-[10.5px] eb-muted">
+                    <ul className="space-y-0.5 font-mono text-xs eb-muted">
                       {item.evidencePaths.map((path) => (
                         <li key={path} className="truncate" title={path}>{path}</li>
                       ))}

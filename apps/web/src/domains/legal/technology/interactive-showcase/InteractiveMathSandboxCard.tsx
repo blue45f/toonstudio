@@ -111,12 +111,12 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-[0.68rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent">
             {showcaseBi("실시간 수학·커널 미니 실험실", "Live Client-Side Math & Kernel Lab")}
           </p>
           <h3
             id={headingId}
-            className="mt-1.5 text-balance break-keep text-xl font-black tracking-tight text-fg sm:text-2xl"
+            className="mt-1.5 text-balance break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl"
           >
             {showcaseBi(
               "서버 호출 0회로 직접 만져 보는 드로잉 수식·SIMD 벤치마크",
@@ -154,7 +154,7 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
               onClick={() => setActiveTab(tab.id)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={cx(
-                "tech-showcase-node inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-black break-keep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                "tech-showcase-node inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border px-4 py-2.5 text-sm font-bold break-keep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                 selected
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-card/75 text-fg-2 hover:border-line-strong hover:text-fg",
@@ -177,7 +177,7 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
         >
           <div className="grid gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor={pigmentSliderId} className="text-sm font-black break-keep text-fg">
+              <label htmlFor={pigmentSliderId} className="text-sm font-bold break-keep text-fg">
                 {showcaseBi(
                   "안료 배합 비율 (노랑 ↔ 파랑)",
                   "Pigment Mix Ratio (Yellow ↔ Blue)",
@@ -232,7 +232,7 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="grid gap-2.5 rounded-2xl border border-line bg-panel/80 p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black text-fg-2">
+                <span className="text-xs font-bold text-fg-2">
                   {showcaseBi("일반 RGB 선형 평균 (가산 혼색)", "Naive RGB Linear Average")}
                 </span>
                 <span className="font-mono text-xs tabular-nums text-fg-3">
@@ -260,7 +260,7 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
 
             <div className="grid gap-2.5 rounded-2xl border border-good/45 bg-panel/80 p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black text-good">
+                <span className="text-xs font-bold text-good">
                   {showcaseBi(
                     "ToonStudio 7밴드 Kubelka-Munk 감산 혼색",
                     "ToonStudio 7-Band Kubelka-Munk Subtractive",
@@ -299,7 +299,7 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
                   "7-Band Visible Spectrum (420–660nm) KM Reflectance",
                 )}
               </span>
-              <span className="font-mono text-[0.7rem] tabular-nums text-fg-3">
+              <span className="font-mono text-xs tabular-nums text-fg-3">
                 K/S = (1 - R)² / (2R)
               </span>
             </div>
@@ -312,10 +312,10 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
                       className="w-full rounded-sm bg-accent"
                     />
                   </div>
-                  <span className="font-mono text-[0.68rem] font-bold tabular-nums text-fg-2">
+                  <span className="font-mono text-xs font-bold tabular-nums text-fg-2">
                     {Math.round(band.kmReflectance * 100)}%
                   </span>
-                  <span className="font-mono text-[0.62rem] tabular-nums text-fg-3">
+                  <span className="font-mono text-xs tabular-nums text-fg-3">
                     {band.wavelengthNm}nm
                   </span>
                 </div>
@@ -335,7 +335,7 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
         >
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="grid gap-2">
-              <span className="text-sm font-black text-fg">
+              <span className="text-sm font-bold text-fg">
                 {showcaseBi("디스플레이·디지타이저 주사율", "Display & Digitizer Refresh Rate")}
               </span>
               <div
@@ -352,7 +352,7 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
                       aria-pressed={selected}
                       onClick={() => setRefreshHz(hz)}
                       className={cx(
-                        "tech-showcase-node min-h-11 rounded-xl border px-3 py-2 font-display text-sm font-black tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                        "tech-showcase-node min-h-11 rounded-xl border px-3 py-2 font-display text-sm font-bold tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                         selected
                           ? "border-accent bg-accent-soft text-accent"
                           : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
@@ -367,7 +367,7 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
 
             <div className="grid gap-2">
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor={kalmanSliderId} className="text-sm font-black break-keep text-fg">
+                <label htmlFor={kalmanSliderId} className="text-sm font-bold break-keep text-fg">
                   {showcaseBi("칼만 선행 예측 시간 (0~8ms)", "Kalman Lookahead Horizon (0–8ms)")}
                 </label>
                 <span className="rounded-lg border border-line bg-panel px-2.5 py-1 font-mono text-xs font-bold tabular-nums text-accent">
@@ -393,10 +393,10 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
               <dt className="text-xs font-bold text-fg-3">
                 {showcaseBi("보정 전 스캔아웃 지연", "Raw Pipeline Lag")}
               </dt>
-              <dd className="mt-1 font-display text-2xl font-black tabular-nums text-fg-2">
+              <dd className="mt-1 font-display text-2xl font-bold tabular-nums text-fg-2">
                 {kalmanMetrics.rawPipelineLagMs.toFixed(2)} ms
               </dd>
-              <dd className="mt-1 font-mono text-[0.68rem] tabular-nums text-fg-3">
+              <dd className="mt-1 font-mono text-xs tabular-nums text-fg-3">
                 1 frame = {kalmanMetrics.frameIntervalMs.toFixed(2)} ms
               </dd>
             </div>
@@ -404,10 +404,10 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
               <dt className="text-xs font-bold text-good">
                 {showcaseBi("칼만 예측 후 체감 지연", "Perceived Lag with Kalman")}
               </dt>
-              <dd className="mt-1 font-display text-2xl font-black tabular-nums text-good">
+              <dd className="mt-1 font-display text-2xl font-bold tabular-nums text-good">
                 {kalmanMetrics.perceivedLagMs.toFixed(2)} ms
               </dd>
-              <dd className="mt-1 font-mono text-[0.68rem] tabular-nums text-fg-2">
+              <dd className="mt-1 font-mono text-xs tabular-nums text-fg-2">
                 -{kalmanMetrics.compensatedMs.toFixed(2)} ms{" "}
                 {showcaseBi("선행 보정", "compensated")}
               </dd>
@@ -416,10 +416,10 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
               <dt className="text-xs font-bold text-accent">
                 {showcaseBi("체감 유격 감소율", "Perceived Gap Reduction")}
               </dt>
-              <dd className="mt-1 font-display text-2xl font-black tabular-nums text-accent">
+              <dd className="mt-1 font-display text-2xl font-bold tabular-nums text-accent">
                 {kalmanMetrics.reductionPercent}%
               </dd>
-              <dd className="mt-1 text-[0.7rem] break-keep text-fg-3">
+              <dd className="mt-1 text-xs break-keep text-fg-3">
                 {showcaseBi("오버슈트 방지 상한 82% 적용", "82% overshoot safety clamp")}
               </dd>
             </div>
@@ -485,7 +485,7 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
                 {showcaseBi("실제 펜촉 위치", "Physical Stylus Nib")}
               </text>
             </svg>
-            <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line/60 pt-2.5 text-[11px] font-bold break-keep text-fg-2">
+            <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line/60 pt-2.5 text-xs font-bold break-keep text-fg-2">
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block h-1 w-4 rounded-full bg-fg-3" aria-hidden="true" />
                 {showcaseBi("회색 실선: 무보정 먹선", "Gray line: uncompensated ink")}
@@ -526,7 +526,7 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
                     aria-pressed={selected}
                     onClick={() => setResolution(item.id)}
                     className={cx(
-                      "tech-showcase-node min-h-11 rounded-xl border px-3.5 py-2 text-xs font-black tabular-nums break-keep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                      "tech-showcase-node min-h-11 rounded-xl border px-3.5 py-2 text-xs font-bold tabular-nums break-keep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                       selected
                         ? "border-accent bg-accent-soft text-accent"
                         : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
@@ -551,17 +551,17 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm font-black break-keep text-fg">
+                    <p className="text-sm font-bold break-keep text-fg">
                       {pickShowcaseText(row.title)}
                     </p>
-                    <code className="break-all font-mono text-[0.68rem] text-fg-3">{row.kernelSource}</code>
+                    <code className="break-all font-mono text-xs text-fg-3">{row.kernelSource}</code>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-accent/40 bg-accent-soft px-2.5 py-0.5 font-display text-xs font-black tabular-nums text-accent">
+                    <span className="rounded-full border border-accent/40 bg-accent-soft px-2.5 py-0.5 font-display text-xs font-bold tabular-nums text-accent">
                       {row.speedupOverJs.toFixed(2)}× {showcaseBi("가속", "faster")}
                     </span>
                     {row.meets60FpsInWasm ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good-soft px-2.5 py-0.5 text-[0.68rem] font-bold text-good">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good-soft px-2.5 py-0.5 text-xs font-bold text-good">
                         <CheckCircle2 size={12} aria-hidden="true" />
                         60fps (≤16.67ms)
                       </span>
@@ -581,14 +581,14 @@ export function InteractiveMathSandboxCard({ className }: InteractiveMathSandbox
                   </div>
 
                   <div className="grid grid-cols-[6.25rem_minmax(0,1fr)_4.5rem] items-center gap-2 sm:grid-cols-[7.5rem_minmax(0,1fr)_4.8rem] sm:gap-2.5">
-                    <span className="truncate font-black text-accent">WASM64 SIMD</span>
+                    <span className="truncate font-bold text-accent">WASM64 SIMD</span>
                     <div className="h-3 overflow-hidden rounded-full bg-raised">
                       <div
                         style={{ width: `${Math.max(2, Math.min(100, row.wasmBarPercent))}%` }}
                         className="tech-showcase-bar-fill h-full bg-accent"
                       />
                     </div>
-                    <span className="text-right font-mono font-black text-accent">
+                    <span className="text-right font-mono font-bold text-accent">
                       {row.wasmSimdMs.toFixed(2)} ms
                     </span>
                   </div>

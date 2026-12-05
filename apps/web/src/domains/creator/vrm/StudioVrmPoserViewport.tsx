@@ -662,7 +662,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                     </div>
                     {photoPoseLowConfidenceOverlayVisible ? (
                       <div
-                        className="absolute left-1/2 top-2.5 z-10 flex max-w-[calc(100%-4rem)] -translate-x-1/2 items-center gap-1.5 rounded-full border border-warning/40 bg-panel/92 py-1 pl-3 pr-1 text-[0.64rem] font-bold text-warning shadow-sm backdrop-blur"
+                        className="absolute left-1/2 top-2.5 z-10 flex max-w-[calc(100%-4rem)] -translate-x-1/2 items-center gap-1.5 rounded-full border border-warning/40 bg-panel/92 py-1 pl-3 pr-1 text-xs font-bold text-warning shadow-sm backdrop-blur"
                         role="status"
                       >
                         <AlertTriangle size={11} aria-hidden className="shrink-0" />
@@ -745,7 +745,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                       <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center">
                         <span
                           className={cx(
-                            "rounded-full border px-3 py-1 text-[0.66rem] font-medium shadow-sm backdrop-blur",
+                            "rounded-full border px-3 py-1 text-xs font-medium shadow-sm backdrop-blur",
                             texturePaintModeSelected
                               ? "border-accent/40 bg-panel/92 text-fg-2"
                               : "border-line/70 bg-panel/85 text-fg-3",
@@ -764,7 +764,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
 
                 {poseBalanceWarning && poseBalanceReport ? (
                   <div
-                    className="absolute bottom-2.5 left-2.5 z-10 flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-full border border-warning/40 bg-panel/92 py-1 pl-3 pr-3 text-[0.64rem] font-bold text-warning shadow-sm backdrop-blur"
+                    className="absolute bottom-2.5 left-2.5 z-10 flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-full border border-warning/40 bg-panel/92 py-1 pl-3 pr-3 text-xs font-bold text-warning shadow-sm backdrop-blur"
                     role="status"
                     data-studio-vrm-pose-balance={poseBalanceReport.severity}
                   >

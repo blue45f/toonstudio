@@ -268,17 +268,17 @@ function AssistantStackCard(props: {
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md bg-raised px-2 py-0.5 font-mono text-[11px] font-bold text-accent tabular-nums">{`#${card.stackSlot} · ${card.priorityScore}pt`}</span>
-            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold [word-break:keep-all] ${severityToneClass(suggestion.severity)}`}>{severityLabel}</span>
-            <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-[10px] font-medium text-fg-2 [word-break:keep-all]">{isEn ? domainMeta.labelEn : domainMeta.labelKo}</span>
+            <span className="rounded-md bg-raised px-2 py-0.5 font-mono text-xs font-bold text-accent tabular-nums">{`#${card.stackSlot} · ${card.priorityScore}pt`}</span>
+            <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all] ${severityToneClass(suggestion.severity)}`}>{severityLabel}</span>
+            <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-medium text-fg-2 [word-break:keep-all]">{isEn ? domainMeta.labelEn : domainMeta.labelKo}</span>
           </div>
-          <span className="font-mono text-[10px] font-semibold text-fg-3 tabular-nums">{suggestion.cutLabel}</span>
+          <span className="font-mono text-xs font-semibold text-fg-3 tabular-nums">{suggestion.cutLabel}</span>
         </div>
         <h4 className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? suggestion.titleEn : suggestion.titleKo}</h4>
         <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{isEn ? suggestion.detailEn : suggestion.detailKo}</p>
       </div>
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2">
-        <span className="font-mono text-[10px] text-fg-3 tabular-nums">
+        <span className="font-mono text-xs text-fg-3 tabular-nums">
           {isEn ? `Rel +${card.contextRelevanceScore} · Sev +${card.severityScore}` : `문맥 +${card.contextRelevanceScore} · 긴급 +${card.severityScore}`}
         </span>
         <button type="button" data-testid={`assistant-dismiss-btn-${suggestion.id}`} onClick={() => onDismiss(suggestion.id)} className={BTN_OUTLINE}>
@@ -431,10 +431,10 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
             <h2 className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">
               {pick("문맥 적응형 UI 단순화 · 스마트 스태킹 & 기기 가드", "Adaptive Calm Stack & Device Budget Guard")}
             </h2>
-            <span data-testid="calm-non-destructive-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]">
+            <span data-testid="calm-non-destructive-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />{pick("비파괴 자동 정리", "Non-Destructive Guard")}
             </span>
-            <span data-testid="calm-session-status-badge" className="inline-flex items-center rounded-full border border-line bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+            <span data-testid="calm-session-status-badge" className="inline-flex items-center rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
               {sessionStatusLabel}
             </span>
           </div>
@@ -509,7 +509,7 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
         <div data-testid="calm-pinned-controls" className="flex flex-wrap gap-1.5">
           {layoutPlan.pinnedControls.map((control) => (
             <span key={control.id} data-testid={`calm-pinned-chip-${control.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg [word-break:keep-all]">
-              <kbd className="rounded bg-raised px-1 font-mono text-[10px] font-bold text-accent">{control.shortcutHint}</kbd>
+              <kbd className="rounded bg-raised px-1 font-mono text-xs font-bold text-accent">{control.shortcutHint}</kbd>
               {isEn ? control.labelEn : control.labelKo}
             </span>
           ))}
@@ -517,12 +517,12 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
 
         {showDrawerPreview ? (
           <div data-testid="calm-drawer-list" className="rounded-lg border border-line bg-card p-3">
-            <div className="mb-2 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+            <div className="mb-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
               {pick(`자동 정리된 보조 서랍 묶음: ${activeProfile.drawerGroupLabelsKo.join(" · ")}`, `Auto-collapsed drawer groups: ${activeProfile.drawerGroupLabelsEn.join(" · ")}`)}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {layoutPlan.drawerControls.map((control) => (
-                <span key={control.id} className="rounded-md border border-line bg-raised px-2 py-0.5 text-[11px] text-fg-2 [word-break:keep-all]">
+                <span key={control.id} className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs text-fg-2 [word-break:keep-all]">
                   {isEn ? control.labelEn : control.labelKo}
                 </span>
               ))}
@@ -556,7 +556,7 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
             <Cpu className="h-4 w-4 text-accent" aria-hidden="true" />
             {pick("2. 기기 티어 시뮬레이터 & 메모리/발열 안전 강등 가드", "2. Device Tier Simulator & Thermal Safe-Degradation Guard")}
           </div>
-          <span data-testid="device-budget-status-badge" data-status={thermalReport.current.status} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold [word-break:keep-all] ${budgetToneClass(thermalReport.current.status)}`}>
+          <span data-testid="device-budget-status-badge" data-status={thermalReport.current.status} className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold [word-break:keep-all] ${budgetToneClass(thermalReport.current.status)}`}>
             {thermalReport.current.status === "critical" ? <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
               : thermalReport.current.status === "caution" ? <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                 : <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -566,7 +566,7 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
 
         <div className="grid gap-3 md:grid-cols-2">
           <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("기기 티어 4종", "4 Device Tiers")}</div>
+            <div className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("기기 티어 4종", "4 Device Tiers")}</div>
             <div className="flex flex-wrap gap-1.5">
               {DEVICE_TIER_SPECS.map((tier) => (
                 <button
@@ -579,11 +579,11 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? thermalReport.deviceTier.hardwareSummaryEn : thermalReport.deviceTier.hardwareSummaryKo}</p>
+            <p className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? thermalReport.deviceTier.hardwareSummaryEn : thermalReport.deviceTier.hardwareSummaryKo}</p>
           </div>
 
           <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">{pick("활성 고부하 기능 토글", "Active Heavy Features")}</div>
+            <div className="text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("활성 고부하 기능 토글", "Active Heavy Features")}</div>
             <div className="flex flex-wrap gap-1.5">
               {DEVICE_FEATURE_LOADS.map((feature) => (
                 <button
@@ -619,9 +619,9 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? proposal.titleEn : proposal.titleKo}</span>
-                      <span className="font-mono text-[11px] font-bold text-good tabular-nums">{`-${proposal.savedMemoryMb}MB · -${proposal.savedFrameMs}ms`}</span>
+                      <span className="font-mono text-xs font-bold text-good tabular-nums">{`-${proposal.savedMemoryMb}MB · -${proposal.savedFrameMs}ms`}</span>
                     </div>
-                    <p className="text-[11px] leading-relaxed text-fg-2 [word-break:keep-all]">{isEn ? proposal.effectEn : proposal.effectKo}</p>
+                    <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{isEn ? proposal.effectEn : proposal.effectKo}</p>
                   </div>
                   <div className="mt-2 flex justify-end">
                     <button
@@ -644,7 +644,7 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-0.5">
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("3. 스마트 어시스턴트 스태킹 우선순위 큐 (최상단 최대 2개 노출)", "3. Smart Assistant Stack Queue (Max 2 Visible Cards)")}</h3>
-            <p data-testid="assistant-stack-summary" className="text-[11px] text-fg-2 [word-break:keep-all]">{isEn ? assistantStack.summaryEn : assistantStack.summaryKo}</p>
+            <p data-testid="assistant-stack-summary" className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? assistantStack.summaryEn : assistantStack.summaryKo}</p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button type="button" data-testid="assistant-toggle-queue-btn" aria-expanded={showQueuePreview} onClick={() => setShowQueuePreview((prev) => !prev)} className={BTN_OUTLINE}>
@@ -676,7 +676,7 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
 
         {showQueuePreview && assistantStack.queuedCards.length > 0 ? (
           <div data-testid="assistant-queue-list" className="space-y-1.5 rounded-lg border border-line bg-card p-3">
-            <div className="text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
+            <div className="text-xs font-semibold text-fg-2 [word-break:keep-all]">
               {pick("백그라운드 보류 큐 (인지 과부하·중복 충돌 차단)", "Background Queue (Cognitive Cap & Conflict Shield)")}
             </div>
             <ul className="space-y-1.5">
@@ -686,11 +686,11 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
                 return (
                   <li key={card.suggestion.id} data-testid={`assistant-queued-item-${card.suggestion.id}`} data-queue-reason={card.queueReason} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-raised px-2.5 py-1.5 text-xs">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-[11px] font-bold text-fg-2 tabular-nums">{`${card.priorityScore}pt`}</span>
-                      <span className="rounded bg-card px-1.5 py-0.5 text-[10px] font-semibold text-fg-2">{isEn ? domainMeta.labelEn : domainMeta.labelKo}</span>
+                      <span className="font-mono text-xs font-bold text-fg-2 tabular-nums">{`${card.priorityScore}pt`}</span>
+                      <span className="rounded bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-2">{isEn ? domainMeta.labelEn : domainMeta.labelKo}</span>
                       <span className="font-medium text-fg [word-break:keep-all]">{isEn ? card.suggestion.titleEn : card.suggestion.titleKo}</span>
                     </div>
-                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold [word-break:keep-all] ${card.queueReason === "conflict-deferred" ? "border-warn bg-warning-soft text-warn" : "border-line bg-card text-fg-2"}`}>
+                    <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold [word-break:keep-all] ${card.queueReason === "conflict-deferred" ? "border-warn bg-warning-soft text-warn" : "border-line bg-card text-fg-2"}`}>
                       {reasonLabel}
                     </span>
                   </li>
@@ -755,7 +755,7 @@ export function StudioAdaptiveCalmGuardPanel(props: StudioAdaptiveCalmGuardPanel
 
       {showJson ? (
         <div className="mt-4 rounded-xl border border-line bg-canvas p-3">
-          <pre data-testid="calm-json-preview" className="max-h-64 overflow-auto font-mono text-[11px] leading-relaxed text-fg-2">{jsonText}</pre>
+          <pre data-testid="calm-json-preview" className="max-h-64 overflow-auto font-mono text-xs leading-relaxed text-fg-2">{jsonText}</pre>
         </div>
       ) : null}
 

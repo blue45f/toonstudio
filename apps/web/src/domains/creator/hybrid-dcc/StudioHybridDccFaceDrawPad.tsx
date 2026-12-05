@@ -79,7 +79,7 @@ export function StudioHybridDccFaceDrawPad({ model }: { readonly model: StudioHy
 
   return (
     <div className="space-y-2" data-studio-hybrid-dcc-face-draw-pad="true">
-      <p className="text-[11px] leading-relaxed text-fg-3" id={`${id}-rules`}>
+      <p className="text-xs leading-relaxed text-fg-3" id={`${id}-rules`}>
         {bt(
           "규칙: 점 3~64개, 모든 점이 면 안쪽(가장자리에 닿지 않음), 선이 서로 교차하지 않는 볼록 도형만 가능해요. 구멍은 만들지 않고 면을 도형과 그 둘레 면으로 나눠요.",
           "Rules: 3 to 64 points, every point strictly inside the face, and the outline must be convex without crossings. No holes: the face is split into the shape and the faces around it.",
@@ -112,22 +112,22 @@ export function StudioHybridDccFaceDrawPad({ model }: { readonly model: StudioHy
           </g>
         ))}
       </svg>
-      <label className="flex min-h-9 items-center gap-2 text-[11px] text-fg-2 pointer-coarse:min-h-11">
+      <label className="flex min-h-9 items-center gap-2 text-xs text-fg-2 pointer-coarse:min-h-11">
         <input type="checkbox" checked={snap} disabled={disabled} onChange={(event) => setSnap(event.target.checked)} />
         {formatI18nTemplate(bt("격자에 붙이기 (간격 {step} m, 면 중심 기준)", "Snap to grid (step {step} m, from the face centre)"), {
           step: formatStudioFaceModelingDistance(gridStep),
         })}
       </label>
       <fieldset disabled={disabled} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
-        <legend className="mb-1 text-[11px] text-fg-3">{bt("좌표로 점 찍기 (면 중심 기준, m)", "Place a point by coordinates (from the face centre, m)")}</legend>
+        <legend className="mb-1 text-xs text-fg-3">{bt("좌표로 점 찍기 (면 중심 기준, m)", "Place a point by coordinates (from the face centre, m)")}</legend>
         <div className="grid gap-1">
-          <label htmlFor={`${id}-u`} className="text-[11px] text-fg-2">{bt("가로 u (m)", "u across (m)")}</label>
+          <label htmlFor={`${id}-u`} className="text-xs text-fg-2">{bt("가로 u (m)", "u across (m)")}</label>
           <input id={`${id}-u`} className={FIELD} value={uText} inputMode="decimal" autoComplete="off" spellCheck={false} maxLength={96}
             aria-invalid={entryError ? true : undefined} aria-describedby={entryError ? `${id}-entry-error` : `${id}-rules`}
             onChange={(event) => setUText(event.target.value)} onKeyDown={onEntryKeyDown} />
         </div>
         <div className="grid gap-1">
-          <label htmlFor={`${id}-v`} className="text-[11px] text-fg-2">{bt("세로 v (m)", "v up (m)")}</label>
+          <label htmlFor={`${id}-v`} className="text-xs text-fg-2">{bt("세로 v (m)", "v up (m)")}</label>
           <input id={`${id}-v`} className={FIELD} value={vText} inputMode="decimal" autoComplete="off" spellCheck={false} maxLength={96}
             aria-invalid={entryError ? true : undefined} aria-describedby={entryError ? `${id}-entry-error` : `${id}-rules`}
             onChange={(event) => setVText(event.target.value)} onKeyDown={onEntryKeyDown} />
@@ -135,7 +135,7 @@ export function StudioHybridDccFaceDrawPad({ model }: { readonly model: StudioHy
         <button type="button" className={BUTTON} onClick={addTyped}>{bt("점 추가", "Add point")}</button>
       </fieldset>
       {entryError ? <p id={`${id}-entry-error`} role="alert" className="text-xs text-bad">{entryError}</p> : null}
-      <ol aria-label={bt("찍은 점 목록", "Placed points")} className="grid gap-0.5 text-[11px] tabular-nums text-fg-3 sm:grid-cols-2">
+      <ol aria-label={bt("찍은 점 목록", "Placed points")} className="grid gap-0.5 text-xs tabular-nums text-fg-3 sm:grid-cols-2">
         {drawPoints.map((point, index) => (
           <li key={index} className={model.problemPoints.includes(index) ? "text-bad" : undefined}>
             {formatI18nTemplate(bt("점 {n}: u {u} · v {v} m", "Point {n}: u {u} · v {v} m"), {
@@ -150,7 +150,7 @@ export function StudioHybridDccFaceDrawPad({ model }: { readonly model: StudioHy
         <button type="button" className={BUTTON} disabled={disabled || drawPoints.length === 0} onClick={model.removeLastDrawPoint}>
           {bt("마지막 점 지우기", "Remove last point")}
         </button>
-        <span className="text-[11px] tabular-nums text-fg-3">
+        <span className="text-xs tabular-nums text-fg-3">
           {formatI18nTemplate(bt("점 {n}개", "{n} points"), { n: drawPoints.length })}
         </span>
       </div>

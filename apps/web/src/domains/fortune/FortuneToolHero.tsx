@@ -14,10 +14,10 @@ import { getTarotArtPath } from "./tarot-art";
 import { TarotMotif } from "./TarotMotif";
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 
-// 착지 히어로(FortuneLunaHero)의 루나 패널과 같은 그라디언트 문법을 쓴다.
-const COMPANION_GRADIENT = "linear-gradient(135deg, oklch(0.87 0.13 172), oklch(0.7 0.18 296))";
-const CTA_GRADIENT = "linear-gradient(90deg, oklch(0.87 0.13 172), oklch(0.74 0.16 296))";
-const CTA_INK = "oklch(0.16 0.03 280)";
+// 착지 히어로(FortuneLunaHero)의 루나 패널과 같은 무보라 안료 문법(마리골드 72° · 코럴 28° · 코발트 245°)을 쓴다.
+const COMPANION_GRADIENT = "linear-gradient(135deg, oklch(0.84 0.14 72), oklch(0.70 0.17 28))";
+const CTA_GRADIENT = "linear-gradient(90deg, oklch(0.82 0.15 72), oklch(0.72 0.16 42))";
+const CTA_INK = "oklch(0.16 0.02 60)";
 
 const ELEMENT_ORDER: readonly { key: string; ko: string; hanja: string }[] = [
   { key: "wood", ko: "목", hanja: "木" },
@@ -28,11 +28,11 @@ const ELEMENT_ORDER: readonly { key: string; ko: string; hanja: string }[] = [
 ];
 
 const MOON_PHASES: readonly { label: string; shade: string }[] = [
-  { label: "초승달", shade: "radial-gradient(circle at 78% 50%, oklch(0.87 0.13 172) 0 34%, oklch(0.42 0.05 280) 36% 100%)" },
-  { label: "상현달", shade: "linear-gradient(90deg, oklch(0.45 0.05 280) 0 50%, oklch(0.88 0.12 172) 50% 100%)" },
+  { label: "초승달", shade: "radial-gradient(circle at 78% 50%, oklch(0.87 0.13 172) 0 34%, oklch(0.36 0.03 235) 36% 100%)" },
+  { label: "상현달", shade: "linear-gradient(90deg, oklch(0.38 0.03 235) 0 50%, oklch(0.88 0.12 172) 50% 100%)" },
   { label: "보름달", shade: "radial-gradient(circle at 38% 34%, oklch(0.95 0.1 172), oklch(0.8 0.14 200))" },
-  { label: "하현달", shade: "linear-gradient(90deg, oklch(0.88 0.12 172) 0 50%, oklch(0.45 0.05 280) 50% 100%)" },
-  { label: "그믐달", shade: "radial-gradient(circle at 22% 50%, oklch(0.87 0.13 172) 0 34%, oklch(0.42 0.05 280) 36% 100%)" },
+  { label: "하현달", shade: "linear-gradient(90deg, oklch(0.88 0.12 172) 0 50%, oklch(0.38 0.03 235) 50% 100%)" },
+  { label: "그믐달", shade: "radial-gradient(circle at 22% 50%, oklch(0.87 0.13 172) 0 34%, oklch(0.36 0.03 235) 36% 100%)" },
 ];
 
 function kstMonthDay(date: string): string {
@@ -51,7 +51,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
     const artPath = getTarotArtPath(card.id);
     const showArt = artPath !== null && !artFailed;
     return (
-      <div className="relative flex h-full min-h-44 items-center justify-center overflow-hidden" style={{ backgroundImage: tarotFaceGradient(visual.hue) }}>
+      <div className="relative flex h-full min-h-44 items-center justify-center overflow-hidden bg-scrim" style={{ backgroundImage: tarotFaceGradient(visual.hue) }}>
         {showArt && (
           <img
             src={resolveAssetUrl(artPath)}
@@ -66,11 +66,11 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
             <TarotMotif id={visual.motif} size={96} strokeWidth={1.25} />
           </div>
         )}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent p-4 pt-12">
-          <span className="block text-[10px] font-bold uppercase tracking-wide" style={{ color: accent }}>
+        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-scrim/90 via-scrim/45 to-transparent p-4 pt-12">
+          <span className="block text-xs font-bold uppercase tracking-wide" style={{ color: accent }}>
             {card.nameEn}
           </span>
-          <span className="mt-0.5 block font-serif text-lg font-extrabold text-white">
+          <span className="mt-0.5 block font-serif text-lg font-extrabold text-on-scrim">
             오늘의 카드 — {card.name}
           </span>
         </div>
@@ -82,7 +82,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
       <div className="relative flex h-full min-h-44 flex-col items-center justify-center gap-3 overflow-hidden bg-panel/30 p-6">
         <div aria-hidden className="h-20 w-20 rounded-full" style={{ background: "radial-gradient(circle at 36% 32%, oklch(0.95 0.12 90), oklch(0.78 0.16 55))", boxShadow: "0 0 44px oklch(0.8 0.15 70 / 0.45)" }} />
         <p className="text-center">
-          <span className="block text-[10px] font-bold uppercase tracking-wide text-fg-3">Today</span>
+          <span className="block text-xs font-bold uppercase tracking-wide text-fg-3">Today</span>
           <span className="mt-0.5 block font-serif text-xl font-extrabold text-fg">{kstMonthDay(today)}</span>
         </p>
       </div>
@@ -103,10 +103,10 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
   if (kind === "year-grid") {
     return (
       <div className="flex h-full min-h-44 flex-col items-center justify-center gap-3 bg-panel/30 p-6">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-fg-3">{today.slice(0, 4)} · 열두 달</span>
+        <span className="text-xs font-bold uppercase tracking-wide text-fg-3">{today.slice(0, 4)} · 열두 달</span>
         <div aria-hidden className="grid grid-cols-4 gap-2">
           {Array.from({ length: 12 }, (_, i) => (
-            <span key={i} className={cn("rounded-lg border px-3 py-1.5 text-center text-xs font-bold", i + 1 === Number(today.slice(5, 7)) ? "border-accent bg-accent-soft text-accent" : "border-line text-fg-2")}>
+            <span key={i} className={cn("rounded-lg px-3 py-1.5 text-center text-xs font-bold", i + 1 === Number(today.slice(5, 7)) ? "bg-accent-soft text-accent ring-1 ring-accent/40" : "bg-raised/70 text-fg-2")}>
               {i + 1}월
             </span>
           ))}
@@ -117,12 +117,12 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
   if (kind === "zodiac-glyphs") {
     return (
       <div className="flex h-full min-h-44 flex-col items-center justify-center gap-3 bg-panel/30 p-6">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-fg-3">12 Constellations</span>
+        <span className="text-xs font-bold uppercase tracking-wide text-fg-3">12 Constellations</span>
         <div className="grid grid-cols-6 gap-2">
           {FORTUNE_ZODIAC_GLYPHS.map((sign) => (
-            <span key={sign.ko} className="flex flex-col items-center gap-0.5 rounded-lg border border-line px-2 py-1.5" title={sign.ko}>
+            <span key={sign.ko} className="flex flex-col items-center gap-0.5 rounded-lg bg-raised/70 px-2 py-1.5" title={sign.ko}>
               <span aria-hidden className="text-base leading-none text-accent">{sign.glyph}</span>
-              <span className="text-[10px] font-semibold text-fg-3">{sign.ko.replace("자리", "")}</span>
+              <span className="text-xs font-semibold text-fg-3">{sign.ko.replace("자리", "")}</span>
             </span>
           ))}
         </div>
@@ -132,13 +132,13 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
   if (kind === "five-elements") {
     return (
       <div className="flex h-full min-h-44 flex-col items-center justify-center gap-4 bg-panel/30 p-6">
-        <span className="text-[10px] font-bold uppercase tracking-wide text-fg-3">Five Elements</span>
+        <span className="text-xs font-bold uppercase tracking-wide text-fg-3">Five Elements</span>
         <div className="flex flex-wrap items-center justify-center gap-3">
           {ELEMENT_ORDER.map((element) => (
-            <span key={element.key} className={cn("flex flex-col items-center gap-1.5 rounded-2xl border border-line px-3.5 py-3", ELEMENT_COLORS[element.ko]?.bg)}>
+            <span key={element.key} className={cn("flex flex-col items-center gap-1.5 rounded-2xl px-3.5 py-3", ELEMENT_COLORS[element.ko]?.bg)}>
               <span aria-hidden className={cn("h-3 w-3 rounded-full", ELEMENT_COLORS[element.ko]?.dot)} />
               <span className={cn("font-serif text-lg font-extrabold leading-none", ELEMENT_COLORS[element.ko]?.text)}>{element.hanja}</span>
-              <span className="text-[10px] font-semibold text-fg-3">{ELEMENT_KO[element.key]}</span>
+              <span className="text-xs font-semibold text-fg-3">{ELEMENT_KO[element.key]}</span>
             </span>
           ))}
         </div>
@@ -150,7 +150,7 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
       <div className="relative flex h-full min-h-44 flex-col items-center justify-center gap-3 overflow-hidden bg-panel/30 p-6">
         <div aria-hidden className="relative h-24 w-44">
           <span className="absolute left-2 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full border-2 border-accent/70" />
-          <span className="absolute right-2 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full border-2" style={{ borderColor: "oklch(0.74 0.16 296 / 0.7)" }} />
+          <span className="absolute right-2 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full border-2" style={{ borderColor: "oklch(0.76 0.15 72 / 0.85)" }} />
           <Heart aria-hidden className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-accent" size={22} fill="currentColor" />
         </div>
         <p className="text-xs font-semibold text-fg-3">나의 기운 × 상대의 기운</p>
@@ -163,12 +163,12 @@ function ToolVisual({ kind, tab }: { kind: FortuneToolVisualKind; tab: FortuneTa
       <div aria-hidden className="flex items-end gap-2.5">
         {[
           { height: "h-24", bg: "linear-gradient(180deg, oklch(0.7 0.15 172), oklch(0.5 0.1 200))" },
-          { height: "h-28", bg: "linear-gradient(180deg, oklch(0.74 0.16 296), oklch(0.52 0.12 300))" },
+          { height: "h-28", bg: "linear-gradient(180deg, oklch(0.70 0.13 245), oklch(0.48 0.11 245))" },
           { height: "h-20", bg: "linear-gradient(180deg, oklch(0.78 0.15 55), oklch(0.58 0.12 60))" },
         ].map((book, i) => (
           <span key={i} className={cn("flex w-11 flex-col items-center gap-1.5 rounded-t-md px-1.5 pt-3", book.height)} style={{ background: book.bg }}>
-            <span className="h-0.5 w-full rounded bg-white/50" />
-            <span className="h-0.5 w-3/4 rounded bg-white/35" />
+            <span className="h-0.5 w-full rounded bg-on-scrim/50" />
+            <span className="h-0.5 w-3/4 rounded bg-on-scrim/35" />
           </span>
         ))}
       </div>
@@ -231,14 +231,14 @@ export function FortuneToolHero({ tab }: { tab: FortuneTab }) {
         : null;
 
   return (
-    <section ref={sectionRef} aria-labelledby="fortune-tool-hero-title" className="relative isolate mb-8 overflow-hidden sm:-mx-6 sm:-mt-6">
+    <section ref={sectionRef} aria-labelledby="fortune-tool-hero-title" className="relative isolate mb-8 overflow-hidden bg-scrim sm:-mx-6 sm:-mt-6">
       {/* 장면 레이어 — 관측소 밤 장면이 무대 전체를 채우고, 카피는 그 위에 뜬다. */}
       <div aria-hidden="true" className="absolute inset-0">
         <FortuneSceneArt theme={TOOL_STAGE_THEME[tab]} fill />
       </div>
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(100deg,oklch(0.11_0.03_280/0.5)_0%,oklch(0.11_0.03_280/0.16)_48%,transparent_75%),linear-gradient(to_top,oklch(0.11_0.03_280/0.42)_0%,transparent_42%)]"
+        className="absolute inset-0 bg-[linear-gradient(100deg,oklch(0.14_0.02_225/0.62)_0%,oklch(0.14_0.02_225/0.24)_48%,transparent_75%),linear-gradient(to_top,oklch(0.14_0.02_225/0.52)_0%,transparent_44%)]"
       />
       <div className="relative mx-auto grid w-full max-w-[1180px] grid-cols-1 gap-5 px-4 py-10 sm:px-6 lg:min-h-[460px] lg:grid-cols-[400px_minmax(0,1fr)] lg:py-12">
         {/* 왼쪽: 루나 패널 — 도구 말풍선·저장 상태·시작 CTA (장면 위 유리 섬) */}
@@ -247,14 +247,14 @@ export function FortuneToolHero({ tab }: { tab: FortuneTab }) {
             <span aria-hidden className="h-12 w-12 shrink-0 rounded-full" style={{ background: COMPANION_GRADIENT }} />
             <div>
               <h2 id="fortune-tool-hero-title" className="font-bold text-fg">루나 · {meta.labelKo}</h2>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-3">{meta.heroEn}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">{meta.heroEn}</p>
             </div>
           </div>
-          <p className="rounded-2xl rounded-tl-md border border-accent/25 bg-accent-soft/60 px-4 py-3 leading-relaxed text-fg-2">
+          <p className="rounded-2xl rounded-tl-md bg-accent-soft/75 px-4 py-3 leading-relaxed text-fg-2">
             {content.bubble}
           </p>
           {savedNote && (
-            <p className="rounded-xl border border-line bg-card/60 px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-fg-2">
+            <p className="rounded-xl bg-raised/70 px-3.5 py-2.5 text-xs font-semibold leading-relaxed text-fg-2">
               {savedNote}
             </p>
           )}
@@ -266,7 +266,7 @@ export function FortuneToolHero({ tab }: { tab: FortuneTab }) {
           >
             {content.ctaLabel} <ArrowRight size={16} />
           </button>
-          <p className="text-[11px] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             {content.needsBirth
               ? "생년월일은 이 기기에만 저장돼요. 계산도 이 기기에서만 이뤄져 서버로 보내지 않아요. 운세는 재미와 참고용이에요."
               : "운세는 재미와 참고용이에요. 계산 기준과 한계는 결과 아래에 밝혀요."}

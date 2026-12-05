@@ -41,7 +41,7 @@ export function StudioBg3dEnvironmentCameraButton({
       disabled={Boolean(blockedReason)} onClick={() => apply(camera)}
       className="inline-flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg shadow-sm hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
       {text}
-      {subject && <span className="max-w-24 text-balance text-[0.65rem] leading-tight text-fg-2">{subject}</span>}
+      {subject && <span className="max-w-24 text-balance text-xs leading-tight text-fg-2">{subject}</span>}
     </button>
   );
   return <>

@@ -76,7 +76,7 @@ export function StudioLayerEffectsStackPanel({
             type="button"
             onClick={() => handleAddEffect("glow")}
             aria-label="발광 효과 추가"
-            className="rounded bg-raised px-1.5 py-0.5 text-[0.62rem] font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
+            className="rounded bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
           >
             + 발광
           </button>
@@ -84,7 +84,7 @@ export function StudioLayerEffectsStackPanel({
             type="button"
             onClick={() => handleAddEffect("drop-shadow")}
             aria-label="그림자 효과 추가"
-            className="rounded bg-raised px-1.5 py-0.5 text-[0.62rem] font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
+            className="rounded bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
           >
             + 그림자
           </button>
@@ -92,7 +92,7 @@ export function StudioLayerEffectsStackPanel({
             type="button"
             onClick={() => handleAddEffect("relief")}
             aria-label="부조 효과 추가"
-            className="rounded bg-raised px-1.5 py-0.5 text-[0.62rem] font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
+            className="rounded bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
           >
             + 부조
           </button>
@@ -100,7 +100,7 @@ export function StudioLayerEffectsStackPanel({
             type="button"
             onClick={() => handleAddEffect("border")}
             aria-label="테두리 효과 추가"
-            className="rounded bg-raised px-1.5 py-0.5 text-[0.62rem] font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
+            className="rounded bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2 hover:bg-accent-soft hover:text-accent"
           >
             + 테두리
           </button>
@@ -108,7 +108,7 @@ export function StudioLayerEffectsStackPanel({
       </div>
 
       {stack.effects.length === 0 ? (
-        <div className="py-4 text-center text-[0.68rem] text-fg-3">
+        <div className="py-4 text-center text-xs text-fg-3">
           {subStatusText("studio.subStatus.effects.empty", "적용된 레이어 효과가 없어요. 위의 버튼으로 효과를 추가하세요.")}
         </div>
       ) : (
@@ -178,7 +178,7 @@ export function StudioLayerEffectsStackPanel({
                 </div>
 
                 {isExpanded && (
-                  <div className="border-t border-line/50 bg-raised/20 p-2 text-[0.68rem]">
+                  <div className="border-t border-line/50 bg-raised/20 p-2 text-xs">
                     {effect.kind === "glow" && (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
@@ -190,7 +190,7 @@ export function StudioLayerEffectsStackPanel({
                                 type: e.target.value as "outer" | "inner",
                               })
                             }
-                            className="rounded border border-line bg-card px-1 text-[0.65rem]"
+                            className="rounded border border-line bg-card px-1 text-xs"
                           >
                             <option value="outer">외곽 발광</option>
                             <option value="inner">내부 발광</option>
@@ -228,7 +228,7 @@ export function StudioLayerEffectsStackPanel({
                                   distance: Number(e.target.value),
                                 })
                               }
-                              className="w-12 rounded border border-line bg-card px-1 font-mono text-[0.65rem]"
+                              className="w-12 rounded border border-line bg-card px-1 font-mono text-xs"
                             />
                             <span>px</span>
                           </div>

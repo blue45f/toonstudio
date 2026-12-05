@@ -164,7 +164,7 @@ export function StudioVrmTexturePaintPanel({
           </span>
           <div className="min-w-0">
             <h3 className="text-sm font-bold text-fg">3D 표면 페인트</h3>
-            <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               모델 표면을 따라 직접 그리거나 ColorDrop으로 연결 영역을 채워요. 스포이드 버튼
               또는 Alt+클릭으로 선택한 채널 값을 가져오며, 결과는 삽입 이미지와 캡처에 바로 반영돼요.
             </p>
@@ -172,7 +172,7 @@ export function StudioVrmTexturePaintPanel({
         </div>
         <div
           className={cn(
-            "mt-3 flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-[0.68rem]",
+            "mt-3 flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-xs",
             status
               ? "border-accent/30 bg-accent-soft/35 text-fg-2"
               : "border-line bg-card/60 text-fg-3",
@@ -194,7 +194,7 @@ export function StudioVrmTexturePaintPanel({
         </div>
         {restoreError && onRetryRestore ? (
           <div
-            className="mt-2 flex items-start justify-between gap-3 rounded-lg border border-bad/45 bg-[oklch(0.66_0.20_25/0.10)] px-3 py-2.5 text-[0.68rem] text-fg-2"
+            className="mt-2 flex items-start justify-between gap-3 rounded-lg border border-bad/45 bg-[oklch(0.66_0.20_25/0.10)] px-3 py-2.5 text-xs text-fg-2"
             role="alert"
           >
             <span className="flex min-w-0 items-start gap-2 leading-relaxed">
@@ -227,7 +227,7 @@ export function StudioVrmTexturePaintPanel({
             aria-pressed={settings.tool === "surface-brush"}
             title="3D 모델 표면을 따라 직접 그려요. 필압과 기울기는 로컬 UV 브러시에 반영돼요."
             className={cn(
-              "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2 text-[0.68rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+              "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
               settings.tool === "surface-brush"
                 ? "border-accent/60 bg-accent-soft text-accent"
                 : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -242,7 +242,7 @@ export function StudioVrmTexturePaintPanel({
             aria-pressed={settings.tool === "fill"}
             title="표면의 비슷한 색 영역을 서버 전송 없이 로컬 Worker에서 채워요."
             className={cn(
-              "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2 text-[0.68rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+              "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
               settings.tool === "fill"
                 ? "border-accent/60 bg-accent-soft text-accent"
                 : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -253,7 +253,7 @@ export function StudioVrmTexturePaintPanel({
             ColorDrop
           </button>
         </div>
-        <p className="text-[0.64rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           {settings.tool === "surface-brush"
             ? "모델 위를 드래그해 직접 그려요. 필압은 굵기에 반영되고 한 번의 제스처가 하나의 실행 취소 단계가 돼요."
             : "표면을 한 번 눌러 채워요. 계산은 기기 안에서 처리되며 텍스처 경계를 넘어 번지지 않아요."}
@@ -263,7 +263,7 @@ export function StudioVrmTexturePaintPanel({
       <div
         id="vrm-surface-brush-capability-note"
         hidden={settings.tool !== "surface-brush"}
-        className="flex items-start gap-2 rounded-lg border border-accent/30 bg-accent-soft/35 px-3 py-2.5 text-[0.64rem] leading-relaxed text-fg-2"
+        className="flex items-start gap-2 rounded-lg border border-accent/30 bg-accent-soft/35 px-3 py-2.5 text-xs leading-relaxed text-fg-2"
         role="note"
         data-testid="vrm-surface-brush-capability"
       >
@@ -365,7 +365,7 @@ export function StudioVrmTexturePaintPanel({
             />
             <output
               htmlFor="vrm-surface-brush-size"
-              className="text-right text-[0.68rem] tabular-nums text-fg-3"
+              className="text-right text-xs tabular-nums text-fg-3"
             >
               {Math.round(settings.sizeTexels)} px
             </output>
@@ -391,7 +391,7 @@ export function StudioVrmTexturePaintPanel({
             />
             <output
               htmlFor="vrm-surface-brush-opacity"
-              className="text-right text-[0.68rem] tabular-nums text-fg-3"
+              className="text-right text-xs tabular-nums text-fg-3"
             >
               {Math.round(settings.opacity * 100)}%
             </output>
@@ -418,7 +418,7 @@ export function StudioVrmTexturePaintPanel({
             />
             <output
               htmlFor="vrm-surface-brush-flow"
-              className="text-right text-[0.68rem] tabular-nums text-fg-3"
+              className="text-right text-xs tabular-nums text-fg-3"
             >
               {Math.round(settings.tuning.flow * 100)}%
             </output>
@@ -445,7 +445,7 @@ export function StudioVrmTexturePaintPanel({
             />
             <output
               htmlFor="vrm-surface-brush-hardness"
-              className="text-right text-[0.68rem] tabular-nums text-fg-3"
+              className="text-right text-xs tabular-nums text-fg-3"
             >
               {Math.round(settings.tuning.hardness * 100)}%
             </output>
@@ -472,13 +472,13 @@ export function StudioVrmTexturePaintPanel({
             />
             <output
               htmlFor="vrm-surface-brush-min-size"
-              className="text-right text-[0.68rem] tabular-nums text-fg-3"
+              className="text-right text-xs tabular-nums text-fg-3"
             >
               {Math.round(settings.tuning.minSize * 100)}%
             </output>
           </label>
 
-          <p className="text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             현재 제품 경로는 round 촉과 혼색 없음만 지원해요. 미지원 촉·혼색은 자동 대체하지 않아요.
           </p>
         </div>
@@ -499,7 +499,7 @@ export function StudioVrmTexturePaintPanel({
             onChange={(event) =>
               onSettingsChange({ fillTolerance: Number(event.target.value) })}
           />
-          <output htmlFor="vrm-surface-fill-tolerance" className="text-right text-[0.68rem] tabular-nums text-fg-3">
+          <output htmlFor="vrm-surface-fill-tolerance" className="text-right text-xs tabular-nums text-fg-3">
             {Math.round(settings.fillTolerance)}
           </output>
         </label>
@@ -515,7 +515,7 @@ export function StudioVrmTexturePaintPanel({
                 type="button"
                 aria-pressed={settings.fillScope === scope}
                 className={cn(
-                  "min-h-11 rounded-lg border px-2 text-[0.66rem] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
+                  "min-h-11 rounded-lg border px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent",
                   settings.fillScope === scope
                     ? "border-accent/60 bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -526,7 +526,7 @@ export function StudioVrmTexturePaintPanel({
               </button>
             ))}
           </div>
-          <p className="text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3">
             {settings.fillScope === "contiguous"
               ? "누른 지점과 이어진 비슷한 색만 채워요."
               : "현재 텍스처 전체에서 비슷한 색을 찾아요. 떨어진 UV 조각도 함께 바뀔 수 있어요."}
@@ -539,7 +539,7 @@ export function StudioVrmTexturePaintPanel({
         <button
           type="button"
           disabled={disabled || strokeActive || !canUndo}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
           onClick={onUndo}
         >
           <Undo2 size={14} aria-hidden />
@@ -548,7 +548,7 @@ export function StudioVrmTexturePaintPanel({
         <button
           type="button"
           disabled={disabled || strokeActive || !canRedo}
-          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
           onClick={onRedo}
         >
           <Redo2 size={14} aria-hidden />
@@ -562,7 +562,7 @@ export function StudioVrmTexturePaintPanel({
             ? "한 번 더 누르면 선택한 텍스처를 원본으로 복원하고 편집 기록을 비워요."
             : "원본 복원은 되돌릴 수 없어요. 실수를 막기 위해 두 번 눌러 확인해요."}
           className={cn(
-            "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 text-[0.68rem] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+            "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40",
             resetArmed
               ? "border-bad/60 bg-[oklch(0.66_0.20_25/0.12)] text-bad"
               : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",

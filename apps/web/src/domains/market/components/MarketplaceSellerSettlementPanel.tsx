@@ -119,10 +119,10 @@ export function MarketplaceSellerSettlementPanel({
       aria-labelledby="seller-settlement-title"
       className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6"
     >
-      <p className="text-[0.65rem] font-black uppercase tracking-wide text-accent">
+      <p className="text-xs font-bold uppercase tracking-wide text-accent">
         SETTLEMENT
       </p>
-      <h2 id="seller-settlement-title" className="mt-2 text-2xl font-black tracking-tight text-fg">
+      <h2 id="seller-settlement-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
         {bt("판매자 정산", "Seller settlement")}
       </h2>
       <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -157,7 +157,7 @@ export function MarketplaceSellerSettlementPanel({
               [bt("보류", "On hold"), held],
             ] as const).map(([label, value]) => (
               <div key={label} className="rounded-xl border border-line bg-panel p-3">
-                <p className="text-[0.65rem] text-fg-3">{label}</p>
+                <p className="text-xs text-fg-3">{label}</p>
                 <b className="mt-1 block text-lg text-fg">
                   {value ? formatSettlementKrw(value.netAmountKrw) : "—"}
                 </b>
@@ -170,7 +170,7 @@ export function MarketplaceSellerSettlementPanel({
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="rounded-xl border border-line bg-panel p-3">
-              <p className="text-xs font-black text-fg-2">
+              <p className="text-xs font-bold text-fg-2">
                 {bt("이번 달 판매 (정산 전)", "This month's sales (before settlement)")}
               </p>
               <b className="mt-1 block text-lg text-fg">
@@ -184,7 +184,7 @@ export function MarketplaceSellerSettlementPanel({
               </span>
             </div>
             <div className="rounded-xl border border-line bg-panel p-3">
-              <p className="text-xs font-black text-fg-2">
+              <p className="text-xs font-bold text-fg-2">
                 {bt("정산 대기 중인 달", "Months awaiting settlement")}
               </p>
               {summary.awaitingSettlement.length === 0 ? (
@@ -208,7 +208,7 @@ export function MarketplaceSellerSettlementPanel({
 
       <div className="mt-5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-black text-fg">{bt("월별 정산 내역", "Monthly settlements")}</h3>
+          <h3 className="text-sm font-bold text-fg">{bt("월별 정산 내역", "Monthly settlements")}</h3>
           <button type="button" onClick={() => void refresh()} disabled={loading} className={buttonClass({ variant: "outline", size: "sm" })}>
             {bt("새로고침", "Refresh")}
           </button>
@@ -225,7 +225,7 @@ export function MarketplaceSellerSettlementPanel({
                   <b className="text-sm text-fg">
                     {row.period} · {formatSettlementKrw(row.netAmountKrw)}
                   </b>
-                  <span className={cn("rounded-full border px-3 py-1 text-xs font-black", settlementStatusTone(row.status))}>
+                  <span className={cn("rounded-full border px-3 py-1 text-xs font-bold", settlementStatusTone(row.status))}>
                     {row.statusLabel}
                   </span>
                 </div>

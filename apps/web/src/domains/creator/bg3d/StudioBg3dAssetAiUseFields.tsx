@@ -39,7 +39,7 @@ function RadioRow<V extends string>({
 }) {
   return (
     <fieldset className="mt-2 min-w-0 border-0 p-0">
-      <legend className="p-0 text-[0.68rem] font-bold text-fg-2">{legend}</legend>
+      <legend className="p-0 text-xs font-bold text-fg-2">{legend}</legend>
       <div className="mt-1 grid grid-cols-3 gap-1.5">
         {options.map((option) => (
           <label key={option.value} className="relative block">
@@ -53,7 +53,7 @@ function RadioRow<V extends string>({
             />
             <span
               className={cx(
-                "flex min-h-11 items-center justify-center rounded-lg border border-line bg-panel px-1.5 text-center text-[0.66rem] font-bold text-fg-2 transition-colors hover:bg-raised",
+                "flex min-h-11 items-center justify-center rounded-lg border border-line bg-panel px-1.5 text-center text-xs font-bold text-fg-2 transition-colors hover:bg-raised",
                 "peer-checked:border-accent/55 peer-checked:bg-accent-soft peer-checked:text-accent",
                 "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent",
               )}
@@ -87,7 +87,7 @@ export function StudioBg3dAssetAiUseFields({
   const groupId = useId();
   return (
     <div className="mt-2.5 rounded-lg border border-line bg-card/50 px-2.5 py-2">
-      <p className="text-[0.68rem] font-bold text-fg">AI 사용 표기 (선택)</p>
+      <p className="text-xs font-bold text-fg">AI 사용 표기 (선택)</p>
       <p className={cx("mt-0.5", NOTICE_TEXT)}>{STUDIO_BG3D_IMPORT_AI_FORM_HELP}</p>
       <p className={cx("mt-0.5", NOTICE_TEXT)}>{STUDIO_BG3D_IMPORT_AI_FORM_SCOPE_NOTICE}</p>
       <RadioRow

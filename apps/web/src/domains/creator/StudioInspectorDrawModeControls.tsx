@@ -88,11 +88,11 @@ export function StudioInspectorDrawModeControls({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-xs font-bold text-fg">픽셀 펜</span>
-              <span className="block text-[0.62rem] leading-relaxed text-fg-2">
+              <span className="block text-xs leading-relaxed text-fg-2">
                 안티앨리어싱 없는 원본 픽셀을 정확히 찍어요.
               </span>
             </span>
-            <span className="shrink-0 rounded-md border border-accent/35 bg-card px-1.5 py-1 text-[0.58rem] font-bold tabular-nums text-accent">
+            <span className="shrink-0 rounded-md border border-accent/35 bg-card px-1.5 py-1 text-xs font-bold tabular-nums text-accent">
               1px 고정
             </span>
           </div>
@@ -101,13 +101,13 @@ export function StudioInspectorDrawModeControls({
               <span
                 key={label}
                 title={description}
-                className="rounded-md border border-line/70 bg-card px-1.5 py-0.5 text-[0.56rem] font-bold tracking-[0.08em] text-fg-2"
+                className="rounded-md border border-line/70 bg-card px-1.5 py-0.5 text-xs font-bold tracking-[0.08em] text-fg-2"
               >
                 {label}
               </span>
             ))}
           </div>
-          <p className="mt-1.5 text-[0.62rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             필압, 스탬프, 선 보정, 대칭은 적용되지 않아요. 색상과 불투명도만 조절할 수 있어요.
           </p>
         </section>

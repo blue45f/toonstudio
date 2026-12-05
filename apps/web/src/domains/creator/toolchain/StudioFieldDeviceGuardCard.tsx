@@ -130,7 +130,7 @@ export function StudioFieldDeviceGuardCard({
         <span
           data-testid="device-guard-active-tier-badge"
           data-device-tier={activeTierId}
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold ${tierToneClass(activeTierId, true)}`}
+          className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold ${tierToneClass(activeTierId, true)}`}
         >
           {guardReport ? activePolicy.labelKo : "기기 역량 측정 중…"}
           {guardReport ? (
@@ -179,11 +179,11 @@ export function StudioFieldDeviceGuardCard({
                   <TierIcon tierId={tierId} />
                   <h4 className="text-xs font-semibold text-fg">{policy.labelKo}</h4>
                 </div>
-                <span className="rounded bg-card px-1.5 py-0.5 text-[10px] font-semibold text-fg-2">
+                <span className="rounded bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-2">
                   {isActive ? "현재 기기 적용" : policy.badgeKo}
                 </span>
               </div>
-              <ul className="mt-1 space-y-1 text-[11px] leading-4 text-fg-2">
+              <ul className="mt-1 space-y-1 text-xs leading-4 text-fg-2">
                 {policy.policiesKo.map((line) => (
                   <li key={line} className="flex gap-1.5">
                     <span aria-hidden="true" className="text-accent">•</span>
@@ -200,7 +200,7 @@ export function StudioFieldDeviceGuardCard({
       <details className="rounded-xl border border-line bg-card p-3" open>
         <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-xs font-semibold text-fg">
           <span>6대 최신 웹 API 지원 진단 (실측 기능 탐지 · UA 추측 없음)</span>
-          <span className="rounded bg-panel px-2 py-0.5 text-[11px] tabular-nums text-fg-2">
+          <span className="rounded bg-panel px-2 py-0.5 text-xs tabular-nums text-fg-2">
             지원 {guardReport?.supportedApiCount ?? 0}/6
           </span>
         </summary>
@@ -216,9 +216,9 @@ export function StudioFieldDeviceGuardCard({
               className="flex flex-col gap-1 rounded-lg border border-line bg-panel/70 p-2.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] font-semibold text-fg">{api.name}</span>
+                <span className="font-mono text-xs font-semibold text-fg">{api.name}</span>
                 <span
-                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold ${
                     api.supported
                       ? "bg-good/15 text-good"
                       : "bg-card text-fg-3 border border-line"
@@ -232,7 +232,7 @@ export function StudioFieldDeviceGuardCard({
                   {api.supported ? "지원" : "폴백"}
                 </span>
               </div>
-              <p className="text-[11px] leading-4 text-fg-2">
+              <p className="text-xs leading-4 text-fg-2">
                 {api.supported ? api.roleKo : api.fallbackKo}
               </p>
             </div>
@@ -252,7 +252,7 @@ export function StudioFieldDeviceGuardCard({
               <h4 className="text-xs font-semibold text-fg">
                 로컬 .psd 폴더 실시간 감시 브리지 (showDirectoryPicker + FileSystemObserver)
               </h4>
-              <p className="text-[11px] leading-4 text-fg-3">
+              <p className="text-xs leading-4 text-fg-3">
                 {guardReport?.folderWatchReasonKo
                   ?? "로컬 폴더 감시 지원 여부를 확인하는 중이에요."}
               </p>
@@ -290,7 +290,7 @@ export function StudioFieldDeviceGuardCard({
         </div>
 
         {watchStatusKo ? (
-          <p data-testid="psd-folder-watch-status" role="status" className="text-[11px] font-medium text-fg-2">
+          <p data-testid="psd-folder-watch-status" role="status" className="text-xs font-medium text-fg-2">
             {watchStatusKo}
           </p>
         ) : null}
@@ -298,7 +298,7 @@ export function StudioFieldDeviceGuardCard({
         {watchEvents.length > 0 ? (
           <ul
             data-testid="psd-folder-watch-events"
-            className="space-y-1 rounded-lg border border-line bg-panel p-2 text-[11px]"
+            className="space-y-1 rounded-lg border border-line bg-panel p-2 text-xs"
           >
             {watchEvents.map((ev) => (
               <li

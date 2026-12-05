@@ -357,15 +357,15 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Fingerprint className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("표본 머클 체크섬", "Sample Merkle Checksums")}
             </span>
-            <span data-testid="human-ink-gate-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold [word-break:keep-all] ${exportBlocked ? "border-bad bg-bad/10 text-bad" : "border-good bg-good-soft text-good"}`}>
+            <span data-testid="human-ink-gate-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold [word-break:keep-all] ${exportBlocked ? "border-bad bg-bad/10 text-bad" : "border-good bg-good-soft text-good"}`}>
               {exportBlocked ? <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               {gateBadgeText}
             </span>
-            <span data-testid="human-ink-crypto-scope-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-card px-2.5 py-0.5 font-mono text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span data-testid="human-ink-crypto-scope-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-card px-2.5 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums">
               <Lock className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               {pick("FNV-1a 64-bit 로컬 미리보기", "FNV-1a 64-bit Local Preview")}
             </span>
@@ -401,7 +401,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("3종 고정 표본 시나리오", "3 Fixed Sample Scenarios")}
           </h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${committedLedger.workId} · ${committedLedger.events.length} ${pick("리프", "leaves")}`}</span>
+          <span className="font-mono text-xs text-fg-3 tabular-nums">{`${committedLedger.workId} · ${committedLedger.events.length} ${pick("리프", "leaves")}`}</span>
         </div>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-3" role="group" aria-label={pick("원고 시나리오 선택", "Select manuscript scenario")}>
           {HUMAN_INK_SCENARIOS.map((sc) => {
@@ -412,7 +412,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
                 className={`flex min-h-11 flex-col items-start justify-between gap-1 rounded-xl border p-3 text-left transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised"}`}
               >
                 <span className="text-xs font-bold text-fg">{isEn ? sc.nameEn : sc.nameKo}</span>
-                <span className="text-[11px] leading-snug text-fg-2">{isEn ? sc.summaryEn : sc.summaryKo}</span>
+                <span className="text-xs leading-snug text-fg-2">{isEn ? sc.summaryEn : sc.summaryKo}</span>
               </button>
             );
           })}
@@ -446,7 +446,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
             <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
               <GitBranch className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("이진 머클 트리 & 순차 해시 체인", "Binary Merkle Tree & Hash Chain")}
             </h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`O(log N) = ${committedLedger.treeDepth} · ROOT ${committedLedger.merkleRootHex.slice(0, 10)}`}</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">{`O(log N) = ${committedLedger.treeDepth} · ROOT ${committedLedger.merkleRootHex.slice(0, 10)}`}</span>
           </div>
           <MerkleTreeHashChainSvg ledger={committedLedger} verification={verification} selectedLeafIndex={safeSelectedLeaf} proof={selectedProof} isEn={isEn} />
         </div>
@@ -455,34 +455,34 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">{pick("자가 신고 이벤트 구성 비율", "Self-Declared Event Ratios")}</h3>
-              <span className="font-mono text-[11px] text-fg-3 tabular-nums">{pick("픽셀 유출 0B", "0B Pixels")}</span>
+              <span className="font-mono text-xs text-fg-3 tabular-nums">{pick("픽셀 유출 0B", "0B Pixels")}</span>
             </div>
             <AuthorshipRatioGaugeSvg ledger={committedLedger} isEn={isEn} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-lg border border-line bg-card p-2.5">
-              <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("인간 작화 태그 비율", "Human-Tagged Event Ratio")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("인간 작화 태그 비율", "Human-Tagged Event Ratio")}</div>
               <div data-testid="human-ink-metric-human-ratio" className="mt-0.5 font-mono text-sm font-bold text-good tabular-nums">{`${summaryProof.humanInkStrokeRatioPercent}%`}</div>
-              <div className="font-mono text-[10px] text-fg-3 tabular-nums">{`${summaryProof.humanStrokeCount}/${summaryProof.totalEventCount} · ${summaryProof.meanPressureEntropyBits.toFixed(2)}b`}</div>
+              <div className="font-mono text-xs text-fg-3 tabular-nums">{`${summaryProof.humanStrokeCount}/${summaryProof.totalEventCount} · ${summaryProof.meanPressureEntropyBits.toFixed(2)}b`}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-2.5">
-              <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("절차적 CC0 · 3D", "Procedural CC0 · 3D")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("절차적 CC0 · 3D", "Procedural CC0 · 3D")}</div>
               <div data-testid="human-ink-metric-cc0-ratio" className="mt-0.5 font-mono text-sm font-bold text-accent tabular-nums">{`${summaryProof.proceduralCc0AssetRatioPercent}% / ${summaryProof.bg3dPlacementRatioPercent}%`}</div>
-              <div className="font-mono text-[10px] text-fg-3 tabular-nums">{`${pick("미검증 스캔", "Unverified")} ${summaryProof.unverifiedExternalScanCount}`}</div>
+              <div className="font-mono text-xs text-fg-3 tabular-nums">{`${pick("미검증 스캔", "Unverified")} ${summaryProof.unverifiedExternalScanCount}`}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-2.5">
-              <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("머클 무결성", "Merkle Integrity")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("머클 무결성", "Merkle Integrity")}</div>
               <div data-testid="human-ink-metric-integrity" className={`mt-0.5 font-mono text-xs font-bold tabular-nums ${verification.valid ? "text-good" : "text-bad"}`}>
                 {verification.valid ? pick("검증 통과 (0 변조)", "VERIFIED (0 Tamper)") : pick(`변조 적발 #${verification.firstTamperedIndex ?? 0}`, `TAMPER #${verification.firstTamperedIndex ?? 0}`)}
               </div>
-              <div className="truncate font-mono text-[10px] text-fg-3 tabular-nums">{verification.recomputedMerkleRootHex}</div>
+              <div className="truncate font-mono text-xs text-fg-3 tabular-nums">{verification.recomputedMerkleRootHex}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-2.5">
-              <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("Rights-BOM 게이트", "Rights-BOM Gate")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("Rights-BOM 게이트", "Rights-BOM Gate")}</div>
               <div data-testid="human-ink-metric-bom-gate" className={`mt-0.5 font-mono text-xs font-bold tabular-nums ${exportBlocked ? "text-bad" : "text-good"}`}>
                 {exportBlocked ? pick("차단 (Fail-Closed)", "BLOCKED") : pick("출고 허용", "ALLOWED")}
               </div>
-              <div className="truncate font-mono text-[10px] text-fg-3 tabular-nums">{rightsBomGate.status}</div>
+              <div className="truncate font-mono text-xs text-fg-3 tabular-nums">{rightsBomGate.status}</div>
             </div>
           </div>
         </div>
@@ -502,14 +502,14 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
                   className={`flex min-h-11 flex-col items-start gap-1 rounded-lg border px-2.5 py-2 text-left transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${isAlert ? "border-bad bg-bad/10 text-fg" : isSelected ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised"}`}
                 >
                   <div className="flex w-full items-center justify-between gap-1">
-                    <span className="font-mono text-[11px] font-bold tabular-nums">{`#${idx} · ${ev.eventId}`}</span>
-                    <span className="font-mono text-[10px] text-fg-3 tabular-nums">{(committedLedger.leafHashes[idx] ?? "").slice(0, 8)}</span>
+                    <span className="font-mono text-xs font-bold tabular-nums">{`#${idx} · ${ev.eventId}`}</span>
+                    <span className="font-mono text-xs text-fg-3 tabular-nums">{(committedLedger.leafHashes[idx] ?? "").slice(0, 8)}</span>
                   </div>
-                  <div className="flex w-full flex-wrap items-center justify-between gap-1 text-[10px] text-fg-2">
+                  <div className="flex w-full flex-wrap items-center justify-between gap-1 text-xs text-fg-2">
                     <span>{isEn ? KIND_LABELS[ev.kind].en : KIND_LABELS[ev.kind].ko}</span>
                     <span className="font-mono tabular-nums">{`H ${ev.pressureEntropyBits.toFixed(2)}b · V ${ev.velocityVariance.toFixed(2)}`}</span>
                   </div>
-                  <span className="truncate text-[10px] text-fg-3">{`${ev.toolLabel} · ${isEn ? LICENSE_LABELS[ev.licenseClass].en : LICENSE_LABELS[ev.licenseClass].ko}`}</span>
+                  <span className="truncate text-xs text-fg-3">{`${ev.toolLabel} · ${isEn ? LICENSE_LABELS[ev.licenseClass].en : LICENSE_LABELS[ev.licenseClass].ko}`}</span>
                 </button>
               );
             })}
@@ -519,15 +519,15 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
         <div data-testid="human-ink-inclusion-proof-card" className="space-y-2.5 rounded-xl border border-line bg-raised p-3.5 lg:col-span-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">{pick(`O(log N) 머클 포함 증명 (리프 #${safeSelectedLeaf})`, `O(log N) Merkle Inclusion Proof (Leaf #${safeSelectedLeaf})`)}</h3>
-            <span data-testid="human-ink-proof-status-pill" className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${selectedProofVerification?.valid ? "border-good bg-good-soft text-good" : "border-bad bg-bad/10 text-bad"}`}>
+            <span data-testid="human-ink-proof-status-pill" className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-xs font-bold tabular-nums ${selectedProofVerification?.valid ? "border-good bg-good-soft text-good" : "border-bad bg-bad/10 text-bad"}`}>
               {selectedProofVerification?.valid ? <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> : <XCircle className="h-3 w-3" aria-hidden="true" />}
               {selectedProofVerification?.valid ? pick("증명 일치", "PROOF VALID") : pick("증명 실패", "PROOF FAILED")}
               {proofCheckCount > 0 ? ` · #${proofCheckCount}` : ""}
             </span>
           </div>
           {selectedProof && selectedProofVerification ? (
-            <div className="space-y-2 text-[11px]">
-              <div className="rounded-lg border border-line bg-card p-2 font-mono text-[10px] text-fg-2 tabular-nums">
+            <div className="space-y-2 text-xs">
+              <div className="rounded-lg border border-line bg-card p-2 font-mono text-xs text-fg-2 tabular-nums">
                 <div>{`LEAF  : ${selectedProof.leafHashHex}`}</div>
                 <div>{`CALC  : ${selectedProofVerification.computedRootHex}`}</div>
                 <div>{`SEALED: ${selectedProofVerification.expectedRootHex}`}</div>
@@ -535,7 +535,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
               </div>
               <ol className="space-y-1" data-testid="human-ink-proof-siblings-list">
                 {selectedProof.siblings.map((step) => (
-                  <li key={`sib-${step.level}`} className="flex items-center justify-between gap-2 rounded-md border border-line bg-card px-2 py-1 font-mono text-[10px] text-fg-2 tabular-nums">
+                  <li key={`sib-${step.level}`} className="flex items-center justify-between gap-2 rounded-md border border-line bg-card px-2 py-1 font-mono text-xs text-fg-2 tabular-nums">
                     <span>{`LV${step.level} · ${step.position.toUpperCase()}${step.duplicated ? " (DUP)" : ""}`}</span>
                     <span>{step.siblingHashHex}</span>
                   </li>
@@ -544,7 +544,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
             </div>
           ) : null}
           {tamperResult ? (
-            <div data-testid="human-ink-tamper-detail-alert" role="alert" className="rounded-lg border border-bad bg-bad/10 px-2.5 py-2 text-[11px] text-bad [word-break:keep-all]">
+            <div data-testid="human-ink-tamper-detail-alert" role="alert" className="rounded-lg border border-bad bg-bad/10 px-2.5 py-2 text-xs text-bad [word-break:keep-all]">
               {isEn ? tamperResult.mutationSummaryEn : tamperResult.mutationSummaryKo}
             </div>
           ) : null}
@@ -565,10 +565,10 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
 
         <div data-testid="human-ink-bom-gate-reason" className={`rounded-lg border px-3 py-2 text-xs leading-relaxed [word-break:keep-all] ${exportBlocked ? "border-bad bg-bad/10 text-bad" : "border-good bg-good-soft text-good"}`}>
           <p className="font-semibold">{verification.tampered ? (isEn ? verification.detailEn : verification.detailKo) : (isEn ? rightsBomGate.gateReasonEn : rightsBomGate.gateReasonKo)}</p>
-          <p className="mt-0.5 text-[11px] opacity-90">{isEn ? rightsBomGate.redistributionPolicyEn : rightsBomGate.redistributionPolicyKo}</p>
+          <p className="mt-0.5 text-xs opacity-90">{isEn ? rightsBomGate.redistributionPolicyEn : rightsBomGate.redistributionPolicyKo}</p>
         </div>
 
-        <div data-testid="human-ink-honest-scope-notice" className="flex items-start gap-2 rounded-lg border border-warn bg-warning-soft px-3 py-2 text-[11px] leading-relaxed text-warn [word-break:keep-all]">
+        <div data-testid="human-ink-honest-scope-notice" className="flex items-start gap-2 rounded-lg border border-warn bg-warning-soft px-3 py-2 text-xs leading-relaxed text-warn [word-break:keep-all]">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             {pick(
@@ -579,7 +579,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
         </div>
 
         {jsonDrawerOpen ? (
-          <pre data-testid="human-ink-json-preview" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+          <pre data-testid="human-ink-json-preview" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
             {showSnapshot && exportOperation.snapshot ? exportOperation.snapshot.json : c2paJsonText}
           </pre>
         ) : null}

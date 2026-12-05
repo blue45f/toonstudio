@@ -131,7 +131,7 @@ export function StudioDialogueSuggestPanel({
         placeholder={translateCurrentStaticSourceText("domains.creator.StudioDialogueSuggestPanel", "ko", "예: 오랜만에 만난 옛 친구를 알아보고 반가워하는 장면")}
         rows={2}
         disabled={busy}
-        className="h-14 w-full resize-none rounded-md border border-line bg-panel px-2 py-1 text-[0.65rem] leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent disabled:opacity-60"
+        className="h-14 w-full resize-none rounded-md border border-line bg-panel px-2 py-1 text-xs leading-snug text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent disabled:opacity-60"
       />
 
       {answerTuning && onAnswerTuningChange ? (
@@ -139,7 +139,7 @@ export function StudioDialogueSuggestPanel({
       ) : null}
 
       {hasContext && (
-        <label className="flex items-center gap-1.5 text-[0.63rem] text-fg-3">
+        <label className="flex items-center gap-1.5 text-xs text-fg-3">
           <input
             type="checkbox"
             checked={includeContext}
@@ -197,7 +197,7 @@ export function StudioDialogueSuggestPanel({
               <p
                 role="status"
                 data-testid="dialogue-suggest-target-lock-banner"
-                className="rounded-lg border border-accent/40 bg-accent-soft/40 px-2.5 py-2 text-[0.65rem] font-semibold leading-relaxed text-fg [word-break:keep-all]"
+                className="rounded-lg border border-accent/40 bg-accent-soft/40 px-2.5 py-2 text-xs font-semibold leading-relaxed text-fg [word-break:keep-all]"
               >
                 다른 컷으로 이동했지만 적용 대상은 원래 선택한{" "}
                 <strong>{lockedTarget.pageLabel ?? "원본 컷"}</strong> 말풍선에 고정되어 있어요.
@@ -206,7 +206,7 @@ export function StudioDialogueSuggestPanel({
             {effectiveOriginalText ? (
               <div
                 data-testid="dialogue-suggest-original-box"
-                className="rounded-lg border border-line bg-panel px-2.5 py-2 text-[0.65rem] leading-relaxed [word-break:keep-all]"
+                className="rounded-lg border border-line bg-panel px-2.5 py-2 text-xs leading-relaxed [word-break:keep-all]"
               >
                 <span className="font-bold text-fg-3">
                   원문 비교 ({lockedTarget?.pageLabel ?? "선택한 말풍선"})
@@ -221,8 +221,8 @@ export function StudioDialogueSuggestPanel({
               const enPreview = globalPreview.find((entry) => entry.locale === "en");
               return (
                 <div key={`${i}-${line}`} className="flex flex-col gap-1 rounded-lg border border-line bg-card/70 p-2">
-                  <p className="whitespace-pre-wrap text-[0.68rem] leading-relaxed text-fg-2">{line}</p>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[0.58rem] text-fg-3">
+                  <p className="whitespace-pre-wrap text-xs leading-relaxed text-fg-2">{line}</p>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-fg-3">
                     <span className="rounded bg-panel px-1.5 py-0.5 font-medium">
                       모바일 가독성 {readability.mobileReadabilityScore}점 · 권장 말풍선 {readability.recommendedBubbleCount}개
                     </span>
@@ -236,14 +236,14 @@ export function StudioDialogueSuggestPanel({
                     <button
                       type="button"
                       onClick={() => onAddToScript(candidate)}
-                      className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-panel px-2 py-1 text-[0.63rem] font-medium text-fg-2 transition-colors hover:bg-raised"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised"
                     >
                       <Plus size={11} /> {translateCurrentStaticSourceText("domains.creator.StudioDialogueSuggestPanel", "ko", "대사 스크립트에 추가")}</button>
                     {effectiveCanInsert && (
                       <button
                         type="button"
                         onClick={() => onInsertToSelected(candidate)}
-                        className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-panel px-2 py-1 text-[0.63rem] font-medium text-fg-2 transition-colors hover:bg-raised"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium text-fg-2 transition-colors hover:bg-raised"
                       >
                         <MessageSquareQuote size={11} />{" "}
                         {switchedAwayFromLockedTarget && lockedTarget?.pageLabel
@@ -259,7 +259,7 @@ export function StudioDialogueSuggestPanel({
         )}
       </div>
 
-      <p className="text-[0.6rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {translateCurrentStaticSourceText("domains.creator.StudioDialogueSuggestPanel", "ko", "여러 개의 초안 후보예요 — 마음에 드는 걸 골라 다듬어 쓰세요. &quot;대사 스크립트에 추가&quot;는 말풍선 탭의 &quot;대사 한 번에&quot; 입력창에 채워 넣어요.")}</p>
     </div>
   );

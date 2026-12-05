@@ -1,6 +1,6 @@
 import { engagementStatusText } from "./engagement-status-i18n";
 import { r44EngagementStatusText } from "./r44-cat1-status-i18n";
-import { BellOff, FileSpreadsheet, Search, Sparkles } from "lucide-react";
+import { BellOff, FileSpreadsheet, Search, Compass } from "lucide-react";
 import { useMemo, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -9,6 +9,7 @@ import {
   NOTIFICATION_CATEGORY_META,
   NOTIFICATION_CATEGORY_ORDER,
 } from "./notification-categories";
+import { buildNotificationSettingsCsv } from "./notification-settings-csv";
 import { useRoleNotificationSettings } from "./use-role-notification-settings";
 
 import type { EngagementNotificationCategory } from "./engagement-model";
@@ -28,26 +29,6 @@ const ESSENTIAL_CATEGORIES: ReadonlySet<EngagementNotificationCategory> = new Se
   "production",
   "system",
 ]);
-
-function escapeCsvCell(value: string | boolean): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildNotificationSettingsCsv(
-  categorySettings: Readonly<Partial<Record<EngagementNotificationCategory, boolean>>>,
-): string {
-  const header = ["카테고리 키", "이름", "설명", "수신 상태"];
-  const rows = NOTIFICATION_CATEGORY_ORDER.map((category) => {
-    const meta = NOTIFICATION_CATEGORY_META[category];
-    const enabled = categorySettings[category] !== false;
-    return [category, meta.label, meta.description, enabled ? "켜짐" : "꺼짐"]
-      .map(escapeCsvCell)
-      .join(",");
-  });
-  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...rows].join("\r\n")}`;
-}
 
 function useEngagementHydrated(): boolean {
   return useSyncExternalStore(
@@ -139,7 +120,7 @@ function RoleNotificationSummary() {
     <section aria-label="직군 알림 안내" className="mt-4 rounded-2xl border border-line bg-panel/60 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-black text-fg">직군 알림 (제작 알림에 함께 적용)</h2>
+          <h2 className="text-sm font-bold text-fg">직군 알림 (제작 알림에 함께 적용)</h2>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">
             종류별 설정과 직군 알림은 함께 적용돼요. 어느 한쪽에서 끈 알림은 목록과 알림 뱃지에서 숨겨지고,
             저장된 알림은 삭제되지 않아요.
@@ -271,7 +252,7 @@ export function NotificationSettingsPage() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-3xl">
             <p className="eyebrow text-accent">NOTIFICATION SETTINGS</p>
-            <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">알림 설정</h1>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">알림 설정</h1>
             <p className="mt-3 text-sm leading-7 text-fg-2">
               어떤 알림을 받을지 종류별로 정해요. 여기서 끈 종류는 알림 센터 목록과 알림 뱃지에서
               숨겨지지만, 이미 받은 알림이 삭제되지는 않아요. 제작 알림에는 아래 직군 알림 설정도
@@ -290,7 +271,7 @@ export function NotificationSettingsPage() {
       <section aria-label="알림 종류별 설정" className="rounded-2xl border border-line bg-panel/60 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-black text-fg">종류별 알림 받기</h2>
+            <h2 className="text-sm font-bold text-fg">종류별 알림 받기</h2>
             <p className="mt-1 text-xs leading-5 text-fg-3">
               끄면 해당 종류의 알림은 목록과 알림 뱃지에서 숨겨져요. 저장된 알림은 삭제되지 않아요.
             </p>
@@ -320,7 +301,7 @@ export function NotificationSettingsPage() {
               onClick={applyEssentialPreset}
               className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1" })}
             >
-              <Sparkles size={13} aria-hidden="true" />
+              <Compass size={13} aria-hidden="true" />
               핵심만 받기
             </button>
             <button

@@ -31,7 +31,7 @@ export function StudioBg3dParticleVfxPanel({
     { id: "rain-splashes", icon: CloudRain, label: "비와 물보라", sublabel: "우천/클라이맥스", color: "#60a5fa" },
     { id: "snow-blizzard", icon: Snowflake, label: "눈보라", sublabel: "겨울/서스펜스", color: "#e2e8f0" },
     { id: "fire-embers", icon: Flame, label: "불꽃 파편", sublabel: "전투/화재씬", color: "#f97316" },
-    { id: "action-speed-lines", icon: Zap, label: "3D 스피드 라인", sublabel: "타격/돌진", color: "#a855f7" },
+    { id: "action-speed-lines", icon: Zap, label: "3D 스피드 라인", sublabel: "타격/돌진", color: "#0ea5e9" },
     { id: "atmospheric-dust", icon: Sun, label: "공간 먼지/틴들", sublabel: "햇살/유적지", color: "#facc15" },
   ];
 
@@ -45,7 +45,7 @@ export function StudioBg3dParticleVfxPanel({
   return (
     <div className="flex flex-col gap-3 p-3 text-xs text-fg">
       <div>
-        <span className="mb-1.5 block text-[0.7rem] font-semibold text-fg-2">
+        <span className="mb-1.5 block text-xs font-semibold text-fg-2">
           웹툰 3D 파티클 & 대기 이펙트 프리셋
         </span>
         <div className="grid grid-cols-2 gap-1.5">
@@ -58,7 +58,7 @@ export function StudioBg3dParticleVfxPanel({
                 type="button"
                 disabled={disabled}
                 onClick={() => handleSelect(item.id)}
-                className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-all ${
+                className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-[background-color,border-color,color,transform,opacity] ${
                   isSelected
                     ? "border-accent bg-accent/15 text-accent shadow-sm"
                     : "border-line bg-card text-fg hover:bg-raised"
@@ -71,8 +71,8 @@ export function StudioBg3dParticleVfxPanel({
                   <Icon className="size-4" />
                 </div>
                 <div className="flex flex-col overflow-hidden">
-                  <span className="truncate text-[0.68rem] font-bold">{item.label}</span>
-                  <span className="truncate text-[0.6rem] text-fg-3">{item.sublabel}</span>
+                  <span className="truncate text-xs font-bold">{item.label}</span>
+                  <span className="truncate text-xs text-fg-3">{item.sublabel}</span>
                 </div>
               </button>
             );
@@ -84,17 +84,17 @@ export function StudioBg3dParticleVfxPanel({
       {currentCfg && (
         <div className="flex flex-col gap-2 rounded-lg border border-line/70 bg-card p-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-[0.68rem] font-bold text-fg">{currentCfg.name}</span>
+            <span className="text-xs font-bold text-fg">{currentCfg.name}</span>
             <span
               className="size-3 rounded-full border border-line"
               style={{ backgroundColor: currentCfg.baseColor }}
             />
           </div>
-          <p className="text-[0.62rem] text-fg-3">{currentCfg.description}</p>
+          <p className="text-xs text-fg-3">{currentCfg.description}</p>
 
           <div className="mt-1 flex flex-col gap-2 border-t border-line/50 pt-2">
             <div className="flex items-center justify-between">
-              <span className="text-[0.68rem] text-fg-2">발생 밀도 (Density):</span>
+              <span className="text-xs text-fg-2">발생 밀도 (Density):</span>
               <div className="flex items-center gap-2">
                 <input
                   type="range"
@@ -112,7 +112,7 @@ export function StudioBg3dParticleVfxPanel({
             </div>
 
             <div className="flex items-center justify-between">
-              <span className="text-[0.68rem] text-fg-2">바람 세기 (Wind):</span>
+              <span className="text-xs text-fg-2">바람 세기 (Wind):</span>
               <div className="flex items-center gap-2">
                 <input
                   type="range"

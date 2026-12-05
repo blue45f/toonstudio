@@ -87,7 +87,7 @@ export function EngineeringStatusBadge({
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 font-display text-[0.66rem] font-bold",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 font-display text-xs font-bold",
         STATUS_STYLES[status],
         className,
       )}
@@ -103,7 +103,7 @@ function StepMark({ step, active }: { readonly step: number; readonly active: bo
   return (
     <span
       className={cx(
-        "grid size-6 shrink-0 place-items-center rounded-full font-display text-[0.7rem] font-black",
+        "grid size-6 shrink-0 place-items-center rounded-full font-display text-xs font-bold",
         active ? "bg-accent text-on-accent" : "bg-accent-soft text-accent",
       )}
       aria-hidden="true"
@@ -144,7 +144,7 @@ export function EngineeringTechNav({ className }: { readonly className?: string 
               aria-labelledby={labelId}
               className={cx("flex shrink-0 items-center gap-1", groupIndex > 0 && "border-l border-line/70 pl-2")}
             >
-              <span id={labelId} className="px-2 font-display text-[0.68rem] font-black uppercase tracking-[0.12em] text-fg-3">
+              <span id={labelId} className="px-2 font-display text-xs font-bold uppercase tracking-[0.12em] text-fg-3">
                 {bi(group.label.ko, group.label.en)}
               </span>
               {pages.map((page) => {
@@ -186,7 +186,7 @@ function AtlasTocGroups({ currentId }: { readonly currentId: EngineeringPageId }
         const pages = hubTrackRegistryPages(track);
         return (
           <div key={track.id} className="rounded-2xl border border-line/60 bg-card/55 p-2">
-            <p className="px-2 py-1 font-display text-[0.68rem] font-black tracking-[0.04em] text-fg-3">
+            <p className="px-2 py-1 font-display text-xs font-bold tracking-[0.04em] text-fg-3">
               {formatI18nTemplate(String(bi("트랙 {value0} · {value1}", "Track {value0} · {value1}")), {
                 value0: track.number,
                 value1: bi(track.label.ko, track.label.en),
@@ -249,7 +249,7 @@ function EngineeringCatalogMenu({ currentId }: { readonly currentId: Engineering
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-3 text-sm font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
         <span>{bi("기술 문서 메뉴와 목차", "Documents & index")}</span>
         <span className="flex min-w-0 items-center gap-2 text-xs text-fg-2">
-          <span className="hidden rounded-full border border-line bg-card px-2 py-0.5 text-[0.68rem] font-bold text-fg-3 sm:inline-flex">
+          <span className="hidden rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-3 sm:inline-flex">
             {formatI18nTemplate(String(bi("트랙 {value0} · {value1}", "Track {value0} · {value1}")), {
               value0: currentTrack.number,
               value1: bi(currentTrack.label.ko, currentTrack.label.en),
@@ -309,7 +309,7 @@ function nextEngineeringPage(id: EngineeringPageId): EngineeringPageEntry | unde
 function PageGuide({ page }: { readonly page: EngineeringPageEntry }) {
   const next = nextEngineeringPage(page.id);
   if (!page.question && !page.audience) return null;
-  const labelClass = "text-[0.7rem] font-black uppercase tracking-[0.06em] text-fg-3";
+  const labelClass = "text-xs font-bold uppercase tracking-[0.06em] text-fg-3";
   return (
     <dl className="mt-6 grid max-w-3xl gap-x-6 gap-y-2 rounded-2xl border border-line/70 bg-panel/55 px-4 py-3.5 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-3">
       {page.question ? (
@@ -328,7 +328,7 @@ function PageGuide({ page }: { readonly page: EngineeringPageEntry }) {
       <dd className="leading-6 text-fg-2">
         <Link
           href={next ? next.href : "/about/technology"}
-          className="inline-flex min-h-11 min-w-11 items-center gap-1.5 font-black text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="inline-flex min-h-11 min-w-11 items-center gap-1.5 font-bold text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           {next ? bi(next.label.ko, next.label.en) : bi("기술 허브로 돌아가 다른 길 고르기", "Back to the hub to pick another route")}
           <ArrowRight size={14} aria-hidden="true" />
@@ -360,7 +360,7 @@ function EngineeringPageHeroArt({ page }: { readonly page: EngineeringPageEntry 
         decoding="async"
         onError={() => setStage(fallback ? "gone" : "fallback")}
       />
-      <figcaption className="absolute bottom-3 left-3 rounded-full bg-canvas/75 px-2.5 py-1 text-[0.65rem] font-semibold text-fg backdrop-blur-sm">
+      <figcaption className="absolute bottom-3 left-3 rounded-full bg-canvas/75 px-2.5 py-1 text-xs font-semibold text-fg backdrop-blur-sm">
         {bi("아키텍처 설명 장면 일러스트", "Architecture overview scene illustration")}
       </figcaption>
     </figure>
@@ -413,7 +413,7 @@ export function EngineeringPageIntro({
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-4 sm:py-5">
         <div className="min-w-0">
           <p className="eyebrow text-accent">{eyebrow}</p>
-          <h1 className="mt-1 text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">{title}</h1>
+          <h1 className="mt-1 text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">{title}</h1>
         </div>
         {aside ? <div className="shrink-0">{aside}</div> : null}
         <p className="col-span-full max-w-3xl text-sm leading-6 text-fg-2">{description}</p>
@@ -426,17 +426,17 @@ export function EngineeringPageIntro({
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {page?.step ? (
-            <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-black text-accent">
+            <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
               {formatI18nTemplate(String(bi("발표 동선 {value0}/5", "Talk path {value0}/5")), { value0: page.step })}
             </span>
           ) : page && group ? (
-            <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-raised px-2.5 py-1 text-xs font-black text-fg-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">
               {bi(`${group.label.ko} · ${page.label.ko}`, `${group.label.en} · ${page.label.en}`)}
             </span>
           ) : null}
           <p className="eyebrow text-accent">{eyebrow}</p>
         </div>
-        <h1 className="mt-4 max-w-4xl text-balance break-keep text-3xl font-black tracking-tight text-fg sm:text-5xl">
+        <h1 className="mt-4 max-w-4xl text-balance break-keep text-3xl font-bold tracking-tight text-fg sm:text-5xl">
           {title}
         </h1>
         <p className="mt-5 max-w-3xl text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">{description}</p>
@@ -498,7 +498,7 @@ function PagerCard({
         {next ? <ArrowRight size={14} aria-hidden="true" /> : <ArrowLeft size={14} aria-hidden="true" />}
         {next ? bi("다음 글", "Next article") : bi("이전 글", "Previous article")}
       </span>
-      <span className={cx("inline-flex items-center gap-2 text-lg font-black text-fg group-hover:text-accent", next && "sm:flex-row-reverse")}>
+      <span className={cx("inline-flex items-center gap-2 text-lg font-bold text-fg group-hover:text-accent", next && "sm:flex-row-reverse")}>
         {page.step ? <StepMark step={page.step} active={next} /> : <Icon size={18} aria-hidden="true" />}
         {bi(page.label.ko, page.label.en)}
       </span>
@@ -534,7 +534,7 @@ function HubCard({ alignEnd = false }: { readonly alignEnd?: boolean }) {
         <LayoutGrid size={14} aria-hidden="true" />
         {bi("기술 허브", "Engineering hub")}
       </span>
-      <span className="text-lg font-black text-fg group-hover:text-accent">{bi("읽는 길 모두 보기", "See every reading route")}</span>
+      <span className="text-lg font-bold text-fg group-hover:text-accent">{bi("읽는 길 모두 보기", "See every reading route")}</span>
       <span className="text-sm leading-6 text-fg-2">{bi("네 트랙과 3분, 15분, 30분 읽기 코스를 한 화면에서 고릅니다.", "Pick one of the four tracks or a 3/15/30-minute reading course on one screen.")}</span>
     </Link>
   );

@@ -234,7 +234,7 @@ export function StudioAi3dGenerationPanel({
       <header>
         <h3 className="text-sm font-bold">{translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "AI 3D 생성")}</h3>
         <StudioAiConnectionBadge kind="provider-ready" detail="주입된 3D 생성 클라이언트(Hyper3D/Rodin 개인 키)로 잡을 제출해요. 키가 없으면 이 패널은 상위에서 고지로 대체돼요." className="mt-1" />
-        <p className="mt-1 text-[0.63rem] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           {translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "입력은 실행 전 확인 후 Hyper3D/Rodin으로 전송돼요. 통합 AI 설정의 개인 키만 요청 단위로 사용하며 브라우저 번들, 작업 기록, 오류 로그에 저장하지 않아요.")}</p>
       </header>
 
@@ -295,7 +295,7 @@ export function StudioAi3dGenerationPanel({
       ) : null}
 
       {mode !== "text-to-3d" ? (
-        <p className={`rounded-lg border px-2.5 py-2 text-[0.63rem] leading-relaxed ${inputWithinBudget ? "border-line bg-panel/50 text-fg-3" : "border-bad/35 bg-bad/10 text-bad"}`}>
+        <p className={`rounded-lg border px-2.5 py-2 text-xs leading-relaxed ${inputWithinBudget ? "border-line bg-panel/50 text-fg-3" : "border-bad/35 bg-bad/10 text-bad"}`}>
           현재 전송 방식은 선택한 이미지와 모델 합계 10MB까지 지원해요. 선택됨 {(inputBytes / 1024 / 1024).toFixed(1)}MB / 10MB.
           서버 AI 인라인 전송은 10MB 계약으로 제한되지만, 더 큰 3D 모델(최대 {local3dLimitLabel})은 3D 배경·VRM 라이브러리에서 로컬 OPFS 우선으로 즉시 작업할 수 있어요.
         </p>
@@ -333,7 +333,7 @@ export function StudioAi3dGenerationPanel({
         </div>
       </details>
 
-      <div className="rounded-lg border border-warn/30 bg-warn/10 p-2 text-[0.63rem] leading-relaxed text-fg-2">
+      <div className="rounded-lg border border-warn/30 bg-warn/10 p-2 text-xs leading-relaxed text-fg-2">
         <strong>{translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "실행 전 확인")}</strong> {translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "· 외부 전송 있음 · 예상 비용 ")}{preset === "quality" ? translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "높음") : preset === "blockout" ? translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "낮음") : translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "보통")} {translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "· 결과 URL은 장기 저장하지 않고 서버가 즉시 내부 자산 revision으로 수집해요.")}</div>
 
       <div className="flex flex-wrap gap-2">
@@ -359,7 +359,7 @@ export function StudioAi3dGenerationPanel({
       {job?.state === "ready" && job.artifactRevision ? (
         <div className="grid gap-2 rounded-xl border border-good/35 bg-good/10 p-3">
           <strong className="text-xs text-good">{translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "검증된 GLB revision 준비 완료")}</strong>
-          <span className="break-all font-mono text-[0.58rem] text-fg-3">{job.artifactRevision.contentHashSha256}</span>
+          <span className="break-all font-mono text-xs text-fg-3">{job.artifactRevision.contentHashSha256}</span>
           <div className="flex flex-wrap gap-2">
             {onInsertArtifact ? <button type="button" onClick={() => void withArtifact(onInsertArtifact)} className="min-h-11 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent">{translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "장면에 삽입")}</button> : null}
             {onSaveArtifact ? <button type="button" onClick={() => void withArtifact(onSaveArtifact)} className="min-h-11 rounded-lg border border-line px-3 text-xs font-bold">{translateCurrentStaticSourceText("domains.creator.ai.StudioAi3dGenerationPanel", "ko", "소재로 저장")}</button> : null}

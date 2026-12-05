@@ -87,7 +87,7 @@ export function PersonalCloudUploadActions({
       </div>
       {progress ? (
         <div className="mt-3 rounded-xl border border-accent/25 bg-accent-soft/15 px-3 py-2.5">
-          <div className="flex items-center justify-between gap-3 text-[0.68rem] font-bold text-fg-2">
+          <div className="flex items-center justify-between gap-3 text-xs font-bold text-fg-2">
             <span>{phaseLabel(progress.phase, bt)}</span>
             <span>{percentage(progress)}%</span>
           </div>

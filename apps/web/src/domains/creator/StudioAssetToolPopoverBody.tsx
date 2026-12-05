@@ -219,14 +219,14 @@ export function StudioAssetToolPopoverBody({
               {(menu === "elements" || menu === "sticker") && <StudioCharmBarToggleButton className="mb-2" />}
               {menu === "template" && (
                 <div className="grid gap-1.5 lg:max-h-80 lg:overflow-y-auto lg:pr-1">
-                  <p className="px-1 text-[0.66rem] font-medium text-fg-3">캔버스 템플릿</p>
-                  <p className="rounded-xl border border-line bg-card/75 px-2.5 py-2 text-[0.62rem] leading-relaxed text-fg-3">
+                  <p className="px-1 text-xs font-medium text-fg-3">캔버스 템플릿</p>
+                  <p className="rounded-xl border border-line bg-card/75 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
                     캔버스 전체를 바꾸는 템플릿은 <strong className="font-semibold text-fg-2">클릭·탭으로 적용</strong>해요.
                     위치를 골라야 하는 도형, 말풍선, 소재는 각 라이브러리에서 끌어 놓을 수 있어요.
                   </p>
                   {TEMPLATE_GROUPS.map((group) => (
                     <div key={group.group} className="grid gap-1">
-                      <p className="px-1 text-[0.66rem] font-semibold uppercase tracking-wide text-fg-3">{group.group}</p>
+                      <p className="px-1 text-xs font-semibold uppercase tracking-wide text-fg-3">{group.group}</p>
                       {group.templates.map((t) => (
                         <button
                           key={t.id}
@@ -242,7 +242,7 @@ export function StudioAssetToolPopoverBody({
                   ))}
                   {/* 코미Po!식 정형 컷 레이아웃 — 프레임(+말풍선)을 한 번에 배치 */}
                   <div className="grid gap-1 border-t border-line pt-1.5">
-                    <p className="px-1 text-[0.66rem] font-semibold uppercase tracking-wide text-fg-3">컷 템플릿 · 정형 레이아웃</p>
+                    <p className="px-1 text-xs font-semibold uppercase tracking-wide text-fg-3">컷 템플릿 · 정형 레이아웃</p>
                     {panelLayoutsLoading && panelLayoutPresets.length === 0 && (
                       <p className="rounded-lg border border-line bg-card px-2 py-2 text-xs text-fg-3">{t("studio.canvas.panelLoading.cutLayout", "컷 레이아웃을 불러오는 중...")}</p>
                     )}
@@ -300,15 +300,15 @@ export function StudioAssetToolPopoverBody({
               )}
               {menu === "emeres" && (
                 <>
-                  <p className="mb-1.5 text-[0.66rem] font-medium text-fg-3">이메레스 · 스케치 밑그림 틀</p>
-                  <p className="mb-2 rounded-lg border border-line bg-card px-2 py-1.5 text-[0.66rem] leading-snug text-fg-3">
+                  <p className="mb-1.5 text-xs font-medium text-fg-3">이메레스 · 스케치 밑그림 틀</p>
+                  <p className="mb-2 rounded-lg border border-line bg-card px-2 py-1.5 text-xs leading-snug text-fg-3">
                     선택한 틀이 반투명·잠금 밑그림으로 깔리고 펜 모드로 바뀌어요. 그 위에 따라 그린 뒤, 레이어 패널에서 밑그림을 숨기거나 지우세요.
                   </p>
                   {emeresUnderlayCount > 0 && (
                     <button
                       type="button"
                       onClick={removeEmeresUnderlays}
-                      className="mb-2 flex w-full items-center justify-center gap-1 rounded-lg border border-bad/40 py-1 text-[0.64rem] font-semibold text-bad transition-colors hover:bg-bad/10"
+                      className="mb-2 flex w-full items-center justify-center gap-1 rounded-lg border border-bad/40 py-1 text-xs font-semibold text-bad transition-colors hover:bg-bad/10"
                     >
                       <Trash2 size={11} /> 밑그림 전부 지우기 ({emeresUnderlayCount})
                     </button>
@@ -321,8 +321,8 @@ export function StudioAssetToolPopoverBody({
                         onClick={() => setEmeresTab(tab)}
                         aria-pressed={emeresTab === tab}
                         className={cn(
-                          "flex-1 rounded-md py-1 text-[0.64rem] font-semibold transition-colors",
-                          emeresTab === tab ? "bg-accent text-white" : "text-fg-3 hover:bg-raised"
+                          "flex-1 rounded-md py-1 text-xs font-semibold transition-colors",
+                          emeresTab === tab ? "bg-accent text-on-scrim" : "text-fg-3 hover:bg-raised"
                         )}
                       >
                         {tab === "catalog" ? "기본 틀" : "내가 만든 틀"}
@@ -334,7 +334,7 @@ export function StudioAssetToolPopoverBody({
                       {emeresSimilarAnchor && (
                         <div id="emeres-similar-strip" className="mb-2 rounded-lg border border-accent/30 bg-accent/5 p-2">
                           <div className="mb-1 flex items-center justify-between gap-2">
-                            <p className="truncate text-[0.66rem] font-semibold text-fg-2">
+                            <p className="truncate text-xs font-semibold text-fg-2">
                               &ldquo;{emeresSimilarAnchor.label}&rdquo;과(와) 비슷한 스타일
                             </p>
                             <button
@@ -347,7 +347,7 @@ export function StudioAssetToolPopoverBody({
                             </button>
                           </div>
                           {emeresSimilarSiblings.length === 0 ? (
-                            <p className="text-[0.64rem] text-fg-3">{panelStatusText("studio.panelStatus.assetToolPopover.emeresSiblingsEmpty", "같은 카테고리의 다른 틀이 없어요.")}</p>
+                            <p className="text-xs text-fg-3">{panelStatusText("studio.panelStatus.assetToolPopover.emeresSiblingsEmpty", "같은 카테고리의 다른 틀이 없어요.")}</p>
                           ) : (
                             <div className="flex gap-1.5 overflow-x-auto pb-1">
                               {emeresSimilarSiblings.map((sib) => (
@@ -361,7 +361,7 @@ export function StudioAssetToolPopoverBody({
                                   <div className="flex h-12 w-full items-center justify-center overflow-hidden rounded bg-[oklch(0.96_0.006_78)]">
                                     <img src={svgToDataUrl(sib.svg)} alt={sib.label} className="h-full w-full object-contain" />
                                   </div>
-                                  <span className="mt-0.5 block truncate text-center text-[0.58rem] text-fg-3">{sib.label}</span>
+                                  <span className="mt-0.5 block truncate text-center text-xs text-fg-3">{sib.label}</span>
                                 </button>
                               ))}
                             </div>
@@ -375,7 +375,7 @@ export function StudioAssetToolPopoverBody({
                           placeholder="이메레스 검색..."
                           value={emeresSearchQuery}
                           onChange={(e) => setEmeresSearchQuery(e.target.value)}
-                          className="w-full rounded-lg border border-line bg-card py-1 pl-6 pr-5 text-[0.65rem] placeholder:text-fg-3 outline-none focus:border-accent focus:ring-1 focus:ring-accent/40 transition-colors"
+                          className="w-full rounded-lg border border-line bg-card py-1 pl-6 pr-5 text-xs placeholder:text-fg-3 outline-none focus:border-accent focus:ring-1 focus:ring-accent/40 transition-colors"
                         />
                         {emeresSearchQuery && (
                           <button
@@ -396,8 +396,8 @@ export function StudioAssetToolPopoverBody({
                               onClick={() => setEmeresCategoryFilter(category)}
                               aria-pressed={emeresCategoryFilter === category}
                               className={cn(
-                                "rounded-full border px-2 py-0.5 text-[0.66rem] font-medium transition-colors",
-                                emeresCategoryFilter === category ? "border-accent bg-accent text-white" : "border-line bg-card text-fg-3 hover:bg-raised"
+                                "rounded-full border px-2 py-0.5 text-xs font-medium transition-colors",
+                                emeresCategoryFilter === category ? "border-accent bg-accent text-on-scrim" : "border-line bg-card text-fg-3 hover:bg-raised"
                               )}
                             >
                               {category === "all" ? "전체" : category}
@@ -415,12 +415,12 @@ export function StudioAssetToolPopoverBody({
                         {studioOptionalAssets.emeresSections.length > 0 && emeresSectionsFiltered.length === 0 && (
                           <div className="flex h-32 flex-col items-center justify-center rounded-lg border border-dashed border-line p-4 text-center">
                             <p className="text-xs text-fg-3">{panelStatusText("studio.panelStatus.assetToolPopover.searchEmpty", "검색 결과가 없어요.")}</p>
-                            <p className="mt-1 text-[0.66rem] text-fg-3 leading-normal">다른 검색어로 찾아보세요.</p>
+                            <p className="mt-1 text-xs text-fg-3 leading-normal">다른 검색어로 찾아보세요.</p>
                           </div>
                         )}
                         {emeresSectionsFiltered.map((section) => (
                           <div key={section.category}>
-                            <p className="mb-1 px-0.5 text-[0.66rem] font-semibold uppercase tracking-wide text-fg-3">{section.category}</p>
+                            <p className="mb-1 px-0.5 text-xs font-semibold uppercase tracking-wide text-fg-3">{section.category}</p>
                             <div className="grid grid-cols-2 gap-1.5">
                               {section.templates.map((t) => (
                                 <div
@@ -431,14 +431,14 @@ export function StudioAssetToolPopoverBody({
                                     <div className="flex h-20 w-full items-center justify-center overflow-hidden rounded bg-[oklch(0.96_0.006_78)] p-1">
                                       <img src={svgToDataUrl(t.svg)} alt={t.label} className="h-full w-full object-contain transition-transform group-hover:scale-105" />
                                     </div>
-                                    <span className="mt-1 block truncate text-center text-[0.66rem] font-medium text-fg-2">{t.label}</span>
+                                    <span className="mt-1 block truncate text-center text-xs font-medium text-fg-2">{t.label}</span>
                                   </button>
                                   {hasSameCategorySiblings(emeresFlatCatalog, t.id) && (
                                     <button
                                       type="button"
                                       onClick={() => setEmeresSimilarAnchorId(t.id)}
                                       aria-controls="emeres-similar-strip"
-                                      className="mt-0.5 block w-full truncate text-center text-[0.6rem] font-medium text-accent hover:underline"
+                                      className="mt-0.5 block w-full truncate text-center text-xs font-medium text-accent hover:underline"
                                     >
                                       비슷한 스타일 더보기
                                     </button>
@@ -465,7 +465,7 @@ export function StudioAssetToolPopoverBody({
               )}
               {menu === "clip" && (
                 <>
-                  <p className="mb-1.5 text-[0.66rem] font-medium text-fg-3">재사용 클립 보관함</p>
+                  <p className="mb-1.5 text-xs font-medium text-fg-3">재사용 클립 보관함</p>
                   <button
                     type="button"
                     onClick={() => void saveSelectionAsClip()}
@@ -479,7 +479,7 @@ export function StudioAssetToolPopoverBody({
                     + 선택을 클립으로 저장
                   </button>
                   {clips.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-[0.66rem] leading-relaxed text-fg-3">
+                    <p className="rounded-lg border border-dashed border-line px-2 py-4 text-center text-xs leading-relaxed text-fg-3">
                       {panelStatusText("studio.panelStatus.assetToolPopover.clipsEmpty", "저장된 클립이 없어요. 포즈 캐릭터나 말풍선 세트를 저장해 다른 컷·회차에서 재사용하세요.")}
                     </p>
                   ) : (
@@ -493,7 +493,7 @@ export function StudioAssetToolPopoverBody({
                             title="이 클립을 캔버스에 넣기"
                           >
                             {c.name}
-                            <span className="ml-1 text-[0.66rem] text-fg-3">{(c.els as unknown[]).length}개</span>
+                            <span className="ml-1 text-xs text-fg-3">{(c.els as unknown[]).length}개</span>
                           </button>
                           <button
                             type="button"
@@ -520,7 +520,7 @@ export function StudioAssetToolPopoverBody({
                       <Shapes size={13} className="text-accent" aria-hidden />
                       도형 · 프레임 · 배지 요소
                     </span>
-                    <span className="text-[0.62rem] text-fg-3">요소 탭 →</span>
+                    <span className="text-xs text-fg-3">요소 탭 →</span>
                   </button>
                   <div className="relative mb-2">
                     <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-fg-3" />
@@ -549,8 +549,8 @@ export function StudioAssetToolPopoverBody({
                         onClick={() => setFxPickerSection(section.id)}
                         aria-pressed={fxPickerSection === section.id}
                         className={cn(
-                          "min-h-8 rounded-full border px-2 text-[0.66rem] font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3",
-                          fxPickerSection === section.id ? "border-accent bg-accent text-white" : "border-line bg-card text-fg-3 hover:bg-raised"
+                          "min-h-8 rounded-full border px-2 text-xs font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3",
+                          fxPickerSection === section.id ? "border-accent bg-accent text-on-scrim" : "border-line bg-card text-fg-3 hover:bg-raised"
                         )}
                       >
                         {section.label}
@@ -578,7 +578,7 @@ export function StudioAssetToolPopoverBody({
                   )}
                   {fxSectionVisible("sfx") && fxSfxFiltered.length > 0 && (
                     <>
-                      <p className="mb-1 text-[0.66rem] font-medium text-fg-3">효과음</p>
+                      <p className="mb-1 text-xs font-medium text-fg-3">효과음</p>
                       <div className="mb-2 flex flex-wrap gap-1">
                         {fxSfxFiltered.map((s) => (
                           <button
@@ -596,7 +596,7 @@ export function StudioAssetToolPopoverBody({
                   )}
                   {fxSectionVisible("emoji") && fxEmojisFiltered.length > 0 && (
                     <>
-                      <p className="mb-1 text-[0.66rem] font-medium text-fg-3">이모지</p>
+                      <p className="mb-1 text-xs font-medium text-fg-3">이모지</p>
                       <div className="grid grid-cols-8 gap-1 mb-2">
                         {fxEmojisFiltered.map((em) => (
                           <button
@@ -640,7 +640,7 @@ export function StudioAssetToolPopoverBody({
                   </Suspense>
                   {fxSectionVisible("lines") && fxLinePresetsFiltered.length > 0 && (
                     <>
-                      <p className="mb-1 mt-2 text-[0.66rem] font-medium text-fg-3 border-t border-line pt-2">만화 선 효과</p>
+                      <p className="mb-1 mt-2 text-xs font-medium text-fg-3 border-t border-line pt-2">만화 선 효과</p>
                       <div className="grid grid-cols-2 gap-2 mb-2">
                         {fxLinePresetsFiltered.map((preset) => (
                           <button
@@ -662,7 +662,7 @@ export function StudioAssetToolPopoverBody({
                   )}
                   {fxSectionVisible("overlay") && fxOverlaysFiltered.length > 0 && (
                     <>
-                      <p className="mb-1 mt-2 text-[0.66rem] font-medium text-fg-3 border-t border-line pt-2">만화 특수 효과</p>
+                      <p className="mb-1 mt-2 text-xs font-medium text-fg-3 border-t border-line pt-2">만화 특수 효과</p>
                       <div className="grid grid-cols-4 gap-1 max-h-40 overflow-y-auto pr-1">
                         {fxOverlaysFiltered.map((fx) => (
                           <button
@@ -675,7 +675,7 @@ export function StudioAssetToolPopoverBody({
                             <div className="h-10 w-full overflow-hidden bg-[oklch(0.94_0.01_78)] rounded flex items-center justify-center p-0.5">
                               <img src={svgToDataUrl(fx.svg)} alt={fx.label} className="h-full w-full object-contain transition-transform group-hover:scale-105" />
                             </div>
-                            <span className="block text-center text-[0.55rem] text-fg-3 mt-0.5 truncate w-full">{fx.label}</span>
+                            <span className="block text-center text-xs text-fg-3 mt-0.5 truncate w-full">{fx.label}</span>
                           </button>
                         ))}
                       </div>
@@ -684,7 +684,7 @@ export function StudioAssetToolPopoverBody({
                   {!fxPickerHasResults && fxQuery !== "" && (
                     <div className="flex h-32 flex-col items-center justify-center rounded-lg border border-dashed border-line p-4 text-center">
                       <p className="text-xs text-fg-3">{panelStatusText("studio.panelStatus.assetToolPopover.searchEmpty", "검색 결과가 없어요.")}</p>
-                      <p className="mt-1 text-[0.66rem] text-fg-3 leading-normal">다른 검색어로 찾아보세요.</p>
+                      <p className="mt-1 text-xs text-fg-3 leading-normal">다른 검색어로 찾아보세요.</p>
                     </div>
                   )}
                 </>

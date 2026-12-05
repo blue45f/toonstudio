@@ -72,7 +72,7 @@ function shortHash(hash: string): string {
 function ShareStateShell({ children }: { readonly children: ReactNode }) {
   const bt = useBilingual("VersionSharePage");
   return <div className="flex min-h-dvh flex-col items-center justify-center bg-canvas p-6 text-fg">
-    <p className="mb-5 rounded-full border border-accent/35 bg-accent-soft px-3 py-1.5 text-[0.6875rem] font-black text-accent">
+    <p className="mb-5 rounded-full border border-accent/35 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent">
       {bt("ToonStudio 버전 공유", "ToonStudio version share")}
     </p>
     {children}
@@ -174,7 +174,7 @@ export function VersionSharePage() {
         <span className="flex size-11 items-center justify-center rounded-2xl bg-accent-soft text-accent">
           <KeyRound className="size-5" aria-hidden="true" />
         </span>
-        <h1 className="mt-4 text-xl font-black">
+        <h1 className="mt-4 text-xl font-bold">
           {bt("비밀번호가 필요한 링크예요", "This link needs a password")}
         </h1>
         <p className="mt-2 text-sm leading-6 text-fg-2">
@@ -232,7 +232,7 @@ export function VersionSharePage() {
     return <ShareStateShell>
       <div role="alert" className="w-full max-w-lg rounded-3xl border border-line bg-card p-7 text-center">
         <AlertTriangle className="mx-auto size-10 text-warn" aria-hidden="true" />
-        <h1 className="mt-4 text-xl font-black">{title}</h1>
+        <h1 className="mt-4 text-xl font-bold">{title}</h1>
         <p className="mt-2 text-sm leading-6 text-fg-2">{description}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           {blocked === "login_required" ? <Link to="/auth/login" className={buttonClass({ variant: "solid" })}>
@@ -281,26 +281,26 @@ export function VersionSharePage() {
     <header className="creator-workflow-topbar border-b border-line bg-card">
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-[0.6875rem] font-black text-accent">
+          <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
             {bt("ToonStudio 버전 공유", "ToonStudio version share")}
           </span>
-          {share.watermark ? <span className="rounded-full border border-line bg-raised px-2.5 py-1 text-[0.6875rem] font-bold text-fg-2">
+          {share.watermark ? <span className="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">
             {bt("워터마크 보호", "Watermark on")}
           </span> : null}
-          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-1 text-[0.6875rem] font-bold text-fg-2">
+          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">
             <PermissionIcon className="size-3" aria-hidden="true" /> {permissionLabel}
           </span>
         </div>
-        <h1 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">{share.workTitle}</h1>
+        <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{share.workTitle}</h1>
         <p className="mt-2 text-sm text-fg-2">{share.artifactTitle}</p>
       </div>
     </header>
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
       <section className="rounded-3xl border border-line bg-card p-5 sm:p-6" aria-label={bt("공유된 버전 정보", "Shared version details")}>
-        <p className="text-[0.6875rem] font-black uppercase tracking-[0.12em] text-accent">
+        <p className="text-xs font-bold uppercase tracking-[0.12em] text-accent">
           {bt("공유된 버전", "Shared version")}
         </p>
-        <h2 className="mt-2 text-xl font-black">{share.snapshot.name}</h2>
+        <h2 className="mt-2 text-xl font-bold">{share.snapshot.name}</h2>
         <dl className="mt-4 space-y-2.5">
           {rows.map(([term, value]) => <div key={term} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 text-sm">
             <dt className="font-bold text-fg-3">{term}</dt>

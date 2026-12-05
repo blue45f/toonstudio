@@ -160,7 +160,7 @@ export function StudioBg3dBundleThemePackPanel({
           <PackageOpen size={20} className="text-fg-3" aria-hidden />
         </span>
         <p className="mt-1 break-words text-xs font-semibold text-fg">{name}</p>
-        <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">
           {pack?.title} · {pack?.creator}
           <br />
           GLB · {formatBytes(asset.bytes)} · 삼각형 {asset.triangles.toLocaleString("ko-KR")}
@@ -255,12 +255,12 @@ export function StudioBg3dBundleThemePackPanel({
                 >
                   <span className="min-w-0">
                     <span className="block truncate text-xs font-semibold text-fg">{pack.title}</span>
-                    <span className="text-[0.65rem] text-fg-3">
+                    <span className="text-xs text-fg-3">
                       {pack.creator} · GLB {pack.glbAssets.toLocaleString("ko-KR")}종
                       {pack.note ? ` · ${pack.note}` : ""}
                     </span>
                   </span>
-                  <span className="inline-flex rounded-full bg-raised px-1.5 py-0.5 text-[0.64rem] font-bold text-fg-3">
+                  <span className="inline-flex rounded-full bg-raised px-1.5 py-0.5 text-xs font-bold text-fg-3">
                     렌더 전용
                   </span>
                 </div>
@@ -304,7 +304,7 @@ export function StudioBg3dBundleThemePackPanel({
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-xs font-semibold text-fg">{preset.label}</span>
-                          <span className="text-[0.65rem] text-fg-3">
+                          <span className="text-xs text-fg-3">
                             완성된 장면 1개가 통째로 들어가요 · {formatBytes(asset.bytes)}
                           </span>
                         </span>
@@ -356,7 +356,7 @@ export function StudioBg3dBundleThemePackPanel({
                 </nav>
               ) : null}
 
-              <p className="text-[0.65rem] leading-relaxed text-fg-3">
+              <p className="text-xs leading-relaxed text-fg-3">
                 GLB 변환본이 없거나, 외부 텍스처를 참조하거나, 기기 예산을 넘어 보류 중인 소재{" "}
                 {deferredTotal(data, packIndexesForGroup).toLocaleString("ko-KR")}종은 임베드 변환·회수가
                 끝나면 자동으로 이 목록에 편입돼요.
@@ -368,7 +368,7 @@ export function StudioBg3dBundleThemePackPanel({
                   </summary>
                   <ul className="mt-1.5 space-y-1">
                     {data.pendingPacks.map((pack) => (
-                      <li key={pack.title} className="text-[0.65rem] leading-relaxed text-fg-3">
+                      <li key={pack.title} className="text-xs leading-relaxed text-fg-3">
                         <span className="font-semibold text-fg-2">{pack.title}</span> — {pack.reasonLabel}
                       </li>
                     ))}

@@ -3,7 +3,7 @@
  * Calm Atelier 시맨틱 토큰 전용 (원시 색상 미사용 · 명시적 transition 속성만 사용 · 460줄 이하 · KO/EN 지원).
  */
 
-import { Cpu, Layers, Palette, Sparkles, Sun } from "lucide-react";
+import { Cpu, Layers, Palette, Compass, Sun } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -209,7 +209,7 @@ export function Studio3dWasm64LookdevPanel({
     >
       <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Cpu className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>
               {poolTelemetry.isMemory64
@@ -229,7 +229,7 @@ export function Studio3dWasm64LookdevPanel({
         </div>
         <span
           data-testid="wasm64-address-mode-badge"
-          className="inline-flex items-center rounded-lg border border-good/40 bg-good-soft px-2.5 py-1 text-[11px] font-bold tabular-nums text-good"
+          className="inline-flex items-center rounded-lg border border-good/40 bg-good-soft px-2.5 py-1 text-xs font-bold tabular-nums text-good"
         >
           {poolTelemetry.isMemory64 ? "Wasm64 · i64" : "Wasm32 · i32"}
         </span>
@@ -238,38 +238,38 @@ export function Studio3dWasm64LookdevPanel({
       {/* 실시간 Wasm64 · BVH · GPU Instancing · VRAM 텔레메트리 카드 */}
       <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">{pick("GPU 드로우콜 압축", "Draw Call Compression")}</div>
+          <div className="text-xs text-fg-3">{pick("GPU 드로우콜 압축", "Draw Call Compression")}</div>
           <div data-testid="telemetry-draw-calls" className="mt-1 text-base font-bold tabular-nums text-good">
             {activeDrawCalls} DC
           </div>
-          <div className="mt-0.5 text-[11px] tabular-nums text-fg-3">
+          <div className="mt-0.5 text-xs tabular-nums text-fg-3">
             {pick(`${instancingPlan.totalSceneObjects.toLocaleString("en-US")}개 → -${drawCallSavingPct.toFixed(1)}%`, `${instancingPlan.totalSceneObjects.toLocaleString("en-US")} objs · -${drawCallSavingPct.toFixed(1)}%`)}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">{pick("SAH BVH · Auto-LOD", "SAH BVH · Auto-LOD")}</div>
+          <div className="text-xs text-fg-3">{pick("SAH BVH · Auto-LOD", "SAH BVH · Auto-LOD")}</div>
           <div data-testid="telemetry-effective-triangles" className="mt-1 text-base font-bold tabular-nums text-fg">
             {lodSelection.effectiveLodTriangles.toLocaleString("en-US")} △
           </div>
-          <div className="mt-0.5 text-[11px] tabular-nums text-fg-3">
+          <div className="mt-0.5 text-xs tabular-nums text-fg-3">
             {pick(`컬링 ${lodSelection.culledCount}개 · -${triSavingPct.toFixed(1)}%`, `Culled ${lodSelection.culledCount} · -${triSavingPct.toFixed(1)}%`)}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">{pick("Wasm64 선형 메모리", "Wasm64 Linear Pool")}</div>
+          <div className="text-xs text-fg-3">{pick("Wasm64 선형 메모리", "Wasm64 Linear Pool")}</div>
           <div data-testid="telemetry-wasm-used" className="mt-1 text-base font-bold tabular-nums text-fg">
             {(poolTelemetry.usedBytes / 1024).toFixed(1)} KiB
           </div>
-          <div className="mt-0.5 text-[11px] tabular-nums text-fg-3">
+          <div className="mt-0.5 text-xs tabular-nums text-fg-3">
             {pick(`${poolTelemetry.committedPages.toString()}p · ${poolTelemetry.storedInstanceCount} inst`, `${poolTelemetry.committedPages.toString()}p · ${poolTelemetry.storedInstanceCount} inst`)}
           </div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3">{pick("KTX2·Meshopt VRAM", "KTX2·Meshopt VRAM")}</div>
+          <div className="text-xs text-fg-3">{pick("KTX2·Meshopt VRAM", "KTX2·Meshopt VRAM")}</div>
           <div data-testid="telemetry-vram-usage" className="mt-1 text-base font-bold tabular-nums text-fg">
             {vramAllocatedMiB.toFixed(1)} / {vramBudgetMiB.toFixed(0)} MiB
           </div>
-          <div className="mt-0.5 text-[11px] tabular-nums text-fg-3">
+          <div className="mt-0.5 text-xs tabular-nums text-fg-3">
             {pick(`압축 절감 ${(streamPlan.ktx2MeshoptSavingsRatio01 * 100).toFixed(0)}%`, `Saved ${(streamPlan.ktx2MeshoptSavingsRatio01 * 100).toFixed(0)}%`)}
           </div>
         </div>
@@ -278,9 +278,9 @@ export function Studio3dWasm64LookdevPanel({
       {/* 라이브 WebGPU NPR 룩뎁 프리뷰 + GPU Instancing 배칭 요약 */}
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-12">
         <div className="flex flex-col justify-between rounded-xl border border-line bg-canvas p-3 sm:col-span-5">
-          <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+          <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1 font-semibold">
-              <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("NPR · SSAO · 3D LUT 프리뷰", "NPR · SSAO · 3D LUT Preview")}
             </span>
             <span className="tabular-nums text-fg-3">
@@ -294,7 +294,7 @@ export function Studio3dWasm64LookdevPanel({
             aria-label={pick("3D 웹툰 NPR 룩뎁 미리보기", "3D Webtoon NPR Lookdev Preview")}
             className="mt-2 h-28 w-full rounded-lg border border-line bg-card object-cover"
           />
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[11px] tabular-nums text-fg-3">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs tabular-nums text-fg-3">
             <span>
               {pick(`실루엣 ${pipelineResult.nprPass.silhouettePixelCount}px · 주름 ${pipelineResult.nprPass.creasePixelCount}px`, `Sil ${pipelineResult.nprPass.silhouettePixelCount}px · Crease ${pipelineResult.nprPass.creasePixelCount}px`)}
             </span>
@@ -346,7 +346,7 @@ export function Studio3dWasm64LookdevPanel({
             <Sun className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("시간대 3D LUT 컬러 그레이딩", "Time-of-Day 3D LUT Color Grading")}
           </span>
-          <span className="tabular-nums text-[11px] text-fg-3">
+          <span className="tabular-nums text-xs text-fg-3">
             {pick(
               `LOD 분포 L0:${lodSelection.lodCounts[0]} / L1:${lodSelection.lodCounts[1]} / L2:${lodSelection.lodCounts[2]} / L3:${lodSelection.lodCounts[3]}`,
               `LOD L0:${lodSelection.lodCounts[0]} / L1:${lodSelection.lodCounts[1]} / L2:${lodSelection.lodCounts[2]} / L3:${lodSelection.lodCounts[3]}`,
@@ -394,7 +394,7 @@ export function Studio3dWasm64LookdevPanel({
           onClick={() => setHalftoneEnabled((prev) => !prev)}
           className={`${BTN_TOGGLE} ${halftoneEnabled ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised"}`}
         >
-          <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+          <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span>
             {halftoneEnabled
               ? pick("3단 셀 · 하프톤 스크린톤 ON", "3-Band Cel & Halftone ON")
@@ -418,7 +418,7 @@ export function Studio3dWasm64LookdevPanel({
       </div>
 
       {topBatch && (
-        <p className="mt-2.5 text-[11px] tabular-nums text-fg-3">
+        <p className="mt-2.5 text-xs tabular-nums text-fg-3">
           {pick(
             `최다 인스턴스 배치: ${topBatch.assetId} (${topBatch.instanceCount}개 통합 · SAH BVH ${sceneBvh.nodeCount}노드 / 깊이 ${sceneBvh.maxDepth})`,
             `Top instanced batch: ${topBatch.assetId} (${topBatch.instanceCount} instances · SAH BVH ${sceneBvh.nodeCount} nodes / depth ${sceneBvh.maxDepth})`,

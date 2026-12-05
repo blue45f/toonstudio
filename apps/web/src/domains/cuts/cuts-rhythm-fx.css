@@ -130,18 +130,18 @@
   transition: transform 140ms linear;
 }
 
-/* 재생/일시정지 컨트롤 — 세그먼트 바 아래 우상단 배치 · 라이트/다크 모두 다크 무대 토큰으로 대비 고정 */
+/* 재생/일시정지 컨트롤 — 세그먼트 바(0.5rem + 2.75rem = 3.25rem) 아래 우상단 배치 · 라이트/다크 모두 다크 무대 토큰으로 대비 고정 */
 .cuts-player__play-toggle {
   position: absolute;
-  top: 1.5rem;
+  top: 3.5rem;
   right: 4rem;
   z-index: 10;
   width: 2.75rem;
   height: 2.75rem;
-  border: 1px solid color-mix(in oklch, var(--art-on, oklch(0.965 0.006 82)) 24%, transparent);
+  border: 1px solid color-mix(in oklch, var(--color-on-scrim, oklch(0.97 0.008 85)) 24%, transparent);
   border-radius: 999px;
   background: color-mix(in oklch, var(--color-reader-panel, oklch(0.14 0.01 65)) 84%, transparent);
-  color: var(--art-on, oklch(0.965 0.006 82));
+  color: var(--color-on-scrim, oklch(0.97 0.008 85));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -239,27 +239,14 @@
   box-shadow: 0 0 0 1px color-mix(in oklch, var(--preset-tone, var(--color-accent)) 35%, transparent);
 }
 
-/* 피드 1탭 감정 리액션 버스트 바 — 모바일 320px 가로 넘침 없이 깔끔한 한 줄 스크롤 */
+/* 피드 1탭 감정 리액션 버스트 바 — 모바일에서도 줄바꿈으로 우측 액션 레일과 겹침 0건 보장 */
 .cuts-reaction-rail {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.4rem;
   margin-top: 0.5rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.cuts-reaction-rail::-webkit-scrollbar {
-  display: none;
-}
-
-@media (min-width: 640px) {
-  .cuts-reaction-rail {
-    flex-wrap: wrap;
-    overflow: visible;
-  }
+  max-width: 100%;
 }
 
 .cuts-reaction-btn {
@@ -274,7 +261,7 @@
   border-radius: 999px;
   border: 1px solid color-mix(in oklch, var(--rx-tone, var(--color-accent)) 44%, transparent);
   background: color-mix(in oklch, var(--color-reader-panel, oklch(0.14 0.01 65)) 84%, transparent);
-  color: var(--art-on, oklch(0.965 0.006 82));
+  color: var(--color-on-scrim, oklch(0.97 0.008 85));
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;

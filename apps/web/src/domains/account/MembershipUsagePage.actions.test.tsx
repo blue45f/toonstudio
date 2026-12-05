@@ -8,10 +8,8 @@ import type { MembershipOperationsOverview } from "@/platform/membership-operati
 import { useI18n } from "@/shared/lib/i18n-core";
 import { useApp } from "@/shared/lib/store";
 
-import {
-  MembershipUsagePage,
-  buildMembershipUsageCsv,
-} from "./MembershipUsagePage";
+import { MembershipUsagePage } from "./MembershipUsagePage";
+import { buildMembershipUsageCsv } from "./membership-usage-csv";
 
 const mocks = vi.hoisted(() => ({
   getOverview: vi.fn(),

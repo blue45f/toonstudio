@@ -17,7 +17,7 @@ import {
   Palette,
   PenTool,
   Printer,
-  Sparkles,
+  Compass,
   Wand2,
 } from "lucide-react";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
@@ -399,7 +399,7 @@ export function DesignEditorWorkbenchPanel({
       <header className="des-header">
         <div className="des-title-block">
           <span className="des-kicker">
-            <Sparkles size={14} aria-hidden="true" />
+            <Compass size={14} aria-hidden="true" />
             {bt("매직 리사이즈 · Auto-Layout · 브랜드 키트 · 손그림", "Magic Resize · Auto-Layout · Brand Kit · Sketch")}
           </span>
           <h2 className="des-title">

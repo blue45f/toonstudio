@@ -62,7 +62,7 @@ export function SectionTabs<TId extends string>({
   };
 
   return (
-    <div className={cn("sticky top-[var(--site-header-sticky-offset,5rem)] z-20 rounded-2xl border border-line bg-card/95 p-1.5 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/85", className)}>
+    <div className={cn("relative z-20 rounded-2xl border border-line bg-card/95 p-1.5 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/85 md:sticky md:top-[var(--site-header-sticky-offset,5rem)]", className)}>
       <div
         ref={listRef}
         role="tablist"

@@ -5,7 +5,7 @@
  * 66종 말풍선(`[57..66, 1..56]`)·3종 효과·40종 한국어 서체(`dreamtoon_fav_fonts` 즐겨찾기)·
  * 9종 도형 클립 프레임·6방향 정렬·60단계 Undo/Redo 히스토리를 툰스튜디오 말풍선 도구함에 내장한 패널.
  */
-import { Copy, Frame, Redo2, Sparkles, Star, Type, Undo2 } from "lucide-react";
+import { Copy, Frame, Redo2, Compass, Star, Type, Undo2 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import {
@@ -189,12 +189,12 @@ export function StudioBubblePresetEditorPanel({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <Sparkles size={13} className="text-accent" aria-hidden="true" />
-          <h4 className="text-[0.7rem] font-bold text-fg">
+          <Compass size={13} className="text-accent" aria-hidden="true" />
+          <h4 className="text-xs font-bold text-fg">
             꿈툰(Ggumtoon) 말풍선 66종 · 한국어 40서체 식자 엔진
           </h4>
         </div>
-        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.58rem] font-semibold text-accent">
+        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
           60단계 히스토리 ({historyState.currentIndex + 1}/{historyState.snapshots.length})
         </span>
       </div>
@@ -210,7 +210,7 @@ export function StudioBubblePresetEditorPanel({
               data-testid="ggumtoon-asset-tab-bubble"
               onClick={() => setAssetCategory("bubble")}
               className={cn(
-                "rounded px-2 py-1 text-[0.62rem] font-semibold transition-colors",
+                "rounded px-2 py-1 text-xs font-semibold transition-colors",
                 assetCategory === "bubble"
                   ? "bg-accent text-fg"
                   : "bg-card text-fg-3 hover:text-fg",
@@ -225,7 +225,7 @@ export function StudioBubblePresetEditorPanel({
               data-testid="ggumtoon-asset-tab-effect"
               onClick={() => setAssetCategory("effect")}
               className={cn(
-                "rounded px-2 py-1 text-[0.62rem] font-semibold transition-colors",
+                "rounded px-2 py-1 text-xs font-semibold transition-colors",
                 assetCategory === "effect"
                   ? "bg-accent text-fg"
                   : "bg-card text-fg-3 hover:text-fg",
@@ -241,7 +241,7 @@ export function StudioBubblePresetEditorPanel({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="번호 검색…"
-            className="w-24 rounded border border-line bg-card px-2 py-0.5 text-[0.62rem] text-fg outline-none"
+            className="w-24 rounded border border-line bg-card px-2 py-0.5 text-xs text-fg outline-none"
           />
         </div>
 
@@ -256,7 +256,7 @@ export function StudioBubblePresetEditorPanel({
                 onInsertBubble?.(tpl.category === "effect" ? "shout" : "speech");
               }}
               className={cn(
-                "rounded border px-1.5 py-0.5 text-[0.58rem] font-medium transition-colors",
+                "rounded border px-1.5 py-0.5 text-xs font-medium transition-colors",
                 selectedTemplateId === tpl.id
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line/60 bg-card text-fg-2 hover:bg-raised",
@@ -266,7 +266,7 @@ export function StudioBubblePresetEditorPanel({
             </button>
           ))}
         </div>
-        <p className="text-[0.58rem] text-fg-3">
+        <p className="text-xs text-fg-3">
           선택 소재:{" "}
           <strong data-testid="ggumtoon-selected-tpl-src" className="text-fg-2">
             {filteredTemplates.find((t) => t.id === selectedTemplateId)?.src ??
@@ -279,7 +279,7 @@ export function StudioBubblePresetEditorPanel({
       {/* 40종 한국어 서체 & dreamtoon_fav_fonts 즐겨찾기 */}
       <div className="space-y-1.5 rounded-lg border border-line/60 bg-raised/70 p-2">
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1 text-[0.62rem] font-semibold text-fg">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg">
             <Type size={11} aria-hidden="true" />
             40종 한국어 서체 ({SERIAL_STUDIO_BUBBLE_FONTS.length}종 · ★ 즐겨찾기{" "}
             {partitionedFonts.favorites.length}개)
@@ -290,7 +290,7 @@ export function StudioBubblePresetEditorPanel({
             onClick={() =>
               setFavoriteFonts((prev) => toggleSerialStudioFavoriteFont(prev, selectedFont))
             }
-            className="inline-flex items-center gap-0.5 rounded border border-line bg-card px-1.5 py-0.5 text-[0.58rem] font-semibold text-fg-2 hover:bg-raised"
+            className="inline-flex items-center gap-0.5 rounded border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised"
           >
             <Star size={10} aria-hidden="true" />
             {favoriteFonts.includes(selectedFont) ? "★ 즐겨찾기 해제" : "☆ 즐겨찾기 추가"}
@@ -306,7 +306,7 @@ export function StudioBubblePresetEditorPanel({
             setSelectedFont(nextFont);
             setActiveLayer((prev) => ({ ...prev, fontFamily: nextFont }));
           }}
-          className="w-full rounded border border-line bg-card px-2 py-1 text-[0.64rem] text-fg"
+          className="w-full rounded border border-line bg-card px-2 py-1 text-xs text-fg"
         >
           <optgroup label="★ 즐겨찾기 서체">
             {partitionedFonts.favorites.map((f) => (
@@ -328,7 +328,7 @@ export function StudioBubblePresetEditorPanel({
       {/* 9종 도형 클립 프레임 + 꼬리 방향 + 6방향 정렬 + 60단계 Undo/Redo */}
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
         <div className="space-y-1 rounded-lg border border-line/60 bg-raised/70 p-2">
-          <span className="inline-flex items-center gap-1 text-[0.6rem] font-semibold text-fg">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg">
             <Frame size={11} aria-hidden="true" />
             도형 프레임 ({clipPolygon.length}꼭짓점) & 꼬리
           </span>
@@ -340,7 +340,7 @@ export function StudioBubblePresetEditorPanel({
                 data-testid={`ggumtoon-clip-frame-${frame.id}`}
                 onClick={() => setClipFrame(frame.id)}
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[0.56rem] font-medium",
+                  "rounded border px-1.5 py-0.5 text-xs font-medium",
                   clipFrame === frame.id
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line/60 bg-card text-fg-3",
@@ -358,7 +358,7 @@ export function StudioBubblePresetEditorPanel({
                 data-testid={`ggumtoon-tail-${dir}`}
                 onClick={() => setTailDirection(dir)}
                 className={cn(
-                  "rounded border px-1.5 py-0.5 text-[0.55rem]",
+                  "rounded border px-1.5 py-0.5 text-xs",
                   tailDirection === dir
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line/60 bg-card text-fg-3",
@@ -384,7 +384,7 @@ export function StudioBubblePresetEditorPanel({
         </div>
 
         <div className="space-y-1 rounded-lg border border-line/60 bg-raised/70 p-2">
-          <span className="text-[0.6rem] font-semibold text-fg">
+          <span className="text-xs font-semibold text-fg">
             위치 정렬 (600px 캔버스) · 복제(+20px)
           </span>
           <div className="grid grid-cols-3 gap-1">
@@ -394,7 +394,7 @@ export function StudioBubblePresetEditorPanel({
                 type="button"
                 data-testid={`ggumtoon-align-${align.id}`}
                 onClick={() => handleAlign(align.id)}
-                className="rounded border border-line/60 bg-card px-1.5 py-0.5 text-[0.56rem] font-medium text-fg-2 hover:bg-raised"
+                className="rounded border border-line/60 bg-card px-1.5 py-0.5 text-xs font-medium text-fg-2 hover:bg-raised"
               >
                 {align.label}
               </button>
@@ -406,7 +406,7 @@ export function StudioBubblePresetEditorPanel({
               data-testid="ggumtoon-history-undo"
               disabled={!historyState.canUndo}
               onClick={handleUndo}
-              className="inline-flex flex-1 items-center justify-center gap-0.5 rounded border border-line bg-card py-1 text-[0.58rem] font-semibold text-fg-2 disabled:opacity-40"
+              className="inline-flex flex-1 items-center justify-center gap-0.5 rounded border border-line bg-card py-1 text-xs font-semibold text-fg-2 disabled:opacity-40"
             >
               <Undo2 size={10} aria-hidden="true" />
               취소
@@ -416,7 +416,7 @@ export function StudioBubblePresetEditorPanel({
               data-testid="ggumtoon-history-redo"
               disabled={!historyState.canRedo}
               onClick={handleRedo}
-              className="inline-flex flex-1 items-center justify-center gap-0.5 rounded border border-line bg-card py-1 text-[0.58rem] font-semibold text-fg-2 disabled:opacity-40"
+              className="inline-flex flex-1 items-center justify-center gap-0.5 rounded border border-line bg-card py-1 text-xs font-semibold text-fg-2 disabled:opacity-40"
             >
               <Redo2 size={10} aria-hidden="true" />
               다시
@@ -425,7 +425,7 @@ export function StudioBubblePresetEditorPanel({
               type="button"
               data-testid="ggumtoon-layer-clone"
               onClick={handleClone}
-              className="inline-flex flex-1 items-center justify-center gap-0.5 rounded border border-accent/40 bg-accent-soft py-1 text-[0.58rem] font-semibold text-accent"
+              className="inline-flex flex-1 items-center justify-center gap-0.5 rounded border border-accent/40 bg-accent-soft py-1 text-xs font-semibold text-accent"
             >
               <Copy size={10} aria-hidden="true" />
               복제
@@ -433,7 +433,7 @@ export function StudioBubblePresetEditorPanel({
           </div>
           <p
             data-testid="ggumtoon-active-layer-coords"
-            className="text-[0.56rem] text-fg-3"
+            className="text-xs text-fg-3"
           >
             좌표: ({activeLayer.left}, {activeLayer.top}) · 서체: {activeLayer.fontFamily}
           </p>

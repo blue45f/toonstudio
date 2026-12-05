@@ -368,7 +368,7 @@ export function PlotrStoryAtelierWorkbench({
                 >
                   <div className="flex w-full items-center justify-between gap-2">
                     <span className="text-xs font-bold text-fg">{tpl.labelKo} 시작하기</span>
-                    <span className="text-[11px] font-medium text-fg-3">{tpl.badgeKo}</span>
+                    <span className="text-xs font-medium text-fg-3">{tpl.badgeKo}</span>
                   </div>
                   <p className="line-clamp-2 text-xs leading-relaxed text-fg-2">
                     {tpl.summaryKo}

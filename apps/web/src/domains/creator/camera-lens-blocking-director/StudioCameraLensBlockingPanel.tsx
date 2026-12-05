@@ -233,7 +233,7 @@ export function StudioCameraLensBlockingPanel({
     >
       <header className="flex flex-col gap-3 border-b border-line pb-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-[11px] font-semibold text-accent">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-accent">
             <Camera className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>3D 시네마 렌즈 & 180° 액션 축 연출 감독기</span>
           </div>
@@ -306,7 +306,7 @@ export function StudioCameraLensBlockingPanel({
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-[11px] text-fg-3">180° 축 이탈</div>
+            <div className="text-xs text-fg-3">180° 축 이탈</div>
             <div
               className={`mt-0.5 flex items-center gap-1 text-xs font-bold tabular-nums ${
                 report.axisViolationCount === 0 ? "text-good" : "text-bad"
@@ -321,19 +321,19 @@ export function StudioCameraLensBlockingPanel({
             </div>
           </div>
           <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-[11px] text-fg-3">평균 시선 오차</div>
+            <div className="text-xs text-fg-3">평균 시선 오차</div>
             <div className="mt-0.5 text-xs font-bold tabular-nums text-fg">
               {report.averageEyelineErrorDeg.toFixed(1)}°
             </div>
           </div>
           <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-[11px] text-fg-3">최대 더치 긴장도</div>
+            <div className="text-xs text-fg-3">최대 더치 긴장도</div>
             <div className="mt-0.5 text-xs font-bold tabular-nums text-fg">
               {report.maxDutchTensionScore} / 100
             </div>
           </div>
           <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-[11px] text-fg-3">연속성 점수</div>
+            <div className="text-xs text-fg-3">연속성 점수</div>
             <div className="mt-0.5 text-xs font-bold tabular-nums text-accent">
               {report.continuityScore}점
             </div>
@@ -408,7 +408,7 @@ export function StudioCameraLensBlockingPanel({
                 x={toSvgX(0)}
                 y={toSvgY(0) - 8}
                 textAnchor="middle"
-                className="fill-accent text-[11px] font-bold"
+                className="fill-accent text-xs font-bold"
               >
                 180° 액션 라인 ({report.lineOfAction.lengthM}m)
               </text>
@@ -464,7 +464,7 @@ export function StudioCameraLensBlockingPanel({
                       x={cx}
                       y={cy + 4}
                       textAnchor="middle"
-                      className={`pointer-events-none select-none text-[10px] font-bold tabular-nums ${
+                      className={`pointer-events-none select-none text-xs font-bold tabular-nums ${
                         isViolation || isSelected ? "fill-on-accent" : "fill-fg"
                       }`}
                     >
@@ -506,7 +506,7 @@ export function StudioCameraLensBlockingPanel({
                       x={ax}
                       y={ay + 24}
                       textAnchor="middle"
-                      className="fill-fg text-[11px] font-semibold"
+                      className="fill-fg text-xs font-semibold"
                     >
                       {actor.nameKo}
                     </text>
@@ -582,14 +582,14 @@ export function StudioCameraLensBlockingPanel({
                       <div className="text-xs font-bold text-fg [word-break:keep-all]">
                         C{cut.cutNumber}. {cut.labelKo}
                       </div>
-                      <div className="mt-0.5 text-[11px] tabular-nums text-fg-2">
+                      <div className="mt-0.5 text-xs tabular-nums text-fg-2">
                         {cut.focalLengthMm}mm · {analysis?.shotSize ?? "MS"} · 거리{" "}
                         {analysis?.distanceToSubjectM.toFixed(1)}m · 시선오차{" "}
                         {analysis?.eyelineMatchErrorDeg.toFixed(1)}°
                       </div>
                     </div>
                     <span
-                      className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                      className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${
                         isAxisError
                           ? "border-bad/40 bg-bad-soft text-bad"
                           : "border-line bg-card text-fg-2"
@@ -669,7 +669,7 @@ export function StudioCameraLensBlockingPanel({
                   />
                 </div>
 
-                <dl className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-panel p-2.5 text-[11px] sm:grid-cols-3">
+                <dl className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-panel p-2.5 text-xs sm:grid-cols-3">
                   <div>
                     <dt className="text-fg-3">샷 사이즈</dt>
                     <dd className="mt-0.5 font-bold text-fg">{selectedAnalysis.shotSizeLabelKo}</dd>
@@ -706,7 +706,7 @@ export function StudioCameraLensBlockingPanel({
               </button>
             </div>
             {showRigJson ? (
-              <pre className="mt-2 max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-2.5 text-[11px] leading-relaxed tabular-nums text-fg-2">
+              <pre className="mt-2 max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-2.5 text-xs leading-relaxed tabular-nums text-fg-2">
                 {serializedRig}
               </pre>
             ) : null}

@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Circle, ExternalLink, Factory, ShieldAlert, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Circle, ExternalLink, Factory, ShieldAlert, Compass } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useBilingual, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
@@ -92,8 +92,8 @@ export function StudioWebtoonProductionCompanion({
             <Factory size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">WEBTOON PRODUCTION COMPANION</p>
-            <h2 id="webtoon-production-companion-title" className="mt-1 text-xl font-black text-fg sm:text-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">WEBTOON PRODUCTION COMPANION</p>
+            <h2 id="webtoon-production-companion-title" className="mt-1 text-xl font-bold text-fg sm:text-2xl">
               {bt("현재 화면과 연결된 실제 제작 단계", "Production stages connected to this workspace")}
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -115,24 +115,24 @@ export function StudioWebtoonProductionCompanion({
             <article key={stage.stageId} className="rounded-2xl border border-line bg-panel p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-sm font-black text-on-accent">{stage.order}</span>
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-sm font-bold text-on-accent">{stage.order}</span>
                   <div className="min-w-0">
-                    <p className="text-[0.62rem] font-black uppercase tracking-[0.14em] text-fg-3">EPISODE PIPELINE</p>
-                    <h3 className="mt-1 text-lg font-black text-fg">{localizedStageTitle(stage, l)}</h3>
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-fg-3">EPISODE PIPELINE</p>
+                    <h3 className="mt-1 text-lg font-bold text-fg">{localizedStageTitle(stage, l)}</h3>
                   </div>
                 </div>
-                <span className="rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1 text-xs font-black text-accent">
+                <span className="rounded-full border border-accent/25 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
                   {completed.length}/{stage.readinessChecksKo.length} · {percent}%
                 </span>
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl bg-canvas p-3">
-                  <p className="text-xs font-black text-fg">입력</p>
+                  <p className="text-xs font-bold text-fg">입력</p>
                   <p className="mt-1 text-xs leading-5 text-fg-2">{stage.inputKo}</p>
                 </div>
                 <div className="rounded-xl bg-canvas p-3">
-                  <p className="text-xs font-black text-fg">다음 인계</p>
+                  <p className="text-xs font-bold text-fg">다음 인계</p>
                   <p className="mt-1 text-xs leading-5 text-fg-2">{stage.handoffKo}</p>
                 </div>
               </div>
@@ -144,8 +144,8 @@ export function StudioWebtoonProductionCompanion({
 
               <div className="mt-4 rounded-xl border border-line bg-canvas p-3">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="size-4 text-accent" aria-hidden="true" />
-                  <p className="text-xs font-black text-fg">이 단계에서 줄이는 반복 작업</p>
+                  <Compass className="size-4 text-accent" aria-hidden="true" />
+                  <p className="text-xs font-bold text-fg">이 단계에서 줄이는 반복 작업</p>
                 </div>
                 <ul className="mt-2 space-y-1 text-xs leading-5 text-fg-2">
                   {stage.conveniencesKo.map((item) => <li key={item}>• {item}</li>)}
@@ -154,8 +154,8 @@ export function StudioWebtoonProductionCompanion({
 
               <div className="mt-4">
                 <div className="flex items-end justify-between gap-3">
-                  <p className="text-xs font-black text-fg">다음 단계 전 확인</p>
-                  <p className="text-[0.65rem] font-bold text-fg-3">보조 체크 · 정식 승인을 대체하지 않음</p>
+                  <p className="text-xs font-bold text-fg">다음 단계 전 확인</p>
+                  <p className="text-xs font-bold text-fg-3">보조 체크 · 정식 승인을 대체하지 않음</p>
                 </div>
                 <div className="mt-2 grid gap-2">
                   {stage.readinessChecksKo.map((item, index) => {
@@ -171,7 +171,7 @@ export function StudioWebtoonProductionCompanion({
                           checked ? "border-success/35 bg-success-soft/15 text-fg-2" : "border-line bg-card text-fg hover:border-accent/40",
                         )}
                       >
-                        <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border", checked ? "border-success bg-success text-white" : "border-line text-fg-3")}>
+                        <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border", checked ? "border-success bg-success text-on-scrim" : "border-line text-fg-3")}>
                           {checked ? <Check size={12} aria-hidden="true" /> : <Circle size={12} aria-hidden="true" />}
                         </span>
                         <span className={checked ? "line-through" : undefined}>{item}</span>

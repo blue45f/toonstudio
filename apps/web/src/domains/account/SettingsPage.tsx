@@ -18,6 +18,7 @@ import { DeleteAccountSection } from "./DeleteAccountSection";
 import { NextgenLabSettingsSection } from "./NextgenLabSettingsSection";
 import { LibraryBackupImport } from "./LibraryBackupImport";
 import { AccountDataPortabilityPanel } from "./AccountDataPortabilityPanel";
+import { buildSettingsLibrarySummaryCsv } from "./settings-library-csv";
 import { useRegionSettingsSync } from "./use-region-settings-sync";
 
 import { AppearanceSettings } from "@/shared/components/appearance/AppearanceSettings";
@@ -41,49 +42,6 @@ const ChromeWasm64PerformancePanel = lazy(() => import("@/domains/creator/public
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("SettingsPage", ko, en);
-
-export interface SettingsLibrarySummaryCsvInput {
-  exportedAt: string;
-  ratingScale: RatingScale;
-  experienceMode: string;
-  ratings: Record<string, number>;
-  reads: Record<string, string>;
-  subscriptions: readonly string[];
-  collections: ReadonlyArray<{ id: string; name?: string; titleIds?: readonly string[] }>;
-  recentlyViewedCount: number;
-  recentSearchesCount: number;
-}
-
-export function escapeSettingsCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  if (/[",\r\n]/.test(safe)) {
-    return `"${safe.replace(/"/g, '""')}"`;
-  }
-  return safe;
-}
-
-export function buildSettingsLibrarySummaryCsv(input: SettingsLibrarySummaryCsvInput): string {
-  const ratingEntries = Object.entries(input.ratings).sort(([a], [b]) => a.localeCompare(b));
-  const readEntries = Object.entries(input.reads).sort(([a], [b]) => a.localeCompare(b));
-  const rows: string[][] = [
-    ["section", "itemKey", "value", "note"],
-    ["summary", "exportedAt", input.exportedAt, "ISO-8601"],
-    ["summary", "ratingScale", input.ratingScale, ""],
-    ["summary", "experienceMode", input.experienceMode, ""],
-    ["summary", "ratingsCount", String(ratingEntries.length), ""],
-    ["summary", "readsCount", String(readEntries.length), ""],
-    ["summary", "subscriptionsCount", String(input.subscriptions.length), ""],
-    ["summary", "collectionsCount", String(input.collections.length), ""],
-    ["summary", "recentlyViewedCount", String(input.recentlyViewedCount), ""],
-    ["summary", "recentSearchesCount", String(input.recentSearchesCount), ""],
-  ];
-
-  for (const [titleId, score] of ratingEntries) rows.push(["rating", titleId, String(score), ""]);
-  for (const [titleId, status] of readEntries) rows.push(["read", titleId, status, ""]);
-  for (const titleId of input.subscriptions) rows.push(["subscription", titleId, "subscribed", ""]);
-  for (const col of input.collections) rows.push(["collection", col.id, String(col.titleIds?.length ?? 0), col.name ?? ""]);
-  return `\uFEFF${rows.map((cols) => cols.map(escapeSettingsCsvCell).join(",")).join("\r\n")}`;
-}
 
 export function SettingsPage() {
   const location = useLocation();
@@ -311,7 +269,7 @@ export function SettingsPage() {
         surface="plain"
         className="mb-6"
         icon={Settings}
-        eyebrow={t("settings.eyebrow")}
+        eyebrow={bi("환경 설정", "Settings")}
         title={t("settings.title")}
         titleId="settings-page-title"
         description={overview ? bi("바꾸려는 항목을 고르세요.", "Choose what you want to change.") : t("settings.subtitle")}
@@ -380,7 +338,11 @@ export function SettingsPage() {
       <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="display" active={showAll || activeTab === "display"} mounted={showAll || isMounted("display")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
       <RevealOnScroll variant="fade">
       <div id="settings-display" className="scroll-mt-28">
-        <section className="mb-5 rounded-2xl border border-line bg-panel/40 p-5" aria-labelledby="appearance-heading">
+        <section className="relative mb-5 overflow-hidden rounded-2xl bg-raised/55 p-5" aria-labelledby="appearance-heading">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--spectrum-pigment-draw)] via-[var(--spectrum-pigment-character)] to-[var(--spectrum-pigment-3d)] opacity-85"
+          />
           <h2 id="appearance-heading" className="mb-4 text-base font-semibold [word-break:keep-all]">
             {lang.startsWith("ko") ? "디자인 테마" : "Design themes"}
           </h2>

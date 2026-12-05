@@ -828,7 +828,7 @@ function ScopedProductionEpisodeReviewRoom({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 id="episode-review-room-title" className="text-lg font-black tracking-tight text-fg">
+            <h2 id="episode-review-room-title" className="text-lg font-bold tracking-tight text-fg">
               {bt("원고 검수", "Manuscript review")}
             </h2>
             {isDemo ? <ProductionSampleBadge label={bt("예시 원고·코멘트", "Sample pages & comments")} /> : null}
@@ -1025,7 +1025,7 @@ function ScopedProductionEpisodeReviewRoom({
         </div>
 
         <aside aria-labelledby="episode-approval-gate-title" className="rounded-2xl border border-line bg-panel p-4">
-          <h3 id="episode-approval-gate-title" className="flex items-center gap-2 text-sm font-black text-fg">
+          <h3 id="episode-approval-gate-title" className="flex items-center gap-2 text-sm font-bold text-fg">
             <BadgeCheck className="size-4 text-accent" aria-hidden="true" />
             {bt("승인 게이트", "Approval gate")}
           </h3>
@@ -1041,7 +1041,7 @@ function ScopedProductionEpisodeReviewRoom({
                       {reviewLaneLabel(lane.lane, bt)}
                       {lane.lane === myLane ? <span className="ml-1 font-normal text-accent">· {bt("내 역할", "You")}</span> : null}
                     </span>
-                    <span className="text-[0.6875rem] text-fg-3">{bt(`${lane.approvals}/${lane.requiredApprovals} 승인`, `${lane.approvals}/${lane.requiredApprovals} approved`)}</span>
+                    <span className="text-xs text-fg-3">{bt(`${lane.approvals}/${lane.requiredApprovals} 승인`, `${lane.approvals}/${lane.requiredApprovals} approved`)}</span>
                   </span>
                   <ProductionPill tone={lane.approved ? "success" : lane.changeRequested ? "danger" : "warning"}>
                     {lane.approved ? bt("승인", "Approved") : lane.changeRequested ? bt("수정 요청", "Changes") : bt("대기", "Waiting")}
@@ -1091,7 +1091,7 @@ function ScopedProductionEpisodeReviewRoom({
                 ? bt(`${reviewLaneLabel(myLane, bt)} 승인`, `Approve ${reviewLaneLabel(myLane, bt)}`)
                 : bt("승인", "Approve")}
           </button>
-          <p id="episode-approval-lock-reason" className="mt-2 flex items-start gap-1.5 text-[0.6875rem] leading-5 text-fg-3" role="status">
+          <p id="episode-approval-lock-reason" className="mt-2 flex items-start gap-1.5 text-xs leading-5 text-fg-3" role="status">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             {lockReason ?? bt("승인하면 되돌릴 수 없는 결정 기록으로 남아요.", "Approval is kept as a permanent decision record.")}
           </p>
@@ -1100,7 +1100,7 @@ function ScopedProductionEpisodeReviewRoom({
 
       <div className="mt-4 rounded-2xl border border-line bg-panel p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-2 text-sm font-black text-fg">
+          <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
             <Mic className="size-4 text-accent" aria-hidden="true" />
             {bt("음성 해설", "Voice commentary")}
           </h3>

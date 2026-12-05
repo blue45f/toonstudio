@@ -31,7 +31,7 @@ export function StudioPressureHudMeter({
           style={{ width: `${pct}%` }}
         />
       </span>
-      <span className="min-w-[2.25rem] shrink-0 text-right tabular-nums text-[0.58rem] font-bold text-fg-2">{pct}%</span>
+      <span className="min-w-[2.25rem] shrink-0 text-right tabular-nums text-xs font-bold text-fg-2">{pct}%</span>
     </span>
   );
 }

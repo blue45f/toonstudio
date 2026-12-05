@@ -10,10 +10,10 @@ import {
   LoaderCircle,
   RotateCcw,
   SendHorizontal,
-  Sparkles,
+  Compass,
   Square,
   UserRound,
-  WandSparkles,
+  Layers,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -390,13 +390,13 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
       id={AI_DIRECTOR_ANCHOR}
       aria-labelledby={`${formId}-title`}
       className={cn(
-        "relative scroll-mt-24 overflow-hidden rounded-[2rem] border border-line bg-[radial-gradient(circle_at_12%_0%,color-mix(in_oklch,var(--color-accent)_24%,transparent),transparent_46%),radial-gradient(circle_at_100%_100%,color-mix(in_oklch,var(--color-accent-2)_14%,transparent),transparent_42%),var(--color-panel)] p-4 shadow-xl sm:p-6",
+        "relative scroll-mt-24 overflow-hidden rounded-[2rem] border border-line bg-panel p-4 shadow-sm sm:p-6",
         className,
       )}
     >
       <div className="grid gap-5 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-7">
         <div className="grid min-w-0 grid-cols-1 items-start gap-3 min-[431px]:grid-cols-[6.5rem_minmax(0,1fr)] min-[431px]:items-end lg:sticky lg:top-4 lg:grid-cols-1 lg:items-stretch lg:self-start">
-          <div className="h-44 overflow-hidden rounded-2xl border border-line bg-canvas min-[431px]:h-32 sm:h-40 lg:h-[21rem] lg:rounded-[1.5rem]">
+          <div className="h-44 overflow-hidden rounded-2xl bg-canvas min-[431px]:h-32 sm:h-40 lg:h-[21rem] lg:rounded-[1.5rem]">
             <img
               src={`${LUNA_ART_BASE}-640.webp`}
               srcSet={`${LUNA_ART_BASE}-320.webp 320w, ${LUNA_ART_BASE}-640.webp 640w`}
@@ -409,9 +409,9 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
               className="size-full object-cover object-[center_18%]"
             />
           </div>
-          <div className="min-w-0 rounded-2xl border border-accent/35 bg-card/90 p-3.5 shadow-lg">
+          <div className="min-w-0 rounded-2xl bg-card p-3.5">
             <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-fg">
-              <Sparkles size={14} className="self-center text-accent" aria-hidden="true" />
+              <Compass size={14} className="self-center text-accent" aria-hidden="true" />
               Luna
               <span className="text-xs font-semibold text-fg-3 [word-break:keep-all]">{bt("AI 창작 디렉터", "AI Creative Director")}</span>
             </p>
@@ -445,8 +445,8 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                     aria-pressed={active}
                     onClick={() => chooseSuggestion(suggestion)}
                     className={cn(
-                      "flex min-h-14 w-full items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                      active ? "border-accent bg-accent-soft" : "border-line bg-card/80 hover:border-line-strong hover:bg-raised/70",
+                      "flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                      active ? "bg-accent-soft ring-1 ring-inset ring-accent" : "bg-raised/65 hover:bg-raised",
                     )}
                   >
                     <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", active ? "bg-accent text-on-accent" : "bg-panel text-accent")}>
@@ -476,7 +476,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
             <label htmlFor={`${formId}-idea`} className="text-sm font-bold text-fg">
               {bt(`${selected.title.ko} · 요청 내용`, `${selected.title.en} · your request`)}
             </label>
-            <div className="mt-2 rounded-2xl border border-line bg-card focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30">
+            <div className="mt-2 rounded-2xl bg-card ring-1 ring-inset ring-line focus-within:ring-2 focus-within:ring-accent">
               <textarea
                 id={`${formId}-idea`}
                 ref={inputRef}
@@ -499,7 +499,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                     }}
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold text-accent hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-accent"
                   >
-                    <WandSparkles size={14} aria-hidden="true" />
+                    <Layers size={14} aria-hidden="true" />
                     {bt("예시 넣기", "Use example")}
                   </button>
                   <span id={`${formId}-hint`} className="text-xs tabular-nums text-fg-3">
@@ -510,7 +510,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                   <button
                     type="button"
                     onClick={cancel}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-4 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-raised/75 px-4 text-sm font-bold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
                   >
                     <Square size={14} aria-hidden="true" />
                     {bt("취소", "Cancel")}
@@ -541,7 +541,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
 
           <div aria-live="polite" className="mt-4 empty:hidden">
             {busy ? (
-              <p role="status" className="flex items-center gap-2 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-semibold text-fg">
+              <p role="status" className="flex items-center gap-2 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-semibold text-fg">
                 <LoaderCircle size={16} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
                 {bt("루나가 제안을 정리하고 있어요… (Esc로 취소)", "Luna is drafting suggestions… (Esc to cancel)")}
               </p>
@@ -549,7 +549,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
           </div>
 
           {error ? (
-            <div role="alert" className="mt-4 rounded-2xl border border-bad/40 bg-bad/10 p-4 text-sm leading-6 text-fg">
+            <div role="alert" className="mt-4 rounded-2xl bg-bad/10 p-4 text-sm leading-6 text-fg">
               <p className="flex items-start gap-2 font-bold">
                 <CircleAlert size={16} className="mt-1 shrink-0 text-bad" aria-hidden="true" />
                 <span>{error}</span>
@@ -558,10 +558,10 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                 {bt("결과를 대신 지어내지 않아요. 연결을 확인한 뒤 다시 요청하거나 아래 도구로 직접 이어가세요.", "We never invent a result. Check the connection and try again, or continue with the tool below.")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Link href="/settings/ai" className="inline-flex min-h-11 items-center rounded-xl border border-line px-3 text-xs font-bold text-fg-2 hover:text-fg">
+                <Link href="/settings/ai" className="inline-flex min-h-11 items-center rounded-xl bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg">
                   {bt("AI 설정 확인", "Check AI settings")}
                 </Link>
-                <Link href={selected.tool.href} className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line px-3 text-xs font-bold text-accent hover:bg-accent-soft">
+                <Link href={selected.tool.href} className="inline-flex min-h-11 items-center gap-1 rounded-xl bg-card px-3 text-xs font-bold text-accent hover:bg-accent-soft">
                   {bt(selected.tool.label.ko, selected.tool.label.en)}
                   <ChevronRight size={14} aria-hidden="true" />
                 </Link>
@@ -576,7 +576,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
           ) : null}
 
           {answer && answerSuggestion ? (
-            <article aria-labelledby={`${formId}-answer`} className="mt-4 rounded-2xl border border-accent/40 bg-card p-4 shadow-sm">
+            <article aria-labelledby={`${formId}-answer`} className="mt-4 rounded-2xl bg-card p-4 shadow-sm">
               <header className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 id={`${formId}-answer`} className="text-base font-extrabold text-fg">
@@ -592,7 +592,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                 <button
                   type="button"
                   onClick={() => void copyAnswer(answer.content)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-xs font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised/75 px-3 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <Copy size={14} aria-hidden="true" />
                   {bt("복사", "Copy")}
@@ -601,7 +601,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                   type="button"
                   disabled={busy || !availability.canSubmit || !trimmedIdea}
                   onClick={() => void submit()}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-xs font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised/75 px-3 text-xs font-bold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
                 >
                   <RotateCcw size={14} aria-hidden="true" />
                   {bt("다시 요청", "Ask again")}
@@ -610,7 +610,7 @@ export function AiCreativeDirectorPanel({ className }: { readonly className?: st
                   type="button"
                   data-testid="luna-handoff-storylab-btn"
                   onClick={() => handleHandoffStoryLab(answer.content)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg hover:border-accent/50"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-panel px-3 text-xs font-bold text-fg hover:bg-raised"
                 >
                   <FileText size={14} aria-hidden="true" />
                   {bt("스토리 연구실에 채우기", "Send to Story Lab")}

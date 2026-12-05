@@ -511,7 +511,7 @@ export function StudioAdvancedRasterTransformSection({
                 );
               })}
             </div>
-            <p className="text-[0.6875rem] text-fg-3">
+            <p className="text-xs text-fg-3">
               {t("studio.meshWarp.linkHint", STUDIO_MESH_LINK_I18N_KO["studio.meshWarp.linkHint"])}
             </p>
             <div className="grid grid-cols-2 gap-2">

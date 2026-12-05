@@ -37,7 +37,7 @@ function Marker({ label, tone }: { readonly label: number; readonly tone: string
   return (
     <span
       className={cn(
-        "absolute -left-0.5 -top-0.5 grid min-h-5 min-w-5 place-items-center rounded-br px-1 text-[0.6875rem] font-bold leading-none text-white",
+        "absolute -left-0.5 -top-0.5 grid min-h-5 min-w-5 place-items-center rounded-br px-1 text-xs font-bold leading-none text-on-scrim",
         tone,
       )}
     >
@@ -64,7 +64,7 @@ export function AssistArtDirectorPreview({ url, review, showOverlay, highlight }
           src={url}
           alt={t("aiAssist.art.previewAlt")}
           draggable={false}
-          className="block h-auto max-h-[70dvh] w-auto max-w-full rounded-md bg-white"
+          className="block h-auto max-h-[70dvh] w-auto max-w-full rounded-md bg-card"
         />
         {showOverlay && review ? (
           <div className="pointer-events-none absolute inset-0" aria-hidden="true" data-art-director-overlay="true">
@@ -77,10 +77,10 @@ export function AssistArtDirectorPreview({ url, review, showOverlay, highlight }
                   className={cn(
                     "absolute rounded-sm border-2 transition-opacity",
                     SEVERITY_BORDER[issue.severity],
-                    activeIssue === null ? "bg-white/0 opacity-80" : activeIssue === issue.id ? "bg-accent/15 opacity-100 ring-2 ring-white" : "opacity-25",
+                    activeIssue === null ? "bg-on-scrim/0 opacity-80" : activeIssue === issue.id ? "bg-accent/15 opacity-100 ring-2 ring-on-scrim" : "opacity-25",
                   )}
                 >
-                  <Marker label={index + 1} tone="bg-black/75" />
+                  <Marker label={index + 1} tone="bg-scrim/75" />
                 </span>
               ) : null))
               : steps.map((step) => (step.step === activeStep && step.region ? (
@@ -88,7 +88,7 @@ export function AssistArtDirectorPreview({ url, review, showOverlay, highlight }
                   key={step.step}
                   data-overlay-step={step.step}
                   style={boxStyle(step.region)}
-                  className="absolute rounded-sm border-2 border-accent bg-accent/15 ring-2 ring-white"
+                  className="absolute rounded-sm border-2 border-accent bg-accent/15 ring-2 ring-on-scrim"
                 >
                   <Marker label={step.step} tone="bg-accent" />
                 </span>

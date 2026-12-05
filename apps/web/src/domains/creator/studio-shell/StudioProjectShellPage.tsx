@@ -319,21 +319,21 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <nav
             aria-label={bt("현재 위치", "Current location")}
-            className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-fg-3"
+            className="flex min-w-0 flex-wrap items-center gap-0.5 text-xs text-fg-3"
           >
-            <Link href="/studio" className="shrink-0 font-semibold hover:text-accent">
+            <Link href="/studio" className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 font-semibold transition-colors hover:bg-raised hover:text-accent">
               {bt("내 작업", "My work")}
             </Link>
             <span aria-hidden="true">/</span>
             <Link
               href={launchHref(projectSectionHref(displayProjectId, "overview"))}
-              className="min-w-0 max-w-56 truncate font-semibold hover:text-accent"
+              className="inline-flex min-h-11 min-w-0 max-w-56 items-center rounded-lg px-2 font-semibold transition-colors hover:bg-raised hover:text-accent"
               title={projectTitle}
             >
-              {projectTitle}
+              <span className="truncate">{projectTitle}</span>
             </Link>
             <span aria-hidden="true">/</span>
-            <span aria-current="page" className="shrink-0 font-medium text-fg-2">{bt(definition.label.ko, definition.label.en)}</span>
+            <span aria-current="page" className="inline-flex min-h-11 shrink-0 items-center px-1.5 font-medium text-fg-2">{bt(definition.label.ko, definition.label.en)}</span>
           </nav>
           <span className="truncate text-xs text-fg-3">
             {bt("프로젝트", "Project")} · {displayProjectId}
@@ -343,7 +343,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
           className="mt-2.5 flex flex-wrap items-center gap-3"
           data-studio-project-header-band="true"
         >
-          <div className="relative aspect-[3/4] w-10 shrink-0 overflow-hidden rounded-lg border border-line bg-panel">
+          <div className="relative aspect-[3/4] w-10 shrink-0 overflow-hidden rounded-lg bg-raised ring-1 ring-inset ring-line/60">
             {projectEntry ? (
               <StudioProjectCardThumbnail
                 variant="cover"
@@ -491,13 +491,13 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
         </div>
       </header>
 
-      <div className="mt-2.5 flex flex-wrap items-start gap-2">
+      <div className="mt-2.5 flex flex-col gap-2 md:flex-row md:flex-wrap md:items-start">
         <nav
           aria-label={bt("프로젝트 주요 단계", "Main project stages")}
-          className="min-w-0 flex-1 overflow-x-auto rounded-[var(--atelier-radius-outer,14px)] border border-line bg-card p-1"
+          className="w-full min-w-0 overflow-x-auto rounded-[var(--atelier-radius-outer,14px)] border border-line bg-card p-1 md:w-auto md:flex-1"
           data-studio-project-primary-navigation="true"
         >
-          <div className="flex min-w-max gap-1">
+          <div className="flex min-w-0 flex-nowrap gap-1">
             {PRIMARY_SECTIONS.map((id) => {
               const active = id === section;
               return (
@@ -507,7 +507,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
                   aria-current={active ? "page" : undefined}
                   data-studio-project-primary-section={id}
                   className={cn(
-                    "inline-flex min-h-11 items-center rounded-[var(--atelier-radius-inner,10px)] px-3.5 text-sm font-semibold transition-colors",
+                    "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-[var(--atelier-radius-inner,10px)] px-3 text-sm font-semibold transition-colors sm:px-3.5",
                     active ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
                   )}
                 >
@@ -518,6 +518,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
           </div>
         </nav>
 
+        <div className="flex flex-wrap items-start gap-2">
         <details
           open={secondaryNavigationActive || undefined}
           className={cn(
@@ -592,6 +593,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
             })}
           </nav>
         </details>
+        </div>
       </div>
 
       {!focusedWorkflow ? <section
@@ -615,7 +617,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         ) : (
-          <span className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2">
+          <span className="rounded-full bg-raised/75 px-2.5 py-1 text-xs font-semibold text-fg-2">
             {bt(destination.ctaKo, destination.ctaEn)}
           </span>
         )}
@@ -712,7 +714,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow }: { readonly 
                       )}
                       className="group flex min-h-16 items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                     >
-                      <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-line bg-panel text-fg-3 group-hover:text-accent">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-raised/75 text-fg-3 group-hover:text-accent">
                         <Icon size={17} aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">

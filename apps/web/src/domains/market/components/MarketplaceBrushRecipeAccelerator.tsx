@@ -265,7 +265,7 @@ export function MarketplaceBrushRecipeAccelerator({
             className="min-h-24 rounded-xl border border-line bg-card p-3 text-left transition-colors hover:border-accent hover:bg-raised motion-reduce:transition-none"
           >
             <strong className="block text-sm text-fg">{recipe.name}</strong>
-            <span className="mt-1 block text-[11px] leading-4 text-fg-2">{recipe.description}</span>
+            <span className="mt-1 block text-xs leading-4 text-fg-2">{recipe.description}</span>
             <span className="mt-2 block text-xs font-semibold text-accent">
               {recipe.engines.length}개 엔진 패스
             </span>
@@ -297,19 +297,19 @@ export function MarketplaceBrushRecipeAccelerator({
             <article key={node.id} className="rounded-xl border border-line bg-card p-3 sm:p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-sm text-fg">{index + 1}. {node.name}</strong>
-                <span className="rounded-full bg-raised px-2 py-1 text-[10px] text-fg-2">
+                <span className="rounded-full bg-raised px-2 py-1 text-xs text-fg-2">
                   {node.engine} · {node.backend}
                 </span>
                 <div className="ml-auto flex flex-wrap gap-1">
                   <button
                     type="button"
                     onClick={() => duplicateNode(node)}
-                    className="min-h-10 rounded-lg border border-line px-3 text-[11px] font-semibold text-fg"
+                    className="min-h-10 rounded-lg border border-line px-3 text-xs font-semibold text-fg"
                   >복제</button>
                   <button
                     type="button"
                     onClick={() => addMapping(node.id)}
-                    className="min-h-10 rounded-lg border border-line px-3 text-[11px] font-semibold text-fg"
+                    className="min-h-10 rounded-lg border border-line px-3 text-xs font-semibold text-fg"
                   >매핑 추가</button>
                   {(["shape", "image", "procedural", "studio-snapshot"] as const).map((source) => (
                     <button

@@ -39,7 +39,7 @@ export function PanelReflowPreview({ plan, imageUrl, image, background }: PanelR
       <ol className="mx-auto grid max-w-sm gap-3" aria-label={t("panelImport.preview.pages")}>
         {plan.pages.map((page) => (
           <li key={page.index}>
-            <p className="mb-1 text-[0.7rem] font-bold tabular-nums text-fg-3">
+            <p className="mb-1 text-xs font-bold tabular-nums text-fg-3">
               {t("panelImport.preview.pageLabel", { page: page.index + 1, width, height: page.height })}
             </p>
             <div

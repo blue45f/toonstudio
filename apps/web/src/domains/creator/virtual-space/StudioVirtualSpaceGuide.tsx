@@ -308,7 +308,7 @@ function MiniTourDialog({ onDone }: {
   }, [hideNextTime, onDone]);
   return <div
     ref={overlayRef}
-    className="absolute inset-0 z-[95] flex items-center justify-center bg-black/55 p-4"
+    className="absolute inset-0 z-[95] flex items-center justify-center bg-scrim/55 p-4"
     data-space-interactive="true"
   >
     <section
@@ -318,7 +318,7 @@ function MiniTourDialog({ onDone }: {
       className="w-full max-w-sm rounded-3xl border border-line bg-panel p-5 shadow-2xl"
     >
       <header className="flex items-start justify-between gap-3">
-        <h2 id={titleId} className="text-base font-black">{bt("3단계로 시작하기", "Get started in 3 steps")}</h2>
+        <h2 id={titleId} className="text-base font-bold">{bt("3단계로 시작하기", "Get started in 3 steps")}</h2>
         <button
           type="button"
           onClick={() => onDone(hideNextTime)}
@@ -332,7 +332,7 @@ function MiniTourDialog({ onDone }: {
         <span className="grid size-14 place-items-center rounded-2xl bg-accent-soft text-accent" aria-hidden>
           {current.icon}
         </span>
-        <h3 className="text-sm font-black">{current.title}</h3>
+        <h3 className="text-sm font-bold">{current.title}</h3>
         <p className="text-[0.83rem] leading-6 text-fg-2">{current.body}</p>
       </div>
       <p className="mt-3 text-center text-xs font-bold text-fg-3" role="status">
@@ -352,7 +352,7 @@ function MiniTourDialog({ onDone }: {
           type="button"
           disabled={step === 0}
           onClick={() => setStep((value) => value - 1)}
-          className="min-h-10 rounded-xl border border-line px-4 text-xs font-black text-fg-2 transition enabled:hover:text-fg disabled:opacity-40"
+          className="min-h-10 rounded-xl border border-line px-4 text-xs font-bold text-fg-2 transition enabled:hover:text-fg disabled:opacity-40"
         >
           {bt("이전", "Back")}
         </button>
@@ -367,14 +367,14 @@ function MiniTourDialog({ onDone }: {
           ref={primaryRef}
           type="button"
           onClick={() => onDone(true)}
-          className="min-h-10 rounded-xl bg-accent px-5 text-xs font-black text-on-accent transition hover:brightness-110"
+          className="min-h-10 rounded-xl bg-accent px-5 text-xs font-bold text-on-accent transition hover:brightness-110"
         >
           {bt("시작하기", "Start")}
         </button> : <button
           ref={primaryRef}
           type="button"
           onClick={() => setStep((value) => value + 1)}
-          className="min-h-10 rounded-xl bg-accent px-5 text-xs font-black text-on-accent transition hover:brightness-110"
+          className="min-h-10 rounded-xl bg-accent px-5 text-xs font-bold text-on-accent transition hover:brightness-110"
         >
           {bt("다음", "Next")}
         </button>}

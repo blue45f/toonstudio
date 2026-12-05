@@ -5,7 +5,7 @@
  * 간단한 스케치(프리셋 + 자유 드로잉 스트로크 기하 분석) 의도 결합,
  * 375px 모바일 세로 스크롤 콘티 시뮬레이터, 웹툰 스토리라인 및 대사 추천·다국어 식자 프리뷰 통합 섹션.
  */
-import { Clapperboard, Compass, Globe, MessageSquareQuote, Palette, Sparkles } from "lucide-react";
+import { Clapperboard, Compass, Globe, MessageSquareQuote, Palette, Layers } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import {
@@ -307,7 +307,7 @@ export function StudioAiStoryboardDirectorSection({
       <div className={PANEL_CARD_CLASS}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 text-xs font-bold text-fg">
-            <Sparkles size={14} className="text-accent" aria-hidden />
+            <Layers size={14} className="text-accent" aria-hidden />
             웹툰 스토리라인 & 대사 생성·추천
           </span>
           <div className="flex flex-wrap gap-1" role="group" aria-label="스토리라인 추천 장르">

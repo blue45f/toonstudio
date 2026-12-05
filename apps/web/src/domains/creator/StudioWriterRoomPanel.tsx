@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, BookOpenText, Check, LoaderCircle, Plus, Sparkles, Trash2, UserRoundCog, X } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpenText, Check, LoaderCircle, Plus, Compass, Trash2, UserRoundCog, X } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
@@ -181,7 +181,7 @@ function TextField({ id, label, value, onChange, placeholder, maxLength, hint, r
         />
       )}
       {hint && (
-        <span id={hintId} className="mt-1 block text-[0.68rem] font-normal leading-relaxed text-fg-3">
+        <span id={hintId} className="mt-1 block text-xs font-normal leading-relaxed text-fg-3">
           {hint}
         </span>
       )}
@@ -215,7 +215,7 @@ function CharacterPicker({
           <button
             type="button"
             onClick={onOpenCharacterBible}
-            className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-[0.68rem] font-semibold text-accent transition-colors hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-accent transition-colors hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <UserRoundCog size={13} aria-hidden /> 바이블 편집
           </button>
@@ -432,18 +432,18 @@ function ItemFrame({
       onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 py-2 marker:hidden hover:bg-raised/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent sm:px-4 [&::-webkit-details-marker]:hidden">
-        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-raised text-[0.65rem] font-bold tabular-nums text-fg-3 group-open:bg-accent group-open:text-on-accent">
+        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-raised text-xs font-bold tabular-nums text-fg-3 group-open:bg-accent group-open:text-on-accent">
           {String(index + 1).padStart(2, "0")}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-xs font-semibold text-fg">{label}</span>
-          {detail && <span className="mt-0.5 block truncate text-[0.65rem] text-fg-3">{detail}</span>}
+          {detail && <span className="mt-0.5 block truncate text-xs text-fg-3">{detail}</span>}
         </span>
-        <span className="text-[0.65rem] tabular-nums text-fg-3">순서 {order}</span>
+        <span className="text-xs tabular-nums text-fg-3">순서 {order}</span>
       </summary>
       <div className="border-t border-line bg-card/30 px-3 py-3 sm:px-4 sm:py-4">
         <div className="mb-4 flex flex-wrap items-end gap-2">
-          <label htmlFor={`${id}-order`} className="w-24 text-[0.68rem] font-semibold text-fg-3">
+          <label htmlFor={`${id}-order`} className="w-24 text-xs font-semibold text-fg-3">
             정렬 순서
             <input
               id={`${id}-order`}
@@ -513,7 +513,7 @@ export function StudioWriterRoomCollectionHeader({
     <div className="flex flex-wrap items-start gap-3 border-b border-line px-3 py-3 sm:px-4">
       <div className="min-w-0 flex-1">
         <h4 className="text-sm font-bold text-fg">{title}</h4>
-        <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">{description}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{description}</p>
       </div>
       <button
         type="button"
@@ -522,7 +522,7 @@ export function StudioWriterRoomCollectionHeader({
       >
         <Plus size={14} aria-hidden /> {addLabel}
       </button>
-      <span className="w-full text-right text-[0.65rem] tabular-nums text-fg-3 sm:w-auto sm:self-center">
+      <span className="w-full text-right text-xs tabular-nums text-fg-3 sm:w-auto sm:self-center">
         {count.toLocaleString("ko-KR")}개
       </span>
     </div>
@@ -535,7 +535,7 @@ function EmptyCollection({ title, description }: { title: string; description: s
       <div className="max-w-sm">
         <BookOpenText size={22} className="mx-auto text-fg-3" aria-hidden />
         <p className="mt-2 text-xs font-semibold text-fg-2">{title}</p>
-        <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">{description}</p>
+        <p className="mt-1 text-xs leading-relaxed text-fg-3">{description}</p>
       </div>
     </div>
   );
@@ -1525,11 +1525,11 @@ export function StudioWriterRoomPanel({
                 <h2 id="studio-writer-room-title" className="text-base font-bold tracking-tight text-fg">
                   Writer Room
                 </h2>
-                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.65rem] tabular-nums text-fg-3">
+                <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs tabular-nums text-fg-3">
                   {completedCount}/{STUDIO_WRITER_ROOM_STAGES.length} 완료
                 </span>
                 {pendingCount > 0 && (
-                  <span className="rounded-full border border-cool/35 bg-cool/10 px-2 py-0.5 text-[0.65rem] tabular-nums text-cool">
+                  <span className="rounded-full border border-cool/35 bg-cool/10 px-2 py-0.5 text-xs tabular-nums text-cool">
                     제안 {pendingCount}
                   </span>
                 )}
@@ -1564,7 +1564,7 @@ export function StudioWriterRoomPanel({
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
-            <span className="shrink-0 text-[0.68rem] font-semibold tabular-nums text-fg-2">
+            <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-2">
               {progressPercent}%
             </span>
           </div>
@@ -1594,7 +1594,7 @@ export function StudioWriterRoomPanel({
                   }`}
                 >
                   <span
-                    className={`grid size-5 place-items-center rounded-full text-[0.62rem] tabular-nums ${
+                    className={`grid size-5 place-items-center rounded-full text-xs tabular-nums ${
                       complete
                         ? "bg-good/15 text-good"
                         : selected
@@ -1627,7 +1627,7 @@ export function StudioWriterRoomPanel({
             <h3 className="text-sm font-bold text-fg">
               {STUDIO_WRITER_ROOM_STAGE_META[activeStage].label}
             </h3>
-            <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
               {STUDIO_WRITER_ROOM_STAGE_META[activeStage].description}
             </p>
           </div>
@@ -1674,7 +1674,7 @@ export function StudioWriterRoomPanel({
                 {effectiveAiBusy ? (
                   <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden />
                 ) : (
-                  <Sparkles size={14} aria-hidden />
+                  <Compass size={14} aria-hidden />
                 )}
                 {effectiveAiBusy ? "초안 만드는 중…" : "AI 검토 초안"}
               </button>
@@ -1684,7 +1684,7 @@ export function StudioWriterRoomPanel({
                 </button>
               ) : null}
               {onAiDirectionChange ? (
-                <label className="basis-full text-[0.68rem] font-semibold text-fg-2">
+                <label className="basis-full text-xs font-semibold text-fg-2">
                   AI에 추가로 요청할 방향 <span className="font-normal text-fg-3">(선택)</span>
                   <input
                     type="text"
@@ -1699,7 +1699,7 @@ export function StudioWriterRoomPanel({
               ) : null}
             </>
           ) : (
-            <span className="inline-flex min-h-9 items-center rounded-lg border border-line px-2.5 text-[0.68rem] text-fg-3">
+            <span className="inline-flex min-h-9 items-center rounded-lg border border-line px-2.5 text-xs text-fg-3">
               직접 작성 모드
             </span>
           )}

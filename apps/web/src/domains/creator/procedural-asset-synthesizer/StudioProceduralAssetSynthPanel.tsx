@@ -312,15 +312,15 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("절차적 SVG · DAG 설계", "Procedural SVG · DAG Design")}
             </span>
-            <span data-testid="synth-rights-bom-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]">
+            <span data-testid="synth-rights-bom-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("생성 이력 · 권리 미확인", "Local Provenance · Rights Unknown")}
             </span>
-            <span data-testid="synth-mesh-gate-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-card px-2.5 py-0.5 font-mono text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span data-testid="synth-mesh-gate-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-card px-2.5 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums">
               <Box className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
               {pick("3D 미생성 · glbforge 미실행", "3D not generated · glbforge not run")}
             </span>
@@ -366,7 +366,7 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
             <Box className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("6종 웹툰 실전 절차적 소재 생성기", "6 Production Webtoon Procedural Asset Recipes")}
           </h3>
-          <span className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? recipe.webtoonUsageEn : recipe.webtoonUsageKo}</span>
+          <span className="text-xs text-fg-3 [word-break:keep-all]">{isEn ? recipe.webtoonUsageEn : recipe.webtoonUsageKo}</span>
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label={pick("절차적 소재 프리셋 선택", "Select procedural asset recipe")}>
@@ -381,11 +381,11 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
                 }`}
               >
                 <div className="flex w-full items-center justify-between gap-1.5">
-                  <span className="text-[10px] font-semibold text-fg-3">{isEn ? item.categoryEn : item.categoryKo}</span>
-                  <span className="font-mono text-[10px] font-semibold text-fg-2 tabular-nums">{`SEED ${item.defaultSeed} · LOD ${item.defaultLod}`}</span>
+                  <span className="text-xs font-semibold text-fg-3">{isEn ? item.categoryEn : item.categoryKo}</span>
+                  <span className="font-mono text-xs font-semibold text-fg-2 tabular-nums">{`SEED ${item.defaultSeed} · LOD ${item.defaultLod}`}</span>
                 </div>
                 <span className="text-xs font-bold text-fg">{isEn ? item.nameEn : item.nameKo}</span>
-                <span className="text-[11px] leading-snug text-fg-2">{isEn ? item.taglineEn : item.taglineKo}</span>
+                <span className="text-xs leading-snug text-fg-2">{isEn ? item.taglineEn : item.taglineKo}</span>
               </button>
             );
           })}
@@ -494,7 +494,7 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
         <div className="space-y-2 rounded-xl border border-line bg-raised p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold text-fg [word-break:keep-all]">{pick("순수 벡터 SVG 라이브 합성 캔버스", "Live Pure-Vector SVG Synthesis Canvas")}</h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+            <span className="font-mono text-xs text-fg-3 tabular-nums">
               {`${synthResult.svgScene.elements.length} ${pick("요소", "el")} · ${pbrMaterialStats.seamlessTileable ? pick("타일 도해", "Tile Illustration") : pick("단품 소품", "Prop")}`}
             </span>
           </div>
@@ -507,14 +507,14 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
               <GitBranch className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick(`${dagIntegrity.stageCount}단계 설계 DAG · 비용 가정`, `${dagIntegrity.stageCount}-Stage Design DAG · Assumed Cost`)}
             </h3>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${pick("가정", "Assumed")} ${dagIntegrity.totalEstimatedCostMs}ms · ${dagIntegrity.edgeCount} ${pick("간선", "edges")}`}</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">{`${pick("가정", "Assumed")} ${dagIntegrity.totalEstimatedCostMs}ms · ${dagIntegrity.edgeCount} ${pick("간선", "edges")}`}</span>
           </div>
           <DagPipelineDiagramSvg nodes={synthResult.dagPipeline} graphDigest={dagIntegrity.graphDigest} isAcyclic={dagIntegrity.isAcyclic} isEn={isEn} />
-          <ol className="grid grid-cols-2 gap-1.5 text-[11px]" data-testid="synth-dag-stage-list">
+          <ol className="grid grid-cols-2 gap-1.5 text-xs" data-testid="synth-dag-stage-list">
             {synthResult.dagPipeline.map((node) => (
               <li key={node.id} className="flex items-center justify-between gap-1 rounded-lg border border-line bg-card px-2 py-1 [word-break:keep-all]">
                 <span className="truncate font-medium text-fg">{`${node.order}. ${isEn ? node.labelEn : node.labelKo}`}</span>
-                <span className="shrink-0 font-mono text-[10px] text-fg-3 tabular-nums">{node.deterministicHash.slice(0, 6)}</span>
+                <span className="shrink-0 font-mono text-xs text-fg-3 tabular-nums">{node.deterministicHash.slice(0, 6)}</span>
               </li>
             ))}
           </ol>
@@ -524,24 +524,24 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
       {/* 3D 수밀 메쉬 · 4채널 PBR · DAG · Rights-BOM 핵심 수치 */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("3D 설계 가정 · 미생성", "3D Design Assumptions · Not Generated")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("3D 설계 가정 · 미생성", "3D Design Assumptions · Not Generated")}</div>
           <div data-testid="synth-metric-mesh" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{`${mesh3dSummary.vertexCount}V · ${mesh3dSummary.triangleCount}T`}</div>
-          <div className="mt-0.5 font-mono text-[10px] text-fg-3 tabular-nums">{`${mesh3dSummary.dimensionsMeters.widthM}×${mesh3dSummary.dimensionsMeters.heightM}×${mesh3dSummary.dimensionsMeters.depthM}m · UV ${mesh3dSummary.uvCoveragePercent}%`}</div>
+          <div className="mt-0.5 font-mono text-xs text-fg-3 tabular-nums">{`${mesh3dSummary.dimensionsMeters.widthM}×${mesh3dSummary.dimensionsMeters.heightM}×${mesh3dSummary.dimensionsMeters.depthM}m · UV ${mesh3dSummary.uvCoveragePercent}%`}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("재질 가정값 · 거칠기", "Material Assumptions · Roughness")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("재질 가정값 · 거칠기", "Material Assumptions · Roughness")}</div>
           <div data-testid="synth-metric-pbr" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{`${pbrMaterialStats.resolutionPx}px · R ${pbrMaterialStats.channels.roughness.mean01}`}</div>
-          <div className="mt-0.5 font-mono text-[10px] text-fg-3 tabular-nums">{`N ${pbrMaterialStats.channels.normal.meanSlopeDeg}° · AO ${pbrMaterialStats.channels.ao.meanOcclusion01}`}</div>
+          <div className="mt-0.5 font-mono text-xs text-fg-3 tabular-nums">{`N ${pbrMaterialStats.channels.normal.meanSlopeDeg}° · AO ${pbrMaterialStats.channels.ao.meanOcclusion01}`}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("LT 선화 · 마모 요소", "LT Ink · Wear Marks")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("LT 선화 · 마모 요소", "LT Ink · Wear Marks")}</div>
           <div data-testid="synth-metric-dag" className="mt-1 font-mono text-sm font-bold text-accent tabular-nums">{`${synthResult.svgScene.lineartElementCount} · ${synthResult.svgScene.weatheringElementCount}`}</div>
-          <div className="mt-0.5 font-mono text-[10px] text-fg-3 tabular-nums">{`${pick("가정 VRAM", "Assumed VRAM")} ~${pbrMaterialStats.estimatedVramKb}KB · ${dagIntegrity.totalEstimatedCostMs}ms`}</div>
+          <div className="mt-0.5 font-mono text-xs text-fg-3 tabular-nums">{`${pick("가정 VRAM", "Assumed VRAM")} ~${pbrMaterialStats.estimatedVramKb}KB · ${dagIntegrity.totalEstimatedCostMs}ms`}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("권리 미검토 생성 이력", "Unreviewed Provenance")}</div>
+          <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("권리 미검토 생성 이력", "Unreviewed Provenance")}</div>
           <div data-testid="synth-metric-bom" className="mt-1 font-mono text-xs font-bold text-good tabular-nums">{rightsBomCertificate.licenseClass}</div>
-          <div className="mt-0.5 truncate font-mono text-[10px] text-fg-3 tabular-nums">{rightsBomCertificate.certificateId}</div>
+          <div className="mt-0.5 truncate font-mono text-xs text-fg-3 tabular-nums">{rightsBomCertificate.certificateId}</div>
         </div>
       </div>
 
@@ -564,7 +564,7 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-1.5 text-[11px] sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2 lg:grid-cols-4">
           {([
             { ko: "권리 원장 미조회", en: "Rights Registry Not Checked" },
             { ko: "상업 재배포 미승인", en: "Commercial Rights Not Approved" },
@@ -578,13 +578,13 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
           ))}
         </div>
 
-        <div data-testid="synth-external-redistribution-warning" className="flex items-start gap-2 rounded-lg border border-warn bg-warning-soft px-3 py-2 text-[11px] leading-relaxed text-warn [word-break:keep-all]">
+        <div data-testid="synth-external-redistribution-warning" className="flex items-start gap-2 rounded-lg border border-warn bg-warning-soft px-3 py-2 text-xs leading-relaxed text-warn [word-break:keep-all]">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{isEn ? rightsBomCertificate.externalRedistributionWarningEn : rightsBomCertificate.externalRedistributionWarningKo}</span>
         </div>
 
         {sourceDrawer !== "closed" ? (
-          <pre data-testid={sourceDrawer === "svg" ? "synth-svg-preview" : "synth-json-preview"} className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2 tabular-nums">
+          <pre data-testid={sourceDrawer === "svg" ? "synth-svg-preview" : "synth-json-preview"} className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2 tabular-nums">
             {sourceText()}
           </pre>
         ) : null}

@@ -103,7 +103,7 @@ function SettingRow({
         <p id={labelId} className="text-xs font-bold text-fg">
           {label}
         </p>
-        <p id={hintId} className="mt-0.5 text-[0.65rem] leading-relaxed text-fg-3">
+        <p id={hintId} className="mt-0.5 text-xs leading-relaxed text-fg-3">
           {hint}
         </p>
       </div>
@@ -130,7 +130,7 @@ export function CharacterChatSpeechToolbar({
     return (
       <p
         role="note"
-        className="mb-2.5 rounded-xl border border-line bg-panel px-3 py-2 text-[0.65rem] leading-relaxed text-fg-3"
+        className="mb-2.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs leading-relaxed text-fg-3"
       >
         {t(
           "이 브라우저는 음성 낭독을 지원하지 않아 듣기 버튼을 숨겼어요. 대화는 글로 그대로 이어 갈 수 있고, 음성 합성을 지원하는 다른 브라우저에서는 소리로 들을 수 있어요.",
@@ -206,8 +206,8 @@ export function CharacterChatSpeechToolbar({
               "Off by default — only voices synthesized on this device are used. Voices your browser marks as remote may send the text to an outside server to be synthesized.",
             )}
           />
-          <p className="pb-1 text-[0.65rem] leading-relaxed text-fg-3">{voiceLine}</p>
-          <p className="pb-1 text-[0.65rem] leading-relaxed text-fg-3">
+          <p className="pb-1 text-xs leading-relaxed text-fg-3">{voiceLine}</p>
+          <p className="pb-1 text-xs leading-relaxed text-fg-3">
             {t("낭독 중에는 Esc 키로 멈출 수 있어요.", "Press Esc to stop while it is reading.")}
           </p>
         </div>

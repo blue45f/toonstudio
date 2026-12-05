@@ -326,15 +326,15 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
       <div className="mx-auto max-w-6xl space-y-5">
         <TeamAreaNavigation />
         <header className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
-          <p className="eyebrow text-accent">ORGANIZATION · 회사·스튜디오</p>
-          <h1 className="mt-2 text-2xl font-black">{bt("조직", "Organization")} · {screens.find((screen) => screen.id === activeScreen)?.label}</h1>
+          <p className="eyebrow text-accent">{bt("조직 · 회사·스튜디오", "ORGANIZATION · Company & Studio")}</p>
+          <h1 className="mt-2 text-2xl font-bold">{bt("조직", "Organization")} · {screens.find((screen) => screen.id === activeScreen)?.label}</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
             {bt("회사나 스튜디오 단위로 팀과 작품 현황을 모아 봐요. 조직은 기존 팀(워크스페이스)을 묶기만 하고, 팀과 작품 권한은 바꾸지 않아요.",
               "See your teams and projects rolled up at company or studio level. An organization only links existing teams (workspaces) — team and project permission contracts stay exactly as they are.")}
           </p>
-          <nav aria-label={bt("조직 관련 화면", "Organization screens")} className="mt-3 flex flex-wrap gap-3 text-sm">
-            <Link className="underline" to="/team/people">{bt("사람·권한 관리", "People & access")}</Link>
-            <Link className="underline" to="/team">{bt("협업 홈", "Collaboration home")}</Link>
+          <nav aria-label={bt("조직 관련 화면", "Organization screens")} className="mt-3 flex flex-wrap gap-2 text-sm">
+            <Link className="inline-flex min-h-11 items-center rounded-lg px-2.5 font-medium underline underline-offset-4 transition-colors hover:bg-raised" to="/team/people">{bt("사람·권한 관리", "People & access")}</Link>
+            <Link className="inline-flex min-h-11 items-center rounded-lg px-2.5 font-medium underline underline-offset-4 transition-colors hover:bg-raised" to="/team">{bt("협업 홈", "Collaboration home")}</Link>
           </nav>
         </header>
         <TaskScreenNavigation label={bt("조직 작업 선택", "Organization task")} items={screens} activeScreen={activeScreen} defaultScreen="teams" />
@@ -342,14 +342,14 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
         {error && (
           <div role="alert" className="rounded-xl border border-bad p-4">
             {error}
-            <button type="button" className="ml-3 underline" onClick={() => setRefresh((value) => value + 1)}>{bt("다시 시도", "Retry")}</button>
+            <button type="button" className="ml-3 inline-flex min-h-11 items-center rounded-lg px-2.5 underline hover:bg-raised" onClick={() => setRefresh((value) => value + 1)}>{bt("다시 시도", "Retry")}</button>
           </div>
         )}
         {notice && <p role="status">{notice}</p>}
 
         {!userId ? (
           <section aria-labelledby="organization-signed-out-title" className="rounded-3xl border border-accent/30 bg-gradient-to-br from-accent-soft via-card to-card p-5 sm:p-6">
-            <h2 id="organization-signed-out-title" className="text-lg font-black text-fg">{bt("로그인하면 조직을 만들고 팀을 묶을 수 있어요", "Sign in to create an organization and group your teams")}</h2>
+            <h2 id="organization-signed-out-title" className="text-lg font-bold text-fg">{bt("로그인하면 조직을 만들고 팀을 묶을 수 있어요", "Sign in to create an organization and group your teams")}</h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">{bt("조직은 회사나 스튜디오별로 팀을 묶어요. 먼저 팀을 만든 뒤 이 화면에서 조직에 연결하세요.", "An organization groups things at company or studio level. Create a team first, then link it here.")}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" className={buttonClass({ className: "min-h-11" })} onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "organization-home", mode: "login" })}>{bt("로그인하고 조직 만들기", "Sign in to create an organization")}</button>
@@ -389,7 +389,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
             <Card hidden={Boolean(profile) && canRollup && activeScreen !== "settings"} title={bt("조직 프로필", "Organization profile")}>
               {profile && !editing ? (
                 <div>
-                  <p className="text-xl font-black">{profile.name}</p>
+                  <p className="text-xl font-bold">{profile.name}</p>
                   <p className="mt-1 text-sm text-fg-2">{bt(ORGANIZATION_KIND_LABELS[profile.kind].ko, ORGANIZATION_KIND_LABELS[profile.kind].en)}{myRole && <> · {bt("내 역할", "Your role")}: {bt(ORGANIZATION_ROLE_LABELS[myRole].ko, ORGANIZATION_ROLE_LABELS[myRole].en)}</>}</p>
                   {profile.description && <p className="mt-2 text-sm leading-6 text-fg-2">{profile.description}</p>}
                   {canEdit && <button type="button" className={`${buttonClass({ variant: "outline" })} mt-4`} onClick={startEdit}>{bt("프로필 편집", "Edit profile")}</button>}
@@ -405,10 +405,10 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
             {profile && rollup && canRollup && (
               <Card hidden={activeScreen !== "teams"} title={bt("조직 현황", "Organization rollup")}>
                 <dl className="grid gap-3 sm:grid-cols-4">
-                  <div><dt className="text-sm text-fg-2">{bt("연결한 팀", "Linked teams")}</dt><dd className="mt-1 text-xl font-black">{rollup.teams.length}</dd></div>
-                  <div><dt className="text-sm text-fg-2">{bt("연결 작품", "Linked projects")}</dt><dd className="mt-1 text-xl font-black">{rollup.projectCount}</dd></div>
-                  <div><dt className="text-sm text-fg-2">{bt("팀별 구성원 합", "Members across teams")}</dt><dd className="mt-1 text-xl font-black">{rollup.memberSlotCount}</dd></div>
-                  <div><dt className="text-sm text-fg-2">{bt("대기 초대", "Pending invites")}</dt><dd className="mt-1 text-xl font-black">{rollup.pendingInvites}</dd></div>
+                  <div><dt className="text-sm text-fg-2">{bt("연결한 팀", "Linked teams")}</dt><dd className="mt-1 text-xl font-bold">{rollup.teams.length}</dd></div>
+                  <div><dt className="text-sm text-fg-2">{bt("연결 작품", "Linked projects")}</dt><dd className="mt-1 text-xl font-bold">{rollup.projectCount}</dd></div>
+                  <div><dt className="text-sm text-fg-2">{bt("팀별 구성원 합", "Members across teams")}</dt><dd className="mt-1 text-xl font-bold">{rollup.memberSlotCount}</dd></div>
+                  <div><dt className="text-sm text-fg-2">{bt("대기 초대", "Pending invites")}</dt><dd className="mt-1 text-xl font-bold">{rollup.pendingInvites}</dd></div>
                 </dl>
                 <p className="mt-3 text-xs leading-6 text-fg-3">{bt("숫자는 연결한 팀들이 서버에 보고한 값을 더한 거예요. 구성원 수는 팀별로 더해서, 같은 사람이 여러 팀에 있으면 중복으로 세어져요.", "Figures are sums of the counters your linked teams report to the server. Member counts are per-team sums, so a person in several teams is counted more than once.")}</p>
                 {rollup.missingCount > 0 && <p className="mt-2 text-sm text-warn">{bt(`연결한 팀 중 ${rollup.missingCount}개는 지금 팀 목록에 없어서 합계에서 뺐어요. 나갔거나 삭제된 팀일 수 있어요.`, `${rollup.missingCount} linked team(s) aren't in your current team list and were left out of the totals. They may be teams you left or that were deleted.`)}</p>}

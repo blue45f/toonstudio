@@ -104,14 +104,14 @@ export function StudioBg3dProSuitePanel({
           <ArrowUpRight className="ml-auto size-3.5 shrink-0 text-fg-3" aria-hidden="true" />
         </button>
         {onOpenPrecisionModeler ? (
-          <p className="mt-1.5 text-[0.7rem] leading-relaxed text-fg-3">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
             {t(
               "배경 속 물체를 자동으로 바꾸지 않아요. 새로 만든 모델만 확인을 거쳐 3D 배경 편집기로 전달돼요.",
               "Objects already in the background are never changed automatically. Only newly built models are checked and sent back to the 3D background editor.",
             )}
           </p>
         ) : (
-          <p className="mt-1.5 text-[0.7rem] leading-relaxed text-fg-3" aria-live="polite">
+          <p className="mt-1.5 text-xs leading-relaxed text-fg-3" aria-live="polite">
             {t(
               "문서 편집기에서 3D 장면을 열면 정밀 3D 모델링으로 이동할 수 있어요.",
               "Open a 3D scene from the document editor to go to precision 3D modeling.",

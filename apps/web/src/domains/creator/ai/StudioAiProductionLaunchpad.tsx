@@ -5,7 +5,7 @@ import {
   Clapperboard,
   Palette,
   ShieldCheck,
-  Sparkles,
+  Compass,
   type LucideIcon,
 } from "lucide-react";
 import { useId } from "react";
@@ -97,16 +97,16 @@ function ActionCard({
         <Icon size={16} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <strong className="block text-xs font-black leading-snug text-fg">
+        <strong className="block text-xs font-bold leading-snug text-fg">
           {action.title}
         </strong>
         <span
           id={descriptionId}
-          className="mt-1 block text-[0.62rem] leading-relaxed text-fg-3"
+          className="mt-1 block text-xs leading-relaxed text-fg-3"
         >
           {action.description}
         </span>
-        <span className="mt-2 inline-flex items-center gap-1 text-[0.6rem] font-semibold text-fg-2">
+        <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-fg-2">
           {action.accent ? <ShieldCheck size={10} className="text-good" aria-hidden /> : null}
           {action.disabled && action.disabledReason
             ? action.disabledReason
@@ -171,13 +171,13 @@ export function StudioAiProductionLaunchpad({
     >
       <div className="mb-2 flex items-start gap-2 px-1">
         <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-          <Sparkles size={13} aria-hidden />
+          <Compass size={13} aria-hidden />
         </span>
         <div className="min-w-0">
-          <h3 id={`${rawId}-title`} className="text-[0.68rem] font-black text-fg">
+          <h3 id={`${rawId}-title`} className="text-xs font-bold text-fg">
             제작 흐름으로 시작
           </h3>
-          <p className="mt-0.5 text-[0.59rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             모델을 고르기 전에 만들고 싶은 결과와 현재 가진 재료에서 시작해요.
           </p>
         </div>

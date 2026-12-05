@@ -1,4 +1,4 @@
-import { Box, Camera, CheckCircle2, Cpu, Layers, Sparkles } from "lucide-react";
+import { Box, Camera, CheckCircle2, Cpu, Layers, Compass } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
@@ -338,10 +338,10 @@ export function StudioBg3dDccScenePipelinePanel({
       <div className="rounded-lg border border-line bg-panel/60 p-2.5">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="flex items-center gap-1.5 font-semibold text-fg">
-            <Sparkles className="size-3.5 text-accent" />
+            <Compass className="size-3.5 text-accent" />
             실사 렌더 프리셋 (HDRI · 2K PBR · LT 선화 통합)
           </span>
-          <span className="text-[11px] text-fg-2">
+          <span className="text-xs text-fg-2">
             {resolvedRealistic?.hdri.labelKo} · {resolvedRealistic?.pbrMaterial.labelKo}
           </span>
         </div>
@@ -365,8 +365,8 @@ export function StudioBg3dDccScenePipelinePanel({
                     : "border-line bg-card text-fg-2 hover:text-fg"
                 }`}
               >
-                <div className="text-[11px]">{preset.labelKo}</div>
-                <div className="truncate text-[10px] opacity-80">{preset.pbrMaterialId}</div>
+                <div className="text-xs">{preset.labelKo}</div>
+                <div className="truncate text-xs opacity-80">{preset.pbrMaterialId}</div>
               </button>
             );
           })}
@@ -382,7 +382,7 @@ export function StudioBg3dDccScenePipelinePanel({
           </span>
           <span
             data-testid="bg3d-cityscape-stats-readout"
-            className="text-[11px] text-fg-2"
+            className="text-xs text-fg-2"
           >
             빌딩 {cityscapeStats.buildingCount}동 · 삼각형 {cityscapeStats.triangleCount}개 · 태양고도{" "}
             {pipelineQualityDiag.sunAltitudeDeg}°
@@ -399,7 +399,7 @@ export function StudioBg3dDccScenePipelinePanel({
                 setCityTheme(theme.id);
                 onGenerateCityscape?.(theme.id, cityscapeStats.buildingCount);
               }}
-              className={`rounded-md border px-2.5 py-1 text-[11px] ${
+              className={`rounded-md border px-2.5 py-1 text-xs ${
                 cityTheme === theme.id
                   ? "border-accent bg-accent-soft font-semibold text-accent"
                   : "border-line bg-card text-fg-2 hover:text-fg"
@@ -415,7 +415,7 @@ export function StudioBg3dDccScenePipelinePanel({
                 type="button"
                 disabled={disabled}
                 onClick={() => setTimeOfDay(tod)}
-                className={`rounded-md border px-2 py-1 text-[10px] ${
+                className={`rounded-md border px-2 py-1 text-xs ${
                   timeOfDay === tod
                     ? "border-fg/40 bg-fg/10 font-medium text-fg"
                     : "border-line bg-card text-fg-2"
@@ -435,7 +435,7 @@ export function StudioBg3dDccScenePipelinePanel({
             <Camera className="size-3.5 text-accent" />
             원근 카메라 렌즈 · 시네마토그래피 레일
           </span>
-          <span data-testid="bg3d-lens-rail-readout" className="text-[11px] text-fg-2">
+          <span data-testid="bg3d-lens-rail-readout" className="text-xs text-fg-2">
             {lensAndRailDiag.focalLengthMm}mm (FOV {lensAndRailDiag.fovDeg}°) · 소실선{" "}
             {lensAndRailDiag.guideLines}개 · 추천 컷 {lensAndRailDiag.proposalCount}컷 (
             {lensAndRailDiag.tempoLabelKo})
@@ -455,7 +455,7 @@ export function StudioBg3dDccScenePipelinePanel({
                 );
                 onApplyLensPreset?.(preset, optical.focalLengthMm);
               }}
-              className={`rounded-md border px-2 py-1 text-[11px] ${
+              className={`rounded-md border px-2 py-1 text-xs ${
                 lensPreset === preset
                   ? "border-accent bg-accent-soft font-semibold text-accent"
                   : "border-line bg-card text-fg-2 hover:text-fg"
@@ -470,7 +470,7 @@ export function StudioBg3dDccScenePipelinePanel({
               type="button"
               disabled={disabled}
               onClick={() => setTempoEasing(easing)}
-              className={`rounded-md border px-2 py-1 text-[10px] ${
+              className={`rounded-md border px-2 py-1 text-xs ${
                 tempoEasing === easing
                   ? "border-fg/40 bg-fg/10 font-medium text-fg"
                   : "border-line bg-card text-fg-2"
@@ -489,7 +489,7 @@ export function StudioBg3dDccScenePipelinePanel({
             <Layers className="size-3.5 text-accent" />
             소품 그립 솔버 · 천/헤어 스트랜드 · 공간 핸드 트래킹
           </span>
-          <span data-testid="bg3d-grip-cloth-readout" className="text-[11px] text-fg-2">
+          <span data-testid="bg3d-grip-cloth-readout" className="text-xs text-fg-2">
             검지 굴곡 {characterDccDiag.indexFlexionDeg}° · 천 파티클 {characterDccDiag.clothParticles}
             개 · PBD 의상 {characterDccDiag.pbdClothParticles}노드/굽힘{" "}
             {characterDccDiag.pbdClothBendingCount}개 ({characterDccDiag.pbdClothStable ? "안정" : "보정"}) ·
@@ -507,7 +507,7 @@ export function StudioBg3dDccScenePipelinePanel({
                 setGripType(grip.id);
                 onApplyGripPose?.(grip.id, characterDccDiag.indexFlexionDeg);
               }}
-              className={`rounded-md border px-2.5 py-1 text-[11px] ${
+              className={`rounded-md border px-2.5 py-1 text-xs ${
                 gripType === grip.id
                   ? "border-accent bg-accent-soft font-semibold text-accent"
                   : "border-line bg-card text-fg-2 hover:text-fg"
@@ -523,7 +523,7 @@ export function StudioBg3dDccScenePipelinePanel({
               disabled={disabled}
               data-testid={`bg3d-pbd-garment-${preset.id}`}
               onClick={() => setGarmentPreset(preset.id)}
-              className={`rounded-md border px-2 py-1 text-[10px] ${
+              className={`rounded-md border px-2 py-1 text-xs ${
                 garmentPreset === preset.id
                   ? "border-fg/40 bg-fg/10 font-medium text-fg"
                   : "border-line bg-card text-fg-2"
@@ -538,7 +538,7 @@ export function StudioBg3dDccScenePipelinePanel({
       {/* 5. DCC 코어·품질 코퍼스·링크드 렌더 상태 요약 */}
       <div
         data-testid="bg3d-pipeline-quality-summary"
-        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card/80 px-2.5 py-2 text-[11px] text-fg-2"
+        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card/80 px-2.5 py-2 text-xs text-fg-2"
       >
         <span className="flex items-center gap-1.5 font-medium text-fg">
           <Cpu className="size-3.5 text-good" />

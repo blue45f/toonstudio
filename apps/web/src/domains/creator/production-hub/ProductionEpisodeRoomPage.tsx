@@ -6,7 +6,7 @@ import {
   type ReviewDecision,
   type ReviewLane,
 } from "@toonstudio/core/production";
-import { ArrowLeft, Layers3, PenLine, Sparkles } from "lucide-react";
+import { ArrowLeft, Layers3, PenLine, Compass } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 
@@ -635,7 +635,7 @@ export function ProductionEpisodeRoomPage() {
         >
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-2">
-              <Sparkles className="size-4 text-accent" aria-hidden="true" />
+              <Compass className="size-4 text-accent" aria-hidden="true" />
               {bt("컷 설계 작업대 (장면, 컷, 세로 독자 보기)", "Cut planning — scenes, cuts and scroll view")}
             </span>
             <span className="flex items-center gap-2 text-xs font-normal text-fg-3">

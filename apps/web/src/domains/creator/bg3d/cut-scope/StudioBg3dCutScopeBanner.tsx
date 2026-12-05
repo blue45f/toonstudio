@@ -54,8 +54,8 @@ export function StudioBg3dCutScopeBanner({
           title={decision.actionSpec.summaryKo}
           className={
             isSharedLinked
-              ? "inline-flex items-center gap-1.5 rounded-md border border-warn/50 bg-warn/10 px-2.5 py-1 text-[0.6875rem] font-semibold tabular-nums text-fg [word-break:keep-all] transition-colors motion-reduce:transition-none"
-              : "inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-[0.6875rem] font-semibold tabular-nums text-fg-2 [word-break:keep-all] transition-colors motion-reduce:transition-none"
+              ? "inline-flex items-center gap-1.5 rounded-md border border-warn/50 bg-warn/10 px-2.5 py-1 text-xs font-semibold tabular-nums text-fg [word-break:keep-all] transition-colors motion-reduce:transition-none"
+              : "inline-flex items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-xs font-semibold tabular-nums text-fg-2 [word-break:keep-all] transition-colors motion-reduce:transition-none"
           }
         >
           {isSharedLinked ? (
@@ -69,7 +69,7 @@ export function StudioBg3dCutScopeBanner({
         {textureBatchPlan && textureBatchPlan.downsampledCount > 0 ? (
           <p
             data-testid="bg3d-cut-scope-texture-summary"
-            className="text-[0.625rem] tabular-nums text-fg-3 [word-break:keep-all]"
+            className="text-xs tabular-nums text-fg-3 [word-break:keep-all]"
           >
             {textureBatchPlan.profile.labelKo} {textureBatchPlan.profile.maxTextureEdgePx}px · VRAM{" "}
             {textureBatchPlan.overallVramSavingsPercent.toFixed(0)}% 절감 (
@@ -85,7 +85,7 @@ export function StudioBg3dCutScopeBanner({
           data-testid="bg3d-cut-scope-confirm-bar"
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warn/45 bg-card px-2.5 py-2 transition-colors motion-reduce:transition-none"
         >
-          <p className="min-w-0 flex-1 text-[0.6875rem] leading-snug tabular-nums text-fg [word-break:keep-all]">
+          <p className="min-w-0 flex-1 text-xs leading-snug tabular-nums text-fg [word-break:keep-all]">
             {decision.confirmationMessageKo}
           </p>
 
@@ -95,7 +95,7 @@ export function StudioBg3dCutScopeBanner({
               disabled={disabled || !onResolve}
               onClick={() => onResolve?.("detach-cut-only")}
               data-testid="bg3d-cut-scope-detach-btn"
-              className="inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-raised px-3 py-2 text-[0.6875rem] font-semibold tabular-nums text-fg [word-break:keep-all] transition-colors hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 disabled:opacity-45 motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-raised px-3 py-2 text-xs font-semibold tabular-nums text-fg [word-break:keep-all] transition-colors hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 disabled:opacity-45 motion-reduce:transition-none"
             >
               이 컷만 분리 적용
             </button>
@@ -105,7 +105,7 @@ export function StudioBg3dCutScopeBanner({
               disabled={disabled || !onResolve}
               onClick={() => onResolve?.("apply-all-linked")}
               data-testid="bg3d-cut-scope-apply-all-btn"
-              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-3 py-2 text-[0.6875rem] font-semibold tabular-nums text-on-accent [word-break:keep-all] transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 disabled:opacity-45 motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-3 py-2 text-xs font-semibold tabular-nums text-on-accent [word-break:keep-all] transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 disabled:opacity-45 motion-reduce:transition-none"
             >
               연동 {decision.linkedCutCount}컷 전체 반영
             </button>
@@ -116,7 +116,7 @@ export function StudioBg3dCutScopeBanner({
                 disabled={disabled}
                 onClick={onCancel}
                 data-testid="bg3d-cut-scope-cancel-btn"
-                className="inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-panel px-2.5 py-2 text-[0.6875rem] font-medium text-fg-2 [word-break:keep-all] transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 disabled:opacity-45 motion-reduce:transition-none"
+                className="inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-panel px-2.5 py-2 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 disabled:opacity-45 motion-reduce:transition-none"
               >
                 취소
               </button>

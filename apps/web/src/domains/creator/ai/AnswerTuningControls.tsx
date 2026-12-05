@@ -41,13 +41,13 @@ function TuningGroup<T extends string>(props: {
     <fieldset className="flex items-center gap-2" disabled={props.disabled}>
       <legend className="sr-only">{props.label}</legend>
       <span
-        className={props.compact ? "text-[0.63rem] font-bold text-fg-3" : "text-xs font-bold text-fg-3"}
+        className={props.compact ? "text-xs font-bold text-fg-3" : "text-xs font-bold text-fg-3"}
         aria-hidden
       >
         {props.label}
       </span>
       <div
-        className="flex overflow-hidden rounded-full border border-line"
+        className="flex overflow-hidden rounded-full bg-raised/75 p-0.5"
         role="radiogroup"
         aria-label={props.label}
       >
@@ -61,11 +61,11 @@ function TuningGroup<T extends string>(props: {
             className={
               props.value === option.value
                 ? props.compact
-                  ? "min-h-11 min-w-11 bg-accent px-2.5 text-[0.63rem] font-bold text-on-accent"
-                  : "min-h-11 min-w-11 bg-accent px-3 text-xs font-bold text-on-accent"
+                  ? "min-h-11 min-w-11 rounded-full bg-accent px-2.5 text-xs font-bold text-on-accent"
+                  : "min-h-11 min-w-11 rounded-full bg-accent px-3 text-xs font-bold text-on-accent"
                 : props.compact
-                  ? "min-h-11 min-w-11 bg-panel px-2.5 text-[0.63rem] font-semibold text-fg-2 hover:bg-raised"
-                  : "min-h-11 min-w-11 bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised"
+                  ? "min-h-11 min-w-11 rounded-full bg-transparent px-2.5 text-xs font-semibold text-fg-2 hover:bg-card"
+                  : "min-h-11 min-w-11 rounded-full bg-transparent px-3 text-xs font-semibold text-fg-2 hover:bg-card"
             }
           >
             {option.label}

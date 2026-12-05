@@ -122,11 +122,11 @@ export function MarketInstallJourney({
           <h2 id="market-install-journey-heading" className="text-xs font-bold text-fg">
             실제 다운로드·설치 흐름
           </h2>
-          <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             내 소재에 추가하면 Studio로 이동해 다운로드·설치·적용이 자동으로 이어져요. 아래에서 각 단계의 상태를 확인할 수 있어요.
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-good/30 bg-good/10 px-2 py-0.5 text-[0.6rem] font-bold text-good">
+        <span className="shrink-0 rounded-full border border-good/30 bg-good/10 px-2 py-0.5 text-xs font-bold text-good">
           해시 검증
         </span>
       </div>
@@ -143,7 +143,7 @@ export function MarketInstallJourney({
             >
               <span
                 className={cn(
-                  "grid size-6 place-items-center rounded-full border text-[0.62rem] font-black",
+                  "grid size-6 place-items-center rounded-full border text-xs font-bold",
                   step.state === "complete"
                     ? "border-good/40 bg-good/15 text-good"
                     : step.state === "active"
@@ -158,10 +158,10 @@ export function MarketInstallJourney({
               </span>
               <div className="min-w-0 pb-1">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
-                  <h3 className="text-[0.7rem] font-bold text-fg">{step.title}</h3>
+                  <h3 className="text-xs font-bold text-fg">{step.title}</h3>
                   <span
                     className={cn(
-                      "rounded px-1.5 py-0.5 text-[0.56rem] font-semibold",
+                      "rounded px-1.5 py-0.5 text-xs font-semibold",
                       step.state === "complete"
                         ? "bg-good/10 text-good"
                         : step.state === "active"
@@ -172,7 +172,7 @@ export function MarketInstallJourney({
                     {STATE_LABEL[step.state]}
                   </span>
                 </div>
-                <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">
+                <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                   {step.detail}
                 </p>
               </div>

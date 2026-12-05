@@ -841,7 +841,7 @@ export const StudioFloatingSurface = forwardRef<
             menuButtonRef.current?.focus({ preventScroll: true });
           }}
         >
-          <p className="px-2 py-1 text-[0.62rem] font-bold uppercase tracking-wider text-fg-3">
+          <p className="px-2 py-1 text-xs font-bold uppercase tracking-wider text-fg-3">
             화면 가장자리
           </p>
           {dockChoices.map(({ dock, label: dockLabel, Icon, iconClassName }) => (
@@ -870,7 +870,7 @@ export const StudioFloatingSurface = forwardRef<
             </button>
           ))}
           <div role="separator" className="mx-2 my-1 h-px bg-line" />
-          <p className="px-2 py-1 text-[0.62rem] font-bold uppercase tracking-wider text-fg-3">
+          <p className="px-2 py-1 text-xs font-bold uppercase tracking-wider text-fg-3">
             창 크기
           </p>
           <div className="grid grid-cols-3 gap-1 px-1 pb-1" role="group" aria-label={`${label} 빠른 크기`}>
@@ -881,7 +881,7 @@ export const StudioFloatingSurface = forwardRef<
               aria-label={`${label} 최소 크기`}
               title="콘텐츠가 사용할 수 있는 최소 안전 크기"
               className={cn(
-                "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-1 text-[0.62rem] font-semibold text-fg-2 hover:border-accent/50 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40",
+                "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-1 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
@@ -897,7 +897,7 @@ export const StudioFloatingSurface = forwardRef<
               aria-label={`${label} 권장 크기`}
               title="이 패널의 콘텐츠에 맞춘 기본 권장 크기"
               className={cn(
-                "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-1 text-[0.62rem] font-semibold text-fg-2 hover:border-accent/50 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40",
+                "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-1 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
@@ -913,7 +913,7 @@ export const StudioFloatingSurface = forwardRef<
               aria-label={`${label} 최대 크기`}
               title="현재 화면과 패널 제한 안에서 최대 크기"
               className={cn(
-                "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-1 text-[0.62rem] font-semibold text-fg-2 hover:border-accent/50 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40",
+                "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-lg border border-line bg-card px-1 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:bg-accent-soft disabled:cursor-not-allowed disabled:opacity-40",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
@@ -938,7 +938,7 @@ export const StudioFloatingSurface = forwardRef<
           >
             <Pin size={15} aria-hidden className="shrink-0 text-accent" />
             <span className="min-w-0 flex-1">위치 잠금</span>
-            <span className="text-[0.62rem] font-semibold text-fg-3">
+            <span className="text-xs font-semibold text-fg-3">
               {committedLayout.positionLocked ? "켬" : "끔"}
             </span>
           </button>
@@ -956,7 +956,7 @@ export const StudioFloatingSurface = forwardRef<
           >
             <Scaling size={15} aria-hidden className="shrink-0 text-accent" />
             <span className="min-w-0 flex-1">크기 잠금</span>
-            <span className="text-[0.62rem] font-semibold text-fg-3">
+            <span className="text-xs font-semibold text-fg-3">
               {committedLayout.sizeLocked ? "켬" : "끔"}
             </span>
           </button>

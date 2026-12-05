@@ -9,7 +9,7 @@ import {
   CheckCircle2,
   Loader2,
   Settings2,
-  Sparkles,
+  Compass,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -137,8 +137,8 @@ export function StudioRoleWorkspacePanel({
               <BriefcaseBusiness size={20} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-[0.68rem] font-black uppercase tracking-[0.15em] text-accent">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "ROLE WORKSPACE")}</p>
-              <h2 id="studio-role-setup-title" className="mt-1 text-lg font-black text-fg">
+              <p className="text-xs font-bold uppercase tracking-[0.15em] text-accent">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "ROLE WORKSPACE")}</p>
+              <h2 id="studio-role-setup-title" className="mt-1 text-lg font-bold text-fg">
                 {localized(locale, "내 직무에 맞는 작업 화면을 설정하세요", "Set up a workspace for your role")}
               </h2>
               <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
@@ -228,14 +228,14 @@ export function StudioRoleWorkspacePanel({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 max-w-3xl">
             <div className="flex items-center gap-2 text-accent">
-              <Sparkles size={15} aria-hidden="true" />
-              <p className="text-[0.68rem] font-black uppercase tracking-[0.15em]">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "ROLE WORKSPACE")}</p>
+              <Compass size={15} aria-hidden="true" />
+              <p className="text-xs font-bold uppercase tracking-[0.15em]">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "ROLE WORKSPACE")}</p>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <h2 id="studio-role-workspace-title" className="text-xl font-black tracking-tight text-fg sm:text-2xl">
+              <h2 id="studio-role-workspace-title" className="text-xl font-bold tracking-tight text-fg sm:text-2xl">
                 {creatorText(activeDefinition.workspaceTitle, locale)}
               </h2>
-              <span className="inline-flex min-h-7 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 text-xs font-black text-accent">
+              <span className="inline-flex min-h-7 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 text-xs font-bold text-accent">
                 {creatorText(activeDefinition.label, locale)}
               </span>
               <span className="inline-flex min-h-7 items-center rounded-full border border-line bg-panel px-2.5 text-xs font-bold text-fg-2">
@@ -262,7 +262,7 @@ export function StudioRoleWorkspacePanel({
 
         {selectedRoles.length > 1 ? (
           <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label={localized(locale, "작업 모드 선택", "Select workspace mode")}>
-            <span className="mr-1 text-[0.7rem] font-bold text-fg-3">
+            <span className="mr-1 text-xs font-bold text-fg-3">
               {localized(locale, "현재 관점", "Current lens")}
             </span>
             {selectedRoles.map((role) => {
@@ -306,13 +306,13 @@ export function StudioRoleWorkspacePanel({
           <Link
             href={hrefForWorkspaceMode(experience.primaryAction.href, workspaceMode)}
             className={cn(
-              "group flex flex-col justify-between rounded-2xl border border-accent/35 bg-accent-soft/45 p-5 transition-all hover:-translate-y-0.5 hover:border-accent/55 hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transform-none",
+              "group flex flex-col justify-between rounded-2xl border border-accent/35 bg-accent-soft/45 p-5 transition-[background-color,border-color,color,transform,opacity] hover:-translate-y-0.5 hover:border-accent/55 hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transform-none",
               workspaceMode === "production" ? "min-h-36" : "min-h-44",
             )}
           >
             <div>
-              <p className="text-[0.66rem] font-black uppercase tracking-[0.15em] text-accent">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "TODAY · PRIMARY ACTION")}</p>
-              <h3 className="mt-3 text-lg font-black text-fg">
+              <p className="text-xs font-bold uppercase tracking-[0.15em] text-accent">{translateCurrentStaticSourceText("domains.creator.studio.shell.StudioRoleWorkspacePanel", "en", "TODAY · PRIMARY ACTION")}</p>
+              <h3 className="mt-3 text-lg font-bold text-fg">
                 {localized(locale, experience.primaryAction.labelKo, experience.primaryAction.labelEn)}
               </h3>
               {workspaceMode !== "production" ? (
@@ -321,7 +321,7 @@ export function StudioRoleWorkspacePanel({
                 </p>
               ) : null}
             </div>
-            <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-black text-accent">
+            <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-accent">
               {localized(locale, "바로 이어가기", "Resume now")}
               <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" aria-hidden="true" />
             </span>
@@ -340,13 +340,13 @@ export function StudioRoleWorkspacePanel({
                   workspaceMode === "production" ? "min-h-16" : "min-h-20",
                 )}
               >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-card text-[0.68rem] font-black text-accent">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-card text-xs font-bold text-accent">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-black text-fg">{localized(locale, item.labelKo, item.labelEn)}</span>
+                  <span className="block text-xs font-bold text-fg">{localized(locale, item.labelKo, item.labelEn)}</span>
                   {workspaceMode !== "production" ? (
-                    <span className="mt-1 block text-[0.7rem] leading-5 text-fg-3">{localized(locale, item.descriptionKo, item.descriptionEn)}</span>
+                    <span className="mt-1 block text-xs leading-5 text-fg-3">{localized(locale, item.descriptionKo, item.descriptionEn)}</span>
                   ) : null}
                 </span>
                 <ArrowRight size={13} className="mt-1 shrink-0 text-fg-3 transition-transform group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden="true" />
@@ -359,11 +359,11 @@ export function StudioRoleWorkspacePanel({
           <div className="mt-3 flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
               <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-                <Sparkles size={16} aria-hidden="true" />
+                <Compass size={16} aria-hidden="true" />
               </span>
               <div>
-                <p className="text-xs font-black text-fg">{contextAssist.title}</p>
-                <p className="mt-1 text-[0.7rem] leading-5 text-fg-3">{contextAssist.description}</p>
+                <p className="text-xs font-bold text-fg">{contextAssist.title}</p>
+                <p className="mt-1 text-xs leading-5 text-fg-3">{contextAssist.description}</p>
               </div>
             </div>
             <Link href={contextAssist.href} className={buttonClass({ variant: "quiet", size: "sm", className: "shrink-0 gap-1.5" })}>

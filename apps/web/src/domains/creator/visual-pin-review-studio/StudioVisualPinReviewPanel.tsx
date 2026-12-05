@@ -102,9 +102,9 @@ function KpiCard(props: {
   const { label, value, subtext, testId, valueTone = "text-fg" } = props;
   return (
     <div className="rounded-xl border border-line bg-raised px-3.5 py-3">
-      <div className="text-[11px] font-medium text-fg-3 [word-break:keep-all]">{label}</div>
+      <div className="text-xs font-medium text-fg-3 [word-break:keep-all]">{label}</div>
       <div data-testid={testId} className={`mt-1 text-base font-bold tabular-nums [word-break:keep-all] ${valueTone}`}>{value}</div>
-      <div className="mt-0.5 text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
+      <div className="mt-0.5 text-xs text-fg-3 tabular-nums [word-break:keep-all]">{subtext}</div>
     </div>
   );
 }
@@ -159,7 +159,7 @@ function CutComparisonBackdrop(props: { readonly splitPct: number; readonly cutN
         className="absolute inset-y-0 z-[5] w-0.5 bg-accent transition-[left] motion-reduce:transition-none"
         style={{ left: `${splitPct}%` }}
       >
-        <span className="absolute top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-accent bg-card px-2 py-0.5 text-[10px] font-bold text-accent tabular-nums">
+        <span className="absolute top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-accent bg-card px-2 py-0.5 text-xs font-bold text-accent tabular-nums">
           {`${Math.round(splitPct)}%`}
         </span>
       </div>
@@ -356,11 +356,11 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("1탭 캔버스 핀 검수", "1-Tap Visual Pin Review")}
             </span>
-            <span data-testid="visual-pin-open-standard-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good">
+            <span data-testid="visual-pin-open-standard-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("사유 포맷 우회 없음 · 오픈 표준", "Open Standards Only · No Bypass")}
             </span>
@@ -404,13 +404,13 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("1. 6단계 바통터치 진행 바", "1. 6-Stage Baton Handoff Rail")}</h3>
-            <span className="text-[11px] font-semibold text-fg-3 tabular-nums">{`${reviewState.projectTitle} ${reviewState.episodeLabel}`}</span>
+            <span className="text-xs font-semibold text-fg-3 tabular-nums">{`${reviewState.projectTitle} ${reviewState.episodeLabel}`}</span>
           </div>
           <div className="flex items-center gap-2">
             <div role="progressbar" aria-label={pick("바통터치 공정 진행률", "Baton stage progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={gate.progressPct} className="h-2 w-28 overflow-hidden rounded-full bg-raised">
               <div className="h-full bg-accent transition-[width] motion-reduce:transition-none" style={{ width: `${gate.progressPct}%` }} />
             </div>
-            <span className="text-[11px] font-bold text-fg-2 tabular-nums">{`${gate.progressPct}%`}</span>
+            <span className="text-xs font-bold text-fg-2 tabular-nums">{`${gate.progressPct}%`}</span>
           </div>
         </div>
 
@@ -428,9 +428,9 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
               <button key={stage.id} type="button" data-testid={`visual-pin-stage-${stage.id}`} aria-pressed={isCurrent} onClick={() => handleSelectStage(stage.id)} className={`flex min-h-11 cursor-pointer flex-col items-start justify-between rounded-xl border px-3 py-2 text-left transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${cls}`}>
                 <span className="flex w-full items-center justify-between gap-1 text-xs font-bold text-fg">
                   <span>{isEn ? stage.shortLabelEn : stage.shortLabelKo}</span>
-                  {stageOpenCount > 0 ? <span className="rounded-full border border-bad bg-bad-soft px-1.5 py-0.5 text-[10px] font-bold text-bad tabular-nums">{stageOpenCount}</span> : isPassed ? <CheckCircle2 className="h-3.5 w-3.5 text-good" aria-hidden="true" /> : null}
+                  {stageOpenCount > 0 ? <span className="rounded-full border border-bad bg-bad-soft px-1.5 py-0.5 text-xs font-bold text-bad tabular-nums">{stageOpenCount}</span> : isPassed ? <CheckCircle2 className="h-3.5 w-3.5 text-good" aria-hidden="true" /> : null}
                 </span>
-                <span className="text-[10px] text-fg-3">{isEn ? stage.ownerRoleEn : stage.ownerRoleKo}</span>
+                <span className="text-xs text-fg-3">{isEn ? stage.ownerRoleEn : stage.ownerRoleKo}</span>
               </button>
             );
           })}
@@ -442,7 +442,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
               {gate.gateStatus === "blocked" ? <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" /> : <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />}
               <span>{isEn ? gate.autoGuidanceEn : gate.autoGuidanceKo}</span>
             </div>
-            <div data-testid="visual-pin-oneline-alert" className="truncate font-mono text-[11px] opacity-90">
+            <div data-testid="visual-pin-oneline-alert" className="truncate font-mono text-xs opacity-90">
               {isEn ? gate.notification.oneLineSummaryEn : gate.notification.oneLineSummaryKo}
             </div>
           </div>
@@ -485,14 +485,14 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
               return (
                 <button key={stamp.id} type="button" data-testid={`visual-pin-stamp-${stamp.id}`} aria-pressed={active} onClick={() => setActiveStampId(stamp.id)} className={`flex min-h-11 cursor-pointer items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-xs font-semibold transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? toneBadgeClass(stamp.tone) : "border-line bg-card text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg"}`}>
                   <span className="inline-flex items-center gap-1.5"><Stamp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span>{isEn ? stamp.labelEn : stamp.labelKo}</span></span>
-                  <span className="text-[10px] opacity-75">{isEn ? getBatonStageSpec(stamp.defaultStageId).shortLabelEn : getBatonStageSpec(stamp.defaultStageId).shortLabelKo}</span>
+                  <span className="text-xs opacity-75">{isEn ? getBatonStageSpec(stamp.defaultStageId).shortLabelEn : getBatonStageSpec(stamp.defaultStageId).shortLabelKo}</span>
                 </button>
               );
             })}
           </div>
 
           <div className="space-y-1">
-            <label htmlFor={quickCommentId} className="flex items-center justify-between text-[11px] font-medium text-fg-3 [word-break:keep-all]">
+            <label htmlFor={quickCommentId} className="flex items-center justify-between text-xs font-medium text-fg-3 [word-break:keep-all]">
               <span>{pick(`다음 클릭 핀 댓글 원문 (${activeStamp.labelKo} · 비우면 기본 문구 자동 입력)`, `Next pin comment (${activeStamp.labelEn} · optional)`)}</span>
               <span className="inline-flex items-center gap-1 text-accent"><Crosshair className="h-3 w-3" aria-hidden="true" />{pick("캔버스 클릭으로 즉시 배치", "Click canvas to stamp")}</span>
             </label>
@@ -528,7 +528,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
               </div>
             </div>
             <input id={compareSliderId} type="range" min={0} max={100} step={1} data-testid="visual-pin-compare-slider" value={Math.round(reviewState.beforeAfterSplitPct)} onChange={(e) => setReviewState((prev) => setBeforeAfterSplitPct(prev, Number(e.target.value)))} className={`h-2 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
-            <div className="grid gap-1 text-[11px] text-fg-2 sm:grid-cols-2 [word-break:keep-all]">
+            <div className="grid gap-1 text-xs text-fg-2 sm:grid-cols-2 [word-break:keep-all]">
               <div>{isEn ? activeCut.beforeSummaryEn : activeCut.beforeSummaryKo}</div>
               <div className="text-good">{isEn ? activeCut.afterSummaryEn : activeCut.afterSummaryKo}</div>
             </div>
@@ -563,12 +563,12 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
                   <li key={pin.id} data-testid={`visual-pin-card-${pin.id}`} className={`space-y-2 rounded-xl border p-3 transition-colors motion-reduce:transition-none ${selectedPinId === pin.id ? "border-accent bg-raised" : resolved ? "border-good bg-good-soft" : "border-line bg-card"}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full border px-1.5 text-[11px] font-bold tabular-nums ${tonePinClass(stamp.tone, resolved)}`}>{pin.pinNumber}</span>
-                        <span className={`rounded-md border px-2 py-0.5 text-[11px] font-bold [word-break:keep-all] ${toneBadgeClass(stamp.tone)}`}>{isEn ? stamp.labelEn : stamp.labelKo}</span>
-                        <span className="rounded-md border border-line bg-canvas px-1.5 py-0.5 text-[10px] font-semibold text-fg-2">{isEn ? stage.shortLabelEn : stage.shortLabelKo}</span>
-                        <span className="text-[10px] text-fg-3 tabular-nums">{`(${pin.xPct}%, ${pin.yPct}%)`}</span>
+                        <span className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full border px-1.5 text-xs font-bold tabular-nums ${tonePinClass(stamp.tone, resolved)}`}>{pin.pinNumber}</span>
+                        <span className={`rounded-md border px-2 py-0.5 text-xs font-bold [word-break:keep-all] ${toneBadgeClass(stamp.tone)}`}>{isEn ? stamp.labelEn : stamp.labelKo}</span>
+                        <span className="rounded-md border border-line bg-canvas px-1.5 py-0.5 text-xs font-semibold text-fg-2">{isEn ? stage.shortLabelEn : stage.shortLabelKo}</span>
+                        <span className="text-xs text-fg-3 tabular-nums">{`(${pin.xPct}%, ${pin.yPct}%)`}</span>
                       </div>
-                      <span data-testid={`visual-pin-status-${pin.id}`} className={`rounded-full border px-2 py-0.5 text-[10px] font-bold [word-break:keep-all] ${resolved ? "border-good bg-good-soft text-good" : pin.status === "in-progress" ? "border-warn bg-warning-soft text-warn" : "border-bad bg-bad-soft text-bad"}`}>
+                      <span data-testid={`visual-pin-status-${pin.id}`} className={`rounded-full border px-2 py-0.5 text-xs font-bold [word-break:keep-all] ${resolved ? "border-good bg-good-soft text-good" : pin.status === "in-progress" ? "border-warn bg-warning-soft text-warn" : "border-bad bg-bad-soft text-bad"}`}>
                         {pinStatusLabel(pin.status, isEn)}
                       </span>
                     </div>
@@ -577,7 +577,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
                       <textarea id={commentInputId} rows={2} maxLength={MAX_REVIEW_COMMENT} data-testid={`visual-pin-comment-input-${pin.id}`} value={pin.comment} onChange={(e) => setReviewState((prev) => updateReviewPinComment(prev, pin.id, e.target.value, undefined, pin.comment))} className={INPUT_CLS} />
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="text-[11px] text-fg-3 [word-break:keep-all]">{pick(`담당: ${pin.assignee}`, `Owner: ${pin.assignee}`)}</span>
+                      <span className="text-xs text-fg-3 [word-break:keep-all]">{pick(`담당: ${pin.assignee}`, `Owner: ${pin.assignee}`)}</span>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <button type="button" data-testid={`visual-pin-resolve-toggle-${pin.id}`} aria-pressed={resolved} onClick={() => handleTogglePinResolved(pin.id)} className={resolved ? BTN_ACTIVE : BTN_SOLID}>
                           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{resolved ? pick("다시 열기", "Reopen") : pick("1탭 해결", "Resolve")}
@@ -603,7 +603,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("3. 외부 툴 포맷 참고 목록", "3. Tool Format Reference Catalog")}</h3>
-            <p className="mt-0.5 text-[11px] text-fg-3 [word-break:keep-all]">{pick("정적 포맷 참고 목록이에요. 아래 보존·근사·평탄화는 분류 가정이며 실제 파일 변환·왕복 보존율을 측정한 결과가 아니에요.", "A static format-reference catalog. Preservation, approximation and flattening are classification assumptions, not measured file conversion or roundtrip fidelity.")}</p>
+            <p className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">{pick("정적 포맷 참고 목록이에요. 아래 보존·근사·평탄화는 분류 가정이며 실제 파일 변환·왕복 보존율을 측정한 결과가 아니에요.", "A static format-reference catalog. Preservation, approximation and flattening are classification assumptions, not measured file conversion or roundtrip fidelity.")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <button type="button" data-testid="visual-pin-scope-episode" aria-pressed={bridgeScope === "episode"} onClick={() => setBridgeScope("episode")} className={bridgeScope === "episode" ? BTN_ACTIVE : BTN_OUTLINE}>{pick("전체 회차", "Episode")}</button>
@@ -619,9 +619,9 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
               <button key={bridge.id} type="button" data-testid={`visual-pin-bridge-${bridge.id}`} aria-pressed={active} onClick={() => setActiveBridgeId(bridge.id)} className={`flex min-h-11 cursor-pointer flex-col items-start justify-between gap-1 rounded-xl border p-3 text-left transition-colors motion-reduce:transition-none [word-break:keep-all] ${FOCUS_RING} ${active ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg"}`}>
                 <span className="flex w-full items-center justify-between gap-1 text-xs font-bold text-fg">
                   <span className="inline-flex items-center gap-1.5">{bridgeIcon(bridge.id)}{isEn ? bridge.shortNameEn : bridge.shortNameKo}</span>
-                  <span className="rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-[10px] text-fg-2">{bridge.fileExtension}</span>
+                  <span className="rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-xs text-fg-2">{bridge.fileExtension}</span>
                 </span>
-                <span className="text-[10px] text-fg-3 tabular-nums">{pick(`보존 ${fid.preservedCount} · 근사 ${fid.approximatedCount} · 평탄 ${fid.flattenedCount}`, `Keep ${fid.preservedCount} · Approx ${fid.approximatedCount} · Flat ${fid.flattenedCount}`)}</span>
+                <span className="text-xs text-fg-3 tabular-nums">{pick(`보존 ${fid.preservedCount} · 근사 ${fid.approximatedCount} · 평탄 ${fid.flattenedCount}`, `Keep ${fid.preservedCount} · Approx ${fid.approximatedCount} · Flat ${fid.flattenedCount}`)}</span>
               </button>
             );
           })}
@@ -632,10 +632,10 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-bold text-fg [word-break:keep-all]">{isEn ? bridgeManifest.bridge.toolNameEn : bridgeManifest.bridge.toolNameKo}</span>
-                <span className="rounded-md border border-cool bg-info-soft px-2 py-0.5 font-mono text-[10px] font-semibold text-cool">{bridgeManifest.suggestedFileName}</span>
+                <span className="rounded-md border border-cool bg-info-soft px-2 py-0.5 font-mono text-xs font-semibold text-cool">{bridgeManifest.suggestedFileName}</span>
               </div>
               <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? bridgeManifest.bridge.openStandardFormatEn : bridgeManifest.bridge.openStandardFormatKo}</p>
-              <p className="inline-flex items-center gap-1 text-[11px] font-medium text-good [word-break:keep-all]">
+              <p className="inline-flex items-center gap-1 text-xs font-medium text-good [word-break:keep-all]">
                 <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {isEn ? bridgeManifest.bridge.avoidedProprietaryFormatEn : bridgeManifest.bridge.avoidedProprietaryFormatKo}
               </p>
@@ -652,8 +652,8 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
               return (
                 <div key={row.id} className="grid gap-2 rounded-lg border border-line bg-card px-3 py-2 text-xs md:grid-cols-[minmax(160px,0.9fr)_86px_minmax(0,1.4fr)] [word-break:keep-all]">
                   <div className="font-bold text-fg">{isEn ? row.featureEn : row.featureKo}</div>
-                  <div><span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold ${meta.cls}`}>{row.status === "flattened" ? <AlertTriangle className="mr-1 h-3 w-3 shrink-0" aria-hidden="true" /> : null}{meta.label}</span></div>
-                  <div className="space-y-0.5 text-[11px]">
+                  <div><span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-bold ${meta.cls}`}>{row.status === "flattened" ? <AlertTriangle className="mr-1 h-3 w-3 shrink-0" aria-hidden="true" /> : null}{meta.label}</span></div>
+                  <div className="space-y-0.5 text-xs">
                     <div className="text-fg-2">{isEn ? row.detailEn : row.detailKo}</div>
                     <div className="text-fg-3">{pick(`권장 운용: ${row.workaroundKo}`, `Tip: ${row.workaroundEn}`)}</div>
                   </div>
@@ -664,7 +664,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
 
           <div className="space-y-2 pt-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-fg-2 [word-break:keep-all]">{pick("내보내기 매니페스트 · 슬랙/노션 협업 요약 미리보기", "Export Manifest & Digest Preview")}</span>
+              <span className="text-xs font-bold text-fg-2 [word-break:keep-all]">{pick("내보내기 매니페스트 · 슬랙/노션 협업 요약 미리보기", "Export Manifest & Digest Preview")}</span>
               <div className="flex flex-wrap gap-1.5">
                 <button type="button" data-testid="visual-pin-preview-tab-markdown" aria-pressed={previewTab === "markdown"} onClick={() => setPreviewTab("markdown")} className={previewTab === "markdown" ? BTN_ACTIVE : BTN_OUTLINE}>Markdown</button>
                 <button type="button" data-testid="visual-pin-preview-tab-json" aria-pressed={previewTab === "json"} onClick={() => setPreviewTab("json")} className={previewTab === "json" ? BTN_ACTIVE : BTN_OUTLINE}>JSON</button>
@@ -672,7 +672,7 @@ export function StudioVisualPinReviewPanel(props: StudioVisualPinReviewPanelProp
               </div>
             </div>
             {previewTab !== "hidden" ? (
-              <pre data-testid="visual-pin-export-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg-2">
+              <pre data-testid="visual-pin-export-preview" className="max-h-56 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-fg-2">
                 {previewTab === "markdown" ? bridgeManifest.markdownDigest : bridgeManifest.jsonPayload}
               </pre>
             ) : null}

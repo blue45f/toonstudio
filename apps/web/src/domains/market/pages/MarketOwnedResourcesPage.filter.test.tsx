@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildOwnedReleasesCsv, MarketOwnedResourcesPage } from "./MarketOwnedResourcesPage";
+import { buildOwnedReleasesCsv } from "../models/market-owned-releases-csv";
+import { MarketOwnedResourcesPage } from "./MarketOwnedResourcesPage";
 import type { CreatorMarketplaceOwnedRelease } from "@/shared/lib/creator-marketplace-resource-contract";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 

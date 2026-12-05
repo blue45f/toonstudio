@@ -164,19 +164,19 @@ export function StudioStoryEditorSurface({
           </span>
         </p>
         {drafts.length > 0 ? (
-          <span className="rounded-full border border-accent/40 bg-accent-soft px-1.5 py-px text-[0.56rem] font-semibold text-accent">
+          <span className="rounded-full border border-accent/40 bg-accent-soft px-1.5 py-px text-xs font-semibold text-accent">
             바뀐 대사 {drafts.length}개 · 저장 전
           </span>
         ) : null}
         {findingCount > 0 ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-1.5 py-px text-[0.56rem] font-semibold text-warn">
+          <span className="inline-flex items-center gap-1 rounded-full border border-warn/40 bg-warn/10 px-1.5 py-px text-xs font-semibold text-warn">
             <SpellCheck size={11} aria-hidden /> 맞춤법 의심 {findingCount}건
           </span>
         ) : null}
         {koreanEditorial.crowdedBubbleCount > 0 ? (
           <span
             data-testid="story-editor-crowded-bubble-badge"
-            className="rounded-full border border-warn/40 bg-warn/10 px-1.5 py-px text-[0.56rem] font-semibold text-warn"
+            className="rounded-full border border-warn/40 bg-warn/10 px-1.5 py-px text-xs font-semibold text-warn"
           >
             390px 과밀 말풍선 {koreanEditorial.crowdedBubbleCount}개
           </span>
@@ -186,7 +186,7 @@ export function StudioStoryEditorSurface({
             type="button"
             data-testid="story-editor-apply-korean-ortho-drafts"
             onClick={() => setEdits((prev) => ({ ...prev, ...koreanEditorial.proposedEdits }))}
-            className="min-h-8 rounded-lg border border-accent/45 bg-accent-soft px-2 py-0.5 text-[0.58rem] font-semibold text-accent hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="min-h-8 rounded-lg border border-accent/45 bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             한국어 어문·내레이션 초안 다듬기 ({koreanEditorial.actionableCount}건)
           </button>
@@ -202,29 +202,29 @@ export function StudioStoryEditorSurface({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2">
-        <p className="text-[0.62rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           회차 전체 대사를 한곳에서 고치는 표면이에요. 고친 내용은 아래{" "}
           <strong className="font-semibold text-fg-2">모두 저장</strong>을 누르기 전에는
           캔버스에 반영되지 않고, 저장하면 페이지별 말풍선에 한 번에 반영돼요.
         </p>
         {lockedEditIds.length > 0 ? (
-          <p className="mt-1.5 flex items-start gap-1 text-[0.62rem] leading-relaxed text-warn">
+          <p className="mt-1.5 flex items-start gap-1 text-xs leading-relaxed text-warn">
             <Lock size={12} aria-hidden className="mt-px shrink-0" />
             잠긴 대사는 이 표면에서도 고칠 수 없어 저장에서 제외돼요.
           </p>
         ) : null}
 
         {view.groups.length === 0 ? (
-          <p className="py-6 text-center text-[0.68rem] text-fg-3">
+          <p className="py-6 text-center text-xs text-fg-3">
             {t("studio.brushCanvasStatus.lettering.storyEditorNoDialogueYet", "아직 대사가 없어요. 캔버스에 말풍선을 놓으면 여기에 읽기 순서대로 모여요.")}
           </p>
         ) : (
           view.groups.map((group) => (
             <div key={group.pageId} className="mt-3">
-              <p className="flex items-center gap-1.5 text-[0.66rem] font-bold text-fg-2">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-fg-2">
                 {group.pageLabel}
                 {group.pageId === currentPageId ? (
-                  <span className="rounded-full border border-line bg-card px-1.5 py-px text-[0.54rem] font-semibold text-fg-3">
+                  <span className="rounded-full border border-line bg-card px-1.5 py-px text-xs font-semibold text-fg-3">
                     지금 편집 중
                   </span>
                 ) : null}
@@ -254,24 +254,24 @@ export function StudioStoryEditorSurface({
                         <button
                           type="button"
                           onClick={() => onSelectElement(row.pageId, row.id)}
-                          className="rounded-full border border-line bg-panel px-1.5 py-px text-[0.56rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                          className="rounded-full border border-line bg-panel px-1.5 py-px text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                           aria-label={`${row.pageLabel} ${row.orderInPage}번째 대사 위치 찾기`}
                         >
                           {row.pageLabel} · {row.orderInPage}번째
                         </button>
-                        <span className="text-[0.56rem] font-medium text-fg-3">{row.typeLabel}</span>
+                        <span className="text-xs font-medium text-fg-3">{row.typeLabel}</span>
                         {changed ? (
-                          <span className="rounded-full border border-accent/40 bg-accent-soft px-1.5 py-px text-[0.54rem] font-semibold text-accent">
+                          <span className="rounded-full border border-accent/40 bg-accent-soft px-1.5 py-px text-xs font-semibold text-accent">
                             바뀜 · 저장 전
                           </span>
                         ) : null}
                         {row.locked ? (
-                          <span className="inline-flex items-center gap-0.5 rounded-full border border-line bg-card px-1.5 py-px text-[0.54rem] font-semibold text-fg-3">
+                          <span className="inline-flex items-center gap-0.5 rounded-full border border-line bg-card px-1.5 py-px text-xs font-semibold text-fg-3">
                             <Lock size={10} aria-hidden /> 잠김
                           </span>
                         ) : null}
                         {row.hidden ? (
-                          <span className="rounded-full border border-line bg-card px-1.5 py-px text-[0.54rem] font-semibold text-fg-3">
+                          <span className="rounded-full border border-line bg-card px-1.5 py-px text-xs font-semibold text-fg-3">
                             숨김
                           </span>
                         ) : null}
@@ -282,7 +282,7 @@ export function StudioStoryEditorSurface({
                             onClick={() =>
                               setStructureRowId((prev) => (prev === row.id ? null : row.id))
                             }
-                            className="ml-auto min-h-8 rounded-lg border border-line bg-panel px-2 text-[0.6rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                            className="ml-auto min-h-8 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                           >
                             구조 편집
                           </button>
@@ -305,7 +305,7 @@ export function StudioStoryEditorSurface({
                           }));
                         }}
                         aria-label={`${row.pageLabel} ${row.orderInPage}번째 대사 편집`}
-                        className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-2 py-1.5 text-[0.7rem] leading-relaxed text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+                        className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-2 py-1.5 text-xs leading-relaxed text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
                       />
 
                       {findings.length > 0 ? (
@@ -313,11 +313,11 @@ export function StudioStoryEditorSurface({
                           {findings.map((finding) => (
                             <li
                               key={finding.id}
-                              className="flex flex-wrap items-center gap-1.5 text-[0.6rem] leading-relaxed text-fg-3"
+                              className="flex flex-wrap items-center gap-1.5 text-xs leading-relaxed text-fg-3"
                             >
                               <span
                                 className={cx(
-                                  "shrink-0 rounded-full border px-1.5 py-px text-[0.54rem] font-semibold",
+                                  "shrink-0 rounded-full border px-1.5 py-px text-xs font-semibold",
                                   severityClass(finding.severity)
                                 )}
                               >
@@ -333,7 +333,7 @@ export function StudioStoryEditorSurface({
                                       [row.id]: applySpellFixToText(value, finding.fix!),
                                     }))
                                   }
-                                  className="min-h-8 shrink-0 rounded-lg border border-line bg-panel px-2 text-[0.58rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                                  className="min-h-8 shrink-0 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                                 >
                                   후보 적용: “{finding.fix.replacement}”
                                 </button>
@@ -352,7 +352,7 @@ export function StudioStoryEditorSurface({
                               onClick={() =>
                                 selection && onSplitText(row.pageId, row.id, value, selection.start)
                               }
-                              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-[0.6rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+                              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               <Scissors size={12} aria-hidden /> 커서에서 나누기
                             </button>
@@ -361,7 +361,7 @@ export function StudioStoryEditorSurface({
                             <button
                               type="button"
                               onClick={() => onMergeWithNext(row.pageId, row.id, value)}
-                              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-[0.6rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                             >
                               <Combine size={12} aria-hidden /> 다음 대사와 합치기
                             </button>
@@ -377,7 +377,7 @@ export function StudioStoryEditorSurface({
                                   }))
                                 }
                                 aria-label="옮길 페이지"
-                                className="min-h-9 rounded-lg border border-line bg-panel px-1.5 text-[0.6rem] text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                                className="min-h-9 rounded-lg border border-line bg-panel px-1.5 text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                               >
                                 {pages.map((page, pageIndex) =>
                                   page.id === row.pageId ? null : (
@@ -394,7 +394,7 @@ export function StudioStoryEditorSurface({
                                   transferTarget &&
                                   onTransferElement(row.pageId, row.id, transferTarget, "move", value)
                                 }
-                                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-[0.6rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                               >
                                 <ArrowRight size={12} aria-hidden /> 이동
                               </button>
@@ -405,7 +405,7 @@ export function StudioStoryEditorSurface({
                                   transferTarget &&
                                   onTransferElement(row.pageId, row.id, transferTarget, "copy", value)
                                 }
-                                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-[0.6rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+                                className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
                               >
                                 <Copy size={12} aria-hidden /> 복사
                               </button>
@@ -423,7 +423,7 @@ export function StudioStoryEditorSurface({
 
         {lastResult ? (
           <div className="mt-3 rounded-xl border border-line bg-card/55 p-2.5" aria-live="polite">
-            <p className="flex items-center gap-1.5 text-[0.66rem] font-bold text-fg">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
               <Check size={13} aria-hidden className="text-good" />
               저장 결과 · {lastResult.applied.length}개 반영
               {lastResult.changedPageIds.length > 0
@@ -433,7 +433,7 @@ export function StudioStoryEditorSurface({
             {lastResult.conflicts.length > 0 ? (
               <ul className="mt-1.5 space-y-1.5">
                 {lastResult.conflicts.map((conflict) => (
-                  <li key={`${conflict.pageId}:${conflict.elementId}:${conflict.reason}`} className="text-[0.6rem] leading-relaxed text-fg-3">
+                  <li key={`${conflict.pageId}:${conflict.elementId}:${conflict.reason}`} className="text-xs leading-relaxed text-fg-3">
                     <span className="inline-flex items-center gap-0.5 font-semibold text-warn">
                       <TriangleAlert size={11} aria-hidden /> 저장 안 됨
                     </span>{" "}
@@ -448,7 +448,7 @@ export function StudioStoryEditorSurface({
                 ))}
               </ul>
             ) : (
-              <p className="mt-1 text-[0.6rem] text-fg-3">충돌 없이 모두 반영됐어요.</p>
+              <p className="mt-1 text-xs text-fg-3">충돌 없이 모두 반영됐어요.</p>
             )}
           </div>
         ) : null}
@@ -462,7 +462,7 @@ export function StudioStoryEditorSurface({
             setEdits({});
             setLastResult(null);
           }}
-          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[0.66rem] font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
         >
           <RotateCcw size={13} aria-hidden /> 변경 취소
         </button>
@@ -470,7 +470,7 @@ export function StudioStoryEditorSurface({
           type="button"
           disabled={drafts.length === 0}
           onClick={saveAll}
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-[0.7rem] font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 text-xs font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Save size={14} aria-hidden />
           모두 저장{drafts.length > 0 ? ` (${drafts.length}개)` : ""}

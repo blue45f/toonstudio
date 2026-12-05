@@ -95,7 +95,7 @@ export function SubmissionStoryFields({ values, issues, locale, projectDescripti
 
   return (
     <fieldset className="space-y-4 rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby={titleId}>
-      <legend id={titleId} className="px-1 text-base font-black text-fg">
+      <legend id={titleId} className="px-1 text-base font-bold text-fg">
         {bt("작품 소개", "About the work")}
       </legend>
       <div className="grid gap-4 sm:grid-cols-2">

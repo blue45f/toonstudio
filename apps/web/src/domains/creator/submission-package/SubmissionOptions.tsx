@@ -39,7 +39,7 @@ export function SubmissionOptions({ targetWidth, includeCoverPdf, coverLocale, o
 
   return (
     <fieldset className="space-y-4 rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-labelledby={titleId}>
-      <legend id={titleId} className="px-1 text-base font-black text-fg">
+      <legend id={titleId} className="px-1 text-base font-bold text-fg">
         {bt("만드는 방식", "Options")}
       </legend>
       <div className="grid gap-4 sm:grid-cols-2">

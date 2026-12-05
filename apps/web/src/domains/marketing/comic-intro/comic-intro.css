@@ -8,6 +8,7 @@
   place-items: center;
   padding: 1.25rem;
   background: color-mix(in oklab, var(--color-canvas) 88%, transparent);
+  -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   opacity: 1;
   transition: opacity 180ms ease-out;

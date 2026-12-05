@@ -40,7 +40,7 @@ export function PurposeHeader({
         <div className="min-w-0">
           <h1
             className={cx(
-              "font-display text-3xl leading-tight font-black tracking-tight text-fg break-keep text-balance sm:text-4xl",
+              "font-display text-3xl leading-tight font-bold tracking-tight text-fg break-keep text-balance sm:text-4xl",
               eyebrow != null && "mt-2",
             )}
           >

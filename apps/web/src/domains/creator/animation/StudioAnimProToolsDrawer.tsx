@@ -485,7 +485,7 @@ export function StudioAnimProToolsDrawer({
       <details open className="rounded-xl border border-line bg-card/60 p-1.5">
         <summary className={SUMMARY_CLASS}>
           <span>노출표 입출력 · 셀 일괄 배치</span>
-          <span className="text-[0.68rem] font-normal tabular-nums text-fg-3">표준 호환</span>
+          <span className="text-xs font-normal tabular-nums text-fg-3">표준 호환</span>
         </summary>
         <div className="space-y-2.5 px-2 pb-2 pt-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -515,7 +515,7 @@ export function StudioAnimProToolsDrawer({
       <details className="rounded-xl border border-line bg-card/60 p-1.5">
         <summary className={SUMMARY_CLASS}>
           <span>라이트 테이블 · 밑그림 참조</span>
-          <span className="text-[0.68rem] font-normal tabular-nums text-fg-3">활성 참조 {activeLightStack.length}개 · 출력 제외</span>
+          <span className="text-xs font-normal tabular-nums text-fg-3">활성 참조 {activeLightStack.length}개 · 출력 제외</span>
         </summary>
         <div className="space-y-2 px-2 pb-2 pt-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -525,14 +525,14 @@ export function StudioAnimProToolsDrawer({
             </button>
             <button type="button" onClick={handleRegisterOnionToLightTable} className={ACTION_BTN_CLASS}>어니언스킨 프레임 등록</button>
           </div>
-          <p className="text-[0.7rem] leading-relaxed text-fg-3">참조 설정은 이 브라우저에 유지되며, 내보내기 결과물에는 합성되지 않아요.</p>
+          <p className="text-xs leading-relaxed text-fg-3">참조 설정은 이 브라우저에 유지되며, 내보내기 결과물에는 합성되지 않아요.</p>
         </div>
       </details>
 
       <details className="rounded-xl border border-line bg-card/60 p-1.5">
         <summary className={SUMMARY_CLASS}>
           <span>속도 곡선 · 카메라 이동 경로</span>
-          <span className="text-[0.68rem] font-normal tabular-nums text-fg-3">눈금 {locusPreview.frameTicks.length}개</span>
+          <span className="text-xs font-normal tabular-nums text-fg-3">눈금 {locusPreview.frameTicks.length}개</span>
         </summary>
         <div className="space-y-2.5 px-2 pb-2 pt-1">
           <div className="grid gap-2 sm:grid-cols-3">
@@ -561,7 +561,7 @@ export function StudioAnimProToolsDrawer({
             </label>
           </div>
 
-          <p className="rounded-lg border border-line/70 bg-canvas px-2.5 py-1.5 text-[0.7rem] tabular-nums text-fg-2">
+          <p className="rounded-lg border border-line/70 bg-canvas px-2.5 py-1.5 text-xs tabular-nums text-fg-2">
             {`${CHANNEL_LABELS[selectedChannel]} 보간 결과: 시작 ${channelEvaluation.start.toFixed(2)} → 중간(${channelEvaluation.midFrame + 1}프레임) ${channelEvaluation.mid.toFixed(2)} → 끝(${channelEvaluation.endFrame + 1}프레임) ${channelEvaluation.end.toFixed(2)}`}
           </p>
 
@@ -581,7 +581,7 @@ export function StudioAnimProToolsDrawer({
                   onChange={(e) => setCamEndX(Number(e.target.value) || 0)} className={NUMBER_INPUT_CLASS} />
               </label>
             </div>
-            <span className="text-[0.7rem] tabular-nums text-fg-3">경로 점 {locusPreview.polyline.length}개</span>
+            <span className="text-xs tabular-nums text-fg-3">경로 점 {locusPreview.polyline.length}개</span>
           </div>
 
           {showLocus ? (
@@ -601,7 +601,7 @@ export function StudioAnimProToolsDrawer({
       <details className="rounded-xl border border-line bg-card/60 p-1.5">
         <summary className={SUMMARY_CLASS}>
           <span>움직이는 이미지 저장</span>
-          <span className="text-[0.68rem] font-normal tabular-nums text-fg-3">
+          <span className="text-xs font-normal tabular-nums text-fg-3">
             {webpLoopCount === 0 ? "무한 반복" : `${webpLoopCount}회 반복`}
           </span>
         </summary>
@@ -620,7 +620,7 @@ export function StudioAnimProToolsDrawer({
       <details className="rounded-xl border border-line bg-card/60 p-1.5">
         <summary className={SUMMARY_CLASS}>
           <span>동영상 프레임 불러오기</span>
-          <span className="text-[0.68rem] font-normal tabular-nums text-fg-3">예정 {moviePlan.plannedCels.length}장</span>
+          <span className="text-xs font-normal tabular-nums text-fg-3">예정 {moviePlan.plannedCels.length}장</span>
         </summary>
         <div className="space-y-2.5 px-2 pb-2 pt-1">
           <label className="block space-y-1 text-xs text-fg-2">

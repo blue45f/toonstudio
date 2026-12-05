@@ -340,7 +340,7 @@ export function StudioDocumentWindowHub({
               <select
                 id="studio-document-workspace"
                 aria-label={bi("문서 작업공간", "Document workspace")}
-                className="min-h-11 w-full cursor-pointer rounded-xl border-0 bg-transparent px-2 text-xs font-black text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-sm"
+                className="min-h-11 w-full cursor-pointer rounded-xl border-0 bg-transparent px-2 text-xs font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-sm"
                 value={resolution.workspace}
                 title={bi(currentWorkspace.descriptionKo, currentWorkspace.descriptionEn)}
                 onChange={(event) => onChangeWorkspace(event.target.value as StudioDocumentWorkspaceId)}
@@ -449,13 +449,13 @@ export function StudioDocumentWindowHub({
               <MonitorUp size={20} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-base font-black text-fg sm:text-lg">
+              <h2 className="text-base font-bold text-fg sm:text-lg">
                 {bi("여러 창 작업공간", "Multi-window workspace")}
               </h2>
               <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-3 sm:text-sm">
                 {bi("같은 원고를 작업에 맞게 나눠 보세요. 탭이나 창을 바꿔도 같은 원고에서 이어져요.", "Arrange views of the same manuscript for each task. Tabs and windows keep working on that manuscript.")}
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[0.65rem] font-bold text-fg-3">
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold text-fg-3">
                 <span className="inline-flex items-center gap-1 rounded-full bg-card px-2 py-1">
                   <Radio size={11} aria-hidden="true" />
                   {transportLabel(snapshot.transport, locale)}
@@ -506,7 +506,7 @@ export function StudioDocumentWindowHub({
             <section aria-labelledby={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.shell.StudioDocumentWindowHub", "en", "{v0}-quick"), { v0: String(panelId) })}>
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h3 id={`${panelId}-quick`} className="text-sm font-black text-fg">
+                  <h3 id={`${panelId}-quick`} className="text-sm font-bold text-fg">
                     {bi("빠른 보조 작업공간", "Quick companion workspaces")}
                   </h3>
                   <p className="mt-1 text-xs text-fg-3">
@@ -532,10 +532,10 @@ export function StudioDocumentWindowHub({
                         className="min-h-11 min-w-0 flex-1 rounded-xl px-3 text-left hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                         onClick={() => openWorkspace(workspace, "tab")}
                       >
-                        <span className="block truncate text-xs font-black text-fg">
+                        <span className="block truncate text-xs font-bold text-fg">
                           {bi(definition.labelKo, definition.labelEn)}
                         </span>
-                        <span className="block truncate text-[0.62rem] text-fg-3">
+                        <span className="block truncate text-xs text-fg-3">
                           {bi("새 탭으로 열기", "Open in new tab")}
                         </span>
                       </button>
@@ -556,28 +556,28 @@ export function StudioDocumentWindowHub({
             <section className="mt-6" aria-labelledby={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.shell.StudioDocumentWindowHub", "en", "{v0}-open"), { v0: String(panelId) })}>
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <h3 id={`${panelId}-open`} className="text-sm font-black text-fg">
+                  <h3 id={`${panelId}-open`} className="text-sm font-bold text-fg">
                     {bi("열린 창", "Open views")}
                   </h3>
                   <p className="mt-1 text-xs text-fg-3">
                     {bi("같은 브라우저의 탭은 자동 감지해요. 다른 브라우저는 위 링크로 연결하세요.", "Tabs in this browser are discovered automatically. Use the link above for another browser.")}
                   </p>
                 </div>
-                <span className="rounded-full bg-good/10 px-2.5 py-1 text-[0.68rem] font-black text-good tabular-nums">
+                <span className="rounded-full bg-good/10 px-2.5 py-1 text-xs font-bold text-good tabular-nums">
                   {formatI18nTemplate(String(bi("{value0}개 연결", "{value0} connected")), { value0: openCount })}
                 </span>
               </div>
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 <article className="rounded-2xl border border-accent/40 bg-accent-soft/60 p-3" data-current-studio-window="true">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-black text-fg">
+                    <span className="truncate text-xs font-bold text-fg">
                       {workspaceLabel(snapshot.local.workspace, locale)}
                     </span>
-                    <span className="rounded-full bg-accent px-2 py-0.5 text-[0.6rem] font-black text-on-accent">
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-on-accent">
                       {bi("현재 탭", "Current")}
                     </span>
                   </div>
-                  <p className="mt-2 flex items-center gap-1.5 text-[0.66rem] font-bold text-fg-2">
+                  <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-fg-2">
                     <span className={cn(
                       "size-2 rounded-full",
                       snapshot.local.focused ? "bg-good" : "bg-accent",
@@ -590,11 +590,11 @@ export function StudioDocumentWindowHub({
                 {snapshot.peers.map((peer) => (
                   <article key={peer.instanceId} className="rounded-2xl border border-line bg-panel/60 p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-xs font-black text-fg">
+                      <span className="truncate text-xs font-bold text-fg">
                         {workspaceLabel(peer.workspace, locale)}
                       </span>
                       <span className={cn(
-                        "rounded-full px-2 py-0.5 text-[0.6rem] font-black",
+                        "rounded-full px-2 py-0.5 text-xs font-bold",
                         peer.focused
                           ? "bg-good/10 text-good"
                           : "bg-raised text-fg-3",
@@ -621,7 +621,7 @@ export function StudioDocumentWindowHub({
 
             <section className="mt-6" aria-labelledby={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.studio.shell.StudioDocumentWindowHub", "en", "{v0}-presets"), { v0: String(panelId) })}>
               <div>
-                <h3 id={`${panelId}-presets`} className="text-sm font-black text-fg">
+                <h3 id={`${panelId}-presets`} className="text-sm font-bold text-fg">
                   {bi("제작 배치 한 번에 열기", "Open a production layout")}
                 </h3>
                 <p className="mt-1 text-xs text-fg-3">
@@ -636,13 +636,13 @@ export function StudioDocumentWindowHub({
                         <Grid2X2 size={16} aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h4 className="text-xs font-black text-fg">
+                        <h4 className="text-xs font-bold text-fg">
                           {bi(preset.labelKo, preset.labelEn)}
                         </h4>
-                        <p className="mt-1 text-[0.67rem] leading-relaxed text-fg-3">
+                        <p className="mt-1 text-xs leading-relaxed text-fg-3">
                           {bi(preset.descriptionKo, preset.descriptionEn)}
                         </p>
-                        <p className="mt-2 truncate text-[0.62rem] font-bold text-fg-2">
+                        <p className="mt-2 truncate text-xs font-bold text-fg-2">
                           {preset.workspaces.map((workspace) => workspaceLabel(workspace, locale)).join(" · ")}
                         </p>
                       </div>
@@ -671,7 +671,7 @@ export function StudioDocumentWindowHub({
             </section>
 
             <section className="mt-6" aria-labelledby={`${panelId}-all`}>
-              <h3 id={`${panelId}-all`} className="text-sm font-black text-fg">
+              <h3 id={`${panelId}-all`} className="text-sm font-bold text-fg">
                 {bi("모든 작업공간", "All workspaces")}
               </h3>
               <p className="mt-1 text-xs text-fg-3">
@@ -693,18 +693,18 @@ export function StudioDocumentWindowHub({
                       )}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <h4 className="truncate text-xs font-black text-fg">
+                        <h4 className="truncate text-xs font-bold text-fg">
                           {bi(workspace.labelKo, workspace.labelEn)}
                         </h4>
                         {count > 0 ? (
-                          <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-[0.58rem] font-black text-fg-2 tabular-nums">
+                          <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-xs font-bold text-fg-2 tabular-nums">
                             {current
                               ? bi("현재", "Current")
                               : formatI18nTemplate(String(bi("{value0}개 열림", "{value0} open")), { value0: count })}
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
+                      <p className="mt-1 text-xs leading-relaxed text-fg-3">
                         {bi(workspace.descriptionKo, workspace.descriptionEn)}
                       </p>
                       <div className="mt-auto flex items-center gap-1 pt-3">
@@ -768,7 +768,7 @@ export function StudioDocumentWindowHub({
               </div>
             </section>
 
-            <aside className="mt-6 flex items-start gap-2 rounded-2xl border border-line bg-panel/50 p-3 text-[0.68rem] leading-relaxed text-fg-3">
+            <aside className="mt-6 flex items-start gap-2 rounded-2xl border border-line bg-panel/50 p-3 text-xs leading-relaxed text-fg-3">
               <Link2 size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
               <p>
                 {bi("창 목록 자동 감지는 같은 브라우저 프로필에서만 동작해요. 다른 브라우저나 다른 기기에서는 링크를 사용하며, 문서 접근 권한과 실시간 협업 연결은 기존 보안 규칙을 그대로 적용해요.", "Automatic discovery works inside one browser profile. Use the link for another browser or device; existing document access and live collaboration rules still apply.")}

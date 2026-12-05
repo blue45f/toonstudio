@@ -41,7 +41,7 @@ export function CollaborationTopicSubteamHuddleSuite() {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[0.6875rem] font-semibold tracking-wider text-fg-3 uppercase">
+          <p className="text-xs font-semibold tracking-wider text-fg-3 uppercase">
             {bt("Slack + JANDI REA 내재화", "Slack + JANDI REA Internalized")}
           </p>
           <h2 className="mt-1 text-base font-bold text-fg">
@@ -156,7 +156,7 @@ export function CollaborationTopicSubteamHuddleSuite() {
                     scope="row"
                     className="sticky left-0 z-[1] bg-panel px-3 py-2.5 font-semibold text-fg"
                   >
-                    <div className="text-[0.6875rem] text-fg-3">
+                    <div className="text-xs text-fg-3">
                       {bt(topic.folderNameKo, topic.folderNameEn)}
                     </div>
                     <div>{bt(topic.topicTitleKo, topic.topicTitleEn)}</div>
@@ -169,7 +169,7 @@ export function CollaborationTopicSubteamHuddleSuite() {
                   </td>
                   <td className="px-3 py-2.5">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[0.6875rem] ${
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono text-xs ${
                         topic.huddleActive
                           ? "bg-good/15 font-semibold text-good"
                           : "bg-card text-fg-3"
@@ -193,7 +193,7 @@ export function CollaborationTopicSubteamHuddleSuite() {
                         </span>
                       ) : null}
                     </div>
-                    <div className="text-[0.6875rem] text-fg-3">
+                    <div className="text-xs text-fg-3">
                       {bt(
                         `Todo ${topic.todoCompletedCount}/${topic.todoTotalCount} 완료`,
                         `Todo ${topic.todoCompletedCount}/${topic.todoTotalCount} done`,
@@ -272,7 +272,7 @@ export function CollaborationTopicSubteamHuddleSuite() {
                 spellCheck={false}
                 className={`${collabInput} mt-1 font-mono`}
               />
-              <span id={cutCodeHintId} className="mt-0.5 block text-[0.6875rem] text-fg-3">
+              <span id={cutCodeHintId} className="mt-0.5 block text-xs text-fg-3">
                 {bt(
                   "영문·숫자 컷 식별자(예: EP12-C045)는 자동 교정 없이 그대로 허들 세션에 바인딩돼요.",
                   "Cut code identifiers bind directly to the live huddle session without autocorrect.",

@@ -33,7 +33,7 @@ export function ProductionOverviewSurface({ aggregate, access, roleLens, execute
           <span className="flex min-w-0 items-center gap-3">
             <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Gauge className="size-4" aria-hidden="true" /></span>
             <span className="min-w-0">
-              <span className="block text-sm font-black text-fg">{bt("운영 자세히 보기", "Operations detail")}</span>
+              <span className="block text-sm font-bold text-fg">{bt("운영 자세히 보기", "Operations detail")}</span>
               <span className="block truncate text-xs text-fg-3">{bt("건강 점수 근거, 위험 미리 보기, 복구 계획, 담당자 추천, 팀 작업량", "Health score evidence, risk outlook, recovery plans, assignee suggestions, workload")}</span>
             </span>
           </span>

@@ -127,8 +127,8 @@ function DocumentRow({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-base font-black text-fg">{document.title}</h3>
-            <span className="rounded-full bg-accent-soft px-2 py-1 text-[0.62rem] font-bold text-accent">
+            <h3 className="truncate text-base font-bold text-fg">{document.title}</h3>
+            <span className="rounded-full bg-accent-soft px-2 py-1 text-xs font-bold text-accent">
               {documentKindLabel(document.kind, bt)}
             </span>
           </div>
@@ -139,7 +139,7 @@ function DocumentRow({
         </div>
 
         {view === "active" ? (
-          <label className="text-[0.65rem] font-bold text-fg-3">
+          <label className="text-xs font-bold text-fg-3">
             {bt("기본 작업공간", "Default workspace")}
             <select
               value={document.defaultWorkspace}
@@ -277,8 +277,8 @@ export function StudioProjectDocumentsPanel({
     <section className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6" aria-labelledby="project-documents-title">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent">PROJECT DOCUMENTS</p>
-          <h2 id="project-documents-title" className="mt-2 text-2xl font-black tracking-tight text-fg">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">PROJECT DOCUMENTS</p>
+          <h2 id="project-documents-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
             {bt("문서와 작업공간", "Documents and workspaces")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
@@ -314,7 +314,7 @@ export function StudioProjectDocumentsPanel({
       {view === "active" ? (
         <div className="mt-5 rounded-2xl border border-line bg-panel/55 p-4">
           <div className="grid gap-3 lg:grid-cols-[12rem_1fr_7rem_7rem_6rem_auto]">
-            <label className="text-[0.65rem] font-bold text-fg-3">
+            <label className="text-xs font-bold text-fg-3">
               {bt("문서 종류", "Document type")}
               <select value={kind} onChange={(event) => selectKind(event.target.value as StudioDocumentKind)} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg">
                 {DOCUMENT_KIND_OPTIONS.map((option) => (
@@ -322,19 +322,19 @@ export function StudioProjectDocumentsPanel({
                 ))}
               </select>
             </label>
-            <label className="text-[0.65rem] font-bold text-fg-3">
+            <label className="text-xs font-bold text-fg-3">
               {bt("문서 이름", "Document name")}
               <input value={title} maxLength={120} onChange={(event) => setTitle(event.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm font-semibold text-fg" />
             </label>
-            <label className="text-[0.65rem] font-bold text-fg-3">
+            <label className="text-xs font-bold text-fg-3">
               {bt("가로", "Width")}
               <input type="number" min={1} value={width ?? ""} disabled={kind === "audio"} onChange={(event) => setWidth(event.target.value ? Number(event.target.value) : null)} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg disabled:opacity-50" />
             </label>
-            <label className="text-[0.65rem] font-bold text-fg-3">
+            <label className="text-xs font-bold text-fg-3">
               {bt("세로", "Height")}
               <input type="number" min={1} value={height ?? ""} disabled={kind === "audio"} onChange={(event) => setHeight(event.target.value ? Number(event.target.value) : null)} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg disabled:opacity-50" />
             </label>
-            <label className="text-[0.65rem] font-bold text-fg-3">
+            <label className="text-xs font-bold text-fg-3">
               {bt("페이지", "Pages")}
               <input type="number" min={1} value={pageCount} onChange={(event) => setPageCount(Math.max(1, Number(event.target.value)))} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg" />
             </label>

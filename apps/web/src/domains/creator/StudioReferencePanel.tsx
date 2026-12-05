@@ -21,7 +21,7 @@ import {
   Scaling,
   Search,
   SlidersHorizontal,
-  Sparkles,
+  Compass,
   Trash2,
   Upload,
   Users,
@@ -322,7 +322,7 @@ function ReferenceRangeControl({
   }
 
   return (
-    <label className="grid grid-cols-[3.25rem_minmax(4rem,1fr)_3rem] items-center gap-1.5 text-[0.65rem] text-fg-3">
+    <label className="grid grid-cols-[3.25rem_minmax(4rem,1fr)_3rem] items-center gap-1.5 text-xs text-fg-3">
       <span>{label}</span>
       <input
         type="range"
@@ -1494,10 +1494,10 @@ export function StudioReferencePanel({
             <Images size={15} aria-hidden />
           </span>
           <span className="min-w-0">
-            <strong className="block truncate text-[0.72rem]">레퍼런스 캔버스</strong>
-            <span className="block truncate text-[0.54rem] font-medium text-fg-3">자유 배치 · 겹침 비교 · 색상 추출</span>
+            <strong className="block truncate text-xs">레퍼런스 캔버스</strong>
+            <span className="block truncate text-xs font-medium text-fg-3">자유 배치 · 겹침 비교 · 색상 추출</span>
           </span>
-          <span className="rounded-full border border-line bg-panel/70 px-1.5 py-0.5 text-[0.56rem] font-semibold tabular-nums text-fg-3 backdrop-blur-sm">
+          <span className="rounded-full border border-line bg-panel/70 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-fg-3 backdrop-blur-sm">
             {document.items.length}/{STUDIO_REFERENCE_BOARD_MAX_ITEMS}
           </span>
         </span>
@@ -1585,7 +1585,7 @@ export function StudioReferencePanel({
           aria-label="자동 정돈 기준"
           className="absolute right-2 top-12 z-50 w-72 rounded-xl border border-line bg-panel p-1.5 shadow-[0_18px_56px_oklch(0.05_0.01_70/0.48)]"
         >
-          <p className="px-1.5 pb-1 pt-1 text-[0.6rem] font-semibold leading-relaxed text-fg-3">
+          <p className="px-1.5 pb-1 pt-1 text-xs font-semibold leading-relaxed text-fg-3">
             어떤 기준으로 정돈할까요? 이미지 높이는 모두 같게 맞춰요.
           </p>
           {STUDIO_REFERENCE_BOARD_ARRANGE_OPTIONS.map((option) => (
@@ -1597,8 +1597,8 @@ export function StudioReferencePanel({
               className="flex w-full flex-col items-start gap-0.5 rounded-lg px-1.5 py-1.5 text-left hover:bg-accent-soft disabled:opacity-50"
               onClick={() => arrangeReferenceCanvas(option.sort)}
             >
-              <span className="text-[0.68rem] font-semibold text-fg">{option.label}</span>
-              <span className="text-[0.58rem] leading-relaxed text-fg-3">{option.description}</span>
+              <span className="text-xs font-semibold text-fg">{option.label}</span>
+              <span className="text-xs leading-relaxed text-fg-3">{option.description}</span>
             </button>
           ))}
         </div>
@@ -1608,7 +1608,7 @@ export function StudioReferencePanel({
         <p
           role="status"
           aria-live="polite"
-          className="shrink-0 border-b border-warning/30 bg-warning/10 px-2 py-1 text-[0.61rem] leading-relaxed text-warning"
+          className="shrink-0 border-b border-warning/30 bg-warning/10 px-2 py-1 text-xs leading-relaxed text-warning"
         >
           레퍼런스 캔버스 배치는 현재 세션 메모리에만 남아요.
         </p>
@@ -1617,7 +1617,7 @@ export function StudioReferencePanel({
       {boardScope?.kind === "episode-team" ? (
         <p
           role="status"
-          className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-accent/25 bg-accent-soft/60 px-2 py-1 text-[0.61rem] leading-relaxed text-fg-2"
+          className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-accent/25 bg-accent-soft/60 px-2 py-1 text-xs leading-relaxed text-fg-2"
         >
           <Users size={11} aria-hidden className="shrink-0 text-accent" />
           <span className="font-semibold text-fg">
@@ -1626,7 +1626,7 @@ export function StudioReferencePanel({
           <span>팀원이 같은 보드를 함께 쌓아요 · 인계 준비도 “참고 자료”와 연결됨 · 이미지는 비교 소스로 바로 쓸 수 있어요</span>
         </p>
       ) : boardScope?.kind === "personal" && onCopyToEpisodeBoard ? (
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line bg-panel px-2 py-1 text-[0.61rem] leading-relaxed text-fg-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line bg-panel px-2 py-1 text-xs leading-relaxed text-fg-2">
           <span className="font-semibold text-fg">개인 보드</span>
           <span>이 보드는 나만 볼 수 있어요.</span>
           <button
@@ -1661,7 +1661,7 @@ export function StudioReferencePanel({
         {importStatus && !dropActive ? (
           <p
             role="status"
-            className="absolute left-2 right-2 top-2 z-40 rounded-lg border border-line bg-panel/95 px-2 py-1.5 text-[0.62rem] leading-relaxed text-fg-2 shadow-lg"
+            className="absolute left-2 right-2 top-2 z-40 rounded-lg border border-line bg-panel/95 px-2 py-1.5 text-xs leading-relaxed text-fg-2 shadow-lg"
           >
             {importingFiles || importingRemote ? <Loader2 size={11} className="mr-1 inline animate-spin text-accent" aria-hidden /> : null}
             {importStatus}
@@ -1686,8 +1686,8 @@ export function StudioReferencePanel({
             <div className="grid h-full place-items-center p-4 text-center">
               <div>
                 <ImageIcon className="mx-auto text-fg-3" size={23} aria-hidden />
-                <p className="mt-2 text-[0.72rem] font-semibold text-fg">레퍼런스를 캔버스에 펼쳐보세요</p>
-                <p className="mx-auto mt-1 max-w-[28ch] text-[0.65rem] leading-relaxed text-fg-3">
+                <p className="mt-2 text-xs font-semibold text-fg">레퍼런스를 캔버스에 펼쳐보세요</p>
+                <p className="mx-auto mt-1 max-w-[28ch] text-xs leading-relaxed text-fg-3">
                   여러 이미지를 직접 옮기고 겹치며 크기·각도·투명도를 눈으로 맞출 수 있어요.
                 </p>
                 <button
@@ -1767,7 +1767,7 @@ export function StudioReferencePanel({
                   />
                 ) : (
                   <span
-                    className="pointer-events-none flex h-full w-full flex-col items-center justify-center gap-1 border border-dashed border-line bg-card/90 p-2 text-center text-[0.55rem] leading-tight text-fg-3"
+                    className="pointer-events-none flex h-full w-full flex-col items-center justify-center gap-1 border border-dashed border-line bg-card/90 p-2 text-center text-xs leading-tight text-fg-3"
                     style={{ opacity: view.opacity }}
                   >
                     <AlertTriangle size={14} className="text-warn" aria-hidden />
@@ -1775,8 +1775,8 @@ export function StudioReferencePanel({
                   </span>
                 )}
                 {asset?.kind === "ai" ? (
-                  <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded bg-accent px-1 py-0.5 text-[0.48rem] font-bold text-on-accent">
-                    <Sparkles size={7} aria-hidden /> AI
+                  <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded bg-accent px-1 py-0.5 text-xs font-bold text-on-accent">
+                    <Compass size={7} aria-hidden /> AI
                   </span>
                 ) : null}
                 {isSelected && !eyedropperActive ? (
@@ -1820,7 +1820,7 @@ export function StudioReferencePanel({
           className="absolute inset-x-0 bottom-0 flex h-12 items-center gap-1 overflow-x-auto border-t border-line bg-card px-2"
         >
           {document.items.length === 0 ? (
-            <span className="text-[0.62rem] text-fg-3">이미지를 추가하면 레이어가 여기에 나타나요.</span>
+            <span className="text-xs text-fg-3">이미지를 추가하면 레이어가 여기에 나타나요.</span>
           ) : document.items.map((item, index) => {
             const asset = resolveReferenceAsset(item, assets);
             const label = referenceItemLabel(item, asset);
@@ -1845,7 +1845,7 @@ export function StudioReferencePanel({
                 ) : (
                   <AlertTriangle size={13} className="text-warn" aria-hidden />
                 )}
-                <span className="pointer-events-none absolute bottom-0 right-0 rounded-tl bg-panel/90 px-1 text-[0.45rem] tabular-nums text-fg-2">
+                <span className="pointer-events-none absolute bottom-0 right-0 rounded-tl bg-panel/90 px-1 text-xs tabular-nums text-fg-2">
                   {index + 1}
                 </span>
               </button>
@@ -1856,10 +1856,10 @@ export function StudioReferencePanel({
         {pickerOpen ? (
           <div className="absolute inset-0 z-20 flex flex-col overflow-hidden bg-panel p-2">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-[0.72rem] font-bold text-fg">레퍼런스 추가</p>
+              <p className="text-xs font-bold text-fg">레퍼런스 추가</p>
               <button
                 type="button"
-                className="text-[0.68rem] font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                className="text-xs font-semibold text-accent hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 onClick={() => setPickerOpen(false)}
               >
                 캔버스로 돌아가기
@@ -1879,7 +1879,7 @@ export function StudioReferencePanel({
                 : <Upload size={13} aria-hidden />}
               내 기기에서 가져오기
             </button>
-            <p className="mb-2 text-center text-[0.56rem] text-fg-3">
+            <p className="mb-2 text-center text-xs text-fg-3">
               여러 파일 선택 · 캔버스로 드롭 · 이미지 붙여넣기 지원
             </p>
             <form
@@ -1889,7 +1889,7 @@ export function StudioReferencePanel({
                 void importRemoteReference();
               }}
             >
-              <label htmlFor="studio-reference-remote-url" className="mb-1 flex items-center gap-1 text-[0.62rem] font-semibold text-fg-2">
+              <label htmlFor="studio-reference-remote-url" className="mb-1 flex items-center gap-1 text-xs font-semibold text-fg-2">
                 <Link2 size={11} aria-hidden /> 공개 이미지 URL
               </label>
               <div className="flex gap-1">
@@ -1903,7 +1903,7 @@ export function StudioReferencePanel({
                   disabled={addingAssetId !== null || importingFiles || importingRemote || atItemLimit}
                   onChange={(event) => setRemoteUrl(event.target.value)}
                   placeholder="https://example.com/reference.jpg"
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2 text-[0.65rem] text-fg outline-none placeholder:text-fg-3 focus:border-accent/60 disabled:opacity-45"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent/60 disabled:opacity-45"
                 />
                 {importingRemote ? (
                   <button
@@ -1924,7 +1924,7 @@ export function StudioReferencePanel({
                   </button>
                 )}
               </div>
-              <p className="mt-1 text-[0.54rem] leading-relaxed text-fg-3">
+              <p className="mt-1 text-xs leading-relaxed text-fg-3">
                 서버는 공개 HTTP(S) 주소와 3MB 이하 이미지만 확인하고, 내부망이나 비공개 주소로 가는 위험한 리디렉션은 막아요.
               </p>
             </form>
@@ -1936,7 +1936,7 @@ export function StudioReferencePanel({
                 onChange={(event) => setPickerQuery(event.target.value)}
                 placeholder={`이름으로 찾기 (${assets.length}개)`}
                 aria-label="소재 이름 검색"
-                className="h-8 w-full rounded-lg border border-line bg-card pl-7 pr-2 text-[0.7rem] text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
+                className="h-8 w-full rounded-lg border border-line bg-card pl-7 pr-2 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
               />
             </label>
             <div className="min-h-0 flex-1 overflow-y-auto">
@@ -1949,7 +1949,7 @@ export function StudioReferencePanel({
               ) : libraryStatus === "error" ? (
                 <div className="flex flex-col items-center gap-2 px-2 py-6 text-center">
                   <AlertTriangle className="text-warn" size={17} aria-hidden />
-                  <p className="text-[0.68rem] leading-relaxed text-fg-3">{libraryError}</p>
+                  <p className="text-xs leading-relaxed text-fg-3">{libraryError}</p>
                   <button
                     type="button"
                     className={cx(CONTROL_BUTTON, "border-line bg-card text-fg-2 hover:bg-raised")}
@@ -1959,11 +1959,11 @@ export function StudioReferencePanel({
                   </button>
                 </div>
               ) : assets.length === 0 ? (
-                <p className="px-3 py-7 text-center text-[0.68rem] leading-relaxed text-fg-3">
+                <p className="px-3 py-7 text-center text-xs leading-relaxed text-fg-3">
                   {frozenStatusText("studio.frozenStatus.reference.emptyAssets", "저장된 소재가 없어요. 위 버튼에서 바로 가져오거나 캔버스에 파일을 놓아 주세요.")}
                 </p>
               ) : filteredAssets.length === 0 ? (
-                <p className="px-3 py-7 text-center text-[0.68rem] text-fg-3">
+                <p className="px-3 py-7 text-center text-xs text-fg-3">
                   &ldquo;{pickerQuery}&rdquo;와 일치하는 소재가 없어요.
                 </p>
               ) : (
@@ -1984,15 +1984,15 @@ export function StudioReferencePanel({
                       onClick={() => void addAssetToBoard(asset)}
                     >
                       <img src={asset.dataUrl} alt="" className="max-h-full max-w-full object-contain" />
-                      <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-panel/90 px-1 py-0.5 text-[0.5rem] text-fg-2">
+                      <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-panel/90 px-1 py-0.5 text-xs text-fg-2">
                         {asset.name}
                       </span>
                       {addingAssetId === asset.id ? (
                         <Loader2 size={16} className="absolute animate-spin text-accent" aria-hidden />
                       ) : null}
                       {asset.kind === "ai" ? (
-                        <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded bg-accent px-1 py-px text-[0.45rem] font-bold text-on-accent">
-                          <Sparkles size={6} aria-hidden /> AI
+                        <span className="pointer-events-none absolute left-1 top-1 inline-flex items-center gap-0.5 rounded bg-accent px-1 py-px text-xs font-bold text-on-accent">
+                          <Compass size={6} aria-hidden /> AI
                         </span>
                       ) : null}
                     </button>
@@ -2000,7 +2000,7 @@ export function StudioReferencePanel({
                 </div>
               )}
               {libraryError && libraryStatus !== "error" ? (
-                <p role="status" className="mt-2 rounded-lg border border-warn/40 bg-warn/10 px-2 py-1.5 text-[0.65rem] leading-relaxed text-warn">
+                <p role="status" className="mt-2 rounded-lg border border-warn/40 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn">
                   {libraryError}
                 </p>
               ) : null}
@@ -2011,7 +2011,7 @@ export function StudioReferencePanel({
         {inspectorOpen && effectiveSelectedItem && selectedView ? (
           <div className="absolute inset-x-0 bottom-12 z-20 max-h-[58%] overflow-y-auto border-t border-line bg-panel/95 p-2 shadow-[0_-8px_22px_oklch(0.08_0.01_70/0.35)]">
             <div className="mb-2 flex items-center gap-1">
-              <p className="mr-auto min-w-0 truncate text-[0.68rem] font-semibold text-fg">
+              <p className="mr-auto min-w-0 truncate text-xs font-semibold text-fg">
                 {referenceItemLabel(effectiveSelectedItem, resolveReferenceAsset(effectiveSelectedItem, assets))}
               </p>
               <button
@@ -2163,7 +2163,7 @@ export function StudioReferencePanel({
             {colorPickingEnabled ? (
               <section aria-label="선택 참고 이미지 색상" className="mt-2 border-t border-line pt-2">
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-[0.68rem] font-semibold text-fg">
+                  <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold text-fg">
                     <Palette size={13} className="shrink-0 text-accent" aria-hidden />
                     주요 색상
                   </span>
@@ -2195,7 +2195,7 @@ export function StudioReferencePanel({
                 </div>
 
                 {colorAnalysisStatus === "loading" ? (
-                  <div role="status" className="mt-2 flex min-h-11 items-center gap-2 text-[0.65rem] text-fg-3">
+                  <div role="status" className="mt-2 flex min-h-11 items-center gap-2 text-xs text-fg-3">
                     <Loader2 size={14} className="animate-spin text-accent motion-reduce:animate-none" aria-hidden />
                     선택 이미지의 색상을 분석하는 중…
                   </div>
@@ -2205,13 +2205,13 @@ export function StudioReferencePanel({
                   <div className="mt-2 flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/10 p-2">
                     <AlertTriangle size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <p role="alert" className="text-[0.64rem] leading-relaxed text-warn">
+                      <p role="alert" className="text-xs leading-relaxed text-warn">
                         {colorAnalysisError}
                       </p>
                       {selectedColorSource && isStudioReferenceLocalRasterDataUrl(selectedColorSource) ? (
                         <button
                           type="button"
-                          className="mt-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-[0.64rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                          className="mt-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                           onClick={() => setColorAnalysisNonce((nonce) => nonce + 1)}
                         >
                           <RefreshCw size={12} aria-hidden /> 다시 분석
@@ -2253,18 +2253,18 @@ export function StudioReferencePanel({
                 ) : null}
 
                 {colorAnalysisStatus === "ready" && paletteColors.length === 0 ? (
-                  <p role="status" className="mt-2 text-[0.64rem] leading-relaxed text-fg-3">
+                  <p role="status" className="mt-2 text-xs leading-relaxed text-fg-3">
                     {frozenStatusText("studio.frozenStatus.reference.noDominantColor", "불투명한 픽셀이 없어 추출할 주요 색상이 없어요.")}
                   </p>
                 ) : null}
 
                 {colorAnalysisStatus === "ready" ? (
-                  <p className="mt-2 text-[0.61rem] leading-relaxed text-fg-3">
+                  <p className="mt-2 text-xs leading-relaxed text-fg-3">
                     색상 분석은 이 브라우저에서만 실행돼요. 흑백 보기 중에도 원본 이미지의 색을 골라요.
                   </p>
                 ) : null}
                 {colorInteractionStatus ? (
-                  <p role="status" aria-live="polite" className="mt-1 text-[0.62rem] leading-relaxed text-fg-2">
+                  <p role="status" aria-live="polite" className="mt-1 text-xs leading-relaxed text-fg-2">
                     {colorInteractionStatus}
                   </p>
                 ) : null}
@@ -2279,13 +2279,13 @@ export function StudioReferencePanel({
                       style={{ backgroundColor: pickedColorInfo.hex }}
                       aria-hidden
                     />
-                    <div className="min-w-0 flex-1 text-[0.62rem] leading-relaxed text-fg-2">
+                    <div className="min-w-0 flex-1 text-xs leading-relaxed text-fg-2">
                       <p className="font-semibold text-fg">{pickedColorInfo.hex.toUpperCase()}</p>
                       <p>{pickedColorInfo.rgbLabel}</p>
                       <p>{pickedColorInfo.hsvLabel}</p>
                     </div>
                     {pickedColorRegistered ? (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[0.6rem] font-bold text-accent">
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">
                         <Check size={10} aria-hidden /> 팔레트 등록됨
                       </span>
                     ) : null}
@@ -2294,7 +2294,7 @@ export function StudioReferencePanel({
 
                 {registeredPaletteColors.length > 0 ? (
                   <div className="mt-2">
-                    <p className="text-[0.62rem] font-semibold text-fg-2">찍은 색 팔레트</p>
+                    <p className="text-xs font-semibold text-fg-2">찍은 색 팔레트</p>
                     <div role="group" aria-label="찍은 색 팔레트" className="mt-1.5 flex flex-wrap gap-1.5">
                       {registeredPaletteColors.map((hex) => (
                         <button

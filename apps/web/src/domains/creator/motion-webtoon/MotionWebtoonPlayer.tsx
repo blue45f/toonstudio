@@ -9,6 +9,7 @@
  * - ended: 다시 보기
  */
 
+import { Clapperboard, Music } from "lucide-react";
 import type { JSX } from "react";
 import { useEffect, useRef, useState } from "react";
 
@@ -288,12 +289,12 @@ export function MotionWebtoonPlayer(props: MotionWebtoonPlayerProps): JSX.Elemen
       </div>
 
       <div className="mw-meta">
-        <span className="mw-meta-item" title={t(L.bgmLabel.titleKo, L.bgmLabel.titleEn)}>
-          {"🎵 "}
+        <span className="mw-meta-item inline-flex items-center gap-1" title={t(L.bgmLabel.titleKo, L.bgmLabel.titleEn)}>
+          <Music size={13} aria-hidden="true" />
           {cut ? labelText(t, cut.bgm.sceneMood, MOTION_SCENE_MOOD_LABELS) : ""}
         </span>
-        <span className="mw-meta-item" title={t(L.directionLabel.titleKo, L.directionLabel.titleEn)}>
-          {"🎬 "}
+        <span className="mw-meta-item inline-flex items-center gap-1" title={t(L.directionLabel.titleKo, L.directionLabel.titleEn)}>
+          <Clapperboard size={13} aria-hidden="true" />
           {cut ? labelText(t, cut.direction.cameraMove, CAMERA_MOVE_LABELS) : ""}
           {" · "}
           {cut ? labelText(t, cut.transitionIn, CUT_TRANSITION_LABELS) : ""}

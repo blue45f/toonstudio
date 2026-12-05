@@ -140,7 +140,7 @@ export function TitleCard({
                 estimated={statsAreEstimated(title)}
                 size="xs"
               />
-              <span className={cn("shrink-0 text-[0.7rem] font-medium", price.tone)}>{price.label}</span>
+              <span className={cn("shrink-0 text-xs font-medium", price.tone)}>{price.label}</span>
             </div>
             <GenreSpectrum
               genres={title.genres}
@@ -212,7 +212,7 @@ export function TitleCard({
             <div className="flex items-center justify-between gap-2">
               <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
               {title.availability.length > 0 ? (
-                <span className={cn("shrink-0 text-[0.7rem] font-medium", price.tone)}>{price.label}</span>
+                <span className={cn("shrink-0 text-xs font-medium", price.tone)}>{price.label}</span>
               ) : null}
             </div>
             <div className="flex items-center justify-between gap-2">

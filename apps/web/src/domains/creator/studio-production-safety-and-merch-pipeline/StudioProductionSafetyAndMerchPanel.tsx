@@ -315,7 +315,7 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
     >
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <ShieldCheck className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             <span>ToonStudio 제작 안전망 · 굿즈 출고 파이프라인</span>
           </div>
@@ -397,9 +397,9 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
           <div className="mt-3 grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {storyDiagnosis.axisSummaries.map((axis) => (
               <div key={axis.axisId} className="rounded-lg border border-line bg-canvas p-2.5">
-                <div className="text-[11px] font-semibold text-fg-2">{axis.axisLabelKo}</div>
+                <div className="text-xs font-semibold text-fg-2">{axis.axisLabelKo}</div>
                 <div className="mt-1 text-base font-bold text-fg tabular-nums">{axis.averageScore}점</div>
-                <div className="text-[11px] text-fg-3 tabular-nums">통과 {axis.passCount}/4</div>
+                <div className="text-xs text-fg-3 tabular-nums">통과 {axis.passCount}/4</div>
               </div>
             ))}
           </div>
@@ -557,17 +557,17 @@ export function StudioProductionSafetyAndMerchPanel(props: StudioProductionSafet
               <label htmlFor={quoteCutInputId} className="space-y-1">
                 <span className="block text-fg-2">컷 수</span>
                 <input id={quoteCutInputId} aria-describedby={quoteCutHintId} type="number" min={1} max={500} value={quoteCutCount} onChange={(e) => setQuoteCutCount(Number(e.target.value))} className={`min-h-11 w-full rounded-lg border border-line bg-canvas px-2 tabular-nums ${FOCUS_RING}`} />
-                <span id={quoteCutHintId} className="block text-[11px] text-fg-3">1~500컷 정수</span>
+                <span id={quoteCutHintId} className="block text-xs text-fg-3">1~500컷 정수</span>
               </label>
               <label htmlFor={quoteDaysInputId} className="space-y-1">
                 <span className="block text-fg-2">마감(일)</span>
                 <input id={quoteDaysInputId} aria-describedby={quoteDaysHintId} type="number" min={1} max={90} value={quoteDays} onChange={(e) => setQuoteDays(Number(e.target.value))} className={`min-h-11 w-full rounded-lg border border-line bg-canvas px-2 tabular-nums ${FOCUS_RING}`} />
-                <span id={quoteDaysHintId} className="block text-[11px] text-fg-3">1~90일(6일 이하 급행)</span>
+                <span id={quoteDaysHintId} className="block text-xs text-fg-3">1~90일(6일 이하 급행)</span>
               </label>
               <label htmlFor={quoteRevInputId} className="space-y-1">
                 <span className="block text-fg-2">수정(회)</span>
                 <input id={quoteRevInputId} aria-describedby={quoteRevHintId} type="number" min={0} max={20} value={quoteRevisions} onChange={(e) => setQuoteRevisions(Number(e.target.value))} className={`min-h-11 w-full rounded-lg border border-line bg-canvas px-2 tabular-nums ${FOCUS_RING}`} />
-                <span id={quoteRevHintId} className="block text-[11px] text-fg-3">0~20회(2회 기본 포함)</span>
+                <span id={quoteRevHintId} className="block text-xs text-fg-3">0~20회(2회 기본 포함)</span>
               </label>
             </div>
             <div className="flex flex-wrap gap-1.5">

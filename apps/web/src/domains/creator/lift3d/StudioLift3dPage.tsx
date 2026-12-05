@@ -1,3 +1,4 @@
+import { Box, Upload } from "lucide-react";
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -370,7 +371,10 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
         <Studio3dModeSwitcher activeMode="lift-3d" className="mb-2.5 rounded-xl border border-line sm:mb-4" />
         <header className="flex flex-wrap items-end justify-between gap-2.5 sm:gap-4">
           <div className="min-w-0">
-            <p className="hidden text-xs font-semibold uppercase tracking-widest text-fg-3 sm:block">Studio</p>
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-pigment-3d">
+              <Box className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>3D 변환 작업대</span>
+            </p>
             <h1 id="studio-lift3d-title" className="text-xl font-bold tracking-tight [text-wrap:balance] [word-break:keep-all] sm:mt-1 sm:text-3xl">
               2D를 3D로 변환
             </h1>
@@ -402,7 +406,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
             >
               <summary className="inline-flex min-h-11 w-full cursor-pointer list-none items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                 <span>다른 도구 · 이동</span>
-                <span className="text-[0.6875rem] text-fg-3">4개</span>
+                <span className="text-xs text-fg-3">4개</span>
               </summary>
               <div className="mt-2 grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-panel p-2">
                 <Link href="/studio/3d/dcc/model" className={SECONDARY_BUTTON_CLASS}>정밀 3D 모델러</Link>
@@ -420,17 +424,26 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
           <div className="space-y-4">
             <div className={CARD_CLASS}>
               <h2 className="text-sm font-semibold">1. 원화 선택</h2>
-              <label className="mt-3 block">
-                <span className="sr-only">변환할 이미지 파일</span>
+              <label className="mt-3 flex min-h-14 w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg bg-[var(--spectrum-pigment-3d-soft)] px-4 py-3.5 text-center ring-1 ring-inset ring-[var(--spectrum-pigment-3d-border)] transition-[background-color,transform] duration-150 hover:bg-raised active:scale-[0.99] motion-reduce:transition-none motion-reduce:transform-none has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent">
                 <input
                   type="file"
+                  aria-label="변환할 이미지 파일"
                   accept={STUDIO_LIFT3D_ACCEPTED_MIME_TYPES.join(",")}
                   onChange={(event) => {
                     void onPickFile(event.target.files?.[0]);
                     event.target.value = "";
                   }}
-                  className="block w-full text-xs text-fg-2 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-raised file:px-4 file:text-sm file:font-semibold file:text-fg hover:file:bg-raised/80"
+                  className="sr-only"
                 />
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-fg [word-break:keep-all]">
+                  <Upload className="size-4 shrink-0 text-pigment-3d" aria-hidden="true" />
+                  <span>원화 이미지 선택 · PNG · JPEG · WebP</span>
+                </span>
+                <span className="text-xs text-fg-2 [word-break:keep-all]">
+                  {decoded !== null
+                    ? "다른 원화 파일을 골라 바로 바꿀 수 있어요"
+                    : "기기 안에서만 변환해요 · 배경을 지운 PNG 권장"}
+                </span>
               </label>
               <p className="mt-2 text-xs leading-relaxed text-fg-3">
                 PNG · JPEG · WebP. 캐릭터·소품은 <strong className="font-semibold text-fg-2">배경을 지운 PNG</strong>
@@ -447,7 +460,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                       data-testid={`lift3d-sample-${sample.subject}`}
                       title={sample.hintKo}
                       onClick={() => onPickSample(sample)}
-                      className="min-h-11 rounded-lg border border-line bg-panel px-2 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
+                      className="min-h-11 rounded-lg bg-raised/65 px-2 py-1.5 text-xs font-semibold text-fg-2 transition-[background-color,color,transform] duration-150 hover:bg-raised hover:text-fg enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45 [word-break:keep-all]"
                     >
                       {sample.labelKo}
                     </button>
@@ -474,7 +487,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                   return (
                     <label
                       key={candidate}
-                      className="block cursor-pointer rounded-lg border border-line px-3 py-2.5 transition-colors hover:bg-raised has-[input:checked]:border-accent has-[input:checked]:bg-accent/10 has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent"
+                      className="block cursor-pointer rounded-lg bg-raised/65 px-3 py-2.5 transition-[background-color,box-shadow] duration-150 hover:bg-raised has-[input:checked]:bg-[var(--spectrum-pigment-3d-soft)] has-[input:checked]:ring-1 has-[input:checked]:ring-inset has-[input:checked]:ring-[var(--spectrum-pigment-3d-border)] has-[input:focus-visible]:outline has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-accent"
                     >
                       <input
                         type="radio"
@@ -484,8 +497,13 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                         onChange={() => selectSubject(candidate)}
                         className="sr-only"
                       />
-                      <span className="block text-sm font-semibold">{option.label}</span>
-                      <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
+                      <span className="flex items-center justify-between gap-2 text-sm font-semibold text-fg [word-break:keep-all]">
+                        <span>{option.label}</span>
+                        {candidate === subject ? (
+                          <span className="size-2 shrink-0 rounded-full bg-pigment-3d" aria-hidden="true" />
+                        ) : null}
+                      </span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                         {option.hint}
                       </span>
                     </label>
@@ -551,7 +569,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                       type="checkbox"
                       checked={invertRelief}
                       onChange={(event) => setInvertRelief(event.target.checked)}
-                      className="size-5 accent-accent"
+                      className="size-5 accent-[var(--spectrum-pigment-3d)]"
                     />
                     어두운 면을 앞으로 (역광 배경)
                   </label>
@@ -561,7 +579,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                     type="checkbox"
                     checked={unlit}
                     onChange={(event) => setUnlit(event.target.checked)}
-                    className="size-5 accent-accent"
+                    className="size-5 accent-[var(--spectrum-pigment-3d)]"
                   />
                   조명 없이 원화 그대로 (unlit)
                 </label>
@@ -611,7 +629,7 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                     setCommercialUse(event.target.checked);
                     setLibraryNotice(null);
                   }}
-                  className="size-5 accent-accent disabled:opacity-40"
+                  className="size-5 accent-[var(--spectrum-pigment-3d)] disabled:opacity-40"
                 />
                 상업적 이용 가능
                 {libraryRights === "unknown" ? (
@@ -664,7 +682,9 @@ export function StudioLift3dPage({ initialSubject = null }: StudioLift3dPageProp
                   aria-selected={tab === candidate}
                   onClick={() => setTab(candidate)}
                   className={`min-h-11 min-w-11 flex-1 rounded-md px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    tab === candidate ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised"
+                    tab === candidate
+                      ? "bg-[var(--spectrum-pigment-3d)] text-[var(--spectrum-pigment-3d-on)]"
+                      : "text-fg-2 hover:bg-raised"
                   }`}
                 >
                   {PREVIEW_TAB_LABELS[candidate]}

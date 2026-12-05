@@ -112,14 +112,14 @@ export function StudioColorPalettePanel({
           {busy ? <Loader2 size={15} className="animate-spin text-accent" /> : <Palette size={15} className="text-accent" />}
           <span>이미지 주요 색상</span>
           {colors.length > 0 && (
-            <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[0.62rem] font-bold text-accent">
+            <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent">
               {colors.length}색
             </span>
           )}
         </div>
 
         {/* Extraction Count pills */}
-        <div className="flex items-center gap-1 rounded-lg border border-line/60 bg-card p-0.5 text-[0.62rem]">
+        <div className="flex items-center gap-1 rounded-lg border border-line/60 bg-card p-0.5 text-xs">
           {[6, 8, 12].map((cnt) => (
             <button
               key={cnt}
@@ -140,14 +140,14 @@ export function StudioColorPalettePanel({
       {error ? (
         <p className="text-xs text-bad">{error}</p>
       ) : busy ? (
-        <p className="text-[0.7rem] leading-relaxed text-fg-3">{panelStatusText("studio.panelStatus.colorPalette.analyzing", "이미지의 고유 배색을 분석하는 중…")}</p>
+        <p className="text-xs leading-relaxed text-fg-3">{panelStatusText("studio.panelStatus.colorPalette.analyzing", "이미지의 고유 배색을 분석하는 중…")}</p>
       ) : colors.length === 0 ? (
-        <p className="text-[0.7rem] leading-relaxed text-fg-3">{panelStatusText("studio.panelStatus.colorPalette.noColors", "추출할 색이 없어요(투명 이미지).")}</p>
+        <p className="text-xs leading-relaxed text-fg-3">{panelStatusText("studio.panelStatus.colorPalette.noColors", "추출할 색이 없어요(투명 이미지).")}</p>
       ) : (
         <>
           {/* Gradient Banner Preview */}
           <div
-            className="h-2.5 w-full rounded-full shadow-inner opacity-90 transition-opacity hover:opacity-100 border border-white/10"
+            className="h-2.5 w-full rounded-full shadow-inner opacity-90 transition-opacity hover:opacity-100 border border-on-scrim/10"
             style={{
               background: `linear-gradient(to right, ${colors.join(", ")})`,
             }}
@@ -171,7 +171,7 @@ export function StudioColorPalettePanel({
                   className="group flex flex-col items-center gap-1 transition-transform active:scale-95"
                 >
                   <span
-                    className="relative flex size-9 items-center justify-center rounded-xl border border-white/20 shadow-sm transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none duration-150 group-hover:scale-110 group-hover:shadow-md"
+                    className="relative flex size-9 items-center justify-center rounded-xl border border-on-scrim/20 shadow-sm transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none duration-150 group-hover:scale-110 group-hover:shadow-md"
                     style={{ backgroundColor: hex }}
                   >
                     {/* Glossy sheen */}
@@ -182,15 +182,15 @@ export function StudioColorPalettePanel({
                       }}
                     />
                     {isCopied ? (
-                      <Check size={14} className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] text-white" />
+                      <Check size={14} className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] text-on-scrim" />
                     ) : copyFailed ? (
                       <TriangleAlert
                         size={14}
-                        className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] text-white"
+                        className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] text-on-scrim"
                       />
                     ) : null}
                   </span>
-                  <span className="font-mono text-[0.62rem] text-fg-3 group-hover:text-fg tracking-tight">
+                  <span className="font-mono text-xs text-fg-3 group-hover:text-fg tracking-tight">
                     {isCopied ? "복사됨" : copyFailed ? panelStatusText("studio.panelStatus.colorPalette.copyFailed", "복사 실패") : hex}
                   </span>
                 </button>
@@ -204,7 +204,7 @@ export function StudioColorPalettePanel({
               type="button"
               onClick={handleSaveToLibrary}
               disabled={saveStatus === "saving"}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-[0.66rem] font-semibold text-accent transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none hover:bg-accent/20 hover:border-accent/60 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 shadow-sm"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none hover:bg-accent/20 hover:border-accent/60 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 shadow-sm"
             >
               {saveStatus === "saving" ? (
                 <Loader2 size={13} className="animate-spin" aria-hidden />
@@ -221,7 +221,7 @@ export function StudioColorPalettePanel({
             <button
               type="button"
               onClick={handleCopyAll}
-              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-card/80 px-2.5 py-1.5 text-[0.66rem] font-medium text-fg-2 transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none hover:bg-raised active:scale-[0.98] shadow-sm"
+              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-card/80 px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-[background-color,border-color,color,transform,box-shadow] duration-150 motion-reduce:transition-none hover:bg-raised active:scale-[0.98] shadow-sm"
             >
               {copyAllStatus === "copied" ? (
                 <Check size={13} className="text-good" />
@@ -243,7 +243,7 @@ export function StudioColorPalettePanel({
       )}
 
       {!error && (
-        <p className="text-[0.65rem] leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3">
           모든 추출을 브라우저 안에서 빠르게 처리해서 서버 비용이 들지 않아요. 스와치를 클릭하면 바로 주 색이 되고 클립보드에도 복사돼요.
         </p>
       )}

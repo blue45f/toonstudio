@@ -168,7 +168,7 @@ export function EcosystemSiteBoardView(props: {
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid={`ecosystem-site-url-${entry.id}`}
-                    className="eb-eyebrow eb-interactive inline-flex min-h-11 items-center gap-1 font-mono text-[11px] font-semibold underline underline-offset-2"
+                    className="eb-eyebrow eb-interactive inline-flex min-h-11 items-center gap-1 font-mono text-xs font-semibold underline underline-offset-2"
                   >
                     <span>{entry.officialDomain}</span>
                     <ExternalLink size={12} aria-hidden="true" />
@@ -198,14 +198,14 @@ export function EcosystemSiteBoardView(props: {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t eb-divider pt-3">
-              <span className="eb-subtle max-w-[14rem] truncate font-mono text-[10px]" title={entry.evidencePath}>
+              <span className="eb-subtle max-w-[14rem] truncate font-mono text-xs" title={entry.evidencePath}>
                 {copy.evidenceLabel}: {entry.evidencePath.split("/").pop()}
               </span>
               <button
                 type="button"
                 data-testid={`ecosystem-compare-in-radar-${entry.id}`}
                 onClick={() => onInspectInRadar(entry.id)}
-                className="eb-outline-btn eb-interactive inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold"
+                className="eb-outline-btn eb-interactive inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold"
               >
                 <span>{copy.radarAction}</span>
                 <ArrowRight size={12} aria-hidden="true" />

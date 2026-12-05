@@ -11,7 +11,7 @@ import { useExampleCallback } from "./use-example-callback";
 
 import {
   Activity, AlertTriangle, CheckCircle2, Cpu, Database, Gauge, HardDrive,
-  Layers, Plus, RotateCcw, ShieldCheck, SlidersHorizontal, Sparkles, Zap,
+  Layers, Plus, RotateCcw, ShieldCheck, SlidersHorizontal, Compass, Zap,
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
@@ -312,32 +312,32 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">p50 ({pick("중앙", "Median")})</div>
+              <div className="text-xs text-fg-3">p50 ({pick("중앙", "Median")})</div>
               <div data-testid="metric-p50" className="mt-1 text-base font-bold text-fg tabular-nums">{frameAnalysis.p50Ms.toFixed(2)} ms</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">p95</div>
+              <div className="text-xs text-fg-3">p95</div>
               <div data-testid="metric-p95" className="mt-1 text-base font-bold text-fg tabular-nums">{frameAnalysis.p95Ms.toFixed(2)} ms</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">p99 ({pick("꼬리", "Tail")})</div>
+              <div className="text-xs text-fg-3">p99 ({pick("꼬리", "Tail")})</div>
               <div data-testid="metric-p99" className={`mt-1 text-base font-bold tabular-nums ${frameAnalysis.p99Ms > frameAnalysis.budgetMs ? "text-warn" : "text-good"}`}>{frameAnalysis.p99Ms.toFixed(2)} ms</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">1% Low FPS</div>
+              <div className="text-xs text-fg-3">1% Low FPS</div>
               <div data-testid="metric-1pct-low-fps" className="mt-1 text-base font-bold text-fg tabular-nums">{frameAnalysis.onePercentLowFps.toFixed(1)}</div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick(`> ${frameAnalysis.jank.thresholdMs}ms 쟁크율`, `> ${frameAnalysis.jank.thresholdMs}ms Jank`)}</div>
+              <div className="text-xs text-fg-3">{pick(`> ${frameAnalysis.jank.thresholdMs}ms 쟁크율`, `> ${frameAnalysis.jank.thresholdMs}ms Jank`)}</div>
               <div data-testid="metric-jank-rate" className={`mt-1 text-base font-bold tabular-nums ${frameAnalysis.jank.totalSpikes > 0 ? "text-bad" : "text-good"}`}>
                 {frameAnalysis.jank.jankRatePct.toFixed(1)}% ({frameAnalysis.jank.totalSpikes})
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("예산 판정", "Budget Grade")}</div>
+              <div className="text-xs text-fg-3">{pick("예산 판정", "Budget Grade")}</div>
               <div className="mt-1 flex items-center gap-1.5">
                 <span data-testid="metric-frame-grade" className={`rounded border px-2 py-0.5 text-xs font-semibold ${frameGradeTone(frameAnalysis.grade)}`}>{frameAnalysis.grade}</span>
-                <span className="text-[11px] text-fg-3 tabular-nums">{frameAnalysis.sampleCount}/{frameAnalysis.capacity}</span>
+                <span className="text-xs text-fg-3 tabular-nums">{frameAnalysis.sampleCount}/{frameAnalysis.capacity}</span>
               </div>
             </div>
           </div>
@@ -348,7 +348,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
                 <h3 className="text-xs font-semibold text-fg">
                   {pick(`${targetHz}Hz 프레임타임 히스토그램 (예산 ${frameAnalysis.budgetMs}ms)`, `${targetHz}Hz Frame-Time Histogram (${frameAnalysis.budgetMs}ms budget)`)}
                 </h3>
-                <span className="text-[11px] text-fg-3 tabular-nums">{pick(`> 8.33ms: ${frameAnalysis.jank.over833MsCount}프레임`, `> 8.33ms: ${frameAnalysis.jank.over833MsCount} frames`)}</span>
+                <span className="text-xs text-fg-3 tabular-nums">{pick(`> 8.33ms: ${frameAnalysis.jank.over833MsCount}프레임`, `> 8.33ms: ${frameAnalysis.jank.over833MsCount} frames`)}</span>
               </div>
               <div data-testid="frametime-histogram" className="space-y-2">
                 {frameAnalysis.histogram.map((bin) => {
@@ -358,15 +358,15 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
                     <div key={bin.id} className="grid grid-cols-[5.75rem_1fr_4.5rem] items-center gap-2 text-xs">
                       <span className={`font-medium tabular-nums ${bin.isOverBudget ? "text-warn" : "text-fg-2"}`}>{bin.label}</span>
                       <div className="h-3 overflow-hidden rounded-full bg-raised">
-                        <div className={`h-full rounded-full transition-all motion-reduce:transition-none ${barTone}`} style={{ width: `${bin.count > 0 ? Math.max(4, widthPct) : 0}%` }} />
+                        <div className={`h-full rounded-full transition-[background-color,border-color,color,transform,opacity] motion-reduce:transition-none ${barTone}`} style={{ width: `${bin.count > 0 ? Math.max(4, widthPct) : 0}%` }} />
                       </div>
-                      <span className="text-right text-[11px] text-fg-2 tabular-nums">{bin.count} ({bin.ratioPct.toFixed(0)}%)</span>
+                      <span className="text-right text-xs text-fg-2 tabular-nums">{bin.count} ({bin.ratioPct.toFixed(0)}%)</span>
                     </div>
                   );
                 })}
               </div>
               <div className="space-y-1.5 border-t border-line pt-2.5">
-                <div className="flex items-center justify-between text-[11px] text-fg-3">
+                <div className="flex items-center justify-between text-xs text-fg-3">
                   <span>{pick("최근 프레임 타임라인 (최대 48프레임)", "Recent Frame Timeline (up to 48 frames)")}</span>
                   <span className="tabular-nums">{pick("최장 연속 쟁크", "Max streak")}: {frameAnalysis.jank.longestStreak}</span>
                 </div>
@@ -385,7 +385,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
             <div className="space-y-3 rounded-xl border border-line bg-card p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-fg">{pick("파이프라인 4스테이지 비중 분해", "4-Stage Pipeline Breakdown")}</h3>
-                <span data-testid="dominant-stage-badge" className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                <span data-testid="dominant-stage-badge" className="rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
                   {pick("지배 병목", "Dominant")}: {frameAnalysis.dominantStage}
                 </span>
               </div>
@@ -404,12 +404,12 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
                         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.bar}`} aria-hidden="true" />
                         <div>
                           <div className="font-semibold text-fg">{isKo ? meta.ko : meta.en}</div>
-                          <div className="text-[11px] text-fg-3 tabular-nums">{stageId} · {pick("스파이크 기인", "Spike causes")} {metric.spikeAttributionCount}</div>
+                          <div className="text-xs text-fg-3 tabular-nums">{stageId} · {pick("스파이크 기인", "Spike causes")} {metric.spikeAttributionCount}</div>
                         </div>
                       </div>
                       <div className="text-right tabular-nums">
                         <div className="font-semibold text-fg">{metric.meanMs.toFixed(2)} ms ({metric.sharePct.toFixed(1)}%)</div>
-                        <div className="text-[11px] text-fg-3">p95 {metric.p95Ms.toFixed(2)}ms · max {metric.maxMs.toFixed(2)}ms</div>
+                        <div className="text-xs text-fg-3">p95 {metric.p95Ms.toFixed(2)}ms · max {metric.maxMs.toFixed(2)}ms</div>
                       </div>
                     </div>
                   );
@@ -417,15 +417,15 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
               </div>
               <div className="grid grid-cols-3 gap-2 border-t border-line pt-2.5 text-center text-xs tabular-nums">
                 <div className={`rounded-lg border px-2 py-1.5 ${spikeTone("minor")}`}>
-                  <div className="text-[10px]">{pick("경미 스파이크", "Minor")}</div>
+                  <div className="text-xs">{pick("경미 스파이크", "Minor")}</div>
                   <div data-testid="spike-minor-count" className="font-bold">{frameAnalysis.jank.minorCount}</div>
                 </div>
                 <div className={`rounded-lg border px-2 py-1.5 ${spikeTone("moderate")}`}>
-                  <div className="text-[10px]">{pick("중간 스파이크", "Moderate")}</div>
+                  <div className="text-xs">{pick("중간 스파이크", "Moderate")}</div>
                   <div data-testid="spike-moderate-count" className="font-bold">{frameAnalysis.jank.moderateCount}</div>
                 </div>
                 <div className={`rounded-lg border px-2 py-1.5 ${spikeTone("severe")}`}>
-                  <div className="text-[10px]">{pick("심각 정체", "Severe")}</div>
+                  <div className="text-xs">{pick("심각 정체", "Severe")}</div>
                   <div data-testid="spike-severe-count" className="font-bold">{frameAnalysis.jank.severeCount}</div>
                 </div>
               </div>
@@ -441,7 +441,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
                     <div><span className="font-semibold text-fg">#{spike.frameIndex}</span><span className="ml-1.5 text-fg-3">{spike.dominantStage}</span></div>
                     <div className="flex items-center gap-1.5">
                       <span className="font-semibold text-fg">{spike.totalMs.toFixed(2)}ms</span>
-                      <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${spikeTone(spike.severity)}`}>{severityLabel(spike.severity)}</span>
+                      <span className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${spikeTone(spike.severity)}`}>{severityLabel(spike.severity)}</span>
                     </div>
                   </div>
                 ))}
@@ -457,7 +457,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
             <div data-testid="card-vram-health" className="space-y-2.5 rounded-xl border border-line bg-card p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-fg"><Cpu className="h-4 w-4 text-accent" aria-hidden="true" /><span>{pick("GPU VRAM 압박", "GPU VRAM Pressure")}</span></div>
-                <span data-testid="vram-level-pill" className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${pressureTone(diagnosis.vram.level)}`}>{pressureLabel(diagnosis.vram.level)}</span>
+                <span data-testid="vram-level-pill" className={`rounded border px-2 py-0.5 text-xs font-semibold ${pressureTone(diagnosis.vram.level)}`}>{pressureLabel(diagnosis.vram.level)}</span>
               </div>
               <div className="flex items-baseline justify-between tabular-nums">
                 <span data-testid="vram-usage-text" className="text-lg font-bold text-fg">{diagnosis.vram.utilizationPct.toFixed(1)}%</span>
@@ -466,7 +466,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
               <div className="h-2.5 overflow-hidden rounded-full bg-raised" aria-hidden="true">
                 <div className={`h-full rounded-full ${pressureBar(diagnosis.vram.level)}`} style={{ width: `${Math.min(100, diagnosis.vram.utilizationPct)}%` }} />
               </div>
-              <div className="grid grid-cols-3 gap-1.5 text-[11px] text-fg-2 tabular-nums">
+              <div className="grid grid-cols-3 gap-1.5 text-xs text-fg-2 tabular-nums">
                 <div className="rounded bg-panel px-2 py-1">{pick("아틀라스", "Atlas")} {diagnosis.vram.textureAtlasMb}MB</div>
                 <div className="rounded bg-panel px-2 py-1">{pick("타깃", "RT")} {diagnosis.vram.renderTargetMb}MB</div>
                 <div className="rounded bg-panel px-2 py-1">{pick("스테이징", "Stage")} {diagnosis.vram.stagingBufferMb}MB</div>
@@ -476,7 +476,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
             <div data-testid="card-tile-health" className="space-y-2.5 rounded-xl border border-line bg-card p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-fg"><Layers className="h-4 w-4 text-cool" aria-hidden="true" /><span>{pick("희소 타일 캐시", "Sparse Tile Cache")}</span></div>
-                <span data-testid="tile-level-pill" className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${pressureTone(diagnosis.tileCache.level)}`}>{pressureLabel(diagnosis.tileCache.level)}</span>
+                <span data-testid="tile-level-pill" className={`rounded border px-2 py-0.5 text-xs font-semibold ${pressureTone(diagnosis.tileCache.level)}`}>{pressureLabel(diagnosis.tileCache.level)}</span>
               </div>
               <div className="flex items-baseline justify-between tabular-nums">
                 <span data-testid="tile-hit-rate-text" className="text-lg font-bold text-fg">{diagnosis.tileCache.hitRatePct.toFixed(1)}%</span>
@@ -485,16 +485,16 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
               <div className="h-2.5 overflow-hidden rounded-full bg-raised" aria-hidden="true">
                 <div className={`h-full rounded-full ${pressureBar(diagnosis.tileCache.level)}`} style={{ width: `${Math.min(100, diagnosis.tileCache.hitRatePct)}%` }} />
               </div>
-              <div className="flex items-center justify-between text-[11px] text-fg-2 tabular-nums">
+              <div className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
                 <span>{pick("축출", "Evict")} {diagnosis.tileCache.evictionsPerSec}/s · {pick("더티", "Dirty")} {diagnosis.tileCache.dirtyTilesQueued}</span>
-                {diagnosis.tileCache.thrashingDetected && <span className="rounded border border-bad bg-bad-soft px-1.5 py-0.5 text-[10px] font-semibold text-bad">{pick("스래싱", "Thrashing")}</span>}
+                {diagnosis.tileCache.thrashingDetected && <span className="rounded border border-bad bg-bad-soft px-1.5 py-0.5 text-xs font-semibold text-bad">{pick("스래싱", "Thrashing")}</span>}
               </div>
             </div>
 
             <div data-testid="card-opfs-health" className="space-y-2.5 rounded-xl border border-line bg-card p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-fg"><Database className="h-4 w-4 text-warn" aria-hidden="true" /><span>{pick("OPFS · SQLite WAL", "OPFS & SQLite WAL")}</span></div>
-                <span data-testid="opfs-level-pill" className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${pressureTone(diagnosis.opfsWal.level)}`}>{pressureLabel(diagnosis.opfsWal.level)}</span>
+                <span data-testid="opfs-level-pill" className={`rounded border px-2 py-0.5 text-xs font-semibold ${pressureTone(diagnosis.opfsWal.level)}`}>{pressureLabel(diagnosis.opfsWal.level)}</span>
               </div>
               <div className="flex items-baseline justify-between tabular-nums">
                 <span data-testid="opfs-wal-delay-text" className="text-lg font-bold text-fg">{diagnosis.opfsWal.lastCheckpointDelayMs.toFixed(0)} ms</span>
@@ -503,9 +503,9 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
               <div className="h-2.5 overflow-hidden rounded-full bg-raised" aria-hidden="true">
                 <div className={`h-full rounded-full ${pressureBar(diagnosis.opfsWal.level)}`} style={{ width: `${Math.min(100, diagnosis.opfsWal.quotaUsagePct)}%` }} />
               </div>
-              <div className="flex items-center justify-between text-[11px] text-fg-2 tabular-nums">
+              <div className="flex items-center justify-between text-xs text-fg-2 tabular-nums">
                 <span>WAL {diagnosis.opfsWal.walSizeMb}MB ({diagnosis.opfsWal.walFramesPending}f)</span>
-                <span data-testid="wal-mode-pill" className="rounded border border-line bg-panel px-1.5 py-0.5 text-[10px] font-semibold text-fg">{diagnosis.opfsWal.recommendedCheckpointMode}</span>
+                <span data-testid="wal-mode-pill" className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg">{diagnosis.opfsWal.recommendedCheckpointMode}</span>
               </div>
             </div>
           </div>
@@ -517,7 +517,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
                   <SlidersHorizontal className="h-4 w-4 text-accent" aria-hidden="true" />
                   <span>{pick("적응형 성능 가드레일 비교 & 단계별 1클릭 처방", "Adaptive Guardrail Profile Comparison & 1-Click Prescription")}</span>
                 </div>
-                <p className="text-[11px] text-fg-2">{isKo ? activePlan.tradeoffSummaryKo : activePlan.tradeoffSummaryEn}</p>
+                <p className="text-xs text-fg-2">{isKo ? activePlan.tradeoffSummaryKo : activePlan.tradeoffSummaryEn}</p>
               </div>
               <div className="flex items-center gap-1.5" role="group" aria-label={pick("가드레일 프로파일 선택", "Guardrail profile selector")}>
                 {(["smooth-120hz", "precision-4k"] as const).map((profileId) => (
@@ -535,7 +535,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
             <div className="overflow-x-auto rounded-lg border border-line bg-panel">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-line text-[11px] text-fg-3">
+                  <tr className="border-b border-line text-xs text-fg-3">
                     <th className="px-3 py-2 font-semibold">{pick("비교 항목", "Metric")}</th>
                     <th className={`px-3 py-2 font-semibold ${preferredProfile === "smooth-120hz" ? "text-accent" : "text-fg"}`}>{pick("120Hz 유지 우선", "Maintain 120Hz")}</th>
                     <th className={`px-3 py-2 font-semibold ${preferredProfile === "precision-4k" ? "text-accent" : "text-fg"}`}>{pick("4K 정밀 우선", "4K Precision")}</th>
@@ -566,11 +566,11 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
                       <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-fg">
                         <span className="tabular-nums">Step {step.order}.</span>
                         <span>{isKo ? step.titleKo : step.titleEn}</span>
-                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${impactTone(step.visualImpact)}`}>{impactLabel(step.visualImpact)}</span>
+                        <span className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${impactTone(step.visualImpact)}`}>{impactLabel(step.visualImpact)}</span>
                       </div>
-                      <p className="text-[11px] font-normal text-fg-2">{isKo ? step.actionKo : step.actionEn}</p>
+                      <p className="text-xs font-normal text-fg-2">{isKo ? step.actionKo : step.actionEn}</p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums text-fg-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold tabular-nums text-fg-2">
                       {step.estimatedP99ReductionMs > 0 && <span>p99 -{step.estimatedP99ReductionMs}ms</span>}
                       {step.estimatedVramReleaseMb > 0 && <span>VRAM -{step.estimatedVramReleaseMb}MB</span>}
                       {step.estimatedTileHitGainPct > 0 && <span>Hit +{step.estimatedTileHitGainPct}%</span>}
@@ -593,7 +593,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
                   </button>
                 )}
                 <button type="button" data-testid="btn-apply-guardrail" disabled={selectedStepIds.length === 0} onClick={handleApplyGuardrail} className={`${ACTION_BTN} ${PRIMARY_TONE}`}>
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("선택 처방 예제 계산", "Calculate Guardrail Example")}</span>
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("선택 처방 예제 계산", "Calculate Guardrail Example")}</span>
                 </button>
               </div>
             </div>
@@ -623,9 +623,9 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
                   <div key={item.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs">
                     <div className="space-y-0.5">
                       <div className="font-semibold text-fg">{isKo ? item.titleKo : item.titleEn}</div>
-                      <div className="text-[11px] text-fg-2">{isKo ? item.detailKo : item.detailEn}</div>
+                      <div className="text-xs text-fg-2">{isKo ? item.detailKo : item.detailEn}</div>
                     </div>
-                    <span className={`rounded border px-2 py-0.5 text-[11px] font-semibold tabular-nums ${pressureTone(item.severity)}`}>{item.metricText}</span>
+                    <span className={`rounded border px-2 py-0.5 text-xs font-semibold tabular-nums ${pressureTone(item.severity)}`}>{item.metricText}</span>
                   </div>
                 ))}
               </div>

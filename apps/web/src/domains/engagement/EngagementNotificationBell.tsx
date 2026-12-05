@@ -35,7 +35,7 @@ export function EngagementNotificationBell() {
       {unread > 0 ? (
         <span
           aria-hidden="true"
-          className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full border-2 border-canvas bg-accent px-1 text-[0.6rem] font-black leading-none text-on-accent"
+          className="absolute -right-1 -top-1 flex min-h-5 min-w-5 items-center justify-center rounded-full border-2 border-canvas bg-accent px-1 text-xs font-bold leading-none text-on-accent"
         >
           {unread > 99 ? "99+" : unread}
         </span>

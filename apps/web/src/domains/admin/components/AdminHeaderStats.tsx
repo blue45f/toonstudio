@@ -69,7 +69,7 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
           <Activity className="size-4" />
         </div>
         <div>
-          <p className="text-[11px] font-medium text-fg-3">
+          <p className="text-xs font-medium text-fg-3">
             {t("admin.stats.health")}
           </p>
           <p className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs font-bold text-fg">
@@ -83,7 +83,7 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
             {health.status === "healthy"
               ? t("admin.stats.healthy")
               : t("admin.stats.degraded")}
-            <span className="whitespace-nowrap font-mono text-[10px] text-fg-3">
+            <span className="whitespace-nowrap font-mono text-xs text-fg-3">
               ({health.database.latencyMs}ms)
             </span>
           </p>
@@ -95,7 +95,7 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
           <Radio className="size-4" />
         </div>
         <div>
-          <p className="text-[11px] font-medium text-fg-3">
+          <p className="text-xs font-medium text-fg-3">
             {t("admin.stats.activeVisitors")}
           </p>
           <p className="pt-0.5 text-xs font-bold text-fg">
@@ -112,7 +112,7 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
           <DollarSign className="size-4" />
         </div>
         <div>
-          <p className="text-[11px] font-medium text-fg-3">
+          <p className="text-xs font-medium text-fg-3">
             {t("admin.stats.revenueEvents")}
           </p>
           <p className="pt-0.5 text-xs font-bold text-fg">
@@ -126,7 +126,7 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
           <Flag className="size-4" />
         </div>
         <div>
-          <p className="text-[11px] font-medium text-fg-3">
+          <p className="text-xs font-medium text-fg-3">
             {t("admin.stats.usersCommunity")}
           </p>
           <p className="pt-0.5 text-xs font-bold text-fg">
@@ -141,7 +141,7 @@ function AdminHeaderStatsContent({ userId }: AdminHeaderStatsProps) {
           <ShieldAlert className="size-4" />
         </div>
         <div>
-          <p className="text-[11px] font-medium text-fg-3">
+          <p className="text-xs font-medium text-fg-3">
             {t("admin.stats.maintenance")}
           </p>
           <p className="pt-0.5 text-xs font-bold text-fg">

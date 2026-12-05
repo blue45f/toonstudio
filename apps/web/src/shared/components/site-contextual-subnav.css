@@ -50,7 +50,8 @@
 .site-contextual-subnav__list {
   position: relative;
   display: flex;
-  flex: 1;
+  flex: 1 1 0%;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
@@ -124,14 +125,16 @@
 
 .site-contextual-subnav__more {
   margin-left: auto;
+  flex-shrink: 0;
   min-width: 0;
 }
 
 .site-contextual-subnav__more > summary {
   cursor: pointer;
   list-style: none;
-  color: var(--color-fg-3);
+  color: var(--color-fg-2);
   font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 .site-contextual-subnav__more > summary::-webkit-details-marker {
@@ -174,15 +177,22 @@
 }
 
 @media (max-width: 767px) {
+  /* 좁은 화면에서는 가로 스크롤 링크 트랙과 더보기 트리거를 분리된 행으로 배치해 스크롤 항목과 트리거가 겹치지 않게 한다. */
   .site-contextual-subnav__ribbon {
+    flex-direction: column;
+    align-items: stretch;
     flex-wrap: nowrap;
+    gap: 4px;
   }
 
   .site-contextual-subnav__ribbon:has(.site-contextual-subnav__more[open]) {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
 
   .site-contextual-subnav__list--primary {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
     flex-wrap: nowrap;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -204,6 +214,19 @@
 
   .site-contextual-subnav__link {
     white-space: nowrap;
+  }
+
+  .site-contextual-subnav__more {
+    width: 100%;
+    margin-left: 0;
+    padding-top: 2px;
+    border-top: 1px solid color-mix(in oklch, var(--color-line) 70%, transparent);
+  }
+
+  .site-contextual-subnav__more > summary {
+    margin-left: auto;
+    width: fit-content;
+    min-height: var(--site-control-size, 44px);
   }
 }
 

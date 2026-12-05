@@ -98,7 +98,7 @@ export function StudioSelectionBorderDrawControls({
 
   return (
     <div className="space-y-1.5 border-t border-line/60 pt-2" data-studio-selection-border-draw="true">
-      <label htmlFor={canvasEdgeId} className="flex items-center gap-2 text-[0.65rem] text-fg-3 pointer-coarse:min-h-11 max-lg:min-h-11">
+      <label htmlFor={canvasEdgeId} className="flex items-center gap-2 text-xs text-fg-3 pointer-coarse:min-h-11 max-lg:min-h-11">
         <input
           id={canvasEdgeId}
           type="checkbox"
@@ -111,7 +111,7 @@ export function StudioSelectionBorderDrawControls({
       </label>
       <button
         type="button"
-        className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-[0.68rem] font-medium text-fg-2 transition hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
+        className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 transition hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11 max-lg:min-h-11"
         disabled={disabled || running}
         onClick={() => void draw()}
         aria-label={text("studio.selectionBorderDraw.drawAria", { color })}
@@ -122,7 +122,7 @@ export function StudioSelectionBorderDrawControls({
         <span className="size-3 rounded-sm border border-line" style={{ backgroundColor: color }} aria-hidden="true" />
         {text("studio.selectionBorderDraw.draw")}
       </button>
-      <p className="text-[0.6rem] leading-relaxed text-fg-3">{text("studio.selectionBorderDraw.hint")}</p>
+      <p className="text-xs leading-relaxed text-fg-3">{text("studio.selectionBorderDraw.hint")}</p>
     </div>
   );
 }

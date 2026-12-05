@@ -119,7 +119,7 @@ export function StudioBg3dEssentialPosePropPanel({
           <h4 className="text-xs font-bold text-fg">
             3D 인체 포즈 마네킹 · 필수 건축/히어로/오리지널 소품 ({STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG.length}종)
           </h4>
-          <p className="mt-0.5 text-[0.62rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             포즈 마네킹 8종 · 필수 건축 8종 · V8 히어로 11종 · V9 킷배시 6종 · V10 배경소품 8종 · V11 상부배경 6종 · V12 히어로 4종 · V13 모델러 8종 · V14 정밀배경 6종 · V15 아티잔 8종 · V16 뤼미에르 6종 · 오리지널 68종 (CC0 1.0)
           </p>
         </div>
@@ -129,7 +129,7 @@ export function StudioBg3dEssentialPosePropPanel({
           aria-expanded={expanded}
           data-testid="bg3d-essential-pose-prop-toggle"
           onClick={() => setExpanded((prev) => !prev)}
-          className="min-h-11 shrink-0 rounded-lg border border-line bg-panel px-3 py-2 text-[0.66rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
+          className="min-h-11 shrink-0 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
         >
           {expanded ? "카탈로그 접기" : `포즈·소품 ${STUDIO_BG3D_ESSENTIAL_POSE_PROP_CATALOG.length}종 열기`}
         </button>
@@ -146,7 +146,7 @@ export function StudioBg3dEssentialPosePropPanel({
               data-testid="bg3d-essential-cat-all"
               onClick={() => setCategory(null)}
               className={cx(
-                "min-h-11 rounded-full border px-3 py-1.5 text-[0.64rem] font-semibold transition-colors",
+                "min-h-11 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
                 category === null
                   ? "border-accent/60 bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
@@ -166,7 +166,7 @@ export function StudioBg3dEssentialPosePropPanel({
                   title={cat.descriptionKo}
                   onClick={() => setCategory(cat.id)}
                   className={cx(
-                    "min-h-11 rounded-full border px-3 py-1.5 text-[0.64rem] font-semibold transition-colors",
+                    "min-h-11 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
                     category === cat.id
                       ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
@@ -189,7 +189,7 @@ export function StudioBg3dEssentialPosePropPanel({
               onChange={(event) => setQuery(event.target.value)}
               className="min-h-11 w-full rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
             />
-            <span className="shrink-0 text-[0.58rem] text-fg-3">
+            <span className="shrink-0 text-xs text-fg-3">
               {visibleAssets.length}종 표시
             </span>
           </div>
@@ -200,13 +200,13 @@ export function StudioBg3dEssentialPosePropPanel({
               className="rounded-lg border border-accent/40 bg-panel p-2"
             >
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-[0.64rem] font-bold text-fg">
+                <span className="text-xs font-bold text-fg">
                   {activeTurnaroundEntry.labelKo} · 3면도 데생 가이드 (정면, 측면, 후면)
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveTurnaroundEntry(null)}
-                  className="text-[0.6rem] font-semibold text-fg-3 hover:text-fg"
+                  className="text-xs font-semibold text-fg-3 hover:text-fg"
                 >
                   닫기
                 </button>
@@ -244,14 +244,14 @@ export function StudioBg3dEssentialPosePropPanel({
                     ) : (
                       <div
                         aria-hidden="true"
-                        className="grid size-10 shrink-0 place-items-center rounded border border-line/60 bg-card text-[0.55rem] font-bold text-accent"
+                        className="grid size-10 shrink-0 place-items-center rounded border border-line/60 bg-card text-xs font-bold text-accent"
                       >
                         GLB
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[0.64rem] font-bold text-fg">{entry.labelKo}</p>
-                      <p className="truncate text-[0.55rem] text-fg-3">
+                      <p className="truncate text-xs font-bold text-fg">{entry.labelKo}</p>
+                      <p className="truncate text-xs text-fg-3">
                         {entry.license} · {categoryShortLabel(entry.category)}
                       </p>
                     </div>
@@ -262,7 +262,7 @@ export function StudioBg3dEssentialPosePropPanel({
                       disabled={disabled || busyId !== null}
                       data-testid={`bg3d-essential-import-${entry.id}`}
                       onClick={() => void handleImport(entry)}
-                      className="min-h-11 flex-1 rounded border border-accent/50 bg-accent-soft px-2 py-1.5 text-[0.62rem] font-bold text-accent transition-colors hover:bg-accent/20 disabled:opacity-45"
+                      className="min-h-11 flex-1 rounded border border-accent/50 bg-accent-soft px-2 py-1.5 text-xs font-bold text-accent transition-colors hover:bg-accent/20 disabled:opacity-45"
                     >
                       {isBusy ? "전달 중..." : "3D 장면에 가져오기"}
                     </button>
@@ -273,7 +273,7 @@ export function StudioBg3dEssentialPosePropPanel({
                         data-testid={`bg3d-essential-upgrade-v8-${entry.id}`}
                         title={`${refinedCounterpart.labelKo} 고품질 히어로 모델로 가져오기`}
                         onClick={() => void handleImport(refinedCounterpart)}
-                        className="min-h-11 min-w-11 rounded border border-accent/40 bg-card px-2 py-1.5 text-[0.58rem] font-semibold text-accent hover:bg-accent-soft disabled:opacity-45"
+                        className="min-h-11 min-w-11 rounded border border-accent/40 bg-card px-2 py-1.5 text-xs font-semibold text-accent hover:bg-accent-soft disabled:opacity-45"
                       >
                         V8 고품질본
                       </button>
@@ -288,7 +288,7 @@ export function StudioBg3dEssentialPosePropPanel({
                             prev?.id === entry.id ? null : entry,
                           )
                         }
-                        className="min-h-11 min-w-11 rounded border border-line bg-card px-2 py-1.5 text-[0.58rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg"
+                        className="min-h-11 min-w-11 rounded border border-line bg-card px-2 py-1.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg"
                       >
                         3면도
                       </button>
@@ -303,7 +303,7 @@ export function StudioBg3dEssentialPosePropPanel({
             <p
               role="status"
               data-testid="bg3d-essential-status"
-              className="text-[0.62rem] text-fg-3"
+              className="text-xs text-fg-3"
             >
               {statusMessage}
             </p>

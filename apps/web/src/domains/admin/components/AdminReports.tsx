@@ -395,7 +395,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
               )}
             >
               {filter.label}
-              <span className="numeral rounded-full bg-black/20 px-1.5 py-0.5 text-[0.65rem]">
+              <span className="numeral rounded-full bg-scrim/20 px-1.5 py-0.5 text-xs">
                 {filter.count}
               </span>
             </button>
@@ -548,7 +548,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
                             보존된 대화 증거 {messageEvidence.messages.length.toLocaleString()}건
                           </summary>
                           {messageEvidence.capturedAt ? (
-                            <p className="mt-2 text-[0.68rem] text-fg-3">
+                            <p className="mt-2 text-xs text-fg-3">
                               캡처 시각: {formatDate(messageEvidence.capturedAt)}
                             </p>
                           ) : null}
@@ -562,7 +562,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
                                     "border-warn/50 bg-warn/5",
                                 )}
                               >
-                                <div className="flex flex-wrap items-center gap-2 text-[0.68rem] text-fg-3">
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-fg-3">
                                   <span>{message.senderId ?? "탈퇴한 회원"}</span>
                                   <span>{message.type}</span>
                                   <span>{formatDate(message.createdAt)}</span>
@@ -691,7 +691,7 @@ export function AdminReports({ userId }: AdminReportsProps) {
             placeholder={copy.reports.notePlaceholder}
             className="w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-fg outline-none focus:border-accent/60"
           />
-          <span className="text-right text-[0.68rem] text-fg-3">
+          <span className="text-right text-xs text-fg-3">
             {note.length}/500
           </span>
         </label>

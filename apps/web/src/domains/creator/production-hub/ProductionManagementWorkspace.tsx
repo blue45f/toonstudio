@@ -19,7 +19,7 @@ import {
   LoaderCircle,
   PanelTopOpen,
   ShieldAlert,
-  Sparkles,
+  Compass,
   UserPlus,
   UserRoundCheck,
   Users,
@@ -765,7 +765,7 @@ export function ProductionManagementWorkspace({
             ))}
             {aggregate.auditEvents.length === 0 ? (
               <div className="rounded-xl border border-dashed border-line p-6 text-center">
-                <Sparkles className="mx-auto size-6 text-fg-3" aria-hidden="true" />
+                <Compass className="mx-auto size-6 text-fg-3" aria-hidden="true" />
                 <p className="mt-2 text-xs font-bold text-fg">{translateCurrentStaticSourceText("domains.creator.production.hub.ProductionManagementWorkspace", "ko", "기록된 활동이 없어요")}</p>
               </div>
             ) : null}

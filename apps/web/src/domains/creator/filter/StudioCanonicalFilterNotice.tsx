@@ -13,7 +13,7 @@ export function StudioCanonicalFilterNotice({
   return (
     <p
       data-studio-canonical-filter-notice={panelId}
-      className="rounded-lg border border-line/70 bg-card/55 px-2.5 py-1.5 text-[0.65rem] leading-relaxed text-fg-3"
+      className="rounded-lg border border-line/70 bg-card/55 px-2.5 py-1.5 text-xs leading-relaxed text-fg-3"
     >
       <span className="font-semibold text-fg-2">정본 안내 · {spec.canonicalTargetLabelKo}</span>
       {" — "}

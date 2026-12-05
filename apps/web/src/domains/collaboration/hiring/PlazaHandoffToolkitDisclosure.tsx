@@ -268,7 +268,7 @@ export function PlazaHandoffToolkitDisclosure({
         <span>
           대타 스타일시트 인계 팩 · `.clip/.psd` 규격 자동 점검 · 학원/대학 무상 합평 보드
         </span>
-        <span className="rounded-md border border-accent/35 bg-accent-soft px-2 py-0.5 text-[11px] font-medium tabular-nums text-accent">
+        <span className="rounded-md border border-accent/35 bg-accent-soft px-2 py-0.5 text-xs font-medium tabular-nums text-accent">
           기준 {kit.canvasWidthPx}px · {kit.dpi}dpi · 합평반 {classrooms.length}개
         </span>
       </summary>
@@ -347,7 +347,7 @@ export function PlazaHandoffToolkitDisclosure({
               {kit.colorChips.map((chip) => (
                 <span
                   key={`${chip.roleKo}-${chip.hex}`}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-line bg-card px-2.5 py-1 text-[11px] tabular-nums text-fg-2"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-line bg-card px-2.5 py-1 text-xs tabular-nums text-fg-2"
                 >
                   <span
                     className="size-3 rounded-sm outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
@@ -358,7 +358,7 @@ export function PlazaHandoffToolkitDisclosure({
                 </span>
               ))}
             </div>
-            <p className="mt-2 text-[11px] text-fg-3">{kit.perspectiveGuideKo}</p>
+            <p className="mt-2 text-xs text-fg-3">{kit.perspectiveGuideKo}</p>
             {kitStatus ? (
               <p role="status" className="mt-2 text-xs font-medium text-good">
                 {kitStatus}
@@ -408,7 +408,7 @@ export function PlazaHandoffToolkitDisclosure({
               </select>
             </div>
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] tabular-nums text-fg-3">
+              <span className="text-xs tabular-nums text-fg-3">
                 파티 기준: 가로 {kit.canvasWidthPx}px · {kit.dpi}dpi · {kit.colorProfile}
               </span>
               <button
@@ -438,7 +438,7 @@ export function PlazaHandoffToolkitDisclosure({
                   {preflightRes.summaryKo}
                 </p>
                 {preflightRes.issues.length > 0 ? (
-                  <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-[11px]">
+                  <ul className="mt-1.5 list-disc space-y-0.5 pl-4 text-xs">
                     {preflightRes.issues.map((iss) => (
                       <li key={iss.code}>{iss.messageKo}</li>
                     ))}
@@ -451,7 +451,7 @@ export function PlazaHandoffToolkitDisclosure({
 
         {tab === "academy" ? (
           <div className="rounded-lg border border-line bg-panel p-3 text-xs">
-            <p className="text-[11px] leading-[1.5] text-fg-3 [word-break:keep-all]">
+            <p className="text-xs leading-[1.5] text-fg-3 [word-break:keep-all]">
               웹툰 학원·대학 만화창작과 합평 수업에 필수 수정 핀·재제출 승인 잠금 보드를 무료(이용료 0원)로 개방해, 졸업 후 현업으로 진출하는 신인 작가·어시스턴트 풀이 자연스럽게 정착하도록 지원해요.
             </p>
             <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
@@ -493,7 +493,7 @@ export function PlazaHandoffToolkitDisclosure({
                     </strong>{" "}
                     · {cls.courseTitle} ({cls.cohortSize}명 · 무상 0원)
                   </span>
-                  <span className="rounded bg-accent-soft px-2 py-0.5 text-[11px] font-semibold tabular-nums text-accent">
+                  <span className="rounded bg-accent-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-accent">
                     초대코드 {cls.inviteCode}
                   </span>
                 </li>

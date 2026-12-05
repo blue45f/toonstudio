@@ -196,7 +196,7 @@ export function StudioOpenStandardsPublishPanel({
       className={`rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
       <header className="space-y-1 border-b border-line pb-3">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
           <Globe className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span>{pick("국제 오픈 표준 · C2PA 2.1 · OpenRaster · OCIO · XLIFF 2.0", "Open Standards · C2PA 2.1 · OpenRaster · OCIO · XLIFF 2.0")}</span>
         </div>
@@ -253,26 +253,26 @@ export function StudioOpenStandardsPublishPanel({
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div data-testid="platform-verdict-card" className={`rounded-xl border p-3 ${platformPkg.readyForSubmission ? "border-good/40 bg-good-soft" : "border-bad/40 bg-bad-soft"}`}>
-              <div className="text-[11px] text-fg-2">{pick("출고 사전 판정", "Preflight Verdict")}</div>
+              <div className="text-xs text-fg-2">{pick("출고 사전 판정", "Preflight Verdict")}</div>
               <div className={`mt-1 flex items-center gap-1 text-sm font-bold tabular-nums ${platformPkg.readyForSubmission ? "text-good" : "text-bad"}`}>
                 {platformPkg.readyForSubmission ? <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> : <AlertTriangle className="h-4 w-4" aria-hidden="true" />}
                 <span>{platformPkg.readyForSubmission ? pick("위반 0건 · 출고 가능", "0 Violations · Ready") : pick(`차단 · 위반 ${platformPkg.violationCount}건`, `Blocked · ${platformPkg.violationCount} Issue(s)`)}</span>
               </div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("생성 슬라이스 / 용량", "Slices / Total Size")}</div>
+              <div className="text-xs text-fg-3">{pick("생성 슬라이스 / 용량", "Slices / Total Size")}</div>
               <div data-testid="platform-slice-summary" className="mt-1 text-sm font-bold tabular-nums text-fg">
                 {platformPkg.slices.length}{pick("장", " files")} · {(platformPkg.totalBytes / MIB).toFixed(2)} MiB
               </div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("동봉 C2PA 증명서", "Attached C2PA")}</div>
+              <div className="text-xs text-fg-3">{pick("동봉 C2PA 증명서", "Attached C2PA")}</div>
               <div data-testid="platform-c2pa-badge" className="mt-1 text-xs font-bold tabular-nums text-fg">
                 {platformPkg.attachedCredentials.antiAiDeclared ? "Anti-AI notAllowed" : pick("미선언", "Missing")} · {platformPkg.attachedCredentials.c2paManifestSha256.slice(0, 10)}
               </div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("동봉 Rights BOM", "Attached Rights BOM")}</div>
+              <div className="text-xs text-fg-3">{pick("동봉 Rights BOM", "Attached Rights BOM")}</div>
               <div className={`mt-1 text-xs font-bold tabular-nums ${platformPkg.attachedCredentials.rightsClearedForPlatform ? "text-good" : "text-bad"}`}>
                 {platformPkg.attachedCredentials.rightsAssetCount}{pick("건", " assets")} · {platformPkg.attachedCredentials.rightsClearedForPlatform ? pick("권리 승인", "Cleared") : pick("권리 차단", "Blocked")}
               </div>
@@ -330,9 +330,9 @@ export function StudioOpenStandardsPublishPanel({
             <div className="rounded-xl border border-line bg-card p-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="inline-flex items-center gap-1 font-semibold text-fg"><FileCode2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{tmsExportPkg.filename}</span>
-                <span className="tabular-nums text-[11px] text-fg-3">SHA-256 {tmsExportPkg.payloadSha256.slice(0, 12)}</span>
+                <span className="tabular-nums text-xs text-fg-3">SHA-256 {tmsExportPkg.payloadSha256.slice(0, 12)}</span>
               </div>
-              <pre data-testid="tms-payload-preview" className="mt-2 max-h-40 overflow-auto rounded-lg border border-line bg-canvas p-2.5 text-[11px] leading-relaxed text-fg-2">
+              <pre data-testid="tms-payload-preview" className="mt-2 max-h-40 overflow-auto rounded-lg border border-line bg-canvas p-2.5 text-xs leading-relaxed text-fg-2">
                 {tmsExportPkg.payload.split("\n").slice(0, 14).join("\n")}
               </pre>
             </div>
@@ -340,7 +340,7 @@ export function StudioOpenStandardsPublishPanel({
             <div className="rounded-xl border border-line bg-card p-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-fg">{pick("말풍선 역삽입 적합도 검사", "Balloon Fit Check on Import")}</span>
-                <span data-testid="tms-fit-summary" className={`rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums ${tmsImportReport.allSafe ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
+                <span data-testid="tms-fit-summary" className={`rounded-full border px-2 py-0.5 text-xs font-bold tabular-nums ${tmsImportReport.allSafe ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
                   {pick(`적합 ${tmsImportReport.fitCount} · 축소 ${tmsImportReport.autoShrunkCount} · 차단 ${tmsImportReport.overflowBlockedCount}`, `Fit ${tmsImportReport.fitCount} · Shrink ${tmsImportReport.autoShrunkCount} · Blocked ${tmsImportReport.overflowBlockedCount}`)}
                 </span>
               </div>
@@ -353,7 +353,7 @@ export function StudioOpenStandardsPublishPanel({
                         {item.appliedFontSizePx}px · {(item.overflowRatio * 100).toFixed(0)}%
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-fg-2">{pick(item.reasonKo, item.reasonEn)}</p>
+                    <p className="mt-0.5 text-xs text-fg-2">{pick(item.reasonKo, item.reasonEn)}</p>
                   </li>
                 ))}
               </ul>
@@ -383,21 +383,21 @@ export function StudioOpenStandardsPublishPanel({
             </div>
             <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               <div data-testid="c2pa-integrity-badge" className={`rounded-lg border px-2.5 py-2 ${c2paCheck.valid ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
-                <div className="text-[11px] opacity-80">{pick("해시 체인 무결성", "Hash Chain Integrity")}</div>
+                <div className="text-xs opacity-80">{pick("해시 체인 무결성", "Hash Chain Integrity")}</div>
                 <div className="font-bold tabular-nums">{c2paCheck.valid ? pick("검증 통과", "VERIFIED") : pick("위변조 탐지", "TAMPERED")} ({c2paCheck.checkedLinkCount} links)</div>
               </div>
               <div className="rounded-lg border border-line bg-canvas px-2.5 py-2">
-                <div className="text-[11px] text-fg-3">c2pa.training-mining</div>
+                <div className="text-xs text-fg-3">c2pa.training-mining</div>
                 <div className="font-bold text-fg">{c2paCheck.antiAiDeclared ? "notAllowed (Anti-AI)" : "Unprotected"}</div>
               </div>
               <div className="rounded-lg border border-line bg-canvas px-2.5 py-2">
-                <div className="text-[11px] text-fg-3">{pick("Rights BOM 권리", "Rights BOM Scope")}</div>
+                <div className="text-xs text-fg-3">{pick("Rights BOM 권리", "Rights BOM Scope")}</div>
                 <div className="font-bold tabular-nums text-fg">
                   {activeManifest.ingredients.length}{pick("건", " items")} · {c2paCheck.rightsClearForCommercial && c2paCheck.rightsClearForGlobal ? pick("상업·글로벌·인쇄 OK", "Comm/Global/Print OK") : pick("일부 제한", "Restricted")}
                 </div>
               </div>
               <div className="rounded-lg border border-line bg-canvas px-2.5 py-2">
-                <div className="text-[11px] text-fg-3">JUMBF / SHA-256</div>
+                <div className="text-xs text-fg-3">JUMBF / SHA-256</div>
                 <div className="truncate font-bold tabular-nums text-fg">{activeManifest.manifestSha256.slice(0, 16)}</div>
               </div>
             </div>
@@ -407,7 +407,7 @@ export function StudioOpenStandardsPublishPanel({
             <div className="rounded-xl border border-line bg-card p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-bold text-fg"><Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("OpenRaster(.ora) · OpenColorIO v2", "OpenRaster (.ora) · OpenColorIO v2")}</span>
-                <span data-testid="ora-roundtrip-badge" className="rounded-md border border-good/40 bg-good-soft px-2 py-0.5 text-[11px] font-bold tabular-nums text-good">
+                <span data-testid="ora-roundtrip-badge" className="rounded-md border border-good/40 bg-good-soft px-2 py-0.5 text-xs font-bold tabular-nums text-good">
                   {oraParsed.width}×{oraParsed.height} · {oraParsed.colorSpace} OK
                 </span>
               </div>
@@ -418,7 +418,7 @@ export function StudioOpenStandardsPublishPanel({
                   </button>
                 ))}
               </div>
-              <div className="mt-2 rounded-lg border border-line bg-canvas px-2.5 py-2 tabular-nums text-[11px] text-fg-2">
+              <div className="mt-2 rounded-lg border border-line bg-canvas px-2.5 py-2 tabular-nums text-xs text-fg-2">
                 OCIO {ocioConfig.ocioProfileVersion} ({baseOraDoc.colorSpace} → {targetColorSpace}) · {sampleColorCheck.totalAreaCoveragePercent !== undefined ? `TAC ${sampleColorCheck.totalAreaCoveragePercent}%` : sampleColorCheck.channels.join(", ")} · {ocioConfig.configSha256.slice(0, 10)}
               </div>
             </div>
@@ -426,7 +426,7 @@ export function StudioOpenStandardsPublishPanel({
             <div className="rounded-xl border border-line bg-card p-3 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-bold text-fg"><Cloud className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("클라우드 해시 차분 미러링", "Cloud SHA-256 Delta Mirror")}</span>
-                <span data-testid="cloud-savings-badge" className="rounded-md border border-line bg-canvas px-2 py-0.5 text-[11px] font-bold tabular-nums text-fg">
+                <span data-testid="cloud-savings-badge" className="rounded-md border border-line bg-canvas px-2 py-0.5 text-xs font-bold tabular-nums text-fg">
                   {cloudSyncPlan.protocol} · {(cloudSyncPlan.bandwidthSavingsRatio * 100).toFixed(1)}% {pick("절감", "saved")}
                 </span>
               </div>
@@ -437,7 +437,7 @@ export function StudioOpenStandardsPublishPanel({
                   </button>
                 ))}
               </div>
-              <div className="mt-2 rounded-lg border border-line bg-canvas px-2.5 py-2 tabular-nums text-[11px] text-fg-2">
+              <div className="mt-2 rounded-lg border border-line bg-canvas px-2.5 py-2 tabular-nums text-xs text-fg-2">
                 {pick(`업로드 ${cloudSyncPlan.uploadCount}건 · 동일 해시 생략 ${cloudSyncPlan.skippedCount}건 · 전송 ${(cloudSyncPlan.transferBytes / 1024).toFixed(1)} KiB`, `Upload ${cloudSyncPlan.uploadCount} · Skipped ${cloudSyncPlan.skippedCount} · Transfer ${(cloudSyncPlan.transferBytes / 1024).toFixed(1)} KiB`)}
               </div>
             </div>

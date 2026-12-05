@@ -145,14 +145,14 @@ export function PanelReflowStep(props: PanelReflowStepProps): ReactElement {
 
           {outcome.ok ? (
             <div className={cn(PANEL_SUBSURFACE, "grid gap-2")}>
-              <p className="text-sm font-black text-fg" role="status">
+              <p className="text-sm font-bold text-fg" role="status">
                 {t("panelImport.reflow.summary", {
                   pages: outcome.plan.pages.length,
                   panels: outcome.plan.placements.length,
                   height: formatPanelNumber(outcome.plan.totalHeight),
                 })}
               </p>
-              <h4 className="text-xs font-black text-fg-2">{t("panelImport.reflow.changesTitle")}</h4>
+              <h4 className="text-xs font-bold text-fg-2">{t("panelImport.reflow.changesTitle")}</h4>
               <ul className="grid gap-1.5">
                 {outcome.loss.map((item) => (
                   <li key={item.code}>

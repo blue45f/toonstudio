@@ -247,7 +247,7 @@ export function PanelReviewStep(props: PanelReviewStepProps): ReactElement {
           />
           <div>
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-black text-fg">{t("panelImport.review.listTitle")}</h4>
+              <h4 className="text-sm font-bold text-fg">{t("panelImport.review.listTitle")}</h4>
               <button type="button" disabled={!mergeReady} onClick={onMerge} className={PANEL_SMALL_BUTTON}>
                 <Combine size={14} aria-hidden="true" />
                 {t("panelImport.review.merge")}

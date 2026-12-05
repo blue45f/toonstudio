@@ -287,7 +287,7 @@ export function FreshIdeasModeBChannelPanel({
 
       <div
         data-testid="fresh-ideas-mode-b-readiness-bar"
-        className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card px-3 py-2 font-mono text-[11px] tabular-nums"
+        className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card px-3 py-2 font-mono text-xs tabular-nums"
       >
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -318,9 +318,9 @@ export function FreshIdeasModeBChannelPanel({
       {onAddBannedPhrase && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-card px-2.5 py-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-[11px] text-fg-3">팀 금칙어 (REQ-071):</span>
+            <span className="font-mono text-xs text-fg-3">팀 금칙어 (REQ-071):</span>
             {extraBannedPhrases.length === 0 ? (
-              <span className="text-[11px] text-fg-3">기본 AI 상투어 12종 자동 차단 중</span>
+              <span className="text-xs text-fg-3">기본 AI 상투어 12종 자동 차단 중</span>
             ) : (
               extraBannedPhrases.map((phrase) => (
                 <button
@@ -329,7 +329,7 @@ export function FreshIdeasModeBChannelPanel({
                   disabled={disabled}
                   data-testid={`fresh-ideas-remove-banned-${phrase}`}
                   onClick={() => onRemoveBannedPhrase?.(phrase)}
-                  className={`inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2.5 py-1 font-mono text-[11px] text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+                  className={`inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-2.5 py-1 font-mono text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
                 >
                   <span>{phrase}</span>
                   <X size={11} strokeWidth={1.5} aria-hidden />
@@ -368,7 +368,7 @@ export function FreshIdeasModeBChannelPanel({
           data-testid="fresh-ideas-stream-output"
           className="rounded border border-accent/60 bg-card p-2.5"
         >
-          <span className="block font-mono text-[11px] tabular-nums text-fg-3">
+          <span className="block font-mono text-xs tabular-nums text-fg-3">
             스트리밍 출력 ({streamProgressPct}%) · Unslop 실시간 정제 적용
           </span>
           <p className="mt-1 whitespace-pre-line leading-5 text-fg-2">{applyMask(streamedText)}</p>
@@ -376,7 +376,7 @@ export function FreshIdeasModeBChannelPanel({
       )}
 
       <div className="space-y-1.5 rounded border border-line bg-card p-2.5">
-        <span className="block font-mono text-[11px] text-fg-3">
+        <span className="block font-mono text-xs text-fg-3">
           대표 제목 선택 (복사·저장 시 선택한 제목이 1순위 대표 헤드라인으로 배치돼요)
         </span>
         <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
@@ -396,7 +396,7 @@ export function FreshIdeasModeBChannelPanel({
                     : "border-line bg-panel text-fg-2 hover:bg-raised"
                 } ${MOTION_BTN}`}
               >
-                <span className="font-mono text-[11px] text-fg-3">{opt.labelKo}</span>
+                <span className="font-mono text-xs text-fg-3">{opt.labelKo}</span>
                 <span className="text-xs leading-4">{applyMask(modeBDraft.headlineVariants[opt.key])}</span>
               </button>
             );
@@ -412,7 +412,7 @@ export function FreshIdeasModeBChannelPanel({
               className="flex flex-wrap items-start justify-between gap-2 rounded border border-line bg-card px-3 py-2"
             >
               <div className="min-w-0 flex-1 space-y-1">
-                <span className="inline-flex items-center gap-2 font-mono text-[11px] tabular-nums text-fg-3">
+                <span className="inline-flex items-center gap-2 font-mono text-xs tabular-nums text-fg-3">
                   <strong className="text-fg">{card.badgeKo}</strong>
                   <span>{card.nonSpaceChars}자</span>
                 </span>
@@ -453,7 +453,7 @@ export function FreshIdeasModeBChannelPanel({
         {modeBDraft.socialThreeLineCutKo && (
           <div
             data-testid="fresh-ideas-dual-three-line-cut"
-            className="rounded border border-line bg-card p-2.5 font-mono text-[11px] text-fg-2"
+            className="rounded border border-line bg-card p-2.5 font-mono text-xs text-fg-2"
           >
             <span className="block text-fg-3">SNS 3줄 요약 컷:</span>
             {modeBDraft.socialThreeLineCutKo.map((line, i) => (

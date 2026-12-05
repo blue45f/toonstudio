@@ -91,7 +91,7 @@ export function UsageQuotaBadge({
       >
         <div className={cn("h-full rounded-full", barTone)} style={{ width: `${percent ?? 0}%` }} />
       </div>
-      {copy.detail ? <p className="text-[0.7rem] leading-relaxed text-fg-3">{copy.detail}</p> : null}
+      {copy.detail ? <p className="text-xs leading-relaxed text-fg-3">{copy.detail}</p> : null}
     </div>
   );
 }

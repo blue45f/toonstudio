@@ -300,7 +300,7 @@ export function StudioProductionOperationsPanel({
       <section className="rounded-2xl border border-line bg-card p-4">
         <div className="flex items-center gap-2">
           <BookOpen className="size-5 text-accent" aria-hidden="true" />
-          <h2 className="text-sm font-black">에피소드·시퀀스·장면·페이지 구조</h2>
+          <h2 className="text-sm font-bold">에피소드·시퀀스·장면·페이지 구조</h2>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-fg-2">
           원고 페이지 순서와 별도로 제작 책임과 인계를 묶는 상위 구조예요. 페이지 노드는 편집기의 안정적인 페이지 ID를 참조해요.
@@ -403,7 +403,7 @@ export function StudioProductionOperationsPanel({
                   style={{ marginInlineStart: `${Math.min(depth, 4) * 1.25}rem` }}
                 >
                   <div className="min-w-0">
-                    <span className="mr-2 text-[0.6875rem] font-bold uppercase tracking-wide text-accent">
+                    <span className="mr-2 text-xs font-bold uppercase tracking-wide text-accent">
                       {HIERARCHY_LABELS[node.kind]}
                     </span>
                     <span className="text-sm font-semibold">{node.title}</span>
@@ -429,7 +429,7 @@ export function StudioProductionOperationsPanel({
       <section className="rounded-2xl border border-line bg-card p-4">
         <div className="flex items-center gap-2">
           <Users className="size-5 text-accent" aria-hidden="true" />
-          <h2 className="text-sm font-black">제작 역할 배정</h2>
+          <h2 className="text-sm font-bold">제작 역할 배정</h2>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-fg-2">
           제작 직무는 소유자, 편집, 댓글, 보기 같은 협업 권한과 별개예요. 실제 팀원을 연결한 뒤 프로젝트 전체 또는 장면별 책임을 배정하세요.
@@ -531,7 +531,7 @@ export function StudioProductionOperationsPanel({
                     type="button"
                     aria-pressed={memberRole === role}
                     className={cn(
-                      "min-h-8 rounded-full border px-2.5 text-[0.6875rem] font-bold transition-colors",
+                      "min-h-8 rounded-full border px-2.5 text-xs font-bold transition-colors",
                       memberRole === role
                         ? "border-accent bg-accent text-on-accent"
                         : "border-line bg-card text-fg-2 hover:border-accent/40 hover:text-fg",
@@ -569,15 +569,15 @@ export function StudioProductionOperationsPanel({
                         {assignment.roles.map((role) => ROLE_LABELS[role]).join(" · ")}
                       </p>
                       {linkedCandidate ? (
-                        <p className="mt-1 truncate text-[0.6875rem] text-fg-3">
+                        <p className="mt-1 truncate text-xs text-fg-3">
                           협업 권한 · {linkedCandidate.accessRole
                             ? ACCESS_ROLE_LABELS[linkedCandidate.accessRole] ?? linkedCandidate.accessRole
                             : "별도 권한 없음"}
                         </p>
                       ) : assignment.memberId ? (
-                        <p className="mt-1 truncate text-[0.6875rem] text-fg-3">연결된 팀 멤버</p>
+                        <p className="mt-1 truncate text-xs text-fg-3">연결된 팀 멤버</p>
                       ) : (
-                        <p className="mt-1 truncate text-[0.6875rem] text-fg-3">직접 입력한 담당자</p>
+                        <p className="mt-1 truncate text-xs text-fg-3">직접 입력한 담당자</p>
                       )}
                       <p className="mt-1 truncate text-xs text-fg-3">{scope}</p>
                     </div>
@@ -601,7 +601,7 @@ export function StudioProductionOperationsPanel({
       <section className="rounded-2xl border border-line bg-card p-4">
         <div className="flex items-center gap-2">
           <ClipboardCheck className="size-5 text-accent" aria-hidden="true" />
-          <h2 className="text-sm font-black">스토리→작화 인계 브리프</h2>
+          <h2 className="text-sm font-bold">스토리→작화 인계 브리프</h2>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-fg-2">
           장면 목적, 감정선, 바꾸면 안 되는 항목을 적어 두면 대사와 캐릭터 연속성을 지킬 수 있어요.
@@ -766,7 +766,7 @@ export function StudioProductionOperationsPanel({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-sm font-bold">{scope?.title ?? "알 수 없는 범위"}</h3>
-                        <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-[0.6875rem] font-bold text-accent">
+                        <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
                           {ROLE_LABELS[handoff.fromRole]} → {ROLE_LABELS[handoff.toRole]}
                         </span>
                       </div>

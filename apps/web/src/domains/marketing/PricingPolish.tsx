@@ -22,15 +22,26 @@ export interface TiltCardProps {
   label?: string;
 }
 
-/** 등급 카드 — 평평한 면 하나. 이름은 기존 사용처와의 호환을 위해 유지한다. */
+/** 등급 카드 — 상단 안료 헤어라인을 갖춘 평평한 면 하나. 이름은 기존 사용처와의 호환을 위해 유지한다. */
 export function TiltCard({ children, className, glow = false, label }: TiltCardProps) {
   return (
     <article
       aria-label={label}
       data-tilt="static"
       data-emphasis={glow ? "true" : undefined}
-      className={cx("relative", className)}
+      className={cx("relative overflow-visible", className)}
     >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+      >
+        <span
+          className={cx(
+            "absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[var(--spectrum-pigment-draw)] via-[var(--spectrum-pigment-character)] to-[var(--spectrum-pigment-3d)]",
+            glow ? "opacity-95" : "opacity-55",
+          )}
+        />
+      </span>
       {children}
     </article>
   );

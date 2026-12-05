@@ -60,11 +60,11 @@ export function StudioBg3dUserTemplateLibraryPanel({
         >
           내 템플릿
         </h4>
-        <span className="rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-semibold text-fg-3">
+        <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-3">
           {entries.length}개
         </span>
       </div>
-      <p className="mb-3 text-[0.66rem] leading-relaxed text-fg-3">
+      <p className="mb-3 text-xs leading-relaxed text-fg-3">
         현재 장면을 이 브라우저의 SQLite/OPFS에 저장하고 다시 불러올 수 있어요.
       </p>
       <button
@@ -102,7 +102,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
           </p>
           <button
             type="button"
-            className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-[0.68rem] font-bold text-fg-2 hover:bg-raised sm:min-h-9"
+            className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised sm:min-h-9"
             onClick={onRetry}
           >
             <RefreshCw size={13} aria-hidden />
@@ -148,7 +148,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
                 <span className="mt-1 flex flex-wrap gap-1">
                   <span
                     className={cx(
-                      "inline-flex rounded-full px-1.5 py-0.5 text-[0.64rem] font-bold",
+                      "inline-flex rounded-full px-1.5 py-0.5 text-xs font-bold",
                       entry.commercialUse
                         ? "bg-[oklch(0.80_0.15_150/0.14)] text-good"
                         : "bg-raised text-fg-3",

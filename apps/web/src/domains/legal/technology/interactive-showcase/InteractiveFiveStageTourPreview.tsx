@@ -394,12 +394,12 @@ export function InteractiveFiveStageTourPreview({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-display text-[0.68rem] font-black uppercase tracking-[0.16em] text-accent">
+          <p className="font-display text-xs font-bold uppercase tracking-[0.16em] text-accent">
             {showcaseBi("5단계 웹툰 제작 공정 프리뷰", "5-Stage Creation Pipeline Walkthrough")}
           </p>
           <h3
             id={headingId}
-            className="mt-1.5 text-balance break-keep text-xl font-black tracking-tight text-fg sm:text-2xl"
+            className="mt-1.5 text-balance break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl"
           >
             {showcaseBi(
               "선화부터 CMYK·오디오툰 출고까지 전후(Before/After) 비교 슬라이더",
@@ -437,7 +437,7 @@ export function InteractiveFiveStageTourPreview({
               onClick={() => setStageId(stage.id)}
               onKeyDown={(event) => handleStageKeyDown(event, index)}
               className={cx(
-                "tech-showcase-node inline-flex min-h-11 items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-left text-xs font-black break-keep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                "tech-showcase-node inline-flex min-h-11 items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-left text-xs font-bold break-keep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                 selected
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-card/75 text-fg-2 hover:border-line-strong hover:text-fg",
@@ -459,14 +459,14 @@ export function InteractiveFiveStageTourPreview({
         className="mt-4 grid gap-4 rounded-3xl border border-line bg-card/80 p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-base font-black break-keep text-fg sm:text-lg">
+          <h4 className="text-base font-bold break-keep text-fg sm:text-lg">
             {pickShowcaseText(activeStage.title)}
           </h4>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 font-mono text-[0.7rem] font-bold text-accent">
+            <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
               {pickShowcaseText(activeStage.engineBadge)}
             </span>
-            <span className="rounded-full border border-good/35 bg-good-soft px-2.5 py-0.5 text-[0.7rem] font-bold text-good">
+            <span className="rounded-full border border-good/35 bg-good-soft px-2.5 py-0.5 text-xs font-bold text-good">
               {pickShowcaseText(activeStage.metricBadge)}
             </span>
           </div>
@@ -612,7 +612,7 @@ export function InteractiveFiveStageTourPreview({
         {/* 키보드 접근성 + >= 44px 터치 타깃 비교 슬라이더 */}
         <div className="grid gap-2 rounded-2xl border border-line/80 bg-panel/80 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor={scrubInputId} className="text-xs font-black break-keep text-fg">
+            <label htmlFor={scrubInputId} className="text-xs font-bold break-keep text-fg">
               {showcaseBi(
                 "전후 비교 분할선 조절 (0% 보정 전 ↔ 100% 보정 후)",
                 "Scrub Before/After Split (0% Before ↔ 100% After)",
@@ -652,13 +652,13 @@ export function InteractiveFiveStageTourPreview({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-warn/35 bg-panel/75 p-3.5">
-            <p className="text-xs font-black text-warn">{pickShowcaseText(activeStage.beforeLabel)}</p>
+            <p className="text-xs font-bold text-warn">{pickShowcaseText(activeStage.beforeLabel)}</p>
             <p className="mt-1 text-xs leading-6 break-keep text-fg-2">
               {pickShowcaseText(activeStage.beforeSummary)}
             </p>
           </div>
           <div className="rounded-2xl border border-good/40 bg-panel/75 p-3.5">
-            <p className="text-xs font-black text-good">{pickShowcaseText(activeStage.afterLabel)}</p>
+            <p className="text-xs font-bold text-good">{pickShowcaseText(activeStage.afterLabel)}</p>
             <p className="mt-1 text-xs leading-6 break-keep text-fg-2">
               {pickShowcaseText(activeStage.afterSummary)}
             </p>
@@ -668,7 +668,7 @@ export function InteractiveFiveStageTourPreview({
         <p className="flex flex-wrap items-center gap-2 text-xs text-fg-3">
           <FileCode2 size={14} className="shrink-0 text-accent" aria-hidden="true" />
           <span className="font-bold">{showcaseBi("근거 커널:", "Kernel source:")}</span>
-          <code className="break-all rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[0.68rem] text-fg-2">
+          <code className="break-all rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg-2">
             {activeStage.evidencePath}
           </code>
         </p>

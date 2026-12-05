@@ -5,7 +5,7 @@
 
 import {
   AudioWaveform, Camera, CheckCircle2, Film, Gauge,
-  Layers, Music2, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Subtitles,
+  Layers, Music2, ShieldAlert, ShieldCheck, SlidersHorizontal, Compass, Subtitles,
 } from "lucide-react";
 import { useId, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -287,7 +287,7 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-accent" aria-hidden="true" />
+            <Compass className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-fg">
               {pick("무빙툰 좌표·오디오 수치·자막 문자열 예제", "Movingtoon Coordinates · Audio Scalars · Subtitle Text Example")}
             </h2>
@@ -420,13 +420,13 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("카메라 줌 · 롤 · FOV", "Camera Zoom · Roll · FOV")}</div>
+              <div className="text-xs text-fg-3">{pick("카메라 줌 · 롤 · FOV", "Camera Zoom · Roll · FOV")}</div>
               <div data-testid="camera-telemetry" className="mt-1 text-sm font-bold text-fg tabular-nums">
                 ×{evaluatedFrame.camera.zoom.toFixed(2)} · {evaluatedFrame.camera.rollDeg.toFixed(1)}° · {evaluatedFrame.camera.fovDeg.toFixed(0)}°
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("현재 프레임 경계 판정", "Current-Frame Bounds")}</div>
+              <div className="text-xs text-fg-3">{pick("현재 프레임 경계 판정", "Current-Frame Bounds")}</div>
               <div className="mt-1 flex items-center gap-1.5">
                 <span data-testid="safezone-status-badge" className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${safeZoneTone(evaluatedFrame.safeZone.status)}`}>
                   {evaluatedFrame.safeZone.passed ? <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -435,13 +435,13 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("9개 표본 검사 (전 프레임 아님)", "9-Frame Sample Audit (Not All Frames)")}</div>
+              <div className="text-xs text-fg-3">{pick("9개 표본 검사 (전 프레임 아님)", "9-Frame Sample Audit (Not All Frames)")}</div>
               <div data-testid="sequence-audit-readout" className="mt-1 text-sm font-bold text-fg tabular-nums">
                 {sequenceAudit.offendingFrameIndices.length} / {sequenceAudit.sampledFrameCount} {pick("프레임 침범", "frames hit")}
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("예제 좌표계 크기", "Example Coordinate Size")}</div>
+              <div className="text-xs text-fg-3">{pick("예제 좌표계 크기", "Example Coordinate Size")}</div>
               <div className="mt-1 text-sm font-bold text-fg tabular-nums">
                 {aspectProfile.widthPx}×{aspectProfile.heightPx} ({aspectProfile.aspectRatioLabel})
               </div>
@@ -483,7 +483,7 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
                           left: `${leftPct}%`, top: `${topPct}%`, width: `${widthPct}%`, height: `${heightPct}%`,
                           zIndex: plane.zIndex, opacity: plane.opacity,
                         }}
-                        className={`absolute flex items-center justify-center rounded border px-1 text-center text-[11px] font-semibold ${planeSurfaceTone(plane.planeId)}`}
+                        className={`absolute flex items-center justify-center rounded border px-1 text-center text-xs font-semibold ${planeSurfaceTone(plane.planeId)}`}
                       >
                         <span className="truncate">{isKo ? plane.labelKo : plane.labelEn}</span>
                       </div>
@@ -537,16 +537,16 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
                   <li key={plane.planeId} data-testid={`plane-row-${plane.planeId}`} className="rounded-md border border-line bg-raised p-2.5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className={`rounded border px-1.5 py-0.5 text-[11px] font-semibold ${planeSurfaceTone(plane.planeId)}`}>
+                        <span className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${planeSurfaceTone(plane.planeId)}`}>
                           Z{plane.zIndex} · {plane.planeId}
                         </span>
                         <span className="font-semibold text-fg">{isKo ? plane.titleKo : plane.titleEn}</span>
                       </div>
-                      <span className="text-[11px] text-fg-2 tabular-nums">
+                      <span className="text-xs text-fg-2 tabular-nums">
                         z={plane.zDepth.toFixed(2)} · ×{plane.parallaxFactor.toFixed(2)} · scale {plane.scale.toFixed(3)} · blur {plane.blurPx.toFixed(1)}px
                       </span>
                     </div>
-                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-3 tabular-nums">
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-3 tabular-nums">
                       <span>tx={plane.translateXpx.toFixed(1)}px, ty={plane.translateYpx.toFixed(1)}px, tz={plane.translateZpx.toFixed(0)}px</span>
                       <span>
                         M3×3 [{plane.matrix3x3[0].toFixed(3)}, {plane.matrix3x3[1].toFixed(3)}, {plane.matrix3x3[2].toFixed(1)} | {plane.matrix3x3[3].toFixed(3)}, {plane.matrix3x3[4].toFixed(3)}, {plane.matrix3x3[5].toFixed(1)}]
@@ -647,25 +647,25 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("다운비트 정렬", "Downbeat Alignment")}</div>
+              <div className="text-xs text-fg-3">{pick("다운비트 정렬", "Downbeat Alignment")}</div>
               <div data-testid="kpi-downbeat-sync" className="mt-1 text-sm font-bold text-fg tabular-nums">
                 {beatSnapReport.downbeatAlignedCount}/{beatSnapReport.totalEventCount} · ±{beatSnapReport.meanAbsDeltaMs.toFixed(0)}ms
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("BGM 덕킹 감쇄", "BGM Ducking Depth")}</div>
+              <div className="text-xs text-fg-3">{pick("BGM 덕킹 감쇄", "BGM Ducking Depth")}</div>
               <div data-testid="kpi-ducking-depth" className="mt-1 text-sm font-bold text-fg tabular-nums">
                 {duckingCurve.minGainOffsetDb.toFixed(1)} dB ({duckingCurve.duckedCoveragePct}%)
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("가정 수치의 예상 LUFS", "Estimated Scalar LUFS")}</div>
+              <div className="text-xs text-fg-3">{pick("가정 수치의 예상 LUFS", "Estimated Scalar LUFS")}</div>
               <div data-testid="kpi-master-lufs" className="mt-1 text-sm font-bold text-fg tabular-nums">
                 {loudnessReport.masteredIntegratedLufs.toFixed(1)} LUFS
               </div>
             </div>
             <div className="rounded-lg border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("입력 수치 기반 피크 추정", "Scalar Peak Estimate")}</div>
+              <div className="text-xs text-fg-3">{pick("입력 수치 기반 피크 추정", "Scalar Peak Estimate")}</div>
               <div className="mt-1">
                 <span data-testid="kpi-true-peak-badge" className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums ${loudnessTone(loudnessReport.status)}`}>
                   {loudnessReport.masteredTruePeakDbtp.toFixed(1)} dBTP · {loudnessReport.status === "pass" ? pick("예상 범위 충족", "Estimated Pass") : loudnessReport.status === "adjust" ? pick("조정", "Adjust") : pick("클리핑 위험", "Clip Risk")}
@@ -681,19 +681,19 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
                 {beatSnapReport.snappedEvents.map((ev) => (
                   <li key={ev.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-raised px-2.5 py-2 text-xs">
                     <span className="font-semibold text-fg">{isKo ? ev.labelKo : ev.labelEn}</span>
-                    <span className="text-[11px] text-fg-2 tabular-nums">
+                    <span className="text-xs text-fg-2 tabular-nums">
                       {ev.rawTimeSec.toFixed(2)}s → <strong className="text-fg">{ev.snappedTimeSec.toFixed(2)}s</strong> (Bar {ev.targetBar}.{ev.targetBeatInBar}, {ev.deltaMs >= 0 ? "+" : ""}{ev.deltaMs}ms)
                     </span>
                   </li>
                 ))}
               </ul>
-              <p className="text-[11px] text-fg-2">{isKo ? loudnessReport.summaryKo : loudnessReport.summaryEn}</p>
+              <p className="text-xs text-fg-2">{isKo ? loudnessReport.summaryKo : loudnessReport.summaryEn}</p>
             </div>
 
             <div className="space-y-2 rounded-lg border border-line bg-card p-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-semibold text-fg">{pick("사이드체인 BGM 덕킹 커브 (0dB ↔ -12dB)", "Sidechain BGM Ducking Envelope")}</h3>
-                <span className="text-[11px] text-fg-2 tabular-nums">
+                <span className="text-xs text-fg-2 tabular-nums">
                   {pick("병합 구간", "Merged Spans")}: {duckingCurve.mergedSpans.length}
                 </span>
               </div>
@@ -707,7 +707,7 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
                   />
                 ))}
               </div>
-              <div className="grid grid-cols-2 gap-1.5 text-[11px] text-fg-2 tabular-nums">
+              <div className="grid grid-cols-2 gap-1.5 text-xs text-fg-2 tabular-nums">
                 {loudnessReport.stemBreakdown.map((stem) => (
                   <div key={stem.stemId} className="flex items-center justify-between rounded border border-line bg-raised px-2 py-1">
                     <span className="truncate text-fg">{isKo ? stem.labelKo : stem.labelEn}</span>
@@ -757,7 +757,7 @@ export function StudioMovingtoonReelsPanel(props: StudioMovingtoonReelsPanelProp
               </div>
             )}
 
-            <pre data-testid="subtitle-preview-code" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg tabular-nums">
+            <pre data-testid="subtitle-preview-code" className="max-h-52 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs leading-relaxed text-fg tabular-nums">
               {subtitleFormat === "vtt" ? subtitleResult.vttContent : subtitleResult.srtContent}
             </pre>
           </div>

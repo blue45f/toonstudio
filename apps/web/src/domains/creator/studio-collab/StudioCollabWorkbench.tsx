@@ -93,7 +93,7 @@ export function StudioCollabWorkbench({
               ] as const).map(({ label, peer }) => (
                 <div key={label} className="rounded-xl border border-line bg-card/45 p-3">
                   <p className="text-xs font-bold text-fg">{label} · 연산 {peer.opCount()}건</p>
-                  <p className="mt-1 break-all text-[0.68rem] text-fg-3">다이제스트: {peer.digest()}</p>
+                  <p className="mt-1 break-all text-xs text-fg-3">다이제스트: {peer.digest()}</p>
                   <ol className="mt-2 space-y-1">
                     {peer.orderedOps().map((op) => (
                       <li key={op.id} className="rounded-lg bg-panel px-2.5 py-1.5 text-xs text-fg-2">

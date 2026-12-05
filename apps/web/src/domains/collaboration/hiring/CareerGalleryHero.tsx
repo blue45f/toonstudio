@@ -101,27 +101,27 @@ export function CareerGalleryHero({
             decoding="async"
           />
         )}
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/5" />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/45 via-transparent to-transparent" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-scrim/85 via-scrim/30 to-scrim/5" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-scrim/45 via-transparent to-transparent" />
 
-        <div className="absolute inset-0 flex flex-col justify-end gap-2 p-6 text-white sm:p-8 lg:p-10">
-          <p className="text-[11px] font-bold uppercase tracking-[.3em] text-white/75">Creator Gallery</p>
-          <h1 className="text-3xl font-black tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">{title}</h1>
-          <p className="max-w-xl text-sm leading-6 text-white/85">
+        <div className="absolute inset-0 flex flex-col justify-end gap-2 p-6 text-on-scrim sm:p-8 lg:p-10">
+          <p className="text-xs font-bold uppercase tracking-[.3em] text-on-scrim/75">Creator Gallery</p>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]">{title}</h1>
+          <p className="max-w-xl text-sm leading-6 text-on-scrim/85">
             포트폴리오는 아트가 전부예요 — 대표작이 가장 먼저 보이는 자리에서 창작자들의 커리어를 전시해요.
           </p>
 
           {featured ? (
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                <span className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold">이번 주 표지</span>
+                <span className="rounded-full bg-on-scrim/15 px-2.5 py-1 text-xs font-bold">이번 주 표지</span>
                 <a
                   href={`#career-card-${featured.id}`}
-                  className="font-bold text-white underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="font-bold text-on-scrim underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   {featured.title}
                 </a>
-                <span className="text-white/80">
+                <span className="text-on-scrim/80">
                   {featured.displayName} · {CREATOR_HIRING_ROLES[featured.role]}
                 </span>
               </p>
@@ -131,7 +131,7 @@ export function CareerGalleryHero({
                     type="button"
                     aria-label="이전 표지"
                     onClick={() => setIndex((value) => value - 1 + featuredItems.length)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-scrim/55 text-on-scrim transition-colors hover:bg-scrim/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   >
                     <ChevronLeft size={16} aria-hidden="true" />
                   </button>
@@ -144,7 +144,7 @@ export function CareerGalleryHero({
                       onClick={() => setIndex(dotIndex)}
                       className={cn(
                         "h-2 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-                        dotIndex === activeIndex ? "w-6 bg-white" : "w-2 bg-white/45 hover:bg-white/70",
+                        dotIndex === activeIndex ? "w-6 bg-card" : "w-2 bg-on-scrim/45 hover:bg-on-scrim/70",
                       )}
                     />
                   ))}
@@ -152,7 +152,7 @@ export function CareerGalleryHero({
                     type="button"
                     aria-label="다음 표지"
                     onClick={() => setIndex((value) => value + 1)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white transition-colors hover:bg-black/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-scrim/55 text-on-scrim transition-colors hover:bg-scrim/75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   >
                     <ChevronRight size={16} aria-hidden="true" />
                   </button>
@@ -160,7 +160,7 @@ export function CareerGalleryHero({
               ) : null}
             </div>
           ) : !loading && items && items.length > 0 ? (
-            <p className="mt-3 text-xs leading-5 text-white/85">
+            <p className="mt-3 text-xs leading-5 text-on-scrim/85">
               표지는 창작자가 등록한 대표작 커버로 채워져요. 아직 등록된 커버가 없어 아카이브 아트를 보여 드려요.
             </p>
           ) : null}

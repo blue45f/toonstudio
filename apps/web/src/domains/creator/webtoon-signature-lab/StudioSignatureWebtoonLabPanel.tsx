@@ -8,7 +8,7 @@
 
 import {
   Activity, AlertTriangle, CheckCircle2, Eye, Hand, Lock, Magnet, Palette,
-  QrCode, RotateCcw, ShieldCheck, Smartphone, Sparkles, WifiOff,
+  QrCode, RotateCcw, ShieldCheck, Smartphone, Compass, WifiOff,
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
@@ -139,8 +139,8 @@ export function StudioSignatureWebtoonLabPanel({
   return (
     <section aria-label={pick("웹툰 시그니처 연출 · 생존 · 오프라인 검수 랩 패널", "Webtoon Signature Direction, Retention & Offline Inspection Lab Panel")} className={`rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}>
       <header className="space-y-1 border-b border-line pb-3">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">
-          <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
+          <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span>{pick("웹툰 시그니처 6대 랩 · 비파괴 OKLCH · 자석 프레이밍 · 로컬 금고", "6 Signature Webtoon Labs · Non-Destructive OKLCH · Magnetic Framing · OPFS Vault")}</span>
         </div>
         <h2 className="text-base font-bold text-fg">{pick("웹툰 시그니처 연출 · 리텐션 · 오프라인 검수 스튜디오", "Webtoon Signature Direction, Retention & Offline QA Lab")}</h2>
@@ -169,25 +169,25 @@ export function StudioSignatureWebtoonLabPanel({
             </div>
             <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
               <div data-testid="eyeflow-backtrack-score" className={`rounded-lg border px-2.5 py-2 ${eyeFlowReport.backtrackRiskScore <= 20 ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
-                <div className="text-[11px] opacity-80">{pick("시선 역행 위험", "Backtrack Risk")}</div>
+                <div className="text-xs opacity-80">{pick("시선 역행 위험", "Backtrack Risk")}</div>
                 <div className="font-bold tabular-nums">{eyeFlowReport.backtrackRiskScore}/100 ({eyeFlowReport.backtrackEvents.length}{pick("건", " hits")})</div>
               </div>
               <div data-testid="eyeflow-breath-score" className="rounded-lg border border-line bg-canvas px-2.5 py-2">
-                <div className="text-[11px] text-fg-3">{pick("클리프행어 호흡 여백", "Cliffhanger Breath")}</div>
+                <div className="text-xs text-fg-3">{pick("클리프행어 호흡 여백", "Cliffhanger Breath")}</div>
                 <div className="font-bold tabular-nums text-fg">{eyeFlowReport.cliffhangerBreathScore}/100</div>
               </div>
               <div className="rounded-lg border border-line bg-canvas px-2.5 py-2">
-                <div className="text-[11px] text-fg-3">{pick("흐름 매끄러움", "Flow Smoothness")}</div>
+                <div className="text-xs text-fg-3">{pick("흐름 매끄러움", "Flow Smoothness")}</div>
                 <div className="font-bold tabular-nums text-fg">{eyeFlowReport.flowSmoothnessScore}/100</div>
               </div>
               <div className="rounded-lg border border-line bg-canvas px-2.5 py-2">
-                <div className="text-[11px] text-fg-3">{pick("히트맵 격자", "Heatmap Grid")}</div>
+                <div className="text-xs text-fg-3">{pick("히트맵 격자", "Heatmap Grid")}</div>
                 <div className="font-bold tabular-nums text-fg">{eyeFlowReport.heatmapCols}×{eyeFlowReport.heatmapRows}</div>
               </div>
             </div>
             <div className="mt-2.5 grid grid-cols-1 gap-3 lg:grid-cols-2">
               <div className="rounded-lg border border-line bg-canvas p-2.5">
-                <div className="mb-1.5 text-[11px] font-semibold text-fg-2">{pick("2D 시선 밀도 히트맵 (상위 48셀 샘플)", "2D Eye-Flow Density Heatmap (48-cell preview)")}</div>
+                <div className="mb-1.5 text-xs font-semibold text-fg-2">{pick("2D 시선 밀도 히트맵 (상위 48셀 샘플)", "2D Eye-Flow Density Heatmap (48-cell preview)")}</div>
                 <div data-testid="eyeflow-heatmap-grid" className="grid grid-cols-8 gap-1">
                   {eyeFlowReport.heatmapGrid.slice(0, 48).map((cell) => (
                     <div key={`${cell.row}-${cell.col}`} className={`h-3 rounded-sm ${cell.backtrackHeat > 0.35 ? "bg-bad" : "bg-accent"}`} style={{ opacity: Math.max(0.12, Math.max(cell.heat, cell.backtrackHeat)) }} title={`(${cell.col},${cell.row}) heat ${cell.heat}`} />
@@ -195,12 +195,12 @@ export function StudioSignatureWebtoonLabPanel({
                 </div>
               </div>
               <div className="rounded-lg border border-line bg-canvas p-2.5">
-                <div className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-fg-2"><Activity className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("컷 리듬 오실로스코프", "Cut Rhythm Oscilloscope")}</span></div>
+                <div className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-fg-2"><Activity className="h-3.5 w-3.5 text-accent" aria-hidden="true" /><span>{pick("컷 리듬 오실로스코프", "Cut Rhythm Oscilloscope")}</span></div>
                 <ul className="space-y-1.5 text-xs">
                   {eyeFlowReport.oscilloscopeSamples.map((s) => (
                     <li key={s.cutId} className="flex items-center justify-between gap-2 rounded border border-line bg-card px-2 py-1 tabular-nums">
                       <span className="font-semibold text-fg">{s.cutId}{s.isCliffhanger ? pick(" · 클리프", " · Cliff") : ""}</span>
-                      <span className="text-[11px] text-fg-2">{pick("긴장", "Tension")} {s.tension} · {pick("여백", "Gap")} {s.breathGapPx}px ({s.breathAdequacy})</span>
+                      <span className="text-xs text-fg-2">{pick("긴장", "Tension")} {s.tension} · {pick("여백", "Gap")} {s.breathGapPx}px ({s.breathAdequacy})</span>
                     </li>
                   ))}
                 </ul>
@@ -223,8 +223,8 @@ export function StudioSignatureWebtoonLabPanel({
                   <button key={preset.id} type="button" aria-pressed={mood === preset.id} onClick={() => setMood(preset.id)} className={`${BTN_CHOICE} px-2.5 ${mood === preset.id ? BTN_ACTIVE : BTN_IDLE}`}><span>{pick(preset.labelKo, preset.labelEn)}</span></button>
                 ))}
               </div>
-              <p className="mt-2 text-[11px] text-fg-2">{pick(activeMoodPreset.summaryKo, activeMoodPreset.summaryEn)}</p>
-              <div data-testid="oklch-relight-metrics" className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-2.5 py-2 text-[11px] tabular-nums text-fg-2">
+              <p className="mt-2 text-xs text-fg-2">{pick(activeMoodPreset.summaryKo, activeMoodPreset.summaryEn)}</p>
+              <div data-testid="oklch-relight-metrics" className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-canvas px-2.5 py-2 text-xs tabular-nums text-fg-2">
                 <span>ΔL {relightResult.metrics.meanDeltaL} · ΔC {relightResult.metrics.meanDeltaC} · {pick("잠금 픽셀", "Locked")} {relightResult.metrics.lockedPixelCount}/{relightResult.metrics.pixelCount}</span>
                 <span className="font-bold text-good">{relightResult.metrics.originalIntact ? pick("원본 100% 보존", "Original 100% Intact") : pick("손상", "Modified")}</span>
               </div>
@@ -236,7 +236,7 @@ export function StudioSignatureWebtoonLabPanel({
             <div className="rounded-xl border border-line bg-card p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg"><Magnet className="h-4 w-4 text-accent" aria-hidden="true" />{pick("자석 효과선·집중선·말풍선 꼬리", "Magnetic Speedlines & Balloon Tails")}</span>
-                <span data-testid="magnetic-clearance-badge" className={`rounded-md border px-2 py-0.5 text-[11px] font-bold tabular-nums ${magneticResult.verification.guaranteedFaceEyeClear ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
+                <span data-testid="magnetic-clearance-badge" className={`rounded-md border px-2 py-0.5 text-xs font-bold tabular-nums ${magneticResult.verification.guaranteedFaceEyeClear ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
                   {pick(`얼굴·눈 침범 ${magneticResult.verification.faceEyeIntrusionPercent}%`, `Face/Eye Intrusion ${magneticResult.verification.faceEyeIntrusionPercent}%`)}
                 </span>
               </div>
@@ -247,11 +247,11 @@ export function StudioSignatureWebtoonLabPanel({
               </div>
               <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs tabular-nums">
                 <div className="rounded-lg border border-line bg-canvas px-2.5 py-2">
-                  <div className="text-[11px] text-fg-3">{pick("안전 공백 반경 / 회피선", "Clear Radius / Clipped")}</div>
+                  <div className="text-xs text-fg-3">{pick("안전 공백 반경 / 회피선", "Clear Radius / Clipped")}</div>
                   <div className="font-bold text-fg">{magneticResult.clearRadiusPx}px · {magneticResult.verification.clippedRays}/{magneticResult.verification.totalRays}</div>
                 </div>
                 <div className="rounded-lg border border-line bg-canvas px-2.5 py-2">
-                  <div className="text-[11px] text-fg-3">{pick("자석 말풍선 꼬리", "Magnetic Balloon Tails")}</div>
+                  <div className="text-xs text-fg-3">{pick("자석 말풍선 꼬리", "Magnetic Balloon Tails")}</div>
                   <div className="font-bold text-fg">{magneticResult.balloonTails.length}{pick("개 탄성 배치", " elastic tails")}</div>
                 </div>
               </div>
@@ -276,19 +276,19 @@ export function StudioSignatureWebtoonLabPanel({
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div data-testid="thumb-retention-score" className={`rounded-xl border p-3 ${thumbReport.overallRetentionScore >= 75 ? "border-good/40 bg-good-soft text-good" : "border-bad/40 bg-bad-soft text-bad"}`}>
-              <div className="text-[11px] opacity-80">{pick("종합 잔존 점수 · 등급", "Retention Score · Grade")}</div>
+              <div className="text-xs opacity-80">{pick("종합 잔존 점수 · 등급", "Retention Score · Grade")}</div>
               <div className="mt-1 text-sm font-bold tabular-nums">{thumbReport.overallRetentionScore}/100 ({thumbReport.grade})</div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("인물 / 얼굴 점유율", "Char / Face Share")}</div>
+              <div className="text-xs text-fg-3">{pick("인물 / 얼굴 점유율", "Char / Face Share")}</div>
               <div data-testid="thumb-occupancy-metric" className="mt-1 text-sm font-bold tabular-nums text-fg">{thumbReport.characterOccupancyPercent}% · {thumbReport.faceOccupancyPercent}%</div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("제목 WCAG 대비 / 160px 크기", "Title WCAG / Size@160px")}</div>
+              <div className="text-xs text-fg-3">{pick("제목 WCAG 대비 / 160px 크기", "Title WCAG / Size@160px")}</div>
               <div className={`mt-1 text-sm font-bold tabular-nums ${thumbReport.titleWcagAaPass ? "text-good" : "text-bad"}`}>{thumbReport.titleContrastRatio}:1 · {thumbReport.renderedTitleFontPxAt160}px</div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3">{pick("첫 3컷 후크 / 이탈 위험", "First-3 Hook / Bounce")}</div>
+              <div className="text-xs text-fg-3">{pick("첫 3컷 후크 / 이탈 위험", "First-3 Hook / Bounce")}</div>
               <div data-testid="thumb-first3-score" className="mt-1 text-sm font-bold tabular-nums text-fg">{thumbReport.first3CutsHookScore}{pick("점", "pt")} · {thumbReport.estimatedBounceRiskPercent}%</div>
             </div>
           </div>
@@ -304,7 +304,7 @@ export function StudioSignatureWebtoonLabPanel({
                 {thumbReport.first3CutsAudit.map((cut) => (
                   <li key={cut.cutIndex} className="rounded-lg border border-line bg-canvas px-2.5 py-2">
                     <div className="flex items-center justify-between font-semibold text-fg tabular-nums"><span>{pick(`${cut.cutIndex}컷 오프닝 후크`, `Cut ${cut.cutIndex} Opening Hook`)}</span><span className={cut.hookScore >= 70 ? "text-good" : "text-bad"}>{cut.hookScore}/100</span></div>
-                    <p className="mt-0.5 text-[11px] text-fg-2">{pick(cut.noteKo, cut.noteEn)}</p>
+                    <p className="mt-0.5 text-xs text-fg-2">{pick(cut.noteKo, cut.noteEn)}</p>
                   </li>
                 ))}
               </ul>
@@ -319,7 +319,7 @@ export function StudioSignatureWebtoonLabPanel({
                   {thumbReport.improvementActions.map((act, idx) => (
                     <li key={`${act.target}-${idx}`} className="rounded-lg border border-warn/40 bg-warn/15 px-2.5 py-2">
                       <div className="font-semibold text-fg">{pick(act.titleKo, act.titleEn)}</div>
-                      <p className="mt-0.5 text-[11px] text-fg-2">{pick(act.detailKo, act.detailEn)}</p>
+                      <p className="mt-0.5 text-xs text-fg-2">{pick(act.detailKo, act.detailEn)}</p>
                     </li>
                   ))}
                 </ul>
@@ -343,19 +343,19 @@ export function StudioSignatureWebtoonLabPanel({
             </div>
             <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4 tabular-nums">
               <div data-testid="ergo-fatigue-score" className={`rounded-lg border px-2.5 py-2 ${ergoReport.fatigueScore >= 52 ? "border-bad/40 bg-bad-soft text-bad" : "border-good/40 bg-good-soft text-good"}`}>
-                <div className="text-[11px] opacity-80">{pick("손목 피로 지수", "Wrist Fatigue")}</div>
+                <div className="text-xs opacity-80">{pick("손목 피로 지수", "Wrist Fatigue")}</div>
                 <div className="font-bold">{ergoReport.fatigueScore}/100 ({ergoReport.fatigueLevel})</div>
               </div>
-              <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-[11px] text-fg-3">{pick("반복 Undo / 고필압", "Undo Bursts / High-P")}</div><div className="font-bold text-fg">{ergoReport.rapidUndoBurstCount}{pick("회", "x")} · {ergoReport.highPressureStreakSec}s</div></div>
-              <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-[11px] text-fg-3">{pick("손목 꺾임 최대/비율", "Peak Bend / Ratio")}</div><div className="font-bold text-fg">{ergoReport.peakWristDeviationDeg}° · {(ergoReport.excessiveWristBendRatio * 100).toFixed(0)}%</div></div>
-              <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-[11px] text-fg-3">{pick("프라이버시 격리", "Privacy Boundary")}</div><div className="font-bold text-good">{pick("로컬 메모리 전용", "Local Memory Only")}</div></div>
+              <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">{pick("반복 Undo / 고필압", "Undo Bursts / High-P")}</div><div className="font-bold text-fg">{ergoReport.rapidUndoBurstCount}{pick("회", "x")} · {ergoReport.highPressureStreakSec}s</div></div>
+              <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">{pick("손목 꺾임 최대/비율", "Peak Bend / Ratio")}</div><div className="font-bold text-fg">{ergoReport.peakWristDeviationDeg}° · {(ergoReport.excessiveWristBendRatio * 100).toFixed(0)}%</div></div>
+              <div className="rounded-lg border border-line bg-canvas px-2.5 py-2"><div className="text-xs text-fg-3">{pick("프라이버시 격리", "Privacy Boundary")}</div><div className="font-bold text-good">{pick("로컬 메모리 전용", "Local Memory Only")}</div></div>
             </div>
             <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
               <ul data-testid="ergo-top3-remaps" className="space-y-1.5">
                 {ergoReport.top3Remaps.map((item) => (
                   <li key={item.toolId} className="rounded-lg border border-line bg-canvas px-2.5 py-2 tabular-nums">
                     <div className="flex items-center justify-between gap-2 font-semibold text-fg"><span>#{item.rank} {pick(item.labelKo, item.labelEn)} ({item.usageCount}{pick("회", "x")})</span><span className="text-accent">{item.recommendedOneHandKey}</span></div>
-                    <div className="mt-0.5 text-[11px] text-fg-2">{item.previousBinding} → {item.recommendedMouseWheel}</div>
+                    <div className="mt-0.5 text-xs text-fg-2">{item.previousBinding} → {item.recommendedMouseWheel}</div>
                   </li>
                 ))}
               </ul>
@@ -363,7 +363,7 @@ export function StudioSignatureWebtoonLabPanel({
                 {ergoReport.microStretchPlan.map((step) => (
                   <li key={step.stepOrder} className="rounded-lg border border-line bg-canvas px-2.5 py-2">
                     <div className="font-semibold text-fg tabular-nums">{step.stepOrder}. {pick(step.targetAreaKo, step.targetAreaEn)} ({step.durationSec}s)</div>
-                    <p className="mt-0.5 text-[11px] text-fg-2">{pick(step.instructionKo, step.instructionEn)}</p>
+                    <p className="mt-0.5 text-xs text-fg-2">{pick(step.instructionKo, step.instructionEn)}</p>
                   </li>
                 ))}
               </ul>
@@ -382,8 +382,8 @@ export function StudioSignatureWebtoonLabPanel({
               <ul data-testid="opfs-vault-checklist" className="mt-2.5 space-y-1.5">
                 {vaultResult.checklist.map((item) => (
                   <li key={item.id} className="flex items-start justify-between gap-2 rounded-lg border border-line bg-canvas px-2.5 py-2">
-                    <div><div className="font-semibold text-fg">{pick(item.labelKo, item.labelEn)}</div><div className="text-[11px] text-fg-2">{pick(item.detailKo, item.detailEn)}</div></div>
-                    <span className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-bold uppercase ${item.status === "pass" ? "bg-good-soft text-good" : item.status === "warn" ? "bg-warn/15 text-warn" : "bg-bad-soft text-bad"}`}>{item.status}</span>
+                    <div><div className="font-semibold text-fg">{pick(item.labelKo, item.labelEn)}</div><div className="text-xs text-fg-2">{pick(item.detailKo, item.detailEn)}</div></div>
+                    <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-bold uppercase ${item.status === "pass" ? "bg-good-soft text-good" : item.status === "warn" ? "bg-warn/15 text-warn" : "bg-bad-soft text-bad"}`}>{item.status}</span>
                   </li>
                 ))}
               </ul>
@@ -392,7 +392,7 @@ export function StudioSignatureWebtoonLabPanel({
             <div className="rounded-xl border border-line bg-card p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-bold text-fg"><Smartphone className="h-4 w-4 text-accent" aria-hidden="true" />{pick("QR 스마트폰 스크롤 검수", "QR Mobile Scroll Mirror")}</span>
-                <span className="tabular-nums text-[11px] font-semibold text-good">LAN Only</span>
+                <span className="tabular-nums text-xs font-semibold text-good">LAN Only</span>
               </div>
               <div className="mt-2.5 flex justify-center rounded-xl border border-line bg-canvas p-3 text-fg">
                 <svg data-testid="qr-mirror-svg" viewBox="0 0 29 29" className="h-32 w-32" role="img" aria-label={pick("LAN QR 스크롤 검수 코드", "LAN QR Scroll Mirror Code")} shapeRendering="crispEdges">
@@ -401,7 +401,7 @@ export function StudioSignatureWebtoonLabPanel({
                   </g>
                 </svg>
               </div>
-              <div className="mt-2 space-y-1 text-[11px] tabular-nums text-fg-2">
+              <div className="mt-2 space-y-1 text-xs tabular-nums text-fg-2">
                 <div className="truncate font-semibold text-fg">{vaultResult.mirrorSession.mirrorUrl}</div>
                 <div>{pick(`뷰포트 ${vaultResult.mirrorSession.viewportWidthPx}px · ${vaultResult.mirrorSession.scrollCutCount}컷 · 세션 ${vaultResult.mirrorSession.sessionId}`, `Viewport ${vaultResult.mirrorSession.viewportWidthPx}px · ${vaultResult.mirrorSession.scrollCutCount} cuts · ${vaultResult.mirrorSession.sessionId}`)}</div>
               </div>

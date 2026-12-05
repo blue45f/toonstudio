@@ -245,10 +245,10 @@ export function CharacterRangeControl({
     <div data-character-range={label} className="rounded-xl border border-line/80 bg-card/70 p-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <label htmlFor={rangeId} className="block text-[0.72rem] font-bold text-fg-2 [word-break:keep-all]">{label}</label>
-          {hint ? <p id={hintId} className="mt-0.5 line-clamp-2 text-[0.62rem] leading-relaxed text-fg-3 [word-break:keep-all]">{hint}</p> : null}
+          <label htmlFor={rangeId} className="block text-xs font-bold text-fg-2 [word-break:keep-all]">{label}</label>
+          {hint ? <p id={hintId} className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{hint}</p> : null}
         </div>
-        <output htmlFor={rangeId} aria-live="off" className="shrink-0 rounded-md border border-line bg-panel px-1.5 py-0.5 text-[0.66rem] font-bold tabular-nums text-fg-2">
+        <output htmlFor={rangeId} aria-live="off" className="shrink-0 rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg-2">
           {readout}
         </output>
       </div>
@@ -276,12 +276,12 @@ export function CharacterRangeControl({
         <span aria-hidden title={`기본값 ${defaultReadout}`} className="pointer-events-none absolute bottom-1 h-1.5 w-px -translate-x-1/2 rounded-full bg-fg-3/70" style={{ left: `${markerPercent}%` }} />
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1.5">
-        <label htmlFor={numberId} className="shrink-0 text-[0.62rem] font-semibold text-fg-3">값</label>
+        <label htmlFor={numberId} className="shrink-0 text-xs font-semibold text-fg-3">값</label>
         <input
           id={numberId} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
           value={text ?? formatCharacterNumber(shown, spec.step)} disabled={disabled}
           aria-label={`${label} 값 입력`} aria-invalid={error ? true : undefined} aria-describedby={description}
-          className={cn("min-h-11 w-20 min-w-0 rounded-lg border border-line bg-panel px-2 text-right text-[0.7rem] font-semibold tabular-nums text-fg", STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}
+          className={cn("min-h-11 w-20 min-w-0 rounded-lg border border-line bg-panel px-2 text-right text-xs font-semibold tabular-nums text-fg", STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}
           onCompositionStart={() => { composingRef.current = true; }}
           onCompositionEnd={() => { composingRef.current = false; }}
           onChange={(event) => {
@@ -318,8 +318,8 @@ export function CharacterRangeControl({
           </button>
         ) : null}
       </div>
-      <p className="mt-1 text-[0.6rem] tabular-nums text-fg-3 [word-break:keep-all]">기본 {defaultReadout} · Shift 10배 · Alt 미세 조절</p>
-      {error ? <p id={errorId} role="status" className="mt-1 text-[0.64rem] text-warn [word-break:keep-all]">{error}</p> : null}
+      <p className="mt-1 text-xs tabular-nums text-fg-3 [word-break:keep-all]">기본 {defaultReadout} · Shift 10배 · Alt 미세 조절</p>
+      {error ? <p id={errorId} role="status" className="mt-1 text-xs text-warn [word-break:keep-all]">{error}</p> : null}
     </div>
   );
 }
@@ -436,10 +436,10 @@ export function CharacterColorControl({
         commitDraft();
       }}>
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={pickerId} className="text-[0.72rem] font-bold text-fg-2 [word-break:keep-all]">{label}</label>
-        <span className="text-[0.62rem] tabular-nums text-fg-3 [word-break:keep-all]">{previewColor ? previewColor.toUpperCase() : "모델 원본 색"}</span>
+        <label htmlFor={pickerId} className="text-xs font-bold text-fg-2 [word-break:keep-all]">{label}</label>
+        <span className="text-xs tabular-nums text-fg-3 [word-break:keep-all]">{previewColor ? previewColor.toUpperCase() : "모델 원본 색"}</span>
       </div>
-      {hint ? <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3 [word-break:keep-all]">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{hint}</p> : null}
       <div className="mt-1.5 flex items-center gap-1.5">
         <input id={pickerId} type="color" value={previewColor ?? current ?? "#8a6257"} disabled={disabled}
           aria-label={`${label} 색 선택`} className={cn("size-11 shrink-0 cursor-pointer rounded-lg border border-line bg-panel p-1 disabled:cursor-not-allowed disabled:opacity-45", STUDIO_FOCUS_RING)}
@@ -447,7 +447,7 @@ export function CharacterColorControl({
         <input id={hexId} type="text" value={draft ?? (current?.toUpperCase() ?? "")} disabled={disabled}
           maxLength={7} placeholder="#RRGGBB" autoComplete="off" autoCapitalize="characters" spellCheck={false}
           aria-label={`${label} HEX 값`} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
-          className={cn("min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2 text-[0.7rem] font-semibold uppercase tabular-nums text-fg", STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}
+          className={cn("min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2 text-xs font-semibold uppercase tabular-nums text-fg", STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}
           onChange={(event) => preview(event.currentTarget.value)} onKeyDown={onInputKeyDown}
           onCompositionStart={() => { composingRef.current = true; }} onCompositionEnd={() => { composingRef.current = false; }} />
         {allowClear ? (
@@ -457,12 +457,12 @@ export function CharacterColorControl({
       </div>
       {draft !== null ? (
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-          <span className="min-w-0 flex-1 text-[0.62rem] text-fg-3 [word-break:keep-all]">색을 확인한 뒤 적용하세요.</span>
+          <span className="min-w-0 flex-1 text-xs text-fg-3 [word-break:keep-all]">색을 확인한 뒤 적용하세요.</span>
           <button type="button" disabled={disabled} aria-label={`${label} 색 적용`} onClick={commitDraft} className={ACTION_BUTTON}><Check size={14} aria-hidden /></button>
           <button type="button" aria-label={`${label} 색 변경 취소`} onClick={cancel} className={ACTION_BUTTON}><X size={14} aria-hidden /></button>
         </div>
       ) : null}
-      {error ? <p id={errorId} role="status" className="mt-1 text-[0.64rem] text-warn [word-break:keep-all]">{error}</p> : null}
+      {error ? <p id={errorId} role="status" className="mt-1 text-xs text-warn [word-break:keep-all]">{error}</p> : null}
       {swatches.length > 0 ? (
         <div role="group" aria-label={`${label} 추천 색`} className="mt-1.5 flex flex-wrap gap-1">
           {swatches.map((swatch) => {
@@ -538,7 +538,7 @@ function CharacterSwatchGroup({ label, options, value, onSelect, disabled = fals
           );
         })}
       </div>
-      <p className="mt-1.5 text-[0.7rem] font-semibold text-fg-2 [word-break:keep-all]" aria-hidden>
+      <p className="mt-1.5 text-xs font-semibold text-fg-2 [word-break:keep-all]" aria-hidden>
         {active ? active.label : "직접 고른 색"}
       </p>
     </div>
@@ -559,7 +559,7 @@ export function CharacterChipGroup(props: CharacterChipGroupProps) {
         return (
           <button key={option.id} type="button" aria-pressed={active} disabled={disabled || option.disabled}
             title={option.hint ? `${option.label} · ${option.hint}` : option.label} onClick={() => onSelect(option.id)}
-            className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-[0.7rem] font-semibold [word-break:keep-all]", "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none", STUDIO_FOCUS_RING, active ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg")}>
+            className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold [word-break:keep-all]", "transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none", STUDIO_FOCUS_RING, active ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg")}>
             {option.swatch ? <span aria-hidden className="size-3.5 shrink-0 rounded-full border border-line/70" style={{ backgroundColor: option.swatch }} /> : null}
             <span className="truncate">{option.label}</span>
             {active ? <Check size={12} aria-hidden className="shrink-0" /> : null}
@@ -589,7 +589,7 @@ export function CharacterMirrorPoseToggle({
       data-testid="character-shaper-mirror-pose"
       aria-label={label}
       className={cn(
-        "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-card px-3 text-[0.72rem] font-semibold text-fg-2 [word-break:keep-all]",
+        "inline-flex min-h-11 items-center justify-center rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 [word-break:keep-all]",
         "transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
         STUDIO_FOCUS_RING,
       )}

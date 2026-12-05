@@ -87,12 +87,12 @@ export function Stat({
 }) {
   return (
     <div className="flex flex-col gap-1.5 bg-card p-4">
-      <dt className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-fg-3">{label}</dt>
+      <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-3">{label}</dt>
       <dd className="numeral text-2xl text-fg">{value}</dd>
       {delta ? (
         <dd
           className={cn(
-            "text-[0.7rem] font-semibold",
+            "text-xs font-semibold",
             delta.sentiment === "good"
               ? "text-good"
               : delta.sentiment === "bad"
@@ -103,7 +103,7 @@ export function Stat({
           <span aria-hidden="true">{delta.direction === "up" ? "▲" : "▼"}</span> {delta.text}
         </dd>
       ) : null}
-      {hint ? <dd className="text-[0.7rem] leading-4 text-fg-3">{hint}</dd> : null}
+      {hint ? <dd className="text-xs leading-4 text-fg-3">{hint}</dd> : null}
     </div>
   );
 }
@@ -238,7 +238,7 @@ export function StatusBadge({ status, label }: { status: string; label?: string 
             ? "bg-bad/15 text-bad"
             : "bg-raised text-fg-2";
   return (
-    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-[0.7rem] font-semibold", tone)}>
+    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xs font-semibold", tone)}>
       {label ?? status}
     </span>
   );
@@ -294,7 +294,7 @@ export function LiveAutoRefresh({ onRefresh, loading = false }: LiveAutoRefreshP
           <button
             key={sec}
             onClick={() => setIntervalSec(sec)}
-            className={`px-2 py-0.5 rounded-md font-semibold transition-all ${
+            className={`px-2 py-0.5 rounded-md font-semibold transition-[background-color,border-color,color,transform,opacity] ${
               intervalSec === sec
                 ? "bg-accent text-fg shadow-sm"
                 : "text-fg-3 hover:text-fg-2 hover:bg-raised"
@@ -306,7 +306,7 @@ export function LiveAutoRefresh({ onRefresh, loading = false }: LiveAutoRefreshP
       </div>
 
       {intervalSec > 0 && (
-        <span className="text-[10px] font-mono text-accent bg-accent/10 border border-accent/40 px-1.5 py-0.5 rounded-md">
+        <span className="text-xs font-mono text-accent bg-accent/10 border border-accent/40 px-1.5 py-0.5 rounded-md">
           {countdown}s
         </span>
       )}

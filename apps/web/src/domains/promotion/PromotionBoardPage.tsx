@@ -1,4 +1,4 @@
-import { ArrowRight, Bookmark, Check, Clapperboard, Link2, PenLine, RefreshCw, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, Bookmark, Check, Clapperboard, Link2, PenLine, RefreshCw, Search, Compass, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
@@ -198,7 +198,7 @@ export function PromotionBoardPage() {
           {bt("작품 홍보 · 신작 스포트라이트 일러스트", "Story showcase & debut spotlight illustration")}
         </p>
         <div>
-          <p className="pc-eyebrow"><Sparkles size={16} aria-hidden="true" /> TOONSTUDIO · CREATOR SPOTLIGHT</p>
+          <p className="pc-eyebrow"><Compass size={16} aria-hidden="true" /> TOONSTUDIO · CREATOR SPOTLIGHT</p>
           <h1>{bt("아직 발견하지 못한,", "Stories you haven't found yet,")}<br /><em>{bt("당신의 다음 웹툰.", "your next webtoon.")}</em></h1>
           <p className="pc-lead">{bt("첫 연재의 설렘부터 한 편의 트레일러까지.", "From the thrill of a first serialization to a full trailer.")}<br />{bt("새로운 작가를 만나고, 만드는 과정을 응원해 주세요.", "Meet new creators and cheer on their process.")}</p>
           <div className="pc-actions">
@@ -250,7 +250,7 @@ export function PromotionBoardPage() {
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
+            <p className="text-xs font-bold tracking-wider text-accent uppercase">
               {bt(
                 "REA LAUNCH TRAILER FUNNEL · 신작 트레일러·독자 전환 퍼널",
                 "REA LAUNCH TRAILER FUNNEL · READER CONVERSION SIMULATOR",
@@ -263,7 +263,7 @@ export function PromotionBoardPage() {
               )}
             </h2>
           </div>
-          <span className="rounded-full border border-line bg-card px-3 py-1 text-[11px] font-semibold text-fg-2">
+          <span className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-fg-2">
             Pixiv Comic · Webtoon Canvas · Tapas · Comipo
           </span>
         </div>

@@ -477,6 +477,31 @@ describe("PageRoleAndJourneyNavigator 컴포넌트", () => {
     expect(container.textContent).not.toContain("사이트 홈");
   });
 
+  it("/character-chat·/cuts·/studio/motion-webtoon은 사이트 홈으로 폴백하지 않고 고유 라벨과 높은 대비(text-fg-2)를 유지한다", () => {
+    useI18n.getState().setLang("ko");
+    const characterChat = resolvePageRoleJourney("/character-chat");
+    expect(characterChat.pageLabelKo).toBe("캐릭터 토크");
+    expect(characterChat.stageNumber).toBe(3);
+    expect(resolveShellJourneySummary("/character-chat").stageNumber).toBe(3);
+
+    const cuts = resolvePageRoleJourney("/cuts");
+    expect(cuts.pageLabelKo).toBe("컷츠");
+    expect(cuts.stageNumber).toBe(4);
+    expect(resolveShellJourneySummary("/cuts").stageNumber).toBe(4);
+
+    const motionWebtoon = resolvePageRoleJourney("/studio/motion-webtoon");
+    expect(motionWebtoon.pageLabelKo).toBe("모션 웹툰");
+    expect(motionWebtoon.stageNumber).toBe(2);
+    expect(resolveShellJourneySummary("/studio/motion-webtoon").stageNumber).toBe(2);
+
+    const navSource = readFileSync(
+      path.resolve(process.cwd(), "apps/web/src/shared/components/workspace/PageRoleAndJourneyNavigator.tsx"),
+      "utf8",
+    );
+    expect(navSource).not.toContain("text-fg-3");
+    expect(navSource).not.toContain("text-[11px]");
+  });
+
   it("1280px 미만 태블릿·모바일 뷰포트에서는 기본적으로 1줄 접힘 요약 바로 표시하고 ⌘⇧K를 유지한다", async () => {
     const originalMatchMedia = window.matchMedia;
     Object.defineProperty(window, "matchMedia", {

@@ -69,7 +69,7 @@ export function PanelCutList(props: PanelCutListProps): ReactElement {
               <span className="block truncate text-sm font-bold text-fg">
                 {t("panelImport.list.item", { order })} <span className="font-normal text-fg-3">{panel.width}×{panel.height}</span>
               </span>
-              <span className="block truncate text-[0.7rem] text-fg-3">
+              <span className="block truncate text-xs text-fg-3">
                 {qualityText(t, panel)}
                 {panel.warnings.length > 0 ? ` · ${panelWarningText(t, panel.warnings[0])}` : ""}
               </span>

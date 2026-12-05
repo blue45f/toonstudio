@@ -172,7 +172,7 @@ export function AssistLocalizeResult({ view, edits, onEdit, budget, glossary, la
               onChange={(event) => onEdit(line.index, event.target.value)}
             />
             {!text ? <p role="status" className="text-xs text-warn">{t("aiAssist.localize.missingLine")}</p> : null}
-            <div className="flex flex-wrap items-center gap-1.5 text-[0.6875rem] font-semibold">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
               {text && limit !== null ? (
                 <span className={cn("rounded-full border px-2 py-0.5", isOver ? "border-warn/40 bg-warn/10 text-warn" : "border-line text-fg-2")}>
                   {t(isOver ? "aiAssist.localize.ratioOver" : "aiAssist.localize.ratio", { percent: Math.round(ratio * 100) })}

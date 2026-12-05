@@ -84,7 +84,7 @@ export function ProductionClarificationAnswer({
         void submit();
       }}
     >
-      <label htmlFor={inputId} className="block text-[0.6875rem] font-bold text-fg-2">
+      <label htmlFor={inputId} className="block text-xs font-bold text-fg-2">
         {isDemo ? bt("결정 내용 (샘플 예시 답변)", "Decision (sample answer)") : bt("결정 내용", "Decision")}
       </label>
       <textarea
@@ -119,7 +119,7 @@ export function ProductionClarificationAnswer({
           </button>
         </div>
       ) : null}
-      <p id={hintId} className="text-[0.6875rem] leading-4 text-fg-3">
+      <p id={hintId} className="text-xs leading-4 text-fg-3">
         {canAnswer
           ? bt("기록한 결정은 인계와 검수의 근거로 남아요.", "The decision is kept as evidence for handoff and review.")
           : lockedHint}

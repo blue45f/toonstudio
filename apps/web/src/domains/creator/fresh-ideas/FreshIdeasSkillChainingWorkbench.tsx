@@ -201,7 +201,7 @@ export function FreshIdeasSkillChainingWorkbench({
                   disabled={disabled}
                   data-testid={`fresh-ideas-specialist-${swapId}`}
                   onClick={() => setSpecialistSwap(swapId)}
-                  className={`min-h-11 rounded-lg border px-2.5 py-1 text-[11px] ${
+                  className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs ${
                     specialistSwap === swapId
                       ? "border-accent bg-raised font-medium text-fg"
                       : "border-line bg-card text-fg-3 hover:bg-raised"
@@ -241,7 +241,7 @@ export function FreshIdeasSkillChainingWorkbench({
             <p data-testid="fresh-ideas-perspectives-faultline" className="text-fg-2">
               {panelReview.faultLineRebuttalKo}
             </p>
-            <p data-testid="fresh-ideas-perspectives-flip-threshold" className="font-mono text-[11px] text-fg-3">
+            <p data-testid="fresh-ideas-perspectives-flip-threshold" className="font-mono text-xs text-fg-3">
               반전 임계치: {panelReview.decisionFlipThresholdKo}
             </p>
           </div>
@@ -251,7 +251,7 @@ export function FreshIdeasSkillChainingWorkbench({
               <div
                 key={adv.roleId}
                 data-testid={`fresh-ideas-advisor-${adv.slotIndex}`}
-                className="flex flex-col gap-1 rounded border border-line bg-panel p-2 text-[11px]"
+                className="flex flex-col gap-1 rounded border border-line bg-panel p-2 text-xs"
               >
                 <div className="flex items-center justify-between gap-1 font-mono tabular-nums">
                   <span className="font-medium text-fg">{adv.slotIndex} · {adv.roleLabelKo}</span>
@@ -261,7 +261,7 @@ export function FreshIdeasSkillChainingWorkbench({
               </div>
             ))}
           </div>
-          <p data-testid="fresh-ideas-perspectives-disclaimer" className="font-mono text-[11px] text-fg-3">
+          <p data-testid="fresh-ideas-perspectives-disclaimer" className="font-mono text-xs text-fg-3">
             {panelReview.regulatedDisclaimerKo}
           </p>
         </div>
@@ -308,7 +308,7 @@ export function FreshIdeasSkillChainingWorkbench({
                   disabled={disabled}
                   data-testid={`fresh-ideas-energy-chronotype-${chronoId}`}
                   onClick={() => setChronotype(chronoId)}
-                  className={`min-h-11 rounded-lg border px-2 py-1 font-mono text-[11px] ${
+                  className={`min-h-11 rounded-lg border px-2 py-1 font-mono text-xs ${
                     chronotype === chronoId
                       ? "border-accent bg-raised font-medium text-fg"
                       : "border-line bg-panel text-fg-3 hover:bg-raised"
@@ -340,14 +340,14 @@ export function FreshIdeasSkillChainingWorkbench({
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/60 bg-panel p-3"
           >
             <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
                 <span className="font-medium text-accent">DO NOW · 지금 바로 실행</span>
                 <span className="text-fg-3">{energyTriage.doNow.tierLabelKo} · {energyTriage.doNow.effortLabelKo}</span>
               </div>
               <p className="font-medium text-fg">{energyTriage.doNow.titleKo}</p>
               <p className="text-xs text-fg-2">{energyTriage.doNow.reasonKo}</p>
               {energyTriage.doNow.microStarterStepKo && (
-                <p data-testid="fresh-ideas-energy-micro-starter" className="font-mono text-[11px] text-warn">
+                <p data-testid="fresh-ideas-energy-micro-starter" className="font-mono text-xs text-warn">
                   {energyTriage.doNow.microStarterStepKo}
                 </p>
               )}
@@ -368,12 +368,12 @@ export function FreshIdeasSkillChainingWorkbench({
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="rounded border border-line bg-panel p-2.5 text-xs">
-              <span className="font-mono text-[11px] text-good">QUICK WIN ({energyTriage.quickWin.effortLabelKo})</span>
+              <span className="font-mono text-xs text-good">QUICK WIN ({energyTriage.quickWin.effortLabelKo})</span>
               <p className="mt-1 font-medium text-fg">{energyTriage.quickWin.titleKo}</p>
               <p className="text-fg-3">{energyTriage.quickWin.reasonKo}</p>
             </div>
             <div className="rounded border border-line bg-panel p-2.5 text-xs">
-              <span className="font-mono text-[11px] text-fg-3">SAVE FOR LATER ({energyTriage.chronotypeWindowLabelKo} 보호)</span>
+              <span className="font-mono text-xs text-fg-3">SAVE FOR LATER ({energyTriage.chronotypeWindowLabelKo} 보호)</span>
               <ul className="mt-1 space-y-1 text-fg-2">
                 {energyTriage.saveForLater.map((item) => (
                   <li key={item.lensIndexTag} className="truncate">
@@ -421,7 +421,7 @@ export function FreshIdeasSkillChainingWorkbench({
                   disabled={disabled}
                   data-testid="fresh-ideas-voice-relayed-meeting-badge"
                   onClick={() => setRelayedMeetingMemo(null)}
-                  className={`min-h-11 rounded-lg border border-accent bg-raised px-2.5 py-1 font-mono text-[11px] text-fg ${MOTION_BTN}`}
+                  className={`min-h-11 rounded-lg border border-accent bg-raised px-2.5 py-1 font-mono text-xs text-fg ${MOTION_BTN}`}
                 >
                   회의 사전 메모 연동됨 (해제)
                 </button>
@@ -470,7 +470,7 @@ export function FreshIdeasSkillChainingWorkbench({
 
           <div
             data-testid="fresh-ideas-voice-card-snapshot"
-            className="grid grid-cols-1 gap-1.5 rounded border border-line bg-panel p-2.5 font-mono text-[11px] text-fg-3 sm:grid-cols-3"
+            className="grid grid-cols-1 gap-1.5 rounded border border-line bg-panel p-2.5 font-mono text-xs text-fg-3 sm:grid-cols-3"
           >
             <span>어조 잠금: {voiceCalibrated.voiceCard.registerLabelKo}</span>
             <span>문장 호흡: {voiceCalibrated.voiceCard.cadenceLabelKo}</span>

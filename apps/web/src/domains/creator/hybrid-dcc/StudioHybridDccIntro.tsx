@@ -194,7 +194,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
             <dl className="mt-3 grid gap-2 sm:grid-cols-3" data-studio-hybrid-dcc-intro-purpose="true">
               {purpose.map((row) => (
                 <div key={row.term} className="rounded-lg border border-line bg-card/60 px-2.5 py-2">
-                  <dt className="text-[0.7rem] font-bold text-accent">{row.term}</dt>
+                  <dt className="text-xs font-bold text-accent">{row.term}</dt>
                   <dd className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{row.body}</dd>
                 </div>
               ))}
@@ -216,7 +216,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
                         <Icon size={13} aria-hidden="true" className="shrink-0 text-accent" />
                         {step.title}
                       </p>
-                      <p className="mt-0.5 line-clamp-2 text-[0.7rem] leading-snug text-fg-2 [word-break:keep-all]">{step.body}</p>
+                      <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-fg-2 [word-break:keep-all]">{step.body}</p>
                     </div>
                   </li>
                 );
@@ -266,7 +266,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
               )}
               className="h-auto w-full rounded-xl border border-line"
             />
-            <figcaption className="mt-1.5 text-[0.7rem] leading-relaxed text-fg-3">
+            <figcaption className="mt-1.5 text-xs leading-relaxed text-fg-3">
               {bt(
                 "예시 그림이에요. 실제 결과는 장면과 카메라 설정에 따라 달라져요.",
                 "Illustration only. Real results depend on your scene and camera.",
@@ -283,7 +283,7 @@ export function StudioHybridDccIntro({ id, busy = false, onStart, onDismiss, lay
           {environment.map((note) => {
             const Icon = note.icon;
             return (
-              <li key={note.body} className="flex gap-2 text-[0.7rem] leading-relaxed text-fg-2 [word-break:keep-all]">
+              <li key={note.body} className="flex gap-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                 <Icon size={13} aria-hidden="true" className="mt-0.5 shrink-0 text-fg-3" />
                 <span className="line-clamp-2">{note.body}</span>
               </li>

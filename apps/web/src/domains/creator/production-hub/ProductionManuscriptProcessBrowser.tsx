@@ -136,7 +136,7 @@ function FilterChip({ active, label, count, onClick }: {
   >
     {label}
     <span className={cn(
-      "min-w-5 rounded-full px-1.5 py-0.5 text-center text-[0.625rem]",
+      "min-w-5 rounded-full px-1.5 py-0.5 text-center text-xs",
       active ? "bg-on-accent/15 text-on-accent" : "bg-raised text-fg-3",
     )}>
       {count}
@@ -173,11 +173,11 @@ function ProcessCard({  process,
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="min-w-0 truncate text-sm font-black text-fg">{process.artifact.title}</h3>
-          <span className="rounded-full border border-line bg-card px-2 py-0.5 text-[0.625rem] font-bold text-fg-2">
+          <h3 className="min-w-0 truncate text-sm font-bold text-fg">{process.artifact.title}</h3>
+          <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-bold text-fg-2">
             {process.label}
           </span>
-          <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-[0.625rem] font-bold", lifecycleTone(process.lifecyclePhase))}>
+          <span className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-bold", lifecycleTone(process.lifecyclePhase))}>
             <CircleDot className="mr-1 size-3" aria-hidden="true" />
             {productionManuscriptLifecycleLabel(process.lifecyclePhase)}
           </span>
@@ -188,7 +188,7 @@ function ProcessCard({  process,
         </p>
       </div>
       <span className={cn(
-        "shrink-0 rounded-full border px-2.5 py-1 text-[0.6875rem] font-bold",
+        "shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold",
         attentionTone(attention.level),
       )}>
         {attention.label}
@@ -196,19 +196,19 @@ function ProcessCard({  process,
     </div>
     <div className="mt-4 grid grid-cols-3 gap-2 text-center">
       <div className="rounded-xl border border-line bg-card p-2">
-        <p className="text-lg font-black text-fg">{process.revisions.length}</p>
-        <p className="text-[0.6875rem] text-fg-3">버전</p>
+        <p className="text-lg font-bold text-fg">{process.revisions.length}</p>
+        <p className="text-xs text-fg-3">버전</p>
       </div>
       <div className="rounded-xl border border-line bg-card p-2">
-        <p className="text-lg font-black text-fg">{process.openReviewCount}</p>
-        <p className="text-[0.6875rem] text-fg-3">진행 검수</p>
+        <p className="text-lg font-bold text-fg">{process.openReviewCount}</p>
+        <p className="text-xs text-fg-3">진행 검수</p>
       </div>
       <div className={cn(
         "rounded-xl border p-2",
         process.openRequiredFeedbackCount > 0 ? "border-bad/30 bg-bad/10" : "border-line bg-card",
       )}>
-        <p className="text-lg font-black text-fg">{process.openRequiredFeedbackCount}</p>
-        <p className="text-[0.6875rem] text-fg-3">필수 수정</p>
+        <p className="text-lg font-bold text-fg">{process.openRequiredFeedbackCount}</p>
+        <p className="text-xs text-fg-3">필수 수정</p>
       </div>
     </div>
     <div className="mt-3 grid grid-cols-3 gap-2" aria-label={`${process.artifact.title} 버전 기준`}>
@@ -220,13 +220,13 @@ function ProcessCard({  process,
             : kind === "final" && process.approvedRevision ? "border-good/25 bg-good/5"
               : "border-line bg-card",
         )}>
-          <p className="text-[0.5625rem] font-black uppercase tracking-[0.1em] text-fg-3">{kind}</p>
-          <p className="mt-1 truncate text-xs font-black text-fg">{value.title}</p>
-          <p className="mt-1 truncate text-[0.625rem] text-fg-3">{value.detail}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.1em] text-fg-3">{kind}</p>
+          <p className="mt-1 truncate text-xs font-bold text-fg">{value.title}</p>
+          <p className="mt-1 truncate text-xs text-fg-3">{value.detail}</p>
         </div>;
       })}
     </div>
-    {process.hasUnapprovedChanges ? <p className="mt-2 rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-2 text-[0.6875rem] leading-5 text-fg-2">
+    {process.hasUnapprovedChanges ? <p className="mt-2 rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-2 text-xs leading-5 text-fg-2">
       FINAL 이후에 바뀐 HEAD예요. 다시 제출하고 검수해야 해요.
     </p> : null}
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
@@ -275,14 +275,14 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
       </caption>
       <thead className="sticky top-0 z-10 bg-raised text-fg-2">
         <tr>
-          <th scope="col" className="sticky left-0 z-20 border-r border-line bg-raised px-4 py-3 font-black">공정·원고</th>
-          <th scope="col" className="px-3 py-3 font-black">단계</th>
-          <th scope="col" className="px-3 py-3 font-black">HEAD · 현재 작업</th>
-          <th scope="col" className="px-3 py-3 font-black">FINAL · 승인 기준</th>
-          <th scope="col" className="px-3 py-3 font-black">RELEASE · 전달 기준</th>
-          <th scope="col" className="px-3 py-3 text-center font-black">검수</th>
-          <th scope="col" className="px-3 py-3 text-center font-black">필수 수정</th>
-          <th scope="col" className="px-4 py-3 text-right font-black">다음 행동</th>
+          <th scope="col" className="sticky left-0 z-20 border-r border-line bg-raised px-4 py-3 font-bold">공정·원고</th>
+          <th scope="col" className="px-3 py-3 font-bold">단계</th>
+          <th scope="col" className="px-3 py-3 font-bold">HEAD · 현재 작업</th>
+          <th scope="col" className="px-3 py-3 font-bold">FINAL · 승인 기준</th>
+          <th scope="col" className="px-3 py-3 font-bold">RELEASE · 전달 기준</th>
+          <th scope="col" className="px-3 py-3 text-center font-bold">검수</th>
+          <th scope="col" className="px-3 py-3 text-center font-bold">필수 수정</th>
+          <th scope="col" className="px-4 py-3 text-right font-bold">다음 행동</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-line bg-card">
@@ -304,7 +304,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                   <ProcessKindIcon process={process} className="size-4" />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate font-black text-fg">{process.artifact.title}</p>
+                  <p className="truncate font-bold text-fg">{process.artifact.title}</p>
                   <p className="mt-0.5 text-fg-3">
                     {process.artifact.scope.episodeId ?? "프로젝트 공통"} · {process.label}
                   </p>
@@ -316,7 +316,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 <CircleDot className="mr-1 size-3" aria-hidden="true" />
                 {productionManuscriptLifecycleLabel(process.lifecyclePhase)}
               </span>
-              {process.hasUnapprovedChanges ? <p className="mt-1 text-[0.625rem] text-warn">FINAL 이후 변경</p> : null}
+              {process.hasUnapprovedChanges ? <p className="mt-1 text-xs text-warn">FINAL 이후 변경</p> : null}
             </td>
             <td className="px-3 py-3 text-fg-2">
               {process.headRevision ? <>
@@ -331,7 +331,7 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-1 font-bold text-good">
                   <BadgeCheck className="size-3.5" aria-hidden="true" /> 확정
                 </span>
-                <p className="mt-1 text-[0.625rem] text-fg-3">{formatDate(process.approvedRevision.createdAt)}</p>
+                <p className="mt-1 text-xs text-fg-3">{formatDate(process.approvedRevision.createdAt)}</p>
               </> : <span className="font-bold text-fg-3">미지정</span>}
             </td>
             <td className="px-3 py-3">
@@ -339,12 +339,12 @@ function ProcessMatrix({ processes, selectedProcessId, projectHref, editorHref, 
                 <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent-soft px-2 py-1 font-bold text-accent">
                   <PackageCheck className="size-3.5" aria-hidden="true" /> 기록됨
                 </span>
-                <p className="mt-1 text-[0.625rem] text-fg-3">{formatDate(process.releaseRevision.createdAt)}</p>
+                <p className="mt-1 text-xs text-fg-3">{formatDate(process.releaseRevision.createdAt)}</p>
               </> : <span className="font-bold text-fg-3">미전달</span>}
             </td>
-            <td className="px-3 py-3 text-center font-black text-fg">{process.openReviewCount}</td>
+            <td className="px-3 py-3 text-center font-bold text-fg">{process.openReviewCount}</td>
             <td className={cn(
-              "px-3 py-3 text-center font-black",
+              "px-3 py-3 text-center font-bold",
               process.openRequiredFeedbackCount > 0 ? "text-bad" : "text-fg-3",
             )}>
               {process.openRequiredFeedbackCount}
@@ -409,10 +409,10 @@ export function ProductionManuscriptProcessBrowser({
   >
     <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
       <div>
-        <p className="flex items-center gap-2 text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent">
           <ListFilter className="size-4" aria-hidden="true" /> PROCESS EXPLORER
         </p>
-        <h2 id="manuscript-process-list-title" className="mt-2 text-xl font-black text-fg">
+        <h2 id="manuscript-process-list-title" className="mt-2 text-xl font-bold text-fg">
           공정과 원고
         </h2>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">
@@ -518,7 +518,7 @@ export function ProductionManuscriptProcessBrowser({
 
     {visibleProcesses.length > 0 ? (
       layout === "matrix" ? <div className="mt-3">
-        <p className="mb-2 text-[0.6875rem] text-fg-3 sm:hidden">
+        <p className="mb-2 text-xs text-fg-3 sm:hidden">
           표를 좌우로 밀어 현재 작업본과 최종본을 함께 확인하세요.
         </p>
         <ProcessMatrix
@@ -540,7 +540,7 @@ export function ProductionManuscriptProcessBrowser({
       </div>
     ) : <div className="mt-4 rounded-2xl border border-dashed border-line p-8 text-center">
       <SearchX className="mx-auto size-8 text-fg-3" aria-hidden="true" />
-      <p className="mt-3 font-black text-fg">{t("productionHub.processBrowser.emptySearch", "검색 조건에 맞는 원고가 없어요")}</p>
+      <p className="mt-3 font-bold text-fg">{t("productionHub.processBrowser.emptySearch", "검색 조건에 맞는 원고가 없어요")}</p>
       <p className="mt-1 text-sm text-fg-2">
         회차, 검색어, 상태 필터를 바꾸거나 전체 원고를 다시 표시하세요.
       </p>

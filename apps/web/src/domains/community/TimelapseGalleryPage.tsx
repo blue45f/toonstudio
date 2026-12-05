@@ -287,7 +287,7 @@ export function TimelapseGalleryPage() {
           </span>
           <span
             data-testid="timelapse-rea-telemetry-status"
-            className="min-w-0 rounded-lg bg-raised px-2.5 py-1 font-mono text-[11px] font-medium leading-snug tabular-nums text-fg-2 break-words [overflow-wrap:anywhere]"
+            className="min-w-0 rounded-lg bg-raised px-2.5 py-1 font-mono text-xs font-medium leading-snug tabular-nums text-fg-2 break-words [overflow-wrap:anywhere]"
           >
             {telemetryMode === "stroke-heatmap"
               ? b(`필압 4,096단계 · 12,840 스트로크 밀도 히트맵 (${replaySpeed} 리플레이)`, `4,096-level pressure · 12,840-stroke heatmap (${replaySpeed} replay)`)

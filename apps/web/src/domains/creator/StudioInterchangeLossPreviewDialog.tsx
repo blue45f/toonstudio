@@ -151,7 +151,7 @@ function FindingRow({
           <h3 className="text-xs font-bold text-fg">{finding.label}</h3>
           <span
             className={cn(
-              "rounded-full border px-2 py-0.5 text-[0.62rem] font-bold",
+              "rounded-full border px-2 py-0.5 text-xs font-bold",
               SEVERITY_CLASSES[finding.severity],
             )}
           >
@@ -159,7 +159,7 @@ function FindingRow({
           </span>
           <span
             className={cn(
-              "rounded-full border px-2 py-0.5 text-[0.62rem] font-semibold",
+              "rounded-full border px-2 py-0.5 text-xs font-semibold",
               finding.gate === "blocking"
                 ? "border-bad/35 bg-bad/10 text-bad"
                 : "border-line bg-panel text-fg-3",
@@ -172,7 +172,7 @@ function FindingRow({
           {finding.summary}
         </p>
         {detailsOpen ? (
-          <div className="mt-2 border-t border-line/75 pt-2 text-[0.68rem] leading-relaxed text-fg-3">
+          <div className="mt-2 border-t border-line/75 pt-2 text-xs leading-relaxed text-fg-3">
             <dl className="grid grid-cols-[3.2rem_minmax(0,1fr)] gap-x-2 gap-y-1">
               <dt className="font-semibold text-fg-3">원본</dt>
               <dd className="min-w-0 break-words text-fg-2 [overflow-wrap:anywhere]">
@@ -285,11 +285,11 @@ export function StudioInterchangeLossPreviewDialog({
             <ShieldAlert size={17} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[0.65rem] font-bold uppercase text-accent">{summary.formatLabel} 가져오기</p>
+            <p className="text-xs font-bold uppercase text-accent">{summary.formatLabel} 가져오기</p>
             <h2 id={titleId} className="mt-0.5 break-words text-sm font-bold tracking-tight text-fg [overflow-wrap:anywhere]">
               변환 전 손실 확인
             </h2>
-            <p id={descriptionId} className="mt-0.5 break-words text-[0.7rem] leading-relaxed text-fg-3 [overflow-wrap:anywhere]">
+            <p id={descriptionId} className="mt-0.5 break-words text-xs leading-relaxed text-fg-3 [overflow-wrap:anywhere]">
               <span className="font-semibold text-fg-2">{summary.fileName}</span>을 가져온 뒤 유지되는 내용을 먼저 확인하세요.
             </p>
           </div>
@@ -321,7 +321,7 @@ export function StudioInterchangeLossPreviewDialog({
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-fg">{summary.headline}</p>
-              <p id={statusDescriptionId} className="mt-0.5 text-[0.7rem] leading-relaxed text-fg-2">
+              <p id={statusDescriptionId} className="mt-0.5 text-xs leading-relaxed text-fg-2">
                 {summary.description}
               </p>
             </div>
@@ -354,7 +354,7 @@ export function StudioInterchangeLossPreviewDialog({
               aria-describedby={selectionMissing ? `${choicesHintId} ${choicesErrorId}` : choicesHintId}
             >
               <legend className="px-1 text-xs font-bold text-fg">가져올 위치</legend>
-              <p id={choicesHintId} className="mb-2 text-[0.68rem] leading-relaxed text-fg-3">
+              <p id={choicesHintId} className="mb-2 text-xs leading-relaxed text-fg-3">
                 원본 구조와 현재 작업 흐름에 맞는 배치 방식을 선택하세요.
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
@@ -397,12 +397,12 @@ export function StudioInterchangeLossPreviewDialog({
                         <span className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-fg">
                           {choice.label}
                           {choice.recommended ? (
-                            <span className="rounded-full bg-good/10 px-2 py-0.5 text-[0.6rem] font-bold text-good">
+                            <span className="rounded-full bg-good/10 px-2 py-0.5 text-xs font-bold text-good">
                               권장
                             </span>
                           ) : null}
                         </span>
-                        <span className="mt-0.5 block break-words text-[0.68rem] leading-relaxed text-fg-3 [overflow-wrap:anywhere]">
+                        <span className="mt-0.5 block break-words text-xs leading-relaxed text-fg-3 [overflow-wrap:anywhere]">
                           {choice.description}
                         </span>
                       </span>
@@ -413,7 +413,7 @@ export function StudioInterchangeLossPreviewDialog({
               {selectionMissing ? (
                 <p
                   id={choicesErrorId}
-                  className="mt-2 flex items-center gap-1.5 text-[0.68rem] font-semibold text-warn"
+                  className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-warn"
                   role="status"
                 >
                   <AlertTriangle size={13} aria-hidden /> 가져올 위치를 골라야 계속할 수 있어요.
@@ -425,7 +425,7 @@ export function StudioInterchangeLossPreviewDialog({
           <div className="mt-3 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h3 className="text-xs font-bold text-fg">변환 항목</h3>
-              <p className="mt-0.5 text-[0.68rem] text-fg-3">원본과 가져온 뒤 상태를 7가지 기준으로 비교해요.</p>
+              <p className="mt-0.5 text-xs text-fg-3">원본과 가져온 뒤 상태를 7가지 기준으로 비교해요.</p>
             </div>
             <button
               type="button"
@@ -433,7 +433,7 @@ export function StudioInterchangeLossPreviewDialog({
               aria-controls={detailsId}
               onClick={() => setDetailsOpen((current) => !current)}
               className={cn(
-                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg",
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
@@ -456,7 +456,7 @@ export function StudioInterchangeLossPreviewDialog({
 
         <footer className="shrink-0 border-t border-line bg-panel/95 px-3 py-3 backdrop-blur sm:px-4">
           {busy ? (
-            <p className="mb-2 flex items-center gap-2 text-[0.68rem] font-semibold text-accent" role="status" aria-live="polite">
+            <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-accent" role="status" aria-live="polite">
               <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden />
               {panelStatusText("studio.panelStatus.interchangeLoss.importing", "파일을 안전하게 가져오는 중이에요. 필요하면 아래에서 중단할 수 있어요.")}
             </p>

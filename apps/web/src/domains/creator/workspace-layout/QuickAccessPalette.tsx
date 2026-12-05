@@ -191,7 +191,7 @@ export function QuickAccessPalette({
             </div>
 
             {items.length === 0 ? (
-              <p className="rounded-md bg-raised/60 px-2 py-3 text-center text-[0.7rem] text-fg-3">
+              <p className="rounded-md bg-raised/60 px-2 py-3 text-center text-xs text-fg-3">
                 {LABELS.empty}
               </p>
             ) : (
@@ -214,7 +214,7 @@ export function QuickAccessPalette({
                     >
                       {item.label}
                       {item.hint ? (
-                        <span className="ml-1.5 text-[0.65rem] font-normal text-fg-3">
+                        <span className="ml-1.5 text-xs font-normal text-fg-3">
                           {item.hint}
                         </span>
                       ) : null}
@@ -259,7 +259,7 @@ export function QuickAccessPalette({
               </ul>
             )}
 
-            <p role="status" aria-live="polite" className={cn("text-[0.68rem] text-fg-2", !notice && "sr-only")}>
+            <p role="status" aria-live="polite" className={cn("text-xs text-fg-2", !notice && "sr-only")}>
               {notice}
             </p>
           </div>

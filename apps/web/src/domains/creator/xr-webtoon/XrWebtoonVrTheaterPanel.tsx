@@ -215,7 +215,7 @@ export function XrWebtoonVrTheaterPanel({
                     width="22"
                     height="16"
                     rx="3"
-                    fill={dot.reveal === "current" ? "#22d3ee" : dot.reveal === "read" ? "#8b5cf6" : "#1e293b"}
+                    fill={dot.reveal === "current" ? "#22d3ee" : dot.reveal === "read" ? "#3b82f6" : "#1e293b"}
                     stroke={dot.reveal === "current" ? "#fff" : "#475569"}
                     strokeWidth={dot.reveal === "current" ? 2 : 1}
                     opacity={dot.reveal === "locked" ? 0.5 : 1}

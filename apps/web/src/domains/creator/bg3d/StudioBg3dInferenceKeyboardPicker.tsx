@@ -113,7 +113,7 @@ export function StudioBg3dInferenceKeyboardPicker({
       <div id={listId} hidden={!open}>
         {open ? (
           candidates.length === 0 ? (
-            <p role="status" className="rounded-lg border border-dashed border-line px-3 py-2 text-[0.68rem] text-fg-3">
+            <p role="status" className="rounded-lg border border-dashed border-line px-3 py-2 text-xs text-fg-3">
               {t("studio.bg3dPanelStatus.inferenceKeyboardPicker.empty", "고를 수 있는 점이 없어요. 장면에 객체를 놓으면 끝점·중간점·중심이 여기에 나타나요.")}
             </p>
           ) : (
@@ -154,7 +154,7 @@ export function StudioBg3dInferenceKeyboardPicker({
           )
         ) : null}
       </div>
-      <p className="text-[0.62rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         목록에서 ↑↓로 이동하고 Enter로 점을 정해요. 이어서 방향키로 축을 잠그고 길이를 입력하세요.
       </p>
     </div>

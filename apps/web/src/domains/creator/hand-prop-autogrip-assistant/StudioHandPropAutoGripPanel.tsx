@@ -443,15 +443,15 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Hand className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("15관절 손·소품 자동 그립", "15-Joint Hand-to-Prop Auto-Grip")}
             </span>
-            <span data-testid="autogrip-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]">
+            <span data-testid="autogrip-approval-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("작가 승인 후 적용", "Author Approval Required")}
             </span>
-            <span data-testid="autogrip-session-status-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums [word-break:keep-all]">
+            <span data-testid="autogrip-session-status-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums [word-break:keep-all]">
               {sessionStateLabel}
             </span>
           </div>
@@ -494,7 +494,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-fg [word-break:keep-all]">{pick("8종 웹툰 실전 3D 소품 선택", "Select 3D Prop (8 Catalog Items)")}</span>
-              <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`Ø ${propSpec.diameterMm}mm · R ${propSpec.collisionRadiusMm}mm`}</span>
+              <span className="font-mono text-xs text-fg-3 tabular-nums">{`Ø ${propSpec.diameterMm}mm · R ${propSpec.collisionRadiusMm}mm`}</span>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={pick("소품 카탈로그 선택", "Select 3D prop")}>
               {HAND_PROP_CATALOG.map((item) => {
@@ -512,7 +512,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
                     }`}
                   >
                     <span className="text-xs font-bold leading-snug">{isEn ? item.labelEn : item.labelKo}</span>
-                    <span className="flex w-full items-center justify-between gap-1 text-[10px] text-fg-3 tabular-nums">
+                    <span className="flex w-full items-center justify-between gap-1 text-xs text-fg-3 tabular-nums">
                       <span className="truncate">{gripTypeText}</span>
                       <span>{`${item.diameterMm}mm`}</span>
                     </span>
@@ -520,7 +520,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
                 );
               })}
             </div>
-            <p className="rounded-lg border border-line bg-card px-3 py-2 text-[11px] text-fg-2 [word-break:keep-all]">
+            <p className="rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
               {isEn ? propSpec.sceneNoteEn : propSpec.sceneNoteKo}
             </p>
           </div>
@@ -580,7 +580,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
                 const j = activePose.fingers[finger.id];
                 return (
                   <div key={finger.id} className="space-y-1 rounded-lg border border-line bg-raised px-2.5 py-2">
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between text-xs">
                       <label htmlFor={sliderId} className="font-semibold text-fg [word-break:keep-all]">{isEn ? finger.labelEn : finger.labelKo}</label>
                       <span data-testid={`autogrip-finger-readout-${finger.id}`} className="font-mono text-fg-2 tabular-nums">
                         {`${Math.round(j.mcpDeg)}/${Math.round(j.pipDeg)}/${Math.round(j.dipDeg)}°`}
@@ -597,7 +597,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
               })}
 
               <div className="space-y-1 rounded-lg border border-line bg-raised px-2.5 py-2">
-                <div className="flex items-center justify-between text-[11px]">
+                <div className="flex items-center justify-between text-xs">
                   <label htmlFor={`${uid}-tightness`} className="font-semibold text-fg [word-break:keep-all]">{pick("파지 강도", "Tightness")}</label>
                   <span data-testid="autogrip-tightness-readout" className="font-mono text-fg-2 tabular-nums">{`${activePose.tightness}%`}</span>
                 </div>
@@ -618,7 +618,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
                 const axisId = `${uid}-${axis.key}`;
                 return (
                   <div key={axis.key} className="space-y-1 rounded-lg border border-line bg-raised px-2.5 py-2">
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between text-xs">
                       <label htmlFor={axisId} className="font-semibold text-fg [word-break:keep-all]">{isEn ? axis.labelEn : axis.labelKo}</label>
                       <span data-testid={`${axis.testId}-readout`} className="font-mono text-fg-2 tabular-nums">{formatSignedDeg(axis.actualDeg)}</span>
                     </div>
@@ -645,7 +645,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
             <span
               data-testid="autogrip-clearance-badge"
               data-risk={activeMetrics.penetrationRisk}
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums [word-break:keep-all] ${riskBadgeClass(activeMetrics.penetrationRisk)}`}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums [word-break:keep-all] ${riskBadgeClass(activeMetrics.penetrationRisk)}`}
             >
               {activeMetrics.penetrationRisk === "none" ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               {`${riskLabel} · ${activeMetrics.clearanceScore}점`}
@@ -663,20 +663,20 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
 
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-lg border border-line bg-card px-2.5 py-2">
-              <div className="text-[10px] text-fg-3 [word-break:keep-all]">{pick("추정 접촉 손가락", "Estimated Contact Fingers")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("추정 접촉 손가락", "Estimated Contact Fingers")}</div>
               <div data-testid="autogrip-metric-contacts" className="mt-0.5 text-sm font-bold text-fg tabular-nums">{`${activeMetrics.contactPoints} / 5`}</div>
             </div>
             <div className="rounded-lg border border-line bg-card px-2.5 py-2">
-              <div className="text-[10px] text-fg-3 [word-break:keep-all]">{pick("각도 적합 추정", "Estimated Angle Fit")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("각도 적합 추정", "Estimated Angle Fit")}</div>
               <div data-testid="autogrip-metric-clearance" className="mt-0.5 text-sm font-bold text-fg tabular-nums">{`${activeMetrics.clearanceScore}점`}</div>
             </div>
             <div className="rounded-lg border border-line bg-card px-2.5 py-2">
-              <div className="text-[10px] text-fg-3 [word-break:keep-all]">{pick("실루엣 가독", "Silhouette")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("실루엣 가독", "Silhouette")}</div>
               <div data-testid="autogrip-metric-silhouette" className="mt-0.5 text-sm font-bold text-fg tabular-nums">{`${activeMetrics.silhouetteScore}점`}</div>
             </div>
           </div>
 
-          <div className="rounded-lg border border-line bg-card px-3 py-2 font-mono text-[11px] text-fg-2 tabular-nums">
+          <div className="rounded-lg border border-line bg-card px-3 py-2 font-mono text-xs text-fg-2 tabular-nums">
             {`Thumb Opp ${Math.round(activePose.thumbOppositionDeg)}° (0~${ANATOMICAL_JOINT_LIMITS.thumbOppositionDeg.max}°) · Wrist (${formatSignedDeg(activePose.wrist.flexionDeg)}, ${formatSignedDeg(activePose.wrist.deviationDeg)}, ${formatSignedDeg(activePose.wrist.pronationDeg)})`}
           </div>
         </div>
@@ -685,7 +685,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">{pick("Top-3 비파괴 파지 제안 (선택 시에만 적용)", "Top-3 Non-Destructive Grip Proposals")}</h3>
-          <span className="text-[11px] text-fg-3 tabular-nums [word-break:keep-all]">
+          <span className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
             {pick(`정의된 15관절 범위 제한 · ${handSide === "left" ? "왼손" : "오른손"} 예제`, `Defined 15-joint limits · ${handSide} hand example`)}
           </span>
         </div>
@@ -706,8 +706,8 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
                   <div className="flex items-start justify-between gap-2">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md border border-accent bg-card px-2 py-0.5 text-[11px] font-bold text-accent tabular-nums">{`TOP ${proposal.rank}`}</span>
-                        <span className="rounded-md border border-line bg-card px-2 py-0.5 text-[11px] font-medium text-fg-2 tabular-nums">
+                        <span className="rounded-md border border-accent bg-card px-2 py-0.5 text-xs font-bold text-accent tabular-nums">{`TOP ${proposal.rank}`}</span>
+                        <span className="rounded-md border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
                           {pick(`접촉 ${proposal.contactPoints}점`, `${proposal.contactPoints} pts`)}
                         </span>
                       </div>
@@ -716,7 +716,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
                     <span className="font-mono text-xs font-bold text-fg-2 tabular-nums">{`${proposal.overallScore}점`}</span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-[11px] tabular-nums">
+                  <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
                     <div className="rounded-lg border border-line bg-card px-2.5 py-1.5">
                       <span className="text-fg-3">{pick("각도 적합 추정", "Estimated Angle Fit")}</span>
                       <div className="font-mono font-bold text-fg">{`${proposal.clearanceScore} / 100`}</div>
@@ -727,7 +727,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-1 font-mono text-[10px] text-fg-3 tabular-nums">
+                  <div className="flex flex-wrap gap-1 font-mono text-xs text-fg-3 tabular-nums">
                     {FINGER_META.map((f) => {
                       const j = proposal.pose.fingers[f.id];
                       const activeContact = proposal.contactFingers.includes(f.id);
@@ -773,7 +773,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
           </button>
         </div>
         {showJson ? (
-          <pre data-testid="autogrip-json-preview" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="autogrip-json-preview" className="max-h-64 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-xs text-fg-2">
             {jsonText}
           </pre>
         ) : null}

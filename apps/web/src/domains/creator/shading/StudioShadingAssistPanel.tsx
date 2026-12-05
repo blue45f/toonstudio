@@ -143,13 +143,13 @@ export function StudioShadingAssistPanel({
         </div>
       </div>
 
-      <p className="text-[11px] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         빛의 방향과 분위기를 고르면 원본을 유지한 채 명암 레이어를 만들어 줘요.
       </p>
 
       {/* 8-Direction Compass Buttons */}
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between text-[11px] text-fg-3">
+        <div className="flex items-center justify-between text-xs text-fg-3">
           <span className="flex items-center gap-1">
             <Compass size={13} className="text-accent" aria-hidden />
             <span>빛 방향</span>
@@ -170,7 +170,7 @@ export function StudioShadingAssistPanel({
                   size: "sm",
                   variant: isSelected ? "solid" : "outline",
                   className: cn(
-                    "h-7 text-[10px] px-1 transition-all",
+                    "h-7 text-xs px-1 transition-[background-color,border-color,color,transform,opacity]",
                     isSelected
                       ? "border-accent bg-accent text-on-accent"
                       : "border-line text-fg-2 hover:bg-raised hover:text-fg",
@@ -187,7 +187,7 @@ export function StudioShadingAssistPanel({
 
       {/* Ambient Temperature Modes */}
       <div className="flex flex-col gap-1.5 pt-1">
-        <span className="text-[11px] text-fg-3">빛 분위기</span>
+        <span className="text-xs text-fg-3">빛 분위기</span>
         <div className="grid grid-cols-2 gap-1.5">
           {AMBIENT_TEMPERATURES.map((temp) => {
             const isSelected = temperature === temp.id;
@@ -207,11 +207,11 @@ export function StudioShadingAssistPanel({
                     : "border-line/70 bg-panel/45 text-fg-3 hover:bg-raised hover:text-fg",
                 )}
               >
-                <div className="flex items-center gap-1 text-[11px] font-semibold text-fg-2">
+                <div className="flex items-center gap-1 text-xs font-semibold text-fg-2">
                   <Icon size={12} className="text-accent" aria-hidden />
                   <span>{temp.label}</span>
                 </div>
-                <span className="mt-0.5 text-[9px] text-fg-3">{temp.desc}</span>
+                <span className="mt-0.5 text-xs text-fg-3">{temp.desc}</span>
               </button>
             );
           })}
@@ -221,7 +221,7 @@ export function StudioShadingAssistPanel({
       {/* Sliders: Scene Kelvin, Intensity & Softness */}
       <div className="flex flex-col gap-2 border-t border-line/60 pt-2">
         <div className="flex flex-col gap-1">
-          <div className="flex justify-between text-[11px]">
+          <div className="flex justify-between text-xs">
             <span className="text-fg-3">장면 색온도 (OKLCH 3-톤)</span>
             <span className="font-semibold tabular-nums text-fg">{sceneKelvin}K</span>
           </div>
@@ -239,14 +239,14 @@ export function StudioShadingAssistPanel({
             }}
             className="h-6 w-full cursor-pointer accent-accent"
           />
-          <div className="flex items-center justify-between text-[10px] text-fg-3 tabular-nums">
+          <div className="flex items-center justify-between text-xs text-fg-3 tabular-nums">
             <span>광원·중간·반사광 자동 이동</span>
             <span>최소 대비 {oklchShading.contrastAudit.minWcagRatio}:1</span>
           </div>
         </div>
 
         <div className="flex flex-col gap-1">
-          <div className="flex justify-between text-[11px]">
+          <div className="flex justify-between text-xs">
             <span className="text-fg-3">명암 강도</span>
             <span className="font-semibold text-fg">{intensity}%</span>
           </div>
@@ -262,7 +262,7 @@ export function StudioShadingAssistPanel({
         </div>
 
         <div className="flex flex-col gap-1">
-          <div className="flex justify-between text-[11px]">
+          <div className="flex justify-between text-xs">
             <span className="text-fg-3">그림자 부드러움</span>
             <span className="font-semibold text-fg">
               {softness === 0 ? "선명" : `${softness}%`}
@@ -281,7 +281,7 @@ export function StudioShadingAssistPanel({
       </div>
 
       {/* Rim Light Checkbox & Preview Colors */}
-      <div className="flex items-center justify-between border-t border-line/60 pt-2 text-[11px]">
+      <div className="flex items-center justify-between border-t border-line/60 pt-2 text-xs">
         <label className="flex cursor-pointer items-center gap-1.5 text-fg-2">
           <input
             type="checkbox"

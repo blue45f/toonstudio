@@ -193,7 +193,7 @@ export function StudioBg3dGlbTexturePaintPanel({
   if (!paintability) {
     return (
       <div className="flex flex-col gap-2.5 text-xs text-fg">
-        <p className="text-[0.68rem] leading-relaxed text-fg-3" role="status">
+        <p className="text-xs leading-relaxed text-fg-3" role="status">
           모델의 텍스처 구조를 확인하는 중이에요. 확인할 때까지 표면 그리기를 시작할 수 없어요.
         </p>
       </div>
@@ -205,7 +205,7 @@ export function StudioBg3dGlbTexturePaintPanel({
       <div className="flex flex-col gap-2.5 text-xs text-fg">
         <div
           role="status"
-          className="rounded-md border border-line bg-card px-2.5 py-2 text-[0.68rem] leading-relaxed text-fg-2"
+          className="rounded-md border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg-2"
         >
           <span className="mb-1 flex items-center gap-1.5 font-bold text-fg">
             <Brush size={13} aria-hidden /> 이 모델은 표면에 그릴 수 없어요
@@ -231,7 +231,7 @@ export function StudioBg3dGlbTexturePaintPanel({
         <Brush size={13} aria-hidden />
         {paintActive ? "모델 표면에 그리는 중 — 끄기" : "모델 표면에 직접 그리기"}
       </button>
-      <p className="text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {paintActive
           ? "모델 표면을 드래그하면 그 자리의 텍스처에 그림이 그려져요. 그린 획은 저장하면 다시 열어도 유지돼요."
           : "그리기 모드를 켜면 선택한 모델의 텍스처에 브러시로 직접 그릴 수 있어요."}
@@ -262,10 +262,10 @@ export function StudioBg3dGlbTexturePaintPanel({
           ))}
         </div>
       ) : activeTarget?.skinned ? (
-        <p className="text-[0.68rem] font-bold text-fg-2">캐릭터 스킨 텍스처라서 심 보정이 적용돼요.</p>
+        <p className="text-xs font-bold text-fg-2">캐릭터 스킨 텍스처라서 심 보정이 적용돼요.</p>
       ) : null}
 
-      <p className="text-[0.68rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         심 보정: UV 경계를 넘는 획은 반대편에 이어 그리고, 아일랜드 경계는 {seamPasses}텍셀
         블리드로 메워요. 아일랜드를 건너는 드래그는 자동으로 끊어 번짐을 막아요.
       </p>
@@ -331,7 +331,7 @@ export function StudioBg3dGlbTexturePaintPanel({
               <text x="114" y="122" fontSize="10" fill="currentColor">코</text>
               <text x="100" y="196" textAnchor="middle" fontSize="10" fill="currentColor">입</text>
             </svg>
-            <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">
               {STUDIO_BG3D_FACE_GUIDE_NOTE}
             </p>
           </div>
@@ -365,7 +365,7 @@ export function StudioBg3dGlbTexturePaintPanel({
       </div>
 
       <label className="flex flex-col gap-1">
-        <span className="text-[0.68rem] font-bold text-fg-2">
+        <span className="text-xs font-bold text-fg-2">
           브러시 크기 {(brush.size * 100).toFixed(0)}%
         </span>
         <input
@@ -379,7 +379,7 @@ export function StudioBg3dGlbTexturePaintPanel({
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-[0.68rem] font-bold text-fg-2">
+        <span className="text-xs font-bold text-fg-2">
           불투명도 {Math.round(brush.opacity * 100)}%
         </span>
         <input
@@ -428,7 +428,7 @@ export function StudioBg3dGlbTexturePaintPanel({
         </button>
       </div>
 
-      <p className="text-[0.68rem] text-fg-3" role="status">
+      <p className="text-xs text-fg-3" role="status">
         획 {strokeCount}/{STUDIO_BG3D_TEXTURE_PAINT_MAX_STROKES}개 · 점 {pointCount}개
         {notice ? ` — ${notice}` : ""}
       </p>

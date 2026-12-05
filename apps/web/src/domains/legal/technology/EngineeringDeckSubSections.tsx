@@ -58,7 +58,7 @@ export function EmptyAtlasState({ onShowTalk }: { readonly onShowTalk: () => voi
   return (
     <div role="status" className="grid place-items-center gap-3 rounded-3xl border border-dashed border-line-strong bg-card/50 p-8 text-center sm:p-12">
       <LibraryBig size={32} className="text-accent" aria-hidden="true" />
-      <p className="text-lg font-black text-fg">{bi("도감 카드가 아직 없습니다", "No atlas cards yet")}</p>
+      <p className="text-lg font-bold text-fg">{bi("도감 카드가 아직 없습니다", "No atlas cards yet")}</p>
       <p className="max-w-xl text-sm leading-7 text-fg-2">
         {bi(
           "기술 도감에 카드가 추가되면 이 부록 트랙에 자동으로 나타납니다. 카드마다 도식 → 코드 → 쓰인 곳 슬라이드가 만들어집니다.",
@@ -94,7 +94,7 @@ export function DeckSlideIndex({
     <section aria-labelledby="deck-slide-index-title" className="ux-deferred-section mt-8 rounded-3xl border border-line/70 bg-panel/60 p-5 sm:p-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 id="deck-slide-index-title" className="text-lg font-black text-fg">{bi("슬라이드 목차", "Slide index")}</h2>
+          <h2 id="deck-slide-index-title" className="text-lg font-bold text-fg">{bi("슬라이드 목차", "Slide index")}</h2>
           <p className="mt-1 text-sm leading-6 text-fg-2">
             {bi("구간별로 묶은 전체 슬라이드입니다. 누르면 그 슬라이드로 이동합니다.", "Every slide grouped by section. Select one to jump straight to it.")}
           </p>
@@ -110,7 +110,7 @@ export function DeckSlideIndex({
       <div className="mt-5 grid gap-x-8 gap-y-5 lg:grid-cols-2">
         {model.sections.map((sectionPlan) => (
           <div key={sectionPlan.id}>
-            <p className="flex items-baseline justify-between gap-3 text-sm font-black text-fg">
+            <p className="flex items-baseline justify-between gap-3 text-sm font-bold text-fg">
               <span>
                 <span className="mr-2 font-display text-accent">{String(sectionPlan.order).padStart(2, "0")}</span>
                 {sectionPlan.title}
@@ -134,7 +134,7 @@ export function DeckSlideIndex({
                       onClick={() => onJump(slideIndex)}
                       className={cx(
                         "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                        current ? "bg-accent-soft font-black text-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
+                        current ? "bg-accent-soft font-bold text-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
                       )}
                     >
                       <span className="w-6 shrink-0 font-display tabular-nums">{slideIndex + 1}</span>

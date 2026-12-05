@@ -235,7 +235,7 @@ function PublishCenterSession() {
           : item === "files" && !hasFiles
             ? (ko ? "정보와 채널 확인 단계에서 파일을 먼저 준비하면 열 수 있어요." : "Prepare files in the details step first to open this step.")
             : undefined;
-        return <button key={item} type="button" disabled={Boolean(stepDisabledReason)} title={stepDisabledReason} data-unavailable-reason={stepDisabledReason} aria-label={`${index + 1}. ${stepNames[index]}`} aria-current={step === item ? "step" : undefined} onClick={() => goToStep(item)} className="publish-center__step break-keep focus-visible:outline-2 focus-visible:outline-cool disabled:opacity-50">
+        return <button key={item} type="button" disabled={Boolean(stepDisabledReason)} title={stepDisabledReason} data-unavailable-reason={stepDisabledReason} aria-label={`${index + 1}. ${stepNames[index]}`} aria-current={step === item ? "step" : undefined} onClick={() => goToStep(item)} className="publish-center__step break-keep text-fg-2 focus-visible:outline-2 focus-visible:outline-cool disabled:cursor-not-allowed">
           <span className="publish-center__step-number" aria-hidden>{index + 1}</span><span className="min-w-0 truncate">{stepNames[index]}</span>
         </button>;
       })}

@@ -31,7 +31,7 @@ const text = (value: LocalizedText): string => bi(value.ko, value.en);
 function ServiceUseCard({ use }: { readonly use: ArchitectureServiceUse }) {
   return (
     <li className="rounded-3xl border border-line/65 bg-card/65 p-4">
-      <p className="text-sm font-black text-fg">{text(use.what)}</p>
+      <p className="text-sm font-bold text-fg">{text(use.what)}</p>
       <p className="mt-1.5 text-sm leading-7 text-fg-2">{text(use.role)}</p>
       <GuidePathList paths={use.paths} />
     </li>
@@ -41,14 +41,14 @@ function ServiceUseCard({ use }: { readonly use: ArchitectureServiceUse }) {
 function DecisionCard({ decision }: { readonly decision: ArchitectureDecision }) {
   return (
     <li className="grid gap-3 rounded-3xl border border-line/65 bg-card/65 p-4 sm:p-5">
-      <p className="text-balance break-keep text-base font-black leading-7 text-fg">{text(decision.choice)}</p>
+      <p className="text-balance break-keep text-base font-bold leading-7 text-fg">{text(decision.choice)}</p>
       <dl className="grid gap-3 text-sm leading-7 text-fg-2 sm:grid-cols-2">
         <div className="rounded-2xl bg-good/10 px-3.5 py-3">
-          <dt className="text-xs font-black text-fg">{bi("왜 이렇게 했는지", "Why")}</dt>
+          <dt className="text-xs font-bold text-fg">{bi("왜 이렇게 했는지", "Why")}</dt>
           <dd className="mt-1">{text(decision.because)}</dd>
         </div>
         <div className="rounded-2xl bg-warn/10 px-3.5 py-3">
-          <dt className="text-xs font-black text-fg">{bi("치른 대가·한계", "Cost and limits")}</dt>
+          <dt className="text-xs font-bold text-fg">{bi("치른 대가·한계", "Cost and limits")}</dt>
           <dd className="mt-1">{text(decision.cost)}</dd>
         </div>
       </dl>
@@ -121,7 +121,7 @@ export function EngineeringArchitectureSection({
               </ul>
               {section.facts?.length ? (
                 <div className="grid gap-3">
-                  <p className="text-xs font-black text-fg-3">
+                  <p className="text-xs font-bold text-fg-3">
                     {formatI18nTemplate(String(bi("코드·설정에서 확인한 수치 ({value0} 기준)", "Figures checked in code and config (as of {value0})")), {
                       value0: ARCHITECTURE_GUIDE_REVIEWED_AT,
                     })}
@@ -146,7 +146,7 @@ export function EngineeringArchitectureSection({
         </div>
 
         <div className="grid gap-3 rounded-3xl border border-line/65 bg-card/50 p-4 sm:p-5">
-          <p className="text-sm font-black text-fg">{bi("더 깊이 보기", "Go deeper")}</p>
+          <p className="text-sm font-bold text-fg">{bi("더 깊이 보기", "Go deeper")}</p>
           <GuideLinkRow atlasIds={section.atlasIds} chapterIds={section.chapterIds} glossaryIds={section.glossaryIds} contextLabel={text(section.title)} />
         </div>
       </div>

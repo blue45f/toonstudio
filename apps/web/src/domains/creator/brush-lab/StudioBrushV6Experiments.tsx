@@ -58,7 +58,7 @@ function Sample({ program, label, compact = false }: {
     observer?.observe(canvas);
     return () => observer?.disconnect();
   }, [program]);
-  return <canvas ref={canvasRef} role="img" aria-label={label} className={`${compact ? "h-40" : "h-56"} w-full rounded-xl border border-line bg-white`} />;
+  return <canvas ref={canvasRef} role="img" aria-label={label} className={`${compact ? "h-40" : "h-56"} w-full rounded-xl border border-line bg-card`} />;
 }
 
 export function StudioBrushV6Experiments({ program, reference, onPin, onRestore, onChange }: {
@@ -78,7 +78,7 @@ export function StudioBrushV6Experiments({ program, reference, onPin, onRestore,
       <section className="rounded-2xl border border-line bg-card/60 p-4 shadow-sm" aria-labelledby="brush-v6-comparison-title">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 id="brush-v6-comparison-title" className="text-sm font-black text-fg">기준 브러시와 비교</h2>
+            <h2 id="brush-v6-comparison-title" className="text-sm font-bold text-fg">기준 브러시와 비교</h2>
             <p className="mt-1 text-xs leading-5 text-fg-3">좋았던 설정을 기준으로 고정한 뒤 자유롭게 실험하세요. 기준 복원도 실행 취소할 수 있어요.</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -109,7 +109,7 @@ export function StudioBrushV6Experiments({ program, reference, onPin, onRestore,
       </section>
 
       <section className="rounded-2xl border border-line bg-card/60 p-4 shadow-sm" aria-labelledby="brush-v6-sweep-title">
-        <h2 id="brush-v6-sweep-title" className="text-sm font-black text-fg">한 가지 속성만 바꿔보기</h2>
+        <h2 id="brush-v6-sweep-title" className="text-sm font-bold text-fg">한 가지 속성만 바꿔보기</h2>
         <p className="mt-1 text-xs leading-5 text-fg-3">같은 색·시드·물리 조합에서 한 설정만 바꿔요. 원하는 획을 고르면 현재 브러시에 적용돼요.</p>
         <label htmlFor="brush-v6-experiment-field" className="mt-4 block text-xs font-bold text-fg-2">비교할 속성
           <select id="brush-v6-experiment-field" value={field.key} onChange={(event) => setRequestedField(event.currentTarget.value as BrushStudioV6NumericTuning)} className={`mt-1.5 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg ${STUDIO_FOCUS_RING}`}>

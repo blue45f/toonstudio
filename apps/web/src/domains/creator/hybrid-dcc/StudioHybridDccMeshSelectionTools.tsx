@@ -158,7 +158,7 @@ export function StudioHybridDccMeshSelectionTools(props: Props) {
           <span className="self-center text-xs tabular-nums text-fg-3">현재 {componentSelection?.elementIds.length ?? 0}개 선택</span>
         </div>
         {saved && !savedMatches ? <p className="text-xs text-fg-3">{subStatusText("studio.subStatus.mesh.savedMismatch", "기억한 선택과 원본 버전 또는 모드가 달라 복원을 차단했어요.")}</p> : null}
-        <p className="text-[11px] leading-relaxed text-fg-3">캔버스: A 전체 · Alt+A 해제 · Ctrl+I 반전 · L 연결 · Ctrl+키패드 ± 확장/축소. 현재 연결 방식은 한 번에 최대 512개 변경을 지원하며 한도를 넘으면 일부만 선택하지 않고 중단해요.</p>
+        <p className="text-xs leading-relaxed text-fg-3">캔버스: A 전체 · Alt+A 해제 · Ctrl+I 반전 · L 연결 · Ctrl+키패드 ± 확장/축소. 현재 연결 방식은 한 번에 최대 512개 변경을 지원하며 한도를 넘으면 일부만 선택하지 않고 중단해요.</p>
         {error ? <p role="alert" className="text-xs text-fg-2">{error}</p> : null}
         {notice ? <p role="status" className="text-xs text-fg-2">{notice}</p> : null}
       </div>

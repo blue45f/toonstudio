@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { MyNewslettersPage, buildMyNewslettersCsv } from "./MyNewslettersPage";
+import { MyNewslettersPage } from "./MyNewslettersPage";
+import { buildMyNewslettersCsv } from "./my-newsletters-csv";
 import type { NewsletterSubscription } from "./newsletter-types";
 
 const storeMocks = vi.hoisted(() => ({

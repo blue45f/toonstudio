@@ -41,7 +41,7 @@
 }
 .eng-code__header { border-bottom: 1px solid var(--color-line); }
 .eng-code__label { color: var(--color-fg-2); }
-.eng-code__lang { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-fg-3); }
+.eng-code__lang { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-fg-3); }
 .eng-code__copy {
   display: inline-flex;
   align-items: center;
@@ -50,7 +50,7 @@
   border-radius: 999px;
   background: var(--color-card);
   padding: 3px 10px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-fg-2);
   cursor: pointer;
@@ -78,7 +78,7 @@
 }
 .eng-code__line:not(:has(.eng-code__no)) .eng-code__text { padding-left: 16px; }
 .eng-code__text { white-space: pre; }
-.eng-code__source { margin: 0; border-top: 1px solid var(--color-line); padding: 8px 16px; font-size: 0.72rem; color: var(--color-fg-3); }
+.eng-code__source { margin: 0; border-top: 1px solid var(--color-line); padding: 8px 16px; font-size: 0.75rem; color: var(--color-fg-3); }
 .eng-code__source code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--color-fg-2); }
 /* 구문 강조: 테마 색을 전경색 쪽으로 섞어 라이트·다크 모두에서 대비를 확보한다. */
 .eng-code .tok-comment { color: var(--color-fg-3); font-style: italic; }
@@ -129,7 +129,7 @@
 .eng-arch__p2p-frame { fill: color-mix(in oklab, var(--color-accent) 5%, transparent); stroke: color-mix(in oklab, var(--color-accent) 60%, var(--color-line)); stroke-width: 1.5; stroke-dasharray: 7 6; }
 .eng-arch__link { fill: none; stroke: var(--color-fg-3); stroke-width: 2; }
 .eng-arch__arrowhead { fill: var(--color-fg-3); }
-.eng-arch__link-label { fill: var(--color-fg-2); font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; }
+.eng-arch__link-label { fill: var(--color-fg-2); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; }
 
 /* 좁은 폭(모바일·세로 슬라이드)에서는 읽을 수 있는 목록으로 전환한다. 넓을 때는 스크린 리더 전용. */
 .eng-arch__list {
@@ -315,7 +315,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-card) 90%, transparent);
   color: var(--color-fg-2);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
@@ -349,6 +349,7 @@
 }
 .eng-dia-zoom::backdrop {
   background: rgb(5 5 16 / 0.72);
+  -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
 .eng-dia-zoom__close {

@@ -12,7 +12,7 @@
  */
 import "@/shared/ai/assist/ai-assist-i18n";
 
-import { Accessibility, LoaderCircle, RefreshCw, Sparkles, Square } from "lucide-react";
+import { Accessibility, LoaderCircle, RefreshCw, Compass, Square } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useState, type ClipboardEvent } from "react";
 
 import { ASSIST_PRESET_IDS, resolveAssistPreset, type AssistPresetId } from "@/shared/ai/assist/assist-effort-presets";
@@ -172,7 +172,7 @@ export function AssistAltTextDialog({ onClose }: AssistAltTextDialogProps) {
         <p id={hintId} role="alert" className="w-full text-sm text-fg">{t("aiAssist.managed.altTextOutcomeUnknown")}</p>
       ) : null}
       <button ref={runRef} type="button" className={ASSIST_PRIMARY_BUTTON} disabled={!canRun} aria-describedby={needHint || outcomeUnknown ? hintId : undefined} onClick={() => void run()}>
-        {running ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : draft ? <RefreshCw size={16} aria-hidden /> : <Sparkles size={16} aria-hidden />}
+        {running ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : draft ? <RefreshCw size={16} aria-hidden /> : <Compass size={16} aria-hidden />}
         {route.managed
           ? (draft && !running ? t("aiAssist.managed.altTextRerun") : t("aiAssist.managed.altTextRun"))
           : (draft && !running ? t("aiAssist.altText.rerun") : t("aiAssist.altText.run"))}
@@ -217,7 +217,7 @@ export function AssistAltTextDialog({ onClose }: AssistAltTextDialogProps) {
                   src={current.previewUrl}
                   alt={draft?.short.trim() || t("aiAssist.art.previewAlt")}
                   draggable={false}
-                  className="block h-auto max-h-[70dvh] w-auto max-w-full rounded-md bg-white"
+                  className="block h-auto max-h-[70dvh] w-auto max-w-full rounded-md bg-card"
                 />
               </div>
             )}

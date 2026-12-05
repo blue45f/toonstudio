@@ -57,23 +57,23 @@ export function EventCard({ event }: { event: MarketingEvent }) {
             {/* 오버레이 그라디언트 — 배지 행 가독성용 상단 스크림. 호버 시 심화 */}
             <motion.div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-transparent"
+              className="absolute inset-0 bg-gradient-to-b from-scrim/50 via-transparent to-transparent"
               variants={{ rest: { opacity: 0.7 }, hover: { opacity: 1 } }}
               transition={{ duration: 0.4 }}
             />
             {/* 배지 행 — 상태 칩 + 카운트다운 글로우 배지 */}
             <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2 sm:left-6 sm:top-6">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/55 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-on-scrim/25 bg-scrim/55 px-3 py-1 text-xs font-bold text-on-scrim backdrop-blur-sm">
                 <Gift size={13} aria-hidden="true" />
                 {t(EVENT_STATUS_I18N_KEY[status])}
               </span>
               {countdown ? (
                 <motion.span
                   className={cx(
-                    "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black",
+                    "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold",
                     countdown.urgent
                       ? "bg-warn text-on-accent shadow-[0_0_20px_3px_var(--color-warning-soft)]"
-                      : "border border-white/25 bg-black/55 text-white backdrop-blur-sm",
+                      : "border border-on-scrim/25 bg-scrim/55 text-on-scrim backdrop-blur-sm",
                   )}
                   animate={
                     countdown.urgent && animated ? { scale: [1, 1.1, 1] } : undefined
@@ -90,7 +90,7 @@ export function EventCard({ event }: { event: MarketingEvent }) {
                   )}
                 </motion.span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/55 px-3 py-1 text-xs font-semibold text-white/90 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-on-scrim/25 bg-scrim/55 px-3 py-1 text-xs font-semibold text-on-scrim/90 backdrop-blur-sm">
                   <CalendarDays size={13} aria-hidden="true" />
                   {event.endsAt
                     ? t("page.events.card.limited")
@@ -105,10 +105,10 @@ export function EventCard({ event }: { event: MarketingEvent }) {
             variants={{ rest: { y: 0 }, hover: { y: -6 } }}
             transition={{ duration: 0.35, ease: "easeOut" }}
           >
-            <p className="text-xs font-black tracking-[0.12em] text-fg-3">
+            <p className="text-xs font-bold tracking-[0.12em] text-fg-3">
               {text(event.eyebrow)}
             </p>
-            <h3 className="mt-2 font-display text-2xl font-black tracking-[-0.02em] text-fg sm:text-3xl">
+            <h3 className="mt-2 font-display text-2xl font-bold tracking-[-0.02em] text-fg sm:text-3xl">
               {text(event.title)}
             </h3>
             {periodStart ? (
@@ -126,7 +126,7 @@ export function EventCard({ event }: { event: MarketingEvent }) {
             <p className="mt-3 text-sm leading-7 text-fg-2 sm:text-base">
               {text(event.summary)}
             </p>
-            <p className="mt-4 inline-flex items-center gap-2 text-sm font-black text-accent">
+            <p className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-accent">
               {t("page.events.card.view")}
               <motion.span
                 aria-hidden="true"

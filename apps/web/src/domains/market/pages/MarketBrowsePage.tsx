@@ -479,12 +479,12 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             <>
               <div
                 data-testid="market-primary-filter-strip"
-                className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line pb-3"
+                className="flex flex-col gap-3 border-b border-line pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
               >
                 <div
                   aria-labelledby="market-work-family-title"
                   data-testid="market-work-family-strip"
-                  className="flex min-w-0 flex-1 flex-wrap items-center gap-2"
+                  className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1"
                 >
                   <h2 id="market-work-family-title" className="sr-only">
                     {t("소재 종류 선택", "Choose material family")}

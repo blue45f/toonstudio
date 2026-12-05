@@ -37,7 +37,7 @@ export function StudioBg3dLtLineDetailControls({
     <details className="group border-b border-line/70">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         정밀 선 검출
-        <span className="flex items-center gap-1 text-right text-[0.64rem] font-normal text-fg-3">
+        <span className="flex items-center gap-1 text-right text-xs font-normal text-fg-3">
           {suppressionOn ? "모서리 · 깊이 · 질감 · 내부선 억제 켬" : "모서리 · 깊이 · 질감 · 내부선 억제"}
           <ChevronDown className="shrink-0 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" size={13} aria-hidden />
         </span>

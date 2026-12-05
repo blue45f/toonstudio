@@ -1,4 +1,4 @@
-import { Boxes, Sparkles } from "lucide-react";
+import { Boxes, Compass } from "lucide-react";
 import { useId } from "react";
 
 import { preloadStudioBackground3D } from "../studio-background-3d-loader";
@@ -67,7 +67,7 @@ export function StudioInspectorSceneEditActions({
           data-inspector-priority="essential"
           className={sceneActionClass}
         >
-          <Sparkles size={14} className="shrink-0" aria-hidden />
+          <Compass size={14} className="shrink-0" aria-hidden />
           {bt("3D 캐릭터 재편집", "Edit 3D character")}
         </button>
       )}

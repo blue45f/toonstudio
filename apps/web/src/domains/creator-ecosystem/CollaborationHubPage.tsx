@@ -1,5 +1,5 @@
 import { restStatusText } from "../../shared/rest-status-i18n";
-import { Brush, Building2, CheckCircle2, Inbox, Search, Send, ShieldCheck, Sparkles } from "lucide-react";
+import { Brush, Building2, CheckCircle2, Inbox, Search, Send, ShieldCheck, Compass } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -357,7 +357,7 @@ export function CollaborationHubPage() {
       ) : null}
 
       <section hidden={activeScreen !== "creators"} className="rounded-2xl border border-line bg-panel p-5">
-        <h2 className="text-xl font-black">{bt("협업 가능한 작가", "Open for collaboration")}</h2>
+        <h2 className="text-xl font-bold">{bt("협업 가능한 작가", "Open for collaboration")}</h2>
         <p className="mt-2 text-sm text-fg-2">{bt("작가가 직접 공개하고 제안 유형을 선택한 프로필만 표시해요.", "Only profiles creators published themselves, with their chosen proposal types.")}</p>
         <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {creators.map((creator) => (
@@ -370,16 +370,16 @@ export function CollaborationHubPage() {
                 : "overflow-hidden rounded-2xl border border-line p-4 text-left hover:bg-raised"}
             >
               <CreatorArtBand creator={creator} />
-              <span className="font-black">{creator.name}</span>
+              <span className="font-bold">{creator.name}</span>
               <span className="mt-2 block text-xs leading-5 text-fg-3">{creator.note || bt("협업 제안을 받고 있어요.", "Accepting collaboration proposals.")}</span>
               <span className="mt-3 flex flex-wrap gap-1.5">
                 {creator.acceptedTypes.slice(0, 4).map((type) => (
-                  <span key={type} className="rounded-full bg-raised px-2 py-1 text-[11px]">
+                  <span key={type} className="rounded-full bg-raised px-2 py-1 text-xs">
                     {typeLabel(type)}
                   </span>
                 ))}
               </span>
-              <span className="mt-3 block text-[11px] text-fg-3">
+              <span className="mt-3 block text-xs text-fg-3">
                 {creator.acceptUnverified
                   ? bt("미인증 제안 허용", "Accepts unverified proposals")
                   : bt("인증 기업 제안만", "Verified businesses only")}
@@ -393,7 +393,7 @@ export function CollaborationHubPage() {
               <Search size={28} aria-hidden="true" />
             </span>
             <div>
-              <h3 className="text-lg font-black">{bt("아직 공개된 협업 가능 작가가 없어요", "No creators are listed yet")}</h3>
+              <h3 className="text-lg font-bold">{bt("아직 공개된 협업 가능 작가가 없어요", "No creators are listed yet")}</h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-fg-2">
                 {bt(
                   "작가님이 먼저 프로필을 공개하면 제안이 시작돼요. 제안 수신 설정에서 협업 가능 목록에 올라가 보세요.",
@@ -403,7 +403,7 @@ export function CollaborationHubPage() {
             </div>
             {userId ? (
               <a href="#collab-preference" className={`${BUTTON} bg-accent text-on-accent`}>
-                <Sparkles size={16} className="mr-1" aria-hidden="true" />
+                <Compass size={16} className="mr-1" aria-hidden="true" />
                 {bt("프로필 공개 설정하기", "Publish my profile")}
               </a>
             ) : null}
@@ -416,7 +416,7 @@ export function CollaborationHubPage() {
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <Brush size={20} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
             <div className="min-w-0">
-              <h2 id="collab-canvas-title" className="text-xl font-black">{bt("실시간 공동 캔버스", "Live co-drawing canvas")}</h2>
+              <h2 id="collab-canvas-title" className="text-xl font-bold">{bt("실시간 공동 캔버스", "Live co-drawing canvas")}</h2>
               <p className="mt-1 text-sm leading-6 text-fg-2">
                 {bt(
                   "제안을 주고받기 전에, 같은 캔버스에서 함께 그려 보세요. 캔버스를 열면 라이브 세션이 시작되고, 열린 화면의 주소를 동료에게 보내면 같은 캔버스에 바로 들어와요.",
@@ -437,7 +437,7 @@ export function CollaborationHubPage() {
           <article hidden={activeScreen !== "settings"} className="rounded-2xl border border-line bg-panel p-5">
             <div className="flex items-center gap-2">
               <Inbox size={20} className="text-accent" aria-hidden="true" />
-              <h2 className="text-xl font-black">{bt("작가 제안 수신 설정", "Creator proposal settings")}</h2>
+              <h2 className="text-xl font-bold">{bt("작가 제안 수신 설정", "Creator proposal settings")}</h2>
             </div>
             <label className="mt-5 flex items-center gap-3 text-sm font-semibold">
               <input
@@ -491,7 +491,7 @@ export function CollaborationHubPage() {
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Building2 size={20} className="text-accent" aria-hidden="true" />
-                <h2 className="text-xl font-black">{bt("기업 · 단체 인증", "Business · organization verification")}</h2>
+                <h2 className="text-xl font-bold">{bt("기업 · 단체 인증", "Business · organization verification")}</h2>
               </div>
               <span className="rounded-full bg-raised px-3 py-1 text-xs font-bold">
                 {bt(VERIFICATION_KO[business.verificationStatus], VERIFICATION_EN[business.verificationStatus])}
@@ -556,7 +556,7 @@ export function CollaborationHubPage() {
         <section hidden={activeScreen !== "proposal"} className="rounded-2xl border border-line bg-panel p-5">
           <div className="flex items-center gap-2">
             <Send size={20} className="text-accent" aria-hidden="true" />
-            <h2 className="text-xl font-black">{bt(`${selectedCreator.name}에게 구조화된 제안 보내기`, `Send a structured proposal to ${selectedCreator.name}`)}</h2>
+            <h2 className="text-xl font-bold">{bt(`${selectedCreator.name}에게 구조화된 제안 보내기`, `Send a structured proposal to ${selectedCreator.name}`)}</h2>
           </div>
           <div className="mt-5 grid gap-3 md:grid-cols-2">
             <select
@@ -688,14 +688,14 @@ function ProposalList({
   const verificationLabel = (status: BusinessVerificationStatus) => bt(VERIFICATION_KO[status], VERIFICATION_EN[status]);
   return (
     <article hidden={hidden} className="rounded-2xl border border-line bg-panel p-5">
-      <h2 className="text-xl font-black">{title}</h2>
+      <h2 className="text-xl font-bold">{title}</h2>
       <div className="mt-4 space-y-3">
         {items.map((item) => (
           <div key={item.id} className="rounded-xl border border-line p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="text-xs font-bold text-accent">{typeLabel(item.type)}</p>
-                <h3 className="mt-1 font-black">{item.title}</h3>
+                <h3 className="mt-1 font-bold">{item.title}</h3>
               </div>
               <span className="rounded-full bg-raised px-2.5 py-1 text-xs font-bold">
                 {statusLabel(item.status)}
@@ -736,7 +736,7 @@ function ProposalList({
               {emptyArt === "inbox" ? <Inbox size={26} aria-hidden="true" /> : <Send size={26} aria-hidden="true" />}
             </span>
             <div>
-              <h3 className="font-black">
+              <h3 className="font-bold">
                 {emptyArt === "inbox"
                   ? bt("받은 제안이 아직 없어요", "No proposals received yet")
                   : bt("보낸 제안이 아직 없어요", "No proposals sent yet")}

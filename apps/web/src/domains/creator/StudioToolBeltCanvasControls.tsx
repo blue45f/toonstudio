@@ -114,7 +114,7 @@ export const StudioToolBeltCanvasControls = memo(function StudioToolBeltCanvasCo
           />
         </button>
       </StudioToolBeltHintTarget>
-      <span className="w-9 text-center text-[0.62rem] font-bold tabular-nums text-fg-3">
+      <span className="w-9 text-center text-xs font-bold tabular-nums text-fg-3">
         {Math.round(zoom * 100)}%
       </span>
       <StudioToolBeltHintTarget
@@ -143,7 +143,7 @@ export const StudioToolBeltCanvasControls = memo(function StudioToolBeltCanvasCo
         <button
           type="button"
           onClick={setActualPixelView}
-          className={cn(toolBtn(false), "h-8 gap-1 px-1.5 text-[0.62rem] font-semibold")}
+          className={cn(toolBtn(false), "h-8 gap-1 px-1.5 text-xs font-semibold")}
           aria-label={hints.actualSize.title}
         >
           <Ruler
@@ -159,7 +159,7 @@ export const StudioToolBeltCanvasControls = memo(function StudioToolBeltCanvasCo
         <button
           type="button"
           onClick={onFitCanvasToWidth}
-          className={cn(toolBtn(false), "h-8 gap-1 px-1.5 text-[0.62rem] font-semibold")}
+          className={cn(toolBtn(false), "h-8 gap-1 px-1.5 text-xs font-semibold")}
           aria-label={hints.fitWidth.title}
         >
           <LayoutTemplate
@@ -175,7 +175,7 @@ export const StudioToolBeltCanvasControls = memo(function StudioToolBeltCanvasCo
         <button
           type="button"
           onClick={resetView}
-          className={cn(toolBtn(false), "h-8 gap-1 px-1.5 text-[0.62rem] font-semibold")}
+          className={cn(toolBtn(false), "h-8 gap-1 px-1.5 text-xs font-semibold")}
           aria-label={hints.resetView.title}
         >
           <RotateCcw
@@ -204,7 +204,7 @@ export const StudioToolBeltCanvasControls = memo(function StudioToolBeltCanvasCo
           aria-pressed={isWorkspaceWideMode}
           className={cn(
             toolBtn(isWorkspaceWideMode),
-            "h-8 gap-1 px-1.5 text-[0.62rem] font-semibold disabled:cursor-not-allowed disabled:opacity-45",
+            "h-8 gap-1 px-1.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-45",
           )}
           aria-label={
             isWorkspaceWideMode
@@ -228,7 +228,7 @@ export const StudioToolBeltCanvasControls = memo(function StudioToolBeltCanvasCo
           type="button"
           onClick={toggleMaximize}
           aria-pressed={maximized}
-          className={cn(toolBtn(maximized), "h-8 gap-1 px-1.5 text-[0.62rem] font-semibold")}
+          className={cn(toolBtn(maximized), "h-8 gap-1 px-1.5 text-xs font-semibold")}
           aria-label={maximized ? hints.restoreWindow.title : hints.maximizeWindow.title}
         >
           {maximized ? (
@@ -261,7 +261,7 @@ export const StudioToolBeltCanvasControls = memo(function StudioToolBeltCanvasCo
           type="button"
           onClick={toggleFullscreen}
           aria-pressed={isFullscreen}
-          className={cn(toolBtn(isFullscreen), "h-8 gap-1 px-1.5 text-[0.62rem] font-semibold")}
+          className={cn(toolBtn(isFullscreen), "h-8 gap-1 px-1.5 text-xs font-semibold")}
           aria-label={isFullscreen ? hints.exitFullscreen.title : hints.fullscreen.title}
         >
           {isFullscreen ? (
@@ -292,7 +292,7 @@ export const StudioToolBeltCanvasControls = memo(function StudioToolBeltCanvasCo
           type="button"
           onClick={enterCanvasOnlyMode}
           aria-pressed={canvasOnlyMode}
-          className={cn(toolBtn(canvasOnlyMode), "h-8 gap-1 px-1.5 text-[0.62rem] font-semibold")}
+          className={cn(toolBtn(canvasOnlyMode), "h-8 gap-1 px-1.5 text-xs font-semibold")}
           aria-label={hints.canvasOnly.title}
         >
           <MonitorUp

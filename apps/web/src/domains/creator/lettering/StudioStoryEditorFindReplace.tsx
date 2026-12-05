@@ -19,7 +19,7 @@ import {
   ReplaceAll,
   RotateCcw,
   Search,
-  Sparkles,
+  Compass,
   X,
 } from "lucide-react";
 import {
@@ -399,7 +399,7 @@ export function StudioStoryEditorFindReplace({
                 FOCUS_RING,
               )}
             >
-              <Sparkles size={13} aria-hidden />
+              <Compass size={13} aria-hidden />
               <span>캔버스 말풍선 레이어 즉시 주입</span>
             </button>
             <button
@@ -691,7 +691,7 @@ export function StudioStoryEditorFindReplace({
                       : "border-transparent bg-panel text-fg-2 hover:bg-raised hover:text-fg",
                   )}
                 >
-                  <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-fg-2">
+                  <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg-2">
                     {match.pageIndex + 1}p
                   </span>
                   <span className="min-w-0 flex-1 truncate">
@@ -702,7 +702,7 @@ export function StudioStoryEditorFindReplace({
                     {excerpt.after}
                   </span>
                   {match.locked ? (
-                    <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] text-warn">
+                    <span className="inline-flex shrink-0 items-center gap-0.5 text-xs text-warn">
                       <Lock size={11} aria-hidden /> 잠김
                     </span>
                   ) : null}
@@ -751,7 +751,7 @@ export function StudioStoryEditorFindReplace({
                 FOCUS_RING,
               )}
             >
-              <Sparkles size={14} aria-hidden />
+              <Compass size={14} aria-hidden />
               <span>대본으로 컷·말풍선 시드</span>
             </button>
             {lastSeedResult ? (

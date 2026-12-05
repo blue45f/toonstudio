@@ -313,7 +313,7 @@ export function ConnectedAccountsSettings({ userId }: { userId: string | null })
           );
         })}
       </div>
-      <p className="text-[0.72rem] leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3">
         {translateCurrentStaticSourceText("domains.account.ConnectedAccountsSettings", "ko", "연결 해제 시 보안을 위해 모든 기기에서 로그아웃돼요. 다른 로그인 수단이 하나 이상 있어야 해제할 수 있어요.")}</p>
     </div>
   );

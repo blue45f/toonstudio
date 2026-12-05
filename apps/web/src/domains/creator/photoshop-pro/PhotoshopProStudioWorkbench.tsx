@@ -4,7 +4,7 @@
  * StudioImageAdjustmentsPanel에서 React.lazy로 지연 마운트된다.
  */
 
-import { Layers, Palette, RotateCcw, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Layers, Palette, RotateCcw, SlidersHorizontal, Compass } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import { runStudioRasterDataUrlProcessor } from "../filter/studio-raster-dataurl-runner";
@@ -208,11 +208,11 @@ export function PhotoshopProStudioWorkbench({
       <header className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-xs font-bold text-fg">포토샵 프로 랩</h3>
-          <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
+          <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
             전문 보정 기능을 쉬운 말로 모았어요. 먼저 프리셋을 고른 뒤 필요한 슬라이더만 다듬어 보세요.
           </p>
         </div>
-        <span className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-[0.65rem] font-semibold tabular-nums text-fg-2">
+        <span className="shrink-0 rounded-md border border-line bg-card px-2 py-1 text-xs font-semibold tabular-nums text-fg-2">
           활성 효과 {activeFxCount}개
         </span>
       </header>
@@ -237,7 +237,7 @@ export function PhotoshopProStudioWorkbench({
               disabled={controlsLocked}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                BTN_BASE, "px-2 text-[0.72rem]",
+                BTN_BASE, "px-2 text-xs",
                 isSelected ? "border-accent bg-accent-soft/75 text-fg" : "border-line bg-card text-fg-2 hover:bg-raised",
               )}
             >
@@ -255,7 +255,7 @@ export function PhotoshopProStudioWorkbench({
               <button key={preset.id} type="button" disabled={controlsLocked} title={preset.description}
                 onClick={() => { setFxStack(preset.stack); setStatusNote(`‘${preset.label}’ 구성을 불러왔어요.`); }}
                 className={BTN_SECONDARY}>
-                <Sparkles size={13} aria-hidden />
+                <Compass size={13} aria-hidden />
                 {preset.label}
               </button>
             ))}
@@ -287,7 +287,7 @@ export function PhotoshopProStudioWorkbench({
               <button key={swatch.id} type="button" disabled={controlsLocked} aria-pressed={selectedSwatchId === swatch.id}
                 onClick={() => applySwatchToActiveFx(swatch.color, swatch.id)}
                 className={cn(
-                  BTN_BASE, "px-2 text-[0.68rem]",
+                  BTN_BASE, "px-2 text-xs",
                   selectedSwatchId === swatch.id ? "border-accent bg-accent-soft/65 text-fg" : "border-line bg-card text-fg-2 hover:bg-raised",
                 )}>
                 {swatch.label}

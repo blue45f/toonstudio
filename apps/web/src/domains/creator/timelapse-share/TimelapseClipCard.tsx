@@ -132,7 +132,7 @@ export function TimelapseClipDetailModal({
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto bg-black">
+        <div className="min-h-0 flex-1 overflow-y-auto bg-scrim">
           {objectUrl ? (
             <video
               src={objectUrl}
@@ -216,16 +216,16 @@ export function TimelapseClipCard({ clip }: { readonly clip: TimelapseSharedClip
               <Play size={28} aria-hidden />
             </span>
           )}
-          <span className="absolute inset-0 grid place-items-center bg-black/0 transition-colors group-hover:bg-black/25">
-            <span className="grid size-12 place-items-center rounded-full bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100">
+          <span className="absolute inset-0 grid place-items-center bg-scrim/0 transition-colors group-hover:bg-scrim/25">
+            <span className="grid size-12 place-items-center rounded-full bg-scrim/55 text-on-scrim opacity-0 transition-opacity group-hover:opacity-100">
               <Play size={20} aria-hidden className="translate-x-[1px]" />
             </span>
           </span>
-          <span className="numeral absolute bottom-2 right-2 rounded-md bg-black/65 px-1.5 py-0.5 text-[0.68rem] font-semibold text-white">
+          <span className="numeral absolute bottom-2 right-2 rounded-md bg-scrim/65 px-1.5 py-0.5 text-xs font-semibold text-on-scrim">
             {formatSeconds(clip.durationSec)}
           </span>
           {clip.watermark && (
-            <span className="absolute left-2 top-2 rounded-md bg-black/55 px-1.5 py-0.5 text-[0.62rem] font-semibold text-white">
+            <span className="absolute left-2 top-2 rounded-md bg-scrim/55 px-1.5 py-0.5 text-xs font-semibold text-on-scrim">
               {b("툰스튜디오", "Toonstudio")}
             </span>
           )}

@@ -194,7 +194,7 @@ export function HiringPositionsPage() {
         <span className="text-xs font-extrabold text-fg">
           {bt("ArtStation · Wantedly · Contra · 크레페 · KOCCA 표준 직무 단가 & 3단계 에스크로 계산기", "ArtStation / Wantedly / Contra / Crepe / KOCCA Standard Rate & 3-Stage Escrow Calculator")}
         </span>
-        <span data-testid="hiring-rea-rate-escrow-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-accent">
+        <span data-testid="hiring-rea-rate-escrow-status" className="rounded-full bg-accent/15 px-2.5 py-0.5 font-mono text-xs font-bold text-accent">
           {bt(`${cutCountBudget}컷 총액 ${episodeTotalKrw.toLocaleString("ko-KR")}원 · 착수30%(${(episodeTotalKrw * 0.3).toLocaleString("ko-KR")}원)/검수30%/납품40%`, `${cutCountBudget} cuts total ${episodeTotalKrw.toLocaleString("en-US")} KRW · 30%/30%/40% Escrow`)}
         </span>
       </div>

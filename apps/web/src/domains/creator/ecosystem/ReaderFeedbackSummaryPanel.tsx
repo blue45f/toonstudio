@@ -1,4 +1,4 @@
-import { AlertTriangle, ClipboardPaste, FileUp, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, ClipboardPaste, FileUp, RefreshCw, Compass, Trash2 } from "lucide-react";
 import { useId, useMemo, useReducer, useRef, useState, type ChangeEvent } from "react";
 import { Link } from "react-router-dom";
 
@@ -133,7 +133,7 @@ export function ReaderFeedbackSummaryPanel() {
 
   return (
     <section aria-labelledby={`${uid}-heading`} className="mt-8 border-t border-line pt-8">
-      <h3 id={`${uid}-heading`} className="text-xl font-black text-fg">{bt("회차별 독자 피드백 요약", "Reader feedback summary by episode")}</h3>
+      <h3 id={`${uid}-heading`} className="text-xl font-bold text-fg">{bt("회차별 독자 피드백 요약", "Reader feedback summary by episode")}</h3>
       <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
         {bt(
           "독자가 내보낸 응답 파일을 여러 개 한꺼번에 가져와 합칩니다. 같은 응답은 한 번만 세요. 가져온 내용은 이 화면에서만 쓰고 서버로 보내거나 저장하지 않아요.",
@@ -142,7 +142,7 @@ export function ReaderFeedbackSummaryPanel() {
       </p>
 
       <aside aria-label={bt("해석할 때 주의할 점", "Cautions when reading the results")} className="mt-4 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm leading-6 text-fg">
-        <p className="flex items-center gap-2 font-black"><AlertTriangle size={16} aria-hidden /> {bt("읽기 전에", "Before you read")}</p>
+        <p className="flex items-center gap-2 font-bold"><AlertTriangle size={16} aria-hidden /> {bt("읽기 전에", "Before you read")}</p>
         <ul className="mt-1 list-disc space-y-1 pl-5">
           <li>{bt("파일을 보내 준 독자만의 응답이에요(자체 선택). 읽은 사람 전체를 대표하지 않아요.", "These are only readers who chose to send a file (self-selected). They don't represent everyone who read it.")}</li>
           <li>{bt("끝까지 읽지 않은 독자는 응답하지 않았을 수 있어서, 멈춘 곳이 실제보다 적게 보일 수 있어요.", "Readers who didn't finish may not have responded, so drop-off can look smaller than it is.")}</li>
@@ -160,7 +160,7 @@ export function ReaderFeedbackSummaryPanel() {
           <ClipboardPaste size={16} aria-hidden /> {bt("붙여넣어 가져오기", "Paste to import")}
         </button>
         {state.responses.length === 0 ? (
-          <button type="button" className={RF_BUTTON} onClick={loadExample}><Sparkles size={16} aria-hidden /> {bt("예시 응답으로 체험하기", "Try with example responses")}</button>
+          <button type="button" className={RF_BUTTON} onClick={loadExample}><Compass size={16} aria-hidden /> {bt("예시 응답으로 체험하기", "Try with example responses")}</button>
         ) : (
           <button type="button" className={RF_BUTTON} onClick={clearImported}><Trash2 size={16} aria-hidden /> {bt("가져온 응답 비우기", "Clear imported responses")}</button>
         )}
@@ -192,7 +192,7 @@ export function ReaderFeedbackSummaryPanel() {
       {state.reports.length > 0 ? (
         <div className="mt-3">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-sm font-black text-fg">{bt("가져오기 결과", "Import results")}</h4>
+            <h4 className="text-sm font-bold text-fg">{bt("가져오기 결과", "Import results")}</h4>
             <button type="button" className={RF_BUTTON} onClick={() => dispatch({ type: "dismiss-reports" })}>{bt("결과 닫기", "Dismiss")}</button>
           </div>
           <ul className="mt-2 space-y-2">
@@ -215,7 +215,7 @@ export function ReaderFeedbackSummaryPanel() {
 
       {state.responses.length === 0 && !loading ? (
         <div className="mt-6 border-t border-line pt-6">
-          <h4 className="text-sm font-black text-fg">{bt("아직 가져온 응답이 없어요", "No responses imported yet")}</h4>
+          <h4 className="text-sm font-bold text-fg">{bt("아직 가져온 응답이 없어요", "No responses imported yet")}</h4>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-6 text-fg-2">
             <li>
               {bt("독자에게 패키지 파일을 보내고 독자용 화면(/studio/ecosystem/viewer)을 알려 주세요.", "Send readers the package file and point them to the reader screen (/studio/ecosystem/viewer).")}{" "}
@@ -232,7 +232,7 @@ export function ReaderFeedbackSummaryPanel() {
         <div className="mt-6 space-y-6">
           {groups.length > 1 ? (
             <div>
-              <h4 className="text-sm font-black text-fg">{bt("회차 비교", "Compare episodes")}</h4>
+              <h4 className="text-sm font-bold text-fg">{bt("회차 비교", "Compare episodes")}</h4>
               <div className="mt-2 max-h-72 overflow-auto">
                 <table className="w-full min-w-[34rem] text-left text-sm">
                   <caption className="sr-only">{bt("회차별 응답 수와 평균. 회차 이름을 누르면 아래에 자세한 요약이 나와요.", "Responses and averages per episode. Select an episode name to see its details below.")}</caption>

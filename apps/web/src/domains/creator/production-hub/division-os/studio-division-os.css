@@ -5,7 +5,7 @@
   --divos-warn: var(--color-warn, oklch(0.76 0.16 78));
   --divos-bad: var(--color-bad, oklch(0.63 0.21 26));
   --divos-info: var(--color-cool, oklch(0.69 0.14 225));
-  --divos-accent: var(--color-accent, oklch(0.62 0.18 272));
+  --divos-accent: var(--color-accent, oklch(0.62 0.18 245));
   position: relative;
   min-width: 0;
   max-width: 100%;

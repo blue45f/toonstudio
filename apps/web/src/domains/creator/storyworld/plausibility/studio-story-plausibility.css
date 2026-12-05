@@ -355,7 +355,7 @@
   display: grid;
   gap: 3px;
   color: var(--pl-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .plausibility-filters select,
@@ -414,7 +414,7 @@
 
 .plausibility-group > h3 small {
   color: var(--pl-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -469,7 +469,7 @@
 
 .plausibility-row__meta {
   color: var(--pl-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .plausibility-badge {
@@ -480,7 +480,7 @@
   border-radius: 999px;
   padding: 1px 8px;
   color: var(--pl-text);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 650;
   line-height: 1.6;
   white-space: nowrap;
@@ -547,7 +547,7 @@
 .plausibility-detail h4 {
   margin-bottom: 4px;
   color: var(--pl-muted);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -637,7 +637,7 @@
 
 .plausibility-options small {
   color: var(--pl-muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .plausibility-disposition {

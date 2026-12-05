@@ -4,7 +4,7 @@
  * 3D: searchable catalog (primitives / props / scene templates) → openTarget routing.
  */
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
-import { Box, Eye, Grip, MessageCircle, MousePointer2, Search, Sparkles, Star, X } from "lucide-react";
+import { Box, Eye, Grip, MessageCircle, MousePointer2, Search, Compass, Star, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactElement } from "react";
 
 import { queryStudioCatalog, type StudioCatalogOrientation, type StudioCatalogSort } from "./catalog/studio-catalog-query";
@@ -281,12 +281,12 @@ export function StudioElementsPanel({
       data-studio-ui-preferences-authority={preferenceAuthority}
     >
       <div className="flex items-start gap-2 rounded-lg border border-line bg-card px-2 py-1.5">
-        <Sparkles size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+        <Compass size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden />
         <div className="min-w-0">
-          <p className="text-[0.72rem] font-semibold text-fg">
+          <p className="text-xs font-semibold text-fg">
             {surface === "object3d" ? "요소 · 3D 오브젝트" : "요소 · 도형"}
           </p>
-          <p className="text-[0.62rem] leading-snug text-fg-3">
+          <p className="text-xs leading-snug text-fg-3">
             {surface === "object3d"
               ? "기본 입체, 소품, 씬 템플릿을 찾아 BG3D나 VRM 도구로 바로 열어요."
               : "고급 도형, 컷 패널, 효과음, 효과선, 배경 패턴을 찾아 바로 배치해요."}
@@ -307,7 +307,7 @@ export function StudioElementsPanel({
             aria-selected={surface === "vector"}
             onClick={() => setSurface("vector")}
             className={cn(
-              "min-h-10 min-h-11 rounded-lg text-[0.64rem] font-semibold",
+              "min-h-10 min-h-11 rounded-lg text-xs font-semibold",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               surface === "vector"
@@ -323,7 +323,7 @@ export function StudioElementsPanel({
             aria-selected={surface === "object3d"}
             onClick={() => setSurface("object3d")}
             className={cn(
-              "inline-flex min-h-10 min-h-11 items-center justify-center gap-1 rounded-lg text-[0.64rem] font-semibold",
+              "inline-flex min-h-10 min-h-11 items-center justify-center gap-1 rounded-lg text-xs font-semibold",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               surface === "object3d"
@@ -338,14 +338,14 @@ export function StudioElementsPanel({
       ) : null}
 
       {preferenceAuthority === "memory-only" ? (
-        <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2 py-1 text-[0.62rem] text-fg-2">
+        <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2 py-1 text-xs text-fg-2">
           최근 요소는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요.
         </p>
       ) : null}
 
       <div
         id={placementHelpId}
-        className="grid grid-cols-2 gap-1 rounded-xl border border-accent/20 bg-accent-soft/35 p-1.5 text-[0.58rem] leading-snug text-fg-2"
+        className="grid grid-cols-2 gap-1 rounded-xl border border-accent/20 bg-accent-soft/35 p-1.5 text-xs leading-snug text-fg-2"
       >
         <span className="flex min-h-11 items-center gap-1.5 rounded-lg bg-panel/65 px-2">
           <MousePointer2 size={12} className="shrink-0 text-accent" aria-hidden />
@@ -362,7 +362,7 @@ export function StudioElementsPanel({
           type="button"
           onClick={onOpenBubbles}
           className={cn(
-            "flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-line bg-card px-2.5 text-left text-[0.66rem] text-fg-2 hover:border-accent/45 hover:bg-raised",
+            "flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-line bg-card px-2.5 text-left text-xs text-fg-2 hover:border-accent/45 hover:bg-raised",
             STUDIO_EASE,
             STUDIO_FOCUS_RING
           )}
@@ -371,7 +371,7 @@ export function StudioElementsPanel({
             <MessageCircle size={14} className="shrink-0 text-accent" aria-hidden />
             <span>
               <strong className="block font-semibold text-fg">편집 가능한 말풍선</strong>
-              <span className="block text-[0.58rem] text-fg-3">대사·꼬리·모양은 전용 도구에서</span>
+              <span className="block text-xs text-fg-3">대사·꼬리·모양은 전용 도구에서</span>
             </span>
           </span>
           <span className="shrink-0 font-semibold text-accent">열기 →</span>
@@ -423,7 +423,7 @@ export function StudioElementsPanel({
               aria-selected={objectFamily === "all"}
               onClick={() => setObjectFamily("all")}
               className={cn(
-                "min-h-10 min-h-11 shrink-0 rounded-full border px-2.5 text-[0.64rem] font-medium pointer-coarse:min-h-11",
+                "min-h-10 min-h-11 shrink-0 rounded-full border px-2.5 text-xs font-medium pointer-coarse:min-h-11",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 objectFamily === "all"
@@ -441,7 +441,7 @@ export function StudioElementsPanel({
                 aria-selected={objectFamily === family.id}
                 onClick={() => setObjectFamily(family.id)}
                 className={cn(
-                  "min-h-10 min-h-11 shrink-0 rounded-full border px-2.5 text-[0.64rem] font-medium pointer-coarse:min-h-11",
+                  "min-h-10 min-h-11 shrink-0 rounded-full border px-2.5 text-xs font-medium pointer-coarse:min-h-11",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   objectFamily === family.id
@@ -454,7 +454,7 @@ export function StudioElementsPanel({
               </button>
             ))}
           </div>
-          <p className="text-[0.64rem] font-medium text-fg-3" role="status" aria-live="polite">
+          <p className="text-xs font-medium text-fg-3" role="status" aria-live="polite">
             {objectFamily === "all"
               ? "전체 3D"
               : objectFamilies.find((family) => family.id === objectFamily)?.label}
@@ -469,7 +469,7 @@ export function StudioElementsPanel({
             {objectItems.length === 0 ? (
               <div className="col-span-2 flex h-24 flex-col items-center justify-center rounded-lg border border-dashed border-line text-center">
                 <p className="text-xs font-semibold text-fg-2">{r3c07StatusText("studio.panelStatus.r3c07.elements.searchEmpty", "검색 결과가 없어요")}</p>
-                <p className="mt-1 text-[0.62rem] text-fg-3">
+                <p className="mt-1 text-xs text-fg-3">
                   ‘검’, ‘교실’, ‘상자’처럼 소품·씬·도형 이름으로 찾아보세요.
                 </p>
               </div>
@@ -496,9 +496,9 @@ export function StudioElementsPanel({
                     <img src={item.thumbnailUrl} alt="" loading="lazy" decoding="async" draggable={false}
                       className={cn("mb-1 h-20 w-full shrink-0 rounded-md bg-raised", item.bundledEnvironmentId ? "object-cover" : "object-contain")} />
                   )}
-                  <span className="text-[0.68rem] font-semibold text-fg">{item.label}</span>
-                  <span className="text-[0.55rem] text-fg-3">{item.familyLabel}</span>
-                  <span className="inline-flex w-full items-center justify-between gap-1 text-[0.52rem] font-medium text-accent">
+                  <span className="text-xs font-semibold text-fg">{item.label}</span>
+                  <span className="text-xs text-fg-3">{item.familyLabel}</span>
+                  <span className="inline-flex w-full items-center justify-between gap-1 text-xs font-medium text-accent">
                     <span>
                       {item.openTarget === "vrm-poser"
                         ? "VRM 포저 열기"
@@ -546,7 +546,7 @@ export function StudioElementsPanel({
                 aria-controls={resultsId}
                 onClick={() => setCategory(chip.id)}
                 className={cn(
-                  "min-h-10 min-h-11 shrink-0 rounded-full border px-2.5 text-[0.64rem] font-medium pointer-coarse:min-h-11",
+                  "min-h-10 min-h-11 shrink-0 rounded-full border px-2.5 text-xs font-medium pointer-coarse:min-h-11",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   category === chip.id
@@ -561,7 +561,7 @@ export function StudioElementsPanel({
 
           {recentItems.length > 0 && !query && !favoritesOnly ? (
             <>
-              <p className="text-[0.64rem] font-medium text-fg-3">최근 사용</p>
+              <p className="text-xs font-medium text-fg-3">최근 사용</p>
               <div className="studio-catalog-grid" data-view="compact">
                 {recentItems.slice(0, 8).map((item) => (
                   <ElementTile
@@ -579,7 +579,7 @@ export function StudioElementsPanel({
             </>
           ) : null}
 
-          <p className="text-[0.64rem] font-medium text-fg-3" role="status" aria-live="polite">
+          <p className="text-xs font-medium text-fg-3" role="status" aria-live="polite">
             {category === "all" ? "전체 요소" : STUDIO_ELEMENT_CATEGORY_CHIPS.find((c) => c.id === category)?.label}
             <span className="ml-1 tabular-nums text-fg-3/80">{items.length}개</span>
           </p>

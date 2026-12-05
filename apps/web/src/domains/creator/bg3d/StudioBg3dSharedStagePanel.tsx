@@ -173,7 +173,7 @@ export function StudioBg3dSharedStagePanel({
     <>
       <div
         className={cx(
-          "mb-4 rounded-xl border px-3 py-2.5 text-[0.68rem] leading-relaxed",
+          "mb-4 rounded-xl border px-3 py-2.5 text-xs leading-relaxed",
           resolution.phase === "ready"
             ? "border-success/35 bg-success/10 text-success"
             : resolution.phase === "live-update"
@@ -192,7 +192,7 @@ export function StudioBg3dSharedStagePanel({
         >
           <div className="flex items-center justify-between gap-2">
             <p className="font-bold">공유 3D 장면</p>
-            <span className="rounded-md border border-current/25 px-1.5 py-0.5 text-[0.62rem] font-bold">
+            <span className="rounded-md border border-current/25 px-1.5 py-0.5 text-xs font-bold">
               {statusCopy.label}
             </span>
           </div>
@@ -313,7 +313,7 @@ export function StudioBg3dSharedStagePanel({
             다른 배경에서도 쓰는 캐릭터 {charactersLinkedToOtherBackgroundCount}명을 이 배경에 그대로 재사용할 수 있어요. 여기서 바꾼 위치와 방향은 이 배경에만 저장돼요.
           </p>
         ) : null}
-        <p className="mt-2 text-[0.65rem] text-fg-3">
+        <p className="mt-2 text-xs text-fg-3">
           {mutationKind === "unlink"
             ? materializationKind === "detached-editable-composite"
               ? "컬러, 톤, 선을 한 이미지로 합치고 공유 연결만 끊어요. 캐릭터 원본은 정확히 복원되고, 배경 3D 원본은 남아 나중에 다시 편집할 수 있어요. 한 번의 실행 취소로 되돌릴 수 있어요."

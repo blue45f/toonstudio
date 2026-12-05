@@ -29,12 +29,12 @@ export function AssistBudgetMeter({ className, showUsage = true }: { readonly cl
         </p>
       ) : null}
       {usage.unconfirmedRequests > 0 ? (
-        <p className="text-[0.6875rem] text-fg-3" data-claude-unconfirmed="true">
+        <p className="text-xs text-fg-3" data-claude-unconfirmed="true">
           {t("aiAssist.budget.unconfirmed", { count: usage.unconfirmedRequests, cost: formatAssistUsd(usage.unconfirmedUsd) })}
         </p>
       ) : null}
       {limitUsd === null || percent === null ? (
-        <p className="text-[0.6875rem] text-fg-3">{t("aiAssist.budget.none")}</p>
+        <p className="text-xs text-fg-3">{t("aiAssist.budget.none")}</p>
       ) : (
         <>
           <div
@@ -48,7 +48,7 @@ export function AssistBudgetMeter({ className, showUsage = true }: { readonly cl
           >
             <div className={cn("h-full rounded-full transition-[width] motion-reduce:transition-none", high ? "bg-warn" : "bg-accent")} style={{ width: `${percent}%` }} />
           </div>
-          <p className={cn("text-[0.6875rem]", high ? "font-semibold text-warn" : "text-fg-3")}>
+          <p className={cn("text-xs", high ? "font-semibold text-warn" : "text-fg-3")}>
             {t("aiAssist.budget.progress", { limit: formatAssistUsd(limitUsd), percent, spent: formatAssistUsd(usage.estimatedUsd) })}
           </p>
         </>

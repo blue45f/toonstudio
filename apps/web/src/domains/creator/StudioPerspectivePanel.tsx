@@ -5,7 +5,7 @@
  * - 독립 눈높이(수평선) 잠금 및 정렬
  * - 3D 카메라 구도(Yaw/Pitch/FOV·1/2/3점 프리셋) → 2D 소실점·수평선 동기화
  */
-import { Camera, Magnet, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Camera, Magnet, Plus, Compass, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 
 import {
@@ -236,7 +236,7 @@ export function StudioPerspectivePanel({
         data-studio-perspective-snap-status="true"
         data-snap-engaged={snapStatus.snapEngaged ? "true" : "false"}
         className={cn(
-          "flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[0.68rem]",
+          "flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs",
           snapStatus.snapEngaged
             ? "border-accent/45 bg-accent/10 text-accent"
             : active
@@ -249,7 +249,7 @@ export function StudioPerspectivePanel({
             <Magnet className="size-3 shrink-0" aria-hidden />
             <span className="truncate">{snapStatus.badgeLabel}</span>
           </div>
-          <p className="mt-0.5 text-[0.64rem] leading-snug opacity-85">
+          <p className="mt-0.5 text-xs leading-snug opacity-85">
             {snapStatus.detailText}
           </p>
         </div>
@@ -258,14 +258,14 @@ export function StudioPerspectivePanel({
       {active && (
         <div className="space-y-2 pl-1.5 border-l border-line/50 ml-1 py-1 animate-fade-in">
           {points.length === 0 ? (
-            <p className="text-[0.7rem] leading-relaxed text-fg-3">
+            <p className="text-xs leading-relaxed text-fg-3">
               소실점을 추가하면 그 방향으로 선이 스냅돼요.
             </p>
           ) : (
             <ul className="space-y-1.5">
               {points.map((vp, index) => (
                 <li key={vp.id} className="flex items-center gap-1.5">
-                  <span className="w-14 shrink-0 text-[0.68rem] font-semibold text-fg-3">
+                  <span className="w-14 shrink-0 text-xs font-semibold text-fg-3">
                     소실점 {index + 1}
                   </span>
                   <VpCoordInput
@@ -316,7 +316,7 @@ export function StudioPerspectivePanel({
                 : `소실점은 최대 ${MAX_VANISHING_POINTS}개까지 추가할 수 있어요.`)
             }
             className={cn(
-              "flex w-full items-center justify-center gap-1 rounded border border-line bg-card py-1 text-[0.68rem] font-semibold text-fg-2 transition-colors pointer-coarse:min-h-11",
+              "flex w-full items-center justify-center gap-1 rounded border border-line bg-card py-1 text-xs font-semibold text-fg-2 transition-colors pointer-coarse:min-h-11",
               canAdd && !disabled
                 ? "hover:bg-raised cursor-pointer"
                 : "cursor-not-allowed opacity-45",
@@ -328,7 +328,7 @@ export function StudioPerspectivePanel({
 
           <div className="space-y-1.5 rounded border border-line/50 bg-card/40 p-1.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[0.68rem] font-semibold text-fg-3">눈높이 (수평선)</span>
+              <span className="text-xs font-semibold text-fg-3">눈높이 (수평선)</span>
               {onToggleLockHorizon && (
                 <StudioToggleChip
                   active={lockHorizon}
@@ -357,7 +357,7 @@ export function StudioPerspectivePanel({
                     disabled={disabled || points.length === 0}
                     onClick={onAlignToEyeLevel}
                     title={disabledReason ?? "모든 소실점을 눈높이에 맞춰요."}
-                    className="shrink-0 rounded border border-line px-1.5 py-1 text-[0.65rem] font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
+                    className="shrink-0 rounded border border-line px-1.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
                   >
                     맞추기
                   </button>
@@ -372,7 +372,7 @@ export function StudioPerspectivePanel({
             className="space-y-1.5 rounded border border-line/60 bg-card/60 p-2"
           >
             <div className="flex items-center justify-between gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[0.68rem] font-semibold text-fg-2">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg-2">
                 <Camera className="size-3 text-accent" aria-hidden />
                 3D 카메라 구도 연동
               </span>
@@ -385,7 +385,7 @@ export function StudioPerspectivePanel({
                     aria-pressed={cameraMode === modeId}
                     onClick={() => setCameraMode(modeId)}
                     className={cn(
-                      "rounded px-1.5 py-0.5 text-[0.62rem] font-semibold transition-colors",
+                      "rounded px-1.5 py-0.5 text-xs font-semibold transition-colors",
                       cameraMode === modeId
                         ? "bg-accent text-on-accent"
                         : "text-fg-3 hover:text-fg",
@@ -404,14 +404,14 @@ export function StudioPerspectivePanel({
                   type="button"
                   disabled={disabled}
                   onClick={() => handleApplyCameraPreset(preset.id)}
-                  className="truncate rounded border border-line bg-panel px-1.5 py-1 text-[0.64rem] font-medium text-fg-2 transition-colors hover:border-accent/40 hover:text-fg disabled:opacity-45"
+                  className="truncate rounded border border-line bg-panel px-1.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-accent/40 hover:text-fg disabled:opacity-45"
                 >
                   {preset.label}
                 </button>
               ))}
             </div>
 
-            <div className="grid grid-cols-3 gap-1 text-[0.64rem] text-fg-3">
+            <div className="grid grid-cols-3 gap-1 text-xs text-fg-3">
               <label className="flex flex-col gap-0.5">
                 <span>회전 {cameraYawDeg}°</span>
                 <input
@@ -460,14 +460,14 @@ export function StudioPerspectivePanel({
               type="button"
               disabled={disabled}
               onClick={handleSyncCurrentCamera}
-              className="flex w-full items-center justify-center gap-1 rounded border border-accent/40 bg-accent/12 py-1 text-[0.66rem] font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-45"
+              className="flex w-full items-center justify-center gap-1 rounded border border-accent/40 bg-accent/12 py-1 text-xs font-semibold text-accent transition-colors hover:bg-accent/20 disabled:opacity-45"
             >
               3D 카메라 → 소실점 동기화
             </button>
           </div>
 
-          <p className="flex items-start gap-1 text-[0.68rem] leading-relaxed text-fg-3">
-            <Sparkles className="mt-0.5 shrink-0 size-3 text-accent" aria-hidden />
+          <p className="flex items-start gap-1 text-xs leading-relaxed text-fg-3">
+            <Compass className="mt-0.5 shrink-0 size-3 text-accent" aria-hidden />
             소실점 1~3개와 따로 정하는 눈높이로 1점, 2점, 3점 원근의 수평선을 맞춰요. 잠그면 소실점이 수평선 위에 머물러요.
           </p>
         </div>

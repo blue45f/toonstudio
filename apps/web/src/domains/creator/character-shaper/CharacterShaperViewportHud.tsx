@@ -230,7 +230,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
         className={cn(HUD_BUTTON, "relative")}
       >
         <SunMedium size={17} aria-hidden />
-        <span aria-hidden data-character-hud-tone="true" className="absolute inset-x-0 bottom-0.5 text-center text-[0.55rem] font-semibold leading-none">
+        <span aria-hidden data-character-hud-tone="true" className="absolute inset-x-0 bottom-0.5 text-center text-xs font-semibold leading-none">
           {lightingLabel}
         </span>
       </button>

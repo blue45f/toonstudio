@@ -86,7 +86,7 @@ export const StudioColorTrigger = forwardRef<HTMLButtonElement, StudioColorTrigg
           )}
         >
           <span
-            className="relative size-7 shrink-0 overflow-hidden rounded-lg border border-white/20 shadow-[0_1px_4px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.2)] pointer-coarse:size-8"
+            className="relative size-7 shrink-0 overflow-hidden rounded-lg border border-on-scrim/20 shadow-[0_1px_4px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.2)] pointer-coarse:size-8"
             style={swatchStyle}
             aria-hidden
           >
@@ -138,7 +138,7 @@ export const StudioColorTrigger = forwardRef<HTMLButtonElement, StudioColorTrigg
         onFocus={onFocus}
         onMouseEnter={onMouseEnter}
         className={cn(
-          "relative size-10 cursor-pointer overflow-hidden rounded-lg border border-white/20 shadow-sm transition-transform hover:scale-105 active:scale-95 pointer-coarse:size-11",
+          "relative size-10 cursor-pointer overflow-hidden rounded-lg border border-on-scrim/20 shadow-sm transition-transform hover:scale-105 active:scale-95 pointer-coarse:size-11",
           "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
           expanded && "ring-2 ring-accent ring-offset-1 ring-offset-panel",
           className,

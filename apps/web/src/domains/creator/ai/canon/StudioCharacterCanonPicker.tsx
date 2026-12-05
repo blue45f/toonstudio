@@ -61,7 +61,7 @@ export function StudioCharacterCanonPicker({
               </span>
               <span className="min-w-0">
                 <strong className="block truncate text-xs">{sheet.name}</strong>
-                <span className="block truncate text-[0.62rem] text-fg-3">
+                <span className="block truncate text-xs text-fg-3">
                   {sheet.tags.slice(0, 3).join(" · ") || sheet.outfit || bt("시트 등록됨", "Sheet registered")}
                 </span>
               </span>

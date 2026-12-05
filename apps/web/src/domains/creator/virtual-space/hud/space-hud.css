@@ -299,7 +299,7 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
 .space-location__space {
   overflow: hidden;
   color: var(--color-fg-3);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -331,7 +331,7 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
   border: 1px solid color-mix(in srgb, var(--space-zone-tone) 50%, transparent);
   border-radius: 6px;
   color: var(--space-zone-tone);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 900;
   letter-spacing: .08em;
 }
@@ -344,7 +344,7 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
   min-height: 26px;
   padding: 0 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -382,7 +382,7 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
   color: var(--color-fg);
 }
 .space-coach__body { flex: 1; min-width: 0; }
-.space-coach__progress { margin: 0; color: var(--color-fg-2); font-size: 11px; font-weight: 700; }
+.space-coach__progress { margin: 0; color: var(--color-fg-2); font-size: 0.75rem; font-weight: 700; }
 .space-coach__title { margin: 2px 0 0; color: var(--color-fg); font-size: 15px; font-weight: 700; line-height: 1.35; }
 .space-coach__text { margin: 2px 0 8px; color: var(--color-fg-2); font-size: 13px; font-weight: 700; line-height: 1.5; }
 .space-coach__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-top: 8px; }
@@ -429,7 +429,7 @@ body:has(.space-hud) [data-site-ost="mounted"] { display: none !important; }
 }
 .space-banner { border-color: color-mix(in srgb, var(--color-accent) 50%, transparent); }
 .space-banner strong { font-size: 13px; }
-.space-banner span { color: var(--color-fg-2); font-size: 11px; font-weight: 700; }
+.space-banner span { color: var(--color-fg-2); font-size: 0.75rem; font-weight: 700; }
 .space-banner > svg { color: var(--color-accent); }
 .space-request-toast { border-color: color-mix(in srgb, var(--color-accent-2) 60%, transparent); animation: space-rise .24s ease-out both; }
 .space-request-toast > svg { color: var(--color-accent-2); }
@@ -490,7 +490,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 999px;
   background: var(--space-surface);
   color: var(--color-fg-2);
-  font-size: 11px;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 .space-proximity__card[data-kind="npc"] {
@@ -500,7 +500,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .space-proximity__card[data-in-conversation] .space-avatar { box-shadow: 0 0 0 3px var(--color-good); }
 .space-proximity__text { display: grid; min-width: 0; max-width: 150px; }
 .space-proximity__text strong { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.space-proximity__text small { overflow: hidden; color: var(--color-fg-2); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.space-proximity__text small { overflow: hidden; color: var(--color-fg-2); font-size: 0.75rem; text-overflow: ellipsis; white-space: nowrap; }
 .space-proximity__actions { display: flex; gap: 2px; }
 .space-proximity__npc-badge {
   display: inline-block;
@@ -509,7 +509,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 6px;
   background: color-mix(in srgb, var(--color-accent-2) 22%, transparent);
   color: var(--color-accent-2);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 900;
   letter-spacing: .06em;
 }
@@ -700,7 +700,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
     min-height: 30px;
     padding: 0 5px;
     border-radius: 8px;
-    font-size: 10px;
+    font-size: 0.75rem;
     letter-spacing: 0;
   }
   .space-minimap--full .space-minimap__zone-button::after {
@@ -830,7 +830,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 7px;
   background: color-mix(in srgb, var(--color-fg) 12%, transparent);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .space-chat-input {
@@ -956,7 +956,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 999px;
   background: var(--color-good);
   color: var(--color-canvas);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 900;
   line-height: 1;
 }
@@ -978,7 +978,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .space-dock__me[aria-expanded="true"] { background: var(--space-surface-raised); }
 .space-dock__me-text { display: grid; min-width: 0; text-align: left; }
 .space-dock__me-text strong { max-width: 12ch; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.space-dock__me-text small { display: flex; align-items: center; color: var(--color-fg-2); font-size: 11px; white-space: nowrap; }
+.space-dock__me-text small { display: flex; align-items: center; color: var(--color-fg-2); font-size: 0.75rem; white-space: nowrap; }
 .space-dock__work { position: relative; display: flex; }
 
 /* 작업 시작 주 버튼. 주 동작 계약 선택자 규칙은 studio-workspace-live.css에 있다. */
@@ -1133,7 +1133,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .space-emote-picker__item:hover { transform: translateY(-2px); border-color: var(--color-accent); background: var(--color-raised); }
 .space-emote-picker__item[data-active] { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .space-emote-picker__glyph { font-size: 24px; line-height: 1; }
-.space-emote-picker__label { max-width: 100%; overflow: hidden; color: var(--color-fg-2); font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.space-emote-picker__label { max-width: 100%; overflow: hidden; color: var(--color-fg-2); font-size: 0.75rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .space-emote-picker__key {
   position: absolute;
   top: 3px;
@@ -1145,7 +1145,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   background: var(--color-panel);
   color: var(--color-fg-2);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 16px;
   text-align: center;
@@ -1208,7 +1208,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 /* 메뉴 행 */
 .space-menu-list { display: grid; gap: 8px; min-width: 260px; }
 .space-menu-list__group { display: grid; gap: 2px; }
-.space-menu-list__group h3 { margin: 4px 10px 2px; color: var(--color-fg-3); font-size: 11px; font-weight: 900; letter-spacing: .08em; }
+.space-menu-list__group h3 { margin: 4px 10px 2px; color: var(--color-fg-3); font-size: 0.75rem; font-weight: 900; letter-spacing: .08em; }
 .space-menu-row {
   display: flex;
   align-items: center;
@@ -1230,7 +1230,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .space-menu-row[aria-checked="true"] { background: var(--color-accent-soft); color: var(--color-accent); }
 .space-menu-row[aria-disabled="true"] { color: var(--color-fg-3); cursor: not-allowed; }
 .space-menu-row__label { display: grid; flex: 1; min-width: 0; }
-.space-menu-row__label small { color: var(--color-fg-3); font-size: 11px; font-weight: 600; }
+.space-menu-row__label small { color: var(--color-fg-3); font-size: 0.75rem; font-weight: 600; }
 .space-menu-row__label .space-menu-row__description { color: var(--color-fg-2); font-size: 12px; line-height: 1.4; }
 .space-menu-row[aria-current="true"] { background: var(--color-accent-soft); }
 .space-menu-row__badge {
@@ -1240,14 +1240,14 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 999px;
   background: var(--color-accent);
   color: var(--color-on-accent);
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 900;
   vertical-align: 1px;
 }
-.space-menu-row kbd { color: var(--color-fg-3); font-family: var(--font-sans); font-size: 11px; font-weight: 800; }
+.space-menu-row kbd { color: var(--color-fg-3); font-family: var(--font-sans); font-size: 0.75rem; font-weight: 800; }
 .space-status-menu { display: grid; gap: 6px; min-width: 240px; }
 .space-status-menu__options { display: grid; gap: 2px; }
-.space-status-menu__note { margin: 0 10px; color: var(--color-fg-3); font-size: 11px; }
+.space-status-menu__note { margin: 0 10px; color: var(--color-fg-3); font-size: 0.75rem; }
 
 /* 도움말 */
 .space-help__list { display: grid; gap: 4px; margin: 0; }
@@ -1268,7 +1268,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   background: var(--color-card);
   color: var(--color-fg);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .space-help__emotes { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 10px 0 4px; color: var(--color-fg-2); font-size: 12px; }
@@ -1341,7 +1341,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 12px;
   background: transparent;
   color: var(--color-fg-3);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;
@@ -1392,7 +1392,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .space-panel-count { margin: 0; color: var(--color-fg-2); font-size: 12px; font-weight: 700; }
 .space-self-card { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
 .space-self-card strong { display: block; font-size: 14px; }
-.space-self-card__role { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--color-accent-soft); color: var(--color-accent); font-size: 11px; font-weight: 800; vertical-align: 1px; }
+.space-self-card__role { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--color-accent-soft); color: var(--color-accent); font-size: 0.75rem; font-weight: 800; vertical-align: 1px; }
 .space-self-card small { display: flex; align-items: center; color: var(--color-fg-2); font-size: 12px; }
 .space-link-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .space-link-row {
@@ -1473,7 +1473,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .space-npc-dialogue__who { min-width: 0; }
 .space-npc-dialogue__who h2 { margin: 2px 0 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 .space-npc-dialogue__where { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--color-fg-2); font-size: 12px; font-weight: 800; }
-.space-npc-dialogue__badge { padding: 1px 6px; border-radius: 6px; background: var(--color-accent-soft); color: var(--color-accent); font-size: 10px; font-weight: 900; letter-spacing: .06em; }
+.space-npc-dialogue__badge { padding: 1px 6px; border-radius: 6px; background: var(--color-accent-soft); color: var(--color-accent); font-size: 0.75rem; font-weight: 900; letter-spacing: .06em; }
 .space-npc-dialogue__role { margin: 2px 0 0; color: var(--color-accent); font-size: 13px; font-weight: 800; }
 .space-npc-dialogue__tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; align-self: start; }
 .space-npc-dialogue__tools .space-icon-button[aria-pressed="true"] { background: var(--color-accent-soft); color: var(--color-accent); }
@@ -1531,7 +1531,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 6px;
   background: color-mix(in srgb, var(--color-fg) 10%, transparent);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 800;
   opacity: .75;
 }
@@ -1663,7 +1663,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   margin-top: -14px;
   padding: 6px 4px;
   border-radius: 18px;
-  font-size: 11px;
+  font-size: 0.75rem;
 }
 /* 휴대폰 도크의 가운데 버튼은 아이콘 아래에 글자가 보이도록 설계됐다(위 좁은 도크의 숨김 규칙을 되돌린다).
    studio-workspace-live.css의 주 버튼 규칙(특이도 0,2,1)이 패딩 16px·글자 14px로 덮어 글자가 "작업 …"으로 잘렸으므로,
@@ -1720,7 +1720,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 9px;
   background: transparent;
   color: var(--color-fg-2);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -1861,7 +1861,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   animation: space-zone-splash-in 1.2s cubic-bezier(.22, .8, .3, 1) both;
 }
 .space-zone-splash__kicker {
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: .14em;
   color: var(--color-accent);
@@ -1881,7 +1881,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   padding: 1px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-accent) 18%, transparent);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--color-fg);
 }
@@ -2003,7 +2003,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   background: transparent;
   color: var(--color-fg-2);
   font: inherit;
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -2044,7 +2044,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 999px;
   background: var(--color-accent-soft);
   color: var(--color-accent);
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 700;
   vertical-align: 1px;
 }
@@ -2135,7 +2135,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   .space-popover,
   .space-sheet,
   .space-palette,
-  .space-side-panel { border: 1px solid CanvasText; backdrop-filter: none; }
+  .space-side-panel { border: 1px solid CanvasText; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .space-dock__button:is([aria-pressed="true"], [aria-expanded="true"]),
   .space-mobile-dock__slot:is([aria-pressed="true"], [aria-expanded="true"]),
   .space-side-panel__tabs [role="tab"][aria-selected="true"],
@@ -2151,7 +2151,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   grid-column: 1 / -1;
   margin: 6px 4px 0;
   color: var(--color-fg-3);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 900;
   letter-spacing: .06em;
 }
@@ -2159,7 +2159,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .studio-vspace-action-list[data-variant="list"] > button { min-height: 52px; padding: 8px 10px; }
 .studio-vspace-action-list[data-variant="list"] .studio-vspace-action-icon { width: 32px; height: 32px; }
 .studio-vspace-action-list > button[aria-disabled="true"] { color: var(--color-fg-3); cursor: not-allowed; }
-.studio-vspace-action-list > button kbd { color: var(--color-fg-3); font-family: var(--font-sans); font-size: 11px; font-weight: 800; }
+.studio-vspace-action-list > button kbd { color: var(--color-fg-3); font-family: var(--font-sans); font-size: 0.75rem; font-weight: 800; }
 
 /* ── 아바타 세부 꾸미기(미리보기) ─────────────────────────── */
 .avatar-customizer { display: grid; gap: 10px; }
@@ -2274,9 +2274,9 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
 .space-video-bubble__initial { color: var(--color-fg); font-size: 30px; font-weight: 900; }
 .space-video-bubble figcaption { display: grid; justify-items: center; max-width: 100%; text-align: center; }
 .space-video-bubble figcaption span { max-width: 100%; overflow: hidden; color: var(--color-fg); font-size: 12px; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
-.space-video-bubble figcaption small { color: var(--color-fg-2); font-size: 11px; font-weight: 700; line-height: 1.3; }
+.space-video-bubble figcaption small { color: var(--color-fg-2); font-size: 0.75rem; font-weight: 700; line-height: 1.3; }
 .space-video-bubble[data-state="bad"] figcaption small { color: var(--color-bad); }
-.space-video-bubble__play { min-height: 32px; padding: 0 8px; border: 1px solid var(--space-border); border-radius: 10px; background: var(--color-card); color: var(--color-fg); font-size: 11px; font-weight: 800; }
+.space-video-bubble__play { min-height: 32px; padding: 0 8px; border: 1px solid var(--space-border); border-radius: 10px; background: var(--color-card); color: var(--color-fg); font-size: 0.75rem; font-weight: 800; }
 .space-proximity-video__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
 .space-proximity-video__bar p { flex: 1 1 200px; margin: 0; color: var(--color-fg-2); font-size: 12px; font-weight: 700; line-height: 1.45; }
 .space-proximity-video__controls { display: flex; gap: 4px; }
@@ -2355,7 +2355,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   background: var(--space-surface-solid);
   box-shadow: var(--space-shadow);
 }
-.space-zone-workbar__title { color: var(--color-accent); font-size: 11px; font-weight: 900; letter-spacing: .04em; }
+.space-zone-workbar__title { color: var(--color-accent); font-size: 0.75rem; font-weight: 900; letter-spacing: .04em; }
 .space-zone-workbar__items { display: flex; flex-wrap: wrap; gap: 6px; }
 .space-zone-workbar__item {
   display: inline-flex;
@@ -2403,7 +2403,7 @@ button.space-status-chip { cursor: pointer; padding-right: 14px; font-weight: 70
   border-radius: 999px;
   background: var(--color-card);
   color: var(--color-fg);
-  font-size: 11.5px;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1;
   white-space: nowrap;
@@ -2457,7 +2457,7 @@ button.space-location__pulse:hover {
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-canvas) 55%, transparent);
   color: var(--color-fg);
-  font-size: 10.5px;
+  font-size: 0.75rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -2472,7 +2472,7 @@ button.space-location__pulse:hover {
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-card) 88%, transparent);
   color: var(--color-fg);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 900;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -2504,7 +2504,7 @@ button.space-location__pulse:hover {
   border-radius: 999px;
   background: var(--color-card);
   color: var(--color-fg-2);
-  font-size: 11px;
+  font-size: 0.75rem;
   font-weight: 800;
   cursor: pointer;
   transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
@@ -2523,7 +2523,7 @@ button.space-location__pulse:hover {
   border-radius: 5px;
   background: var(--color-canvas);
   font-family: inherit;
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 900;
 }
 .space-zone-workbar {
@@ -2607,7 +2607,7 @@ button.space-location__pulse:hover {
   line-height: 1.4;
 }
 .space-silent-zone-badge strong { font-weight: 800; }
-.space-silent-zone-badge small { flex-basis: 100%; color: var(--color-fg-2); font-size: 11px; }
+.space-silent-zone-badge small { flex-basis: 100%; color: var(--color-fg-2); font-size: 0.75rem; }
 
 /* 상단 왼쪽 칸에서 위치 칩·상태 칩 아래로 쌓이는 카드(첫 방문 안내·구역 작업 바·조용한 구역 안내)는 공정 바(둘째 줄) 아래에서 시작한다.
    바가 같은 칸 위로 겹쳐 앞 카드의 첫 줄을 가리던 문제를 막는다. 상태 칩 자리(.space-status-slot) 바로 다음 요소 하나만 내리면 나머지는 그 아래로 이어진다. */
@@ -2722,4 +2722,10 @@ button.space-location__pulse:hover {
   align-items: center;
   gap: 4px;
   margin-left: 4px;
+}
+
+.space-hud small,
+.space-lobby small,
+.studio-vspace-shell small {
+  font-size: max(0.75rem, 1em);
 }

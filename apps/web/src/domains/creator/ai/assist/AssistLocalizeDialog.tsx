@@ -12,7 +12,7 @@
  */
 import "@/shared/ai/assist/ai-assist-i18n";
 
-import { Languages, LoaderCircle, RefreshCw, Sparkles, Square } from "lucide-react";
+import { Languages, LoaderCircle, RefreshCw, Compass, Square } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 
 import { ASSIST_PRESET_IDS, resolveAssistPreset, type AssistPresetId } from "@/shared/ai/assist/assist-effort-presets";
@@ -198,7 +198,7 @@ export function AssistLocalizeDialog({ onClose }: AssistLocalizeDialogProps) {
   const footer = (
     <div className="flex flex-wrap items-center gap-3">
       <button ref={runRef} type="button" className={ASSIST_PRIMARY_BUTTON} disabled={!canRun} aria-describedby={describedBy} onClick={() => void run()}>
-        {running ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : hasResult ? <RefreshCw size={16} aria-hidden /> : <Sparkles size={16} aria-hidden />}
+        {running ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : hasResult ? <RefreshCw size={16} aria-hidden /> : <Compass size={16} aria-hidden />}
         {route.managed
           ? (hasResult && !running ? t("aiAssist.managed.localizeRerun") : t("aiAssist.managed.localizeRun"))
           : (hasResult && !running ? t("aiAssist.localize.rerun") : t("aiAssist.localize.run"))}

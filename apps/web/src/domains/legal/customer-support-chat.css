@@ -34,7 +34,7 @@
 .customer-support__transcript ol { display: flex; flex-direction: column; align-items: start; gap: 12px; }
 .customer-support__transcript li { max-width: 94%; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-card); padding: 13px 15px; }
 .customer-support__transcript li[data-role="user"] { align-self: end; background: var(--support-soft, var(--color-card)); }
-.customer-support__message-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; color: var(--color-fg-2); font-size: 0.7rem; }
+.customer-support__message-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; color: var(--color-fg-2); font-size: 0.75rem; }
 .customer-support__message-meta strong { color: var(--color-fg); }
 .customer-support__transcript li p { margin-top: 7px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; line-height: 1.8; }
 .customer-support__notice { margin: 12px 0; border: 1px solid var(--color-line-strong); border-radius: 12px; background: var(--color-card); padding: 14px; font-size: 0.875rem; line-height: 1.7; }

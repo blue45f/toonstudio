@@ -194,7 +194,7 @@
 }
 
 .ts-sync-tm__metric-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--unified-fg-2, var(--color-fg-2));
 }
 
@@ -230,7 +230,7 @@
 }
 
 .ts-sync-tm__field-label {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--unified-fg-2, var(--color-fg-2));
 }
@@ -306,7 +306,7 @@
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
   border: 1px solid transparent;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.25;
   white-space: nowrap;
@@ -379,7 +379,7 @@
 }
 
 .ts-sync-tm__meta {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--unified-fg-2, var(--color-fg-2));
   font-variant-numeric: tabular-nums;
 }

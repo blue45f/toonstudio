@@ -153,7 +153,7 @@ export function StudioRoutePlaceholder({
       className="grid min-h-dvh place-items-center bg-bg px-5 py-12 text-fg"
     >
       <div className="w-full max-w-2xl text-center">
-        <p className="text-xs font-black uppercase tracking-[0.18em] text-accent">{t(guideKeys.eyebrow, guide.eyebrow)}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">{t(guideKeys.eyebrow, guide.eyebrow)}</p>
         <h1
           id="studio-placeholder-title"
           className="mx-auto mt-2 max-w-[24ch] text-balance text-2xl font-bold tracking-tight sm:text-3xl"
@@ -176,7 +176,7 @@ export function StudioRoutePlaceholder({
               >
                 <span
                   aria-hidden="true"
-                  className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-black text-accent"
+                  className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-bold text-accent"
                 >
                   {index + 1}
                 </span>

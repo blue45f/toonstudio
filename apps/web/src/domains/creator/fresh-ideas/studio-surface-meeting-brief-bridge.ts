@@ -178,7 +178,7 @@ export function buildLivingSpecThirtySecBrief(params: {
 
   const freshIdeasPaceSeed: PaceToFreshIdeasHandoffPacket = Object.freeze({
     handoffId: `ls-brief-${state.projectId}-${state.sequence}`,
-    presetId: "weekly-serial",
+    presetId: "weekly-60",
     episodeLabel: projectTitle,
     targetCuts: Math.max(1, cutNodes.length),
     daysRemaining: 3,

@@ -26,6 +26,6 @@ export function StudioVrmPaintMaterialControls({ runtime, snapshot, disabled }: 
         {selected?.visible === false ? "선택 재질 표시" : "선택 재질 숨기기"}
       </button>
     </div>
-    {selected ? <p className="text-[0.65rem] leading-relaxed text-fg-3">선택한 재질에만 그려요. 같은 텍스처를 공유하는 재질에는 변경이 함께 반영돼요.</p> : null}
+    {selected ? <p className="text-xs leading-relaxed text-fg-3">선택한 재질에만 그려요. 같은 텍스처를 공유하는 재질에는 변경이 함께 반영돼요.</p> : null}
   </fieldset>;
 }

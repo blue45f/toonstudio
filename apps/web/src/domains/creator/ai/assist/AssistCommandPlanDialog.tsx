@@ -13,7 +13,7 @@
  */
 import "@/shared/ai/assist/ai-assist-i18n";
 
-import { ListChecks, LoaderCircle, RefreshCw, Sparkles, Square } from "lucide-react";
+import { ListChecks, LoaderCircle, RefreshCw, Compass, Square } from "lucide-react";
 import { useCallback, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { ASSIST_BUTTON, ASSIST_PRIMARY_BUTTON } from "@/shared/ai/assist/assist-ui";
@@ -249,7 +249,7 @@ export function AssistCommandPlanDialog({ onClose, initialRequest = "", initialM
       {primary === "run" ? (
         <>
           <button ref={runRef} type="button" className={ASSIST_PRIMARY_BUTTON} disabled={busy || selected.size === 0} onClick={() => void runSteps()}>
-            <Sparkles size={16} aria-hidden />
+            <Compass size={16} aria-hidden />
             {t("aiAssist.plan.runSelectedCount", { count: selected.size })}
           </button>
           <button type="button" className={ASSIST_BUTTON} disabled={!paidReady} onClick={() => void ask()}>
@@ -259,7 +259,7 @@ export function AssistCommandPlanDialog({ onClose, initialRequest = "", initialM
         </>
       ) : (
         <button ref={runRef} type="button" className={ASSIST_PRIMARY_BUTTON} disabled={!paidReady} aria-describedby={needHint ? hintId : undefined} onClick={() => void ask()}>
-          {task.running ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : <Sparkles size={16} aria-hidden />}
+          {task.running ? <LoaderCircle size={16} className="animate-spin" aria-hidden /> : <Compass size={16} aria-hidden />}
           {askLabel}
         </button>
       )}

@@ -120,8 +120,8 @@ function handleRovingRadioKeyDown<T>(
 
 function radioButtonClassName(isSelected: boolean): string {
   return isSelected
-    ? "rounded-full border border-accent bg-accent/20 px-2.5 py-0.5 text-[11px] font-semibold text-fg shadow-xs"
-    : "rounded-full border border-line bg-raised/70 px-2.5 py-0.5 text-[11px] font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+    ? "rounded-full border border-accent bg-accent/20 px-2.5 py-0.5 text-xs font-semibold text-fg shadow-xs"
+    : "rounded-full border border-line bg-raised/70 px-2.5 py-0.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 }
 
 function PresetRadioGroup<Id extends string>({
@@ -402,8 +402,8 @@ export function StudioUniversalBrushEngineBar({
                 onClick={() => setActiveWaveDock(tab.id)}
                 className={
                   active
-                    ? "rounded-lg border border-accent bg-accent/20 px-2 py-0.5 text-[10px] font-bold text-fg"
-                    : "rounded-lg border border-line/70 bg-raised/50 px-2 py-0.5 text-[10px] font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+                    ? "rounded-lg border border-accent bg-accent/20 px-2 py-0.5 text-xs font-bold text-fg"
+                    : "rounded-lg border border-line/70 bg-raised/50 px-2 py-0.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
                 }
               >
                 {tx(tab.labelKo)}
@@ -412,7 +412,7 @@ export function StudioUniversalBrushEngineBar({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line/70 bg-raised/50 px-2.5 py-1 text-[10px] text-fg-2">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line/70 bg-raised/50 px-2.5 py-1 text-xs text-fg-2">
           <input
             type="search"
             value={quickSearchQuery}
@@ -420,7 +420,7 @@ export function StudioUniversalBrushEngineBar({
             placeholder={tx("전 기능 브러시·필터·PSD·색차 검색...")}
             aria-label={tx("전 기능 통합 브러시·필터 빠른 검색")}
             data-studio-monolithic-quick-search="true"
-            className="w-36 rounded-md border border-line bg-card/80 px-2 py-0.5 text-[10px] text-fg placeholder:text-fg-3 focus:border-accent focus:outline-hidden"
+            className="w-36 rounded-md border border-line bg-card/80 px-2 py-0.5 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus:outline-hidden"
           />
           <label className="inline-flex items-center gap-1.5">
             <span className="font-semibold text-accent">{tx("Klecks 비선형 곡선 크기")}</span>
@@ -446,8 +446,8 @@ export function StudioUniversalBrushEngineBar({
             onClick={() => setIsKlecksFineMode((v) => !v)}
             className={
               isKlecksFineMode
-                ? "rounded-md border border-accent bg-accent/25 px-1.5 py-0.5 font-mono text-[10px] font-bold text-fg"
-                : "rounded-md border border-line bg-card/70 px-1.5 py-0.5 font-mono text-[10px] text-fg-3 hover:text-fg"
+                ? "rounded-md border border-accent bg-accent/25 px-1.5 py-0.5 font-mono text-xs font-bold text-fg"
+                : "rounded-md border border-line bg-card/70 px-1.5 py-0.5 font-mono text-xs text-fg-3 hover:text-fg"
             }
           >
             {tx("수직 감쇠")}: {activeUniversalTelemetry.klecksPrecision.falloffFactor.toFixed(2)}×
@@ -488,14 +488,14 @@ export function StudioUniversalBrushEngineBar({
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2">{tx("웹툰 리본·멀티스탬프:")}</span>
+          <span className="text-xs font-semibold text-fg-2">{tx("웹툰 리본·멀티스탬프:")}</span>
           <PresetRadioGroup ariaLabel={tx("웹툰 리본 및 스탬프 브러시 프리셋")} items={IBIS_MEDIBANG_BRUSH_PRESETS.slice(11, 17)} selectedId={selectedComicRibbonId} dataAttrName="data-studio-comic-ribbon" onSelect={setSelectedComicRibbonId} tx={tx} searchQuery={quickSearchQuery} />
         </div>
       </div>
 
       <div data-studio-wave-section="wave22" hidden={hiddenUntilFound("wave22")}>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2">{tx("벡터 골격·입자 물리:")}</span>
+          <span className="text-xs font-semibold text-fg-2">{tx("벡터 골격·입자 물리:")}</span>
           <PresetRadioGroup ariaLabel={tx("벡터 골격 아트 브러시 프리셋")} items={SKELETAL_ART_BRUSH_PRESETS.slice(0, 4)} selectedId={selectedSkeletalId} dataAttrName="data-studio-skeletal-brush" onSelect={setSelectedSkeletalId} tx={tx} searchQuery={quickSearchQuery} />
           <PresetRadioGroup ariaLabel={tx("Corel 입자 물리 브러시 프리셋")} items={COREL_PARTICLE_BRUSH_PRESETS.slice(0, 3)} selectedId={selectedParticleId} dataAttrName="data-studio-particle-brush" onSelect={setSelectedParticleId} tx={tx} searchQuery={quickSearchQuery} />
         </div>
@@ -503,35 +503,35 @@ export function StudioUniversalBrushEngineBar({
 
       <div data-studio-wave-section="wave23" hidden={hiddenUntilFound("wave23")}>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2">{tx("베지어 피팅·Klecks 자연매체:")}</span>
+          <span className="text-xs font-semibold text-fg-2">{tx("베지어 피팅·Klecks 자연매체:")}</span>
           <PresetRadioGroup ariaLabel={tx("Klecks 6종 및 베지어 곡선 브러시 프리셋")} items={KLECKS_BRUSH_PRESETS.slice(4, 10)} selectedId={selectedKlecksId} dataAttrName="data-studio-klecks-preset" onSelect={setSelectedKlecksId} tx={tx} searchQuery={quickSearchQuery} />
         </div>
       </div>
 
       <div data-studio-wave-section="wave24" hidden={hiddenUntilFound("wave24")}>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2">{tx("MyPaint 46설정·38밴드 분광:")}</span>
+          <span className="text-xs font-semibold text-fg-2">{tx("MyPaint 46설정·38밴드 분광:")}</span>
           <PresetRadioGroup ariaLabel={tx("MyPaint 46설정 및 38밴드 분광 브러시 프리셋")} items={MYPAINT_BRUSH_PRESETS.slice(0, 6)} selectedId={selectedMyPaintId} dataAttrName="data-studio-mypaint-preset" onSelect={setSelectedMyPaintId} tx={tx} searchQuery={quickSearchQuery} />
         </div>
       </div>
 
       <div data-studio-wave-section="wave25" hidden={hiddenUntilFound("wave25")}>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2">{tx("프리핸드 윤곽·Rough 해칭·공간 인덱스:")}</span>
+          <span className="text-xs font-semibold text-fg-2">{tx("프리핸드 윤곽·Rough 해칭·공간 인덱스:")}</span>
           <PresetRadioGroup ariaLabel={tx("프리핸드 윤곽 및 Rough 해칭 프리셋")} items={FREEHAND_ROUGH_BRUSH_PRESETS.slice(0, 6)} selectedId={selectedFreehandRoughId} dataAttrName="data-studio-freehand-rough-preset" onSelect={setSelectedFreehandRoughId} tx={tx} searchQuery={quickSearchQuery} />
         </div>
       </div>
 
       <div data-studio-wave-section="wave26" hidden={hiddenUntilFound("wave26")}>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2">{tx("셰이더 필터·집중선·하프톤:")}</span>
+          <span className="text-xs font-semibold text-fg-2">{tx("셰이더 필터·집중선·하프톤:")}</span>
           <PresetRadioGroup ariaLabel={tx("경쟁사 필터 및 집중선·하프톤 프리셋")} items={COMPETITOR_FILTER_PRESETS.slice(0, 6)} selectedId={selectedCompetitorFilterId} dataAttrName="data-studio-competitor-filter-preset" onSelect={setSelectedCompetitorFilterId} tx={tx} searchQuery={quickSearchQuery} />
         </div>
       </div>
 
       <div data-studio-wave-section="wave28" hidden={hiddenUntilFound("wave28")}>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2">{tx("채우기·변형·W3C 레이어·이젤:")}</span>
+          <span className="text-xs font-semibold text-fg-2">{tx("채우기·변형·W3C 레이어·이젤:")}</span>
           <PresetRadioGroup ariaLabel={tx("통합 드로잉 파이프라인 도구 프리셋")} items={HOLISTIC_STUDIO_TOOL_PRESETS.slice(0, 6)} selectedId={selectedHolisticToolId} dataAttrName="data-studio-holistic-tool-preset" onSelect={setSelectedHolisticToolId} tx={tx} searchQuery={quickSearchQuery} />
           <PresetRadioGroup ariaLabel={tx("W3C 16모드 레이어 합성 블렌드 모드")} items={QUICK_W3C_BLEND_MODES} selectedId={selectedBlendMode} dataAttrName="data-studio-holistic-blend-mode" onSelect={setSelectedBlendMode} tx={tx} searchQuery={quickSearchQuery} />
         </div>
@@ -539,14 +539,14 @@ export function StudioUniversalBrushEngineBar({
 
       <div data-studio-wave-section="wave29" hidden={hiddenUntilFound("wave29")}>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2">{tx("FFD 메쉬워프·다중선택·타이포·어니언스킨:")}</span>
+          <span className="text-xs font-semibold text-fg-2">{tx("FFD 메쉬워프·다중선택·타이포·어니언스킨:")}</span>
           <PresetRadioGroup ariaLabel={tx("전 생태계 비분할 통합 도구 프리셋")} items={COMPLETE_ECOSYSTEM_TOOL_PRESETS.slice(0, 7)} selectedId={selectedCompleteEcosystemId} dataAttrName="data-studio-complete-ecosystem-preset" onSelect={setSelectedCompleteEcosystemId} tx={tx} searchQuery={quickSearchQuery} />
         </div>
       </div>
 
       <div data-studio-wave-section="wave30" hidden={hiddenUntilFound("wave30")}>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2">{tx("만다라·칼레이도·Catmull벡터·PSD·색차·선화:")}</span>
+          <span className="text-xs font-semibold text-fg-2">{tx("만다라·칼레이도·Catmull벡터·PSD·색차·선화:")}</span>
           <div className="inline-flex flex-wrap items-center gap-1" role="group" aria-label={tx("모놀리식 도구 카테고리 필터")}>
             {(["all", "brush", "filter", "vector", "symmetry", "whiteboard"] as const).map((cat) => (
               <button
@@ -555,7 +555,7 @@ export function StudioUniversalBrushEngineBar({
                 data-studio-monolithic-category-filter={cat}
                 aria-pressed={monolithicCategoryFilter === cat}
                 onClick={() => setMonolithicCategoryFilter(cat)}
-                className={`rounded border px-1.5 py-0.5 font-mono text-[9px] font-semibold ${
+                className={`rounded border px-1.5 py-0.5 font-mono text-xs font-semibold ${
                   monolithicCategoryFilter === cat ? "border-accent bg-accent/20 text-fg" : "border-line/70 bg-canvas text-fg-3"
                 }`}
               >
@@ -582,7 +582,7 @@ export function StudioUniversalBrushEngineBar({
             type="button"
             data-studio-mandala-axes-toggle="true"
             onClick={() => setMandalaAxes((prev) => (prev >= 16 ? 4 : prev + 4))}
-            className="rounded-md border border-accent/60 bg-accent/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-fg"
+            className="rounded-md border border-accent/60 bg-accent/15 px-2 py-0.5 font-mono text-xs font-semibold text-fg"
           >
             {tx("만다라 대칭축")}: {mandalaAxes}× ({activeUniversalTelemetry.monolithicEval.mandalaSymmetricCopyCount})
           </button>
@@ -591,7 +591,7 @@ export function StudioUniversalBrushEngineBar({
 
       <div data-studio-wave-section="wave33" hidden={hiddenUntilFound("wave33")}>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2">{tx("WebGPU 초고속·Vello·Indirect·RenderBundle·WASM:")}</span>
+          <span className="text-xs font-semibold text-fg-2">{tx("WebGPU 초고속·Vello·Indirect·RenderBundle·WASM:")}</span>
           <PresetRadioGroup
             ariaLabel={tx("WebGPU 초고속 아키텍처 브러시 프리셋")}
             items={WEBGPU_HIGHSPEED_ARCHITECTURE_PRESETS}
@@ -606,7 +606,7 @@ export function StudioUniversalBrushEngineBar({
             data-studio-webgpu-indirect-toggle="true"
             aria-pressed={webGpuIndirectCullEnabled}
             onClick={() => setWebGpuIndirectCullEnabled((prev) => !prev)}
-            className="rounded-md border border-accent/60 bg-accent/15 px-2 py-0.5 font-mono text-[10px] font-semibold text-fg"
+            className="rounded-md border border-accent/60 bg-accent/15 px-2 py-0.5 font-mono text-xs font-semibold text-fg"
           >
             {tx("GPU Indirect 컬링")}: {webGpuIndirectCullEnabled ? "ON" : "OFF"} ({activeUniversalTelemetry.webgpuHighSpeedEval.indirectVisibleInstances}/{activeUniversalTelemetry.webgpuHighSpeedEval.indirectDrawCalls}콜)
           </button>
@@ -615,7 +615,7 @@ export function StudioUniversalBrushEngineBar({
 
       <div data-studio-wave-section="wave35" hidden={hiddenUntilFound("wave35")}>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-semibold text-fg-2">{tx("브러시랩 승격 최고품질(3D유화·GGX·와류수채·GhostWash·베지어):")}</span>
+          <span className="text-xs font-semibold text-fg-2">{tx("브러시랩 승격 최고품질(3D유화·GGX·와류수채·GhostWash·베지어):")}</span>
           <PresetRadioGroup
             ariaLabel={tx("브러시랩 승격 경쟁사 최고품질 브러시 프리셋")}
             items={COMPETITOR_QUALITY_BRUSH_PRESETS}
@@ -625,7 +625,7 @@ export function StudioUniversalBrushEngineBar({
             tx={tx}
             searchQuery={quickSearchQuery}
           />
-          <label className="inline-flex items-center gap-1 rounded-md border border-line/70 bg-raised/60 px-2 py-0.5 text-[10px] text-fg-2">
+          <label className="inline-flex items-center gap-1 rounded-md border border-line/70 bg-raised/60 px-2 py-0.5 text-xs text-fg-2">
             <span className="font-semibold text-accent">{tx("GhostWash 유량")}</span>
             <input
               type="range"
@@ -682,7 +682,7 @@ export function StudioUniversalBrushEngineBar({
             <polygon points={activeUniversalTelemetry.booleanPolygonPoints} className="text-good" fill="currentColor" fillOpacity={0.28} stroke="currentColor" strokeWidth={1} />
           ) : null}
         </svg>
-        <span className="inline-flex flex-wrap items-center gap-2 font-mono text-[10px] text-fg-3">
+        <span className="inline-flex flex-wrap items-center gap-2 font-mono text-xs text-fg-3">
           <span
             aria-hidden="true"
             data-studio-klecks-contrast-swatch={

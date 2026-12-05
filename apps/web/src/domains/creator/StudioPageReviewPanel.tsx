@@ -310,7 +310,7 @@ export function StudioPageReviewPanel({
 
   const statusSummary = (
     <div
-      className="flex flex-wrap items-center gap-1.5 text-[0.68rem] text-fg-3"
+      className="flex flex-wrap items-center gap-1.5 text-xs text-fg-3"
       aria-label={`승인 ${approvedCount}/${pages.length}, 편집 제한 ${lockedCount}`}
     >
       <span className="rounded-full border border-line bg-card px-2 py-1">
@@ -360,7 +360,7 @@ export function StudioPageReviewPanel({
         </label>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-[0.68rem]">
+      <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="font-semibold text-fg">
           {filteredRows.length}개 표시 · {selectedPageIds.size}개 선택
         </span>
@@ -391,7 +391,7 @@ export function StudioPageReviewPanel({
         disabled={selectedPageIds.size === 0 || batchBusy}
         className="grid gap-2 rounded-lg border border-line/80 bg-card/45 p-2.5 disabled:opacity-55 lg:grid-cols-[minmax(12rem,0.85fr)_minmax(15rem,1fr)_auto]"
       >
-        <legend className="px-1 text-[0.68rem] font-bold text-fg-3">선택 페이지 일괄 편집</legend>
+        <legend className="px-1 text-xs font-bold text-fg-3">선택 페이지 일괄 편집</legend>
         <div className="flex min-w-0 gap-1.5">
           <label className="min-w-0 flex-1">
             <span className="sr-only">일괄 검토 상태</span>
@@ -472,7 +472,7 @@ export function StudioPageReviewPanel({
         </div>
       </fieldset>
       <p
-        className={`min-h-4 text-[0.68rem] font-semibold ${
+        className={`min-h-4 text-xs font-semibold ${
           batchBusy ? "text-accent" : "text-fg-3"
         }`}
         aria-live="polite"
@@ -486,7 +486,7 @@ export function StudioPageReviewPanel({
 
   const reviewList: ReactNode = (
     <>
-      <p className="mb-3 rounded-lg border border-warning/30 bg-warning-soft/20 px-3 py-2 text-[0.7rem] leading-relaxed text-warning">
+      <p className="mb-3 rounded-lg border border-warning/30 bg-warning-soft/20 px-3 py-2 text-xs leading-relaxed text-warning">
         검토 중 편집 제한은 이 문서를 실수로 고치지 않게 막는 작업 상태예요.
         서버 접근 권한이나, 다른 팀원이 잡고 있는 요소의 실시간 편집 제어와는 따로 적용돼요.
         일괄 변경도 기존 문서 히스토리와 저장 경로를 그대로 써요.
@@ -526,13 +526,13 @@ export function StudioPageReviewPanel({
                   >
                     {page.label}
                     {current ? (
-                      <span className="ml-2 text-[0.65rem] font-medium text-accent">
+                      <span className="ml-2 text-xs font-medium text-accent">
                         현재
                       </span>
                     ) : null}
                   </button>
                   {review.status === "approved" ? (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-1 text-[0.65rem] font-semibold text-good">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-good/35 bg-good/10 px-2 py-1 text-xs font-semibold text-good">
                       <CheckCircle2 size={11} aria-hidden /> 승인
                     </span>
                   ) : null}
@@ -557,7 +557,7 @@ export function StudioPageReviewPanel({
                 <div className={isMobile
                   ? "mt-2 grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)]"
                   : "mt-2 grid gap-2 @lg:grid-cols-[10rem_minmax(0,1fr)]"}>
-                  <label className="text-[0.68rem] font-semibold text-fg-3">
+                  <label className="text-xs font-semibold text-fg-3">
                     검토 상태
                     <select
                       value={review.status}
@@ -576,7 +576,7 @@ export function StudioPageReviewPanel({
                       ))}
                     </select>
                   </label>
-                  <label className="text-[0.68rem] font-semibold text-fg-3">
+                  <label className="text-xs font-semibold text-fg-3">
                     담당 / 확인자
                     <input
                       value={review.assignee ?? ""}
@@ -589,7 +589,7 @@ export function StudioPageReviewPanel({
                     />
                   </label>
                 </div>
-                <label className="mt-2 block text-[0.68rem] font-semibold text-fg-3">
+                <label className="mt-2 block text-xs font-semibold text-fg-3">
                   검토 메모
                   <textarea
                     value={review.note ?? ""}
@@ -655,7 +655,7 @@ export function StudioPageReviewPanel({
           className="flex h-full min-h-0 flex-col"
         >
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-2">
-            <p className="min-w-0 text-[0.7rem] leading-relaxed text-fg-3">
+            <p className="min-w-0 text-xs leading-relaxed text-fg-3">
               승인 상태, 담당, 메모를 문서에 남기고 여러 페이지의 검토 정책을 한 번에
               정리해요.
             </p>

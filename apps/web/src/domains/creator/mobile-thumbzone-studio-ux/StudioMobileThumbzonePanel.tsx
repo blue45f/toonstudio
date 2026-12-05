@@ -412,15 +412,15 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Smartphone className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("360px~1024px 한 손 엄지존 크롬", "360px–1024px Thumb-Zone Chrome")}
             </span>
-            <span data-testid="thumbzone-mirror-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good tabular-nums [word-break:keep-all]">
+            <span data-testid="thumbzone-mirror-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good tabular-nums [word-break:keep-all]">
               <FlipHorizontal2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick(`좌우 완전 미러 오차 ${mirrorParity.maxMirrorDriftPx}px`, `Exact L/R Mirror Drift ${mirrorParity.maxMirrorDriftPx}px`)}
             </span>
-            <span data-testid="thumbzone-safe-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-card px-2.5 py-0.5 font-mono text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span data-testid="thumbzone-safe-badge" className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-card px-2.5 py-0.5 font-mono text-xs font-semibold text-fg-2 tabular-nums">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden="true" />
               {pick(`Safe 충돌 ${metrics.safeAreaCollisionCount}건 · 오버플로우 ${metrics.horizontalOverflowPx}px`, `Safe Collisions ${metrics.safeAreaCollisionCount} · Overflow ${metrics.horizontalOverflowPx}px`)}
             </span>
@@ -463,7 +463,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
             <Tablet className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
             {pick("5종 실전 기기 뷰포트 프리셋", "5 Real-Device Viewport Presets")}
           </h3>
-          <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+          <span className="font-mono text-xs text-fg-3 tabular-nums">
             {`Safe Top ${viewport.safeAreaInsets.topPx}px · Bottom ${viewport.safeAreaInsets.bottomPx}px · ${isEn ? viewport.hardwareCutout.labelEn : viewport.hardwareCutout.labelKo}`}
           </span>
         </div>
@@ -482,7 +482,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
                   {vp.widthPx >= 712 ? <Tablet className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" /> : <Smartphone className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />}
                   {isEn ? vp.shortLabelEn : vp.shortLabelKo}
                 </span>
-                <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${vp.widthPx}×${vp.heightPx} · ${vp.screenDiagonalInches}"`}</span>
+                <span className="font-mono text-xs text-fg-3 tabular-nums">{`${vp.widthPx}×${vp.heightPx} · ${vp.screenDiagonalInches}"`}</span>
               </button>
             );
           })}
@@ -498,7 +498,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
                 <Hand className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("주 사용 손 미러링 & 몰입 모드", "Handedness Mirror & Immersive Mode")}
               </span>
-              <span className="font-mono text-[11px] text-fg-3">
+              <span className="font-mono text-xs text-fg-3">
                 {evaluation.sliderSide === "left" ? pick("좌 슬라이더 · 우 엄지 아크", "L Sliders · R Arc") : pick("우 슬라이더 · 좌 엄지 아크", "R Sliders · L Arc")}
               </span>
             </div>
@@ -522,7 +522,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
                 <PanelBottom className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("바텀 시트 단계 (Half-Sheet)", "Bottom Sheet Detents")}
               </span>
-              <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${bottomSheet.dragHandleHeightPx}px handle · overscroll: ${bottomSheet.overscrollBehavior}`}</span>
+              <span className="font-mono text-xs text-fg-3 tabular-nums">{`${bottomSheet.dragHandleHeightPx}px handle · overscroll: ${bottomSheet.overscrollBehavior}`}</span>
             </div>
             <div className="grid grid-cols-3 gap-2" role="group" aria-label={pick("바텀 시트 상태", "Bottom sheet state")}>
               {SHEET_OPTIONS.map((opt) => {
@@ -530,7 +530,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
                 return (
                   <button key={opt.id} type="button" data-testid={`thumbzone-sheet-${opt.id}`} aria-pressed={active} onClick={() => handleSheetChange(opt.id)} className={active ? BTN_ACTIVE : BTN_OUTLINE}>
                     <span>{isEn ? opt.en : opt.ko}</span>
-                    <span className="font-mono text-[10px] opacity-80 tabular-nums">{opt.ratioLabel}</span>
+                    <span className="font-mono text-xs opacity-80 tabular-nums">{opt.ratioLabel}</span>
                   </button>
                 );
               })}
@@ -543,7 +543,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
                 <SlidersVertical className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
                 {pick("비우세손 수직 2-슬라이더 시연", "Non-Dominant Dual Vertical Sliders")}
               </span>
-              <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${brushSizePx}px · ${brushOpacityPct}%`}</span>
+              <span className="font-mono text-xs text-fg-3 tabular-nums">{`${brushSizePx}px · ${brushOpacityPct}%`}</span>
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div className="space-y-1">
@@ -573,7 +573,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
           <div className="space-y-2 rounded-xl border border-line bg-card p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-fg [word-break:keep-all]">{pick("하단 38% 엄지 아크 핵심 5버튼", "Lower 38% Thumb-Arc Core 5 Actions")}</span>
-              <span className="font-mono text-[11px] text-good tabular-nums">{`${metrics.lower38CompliancePct}% · ${viewport.buttonSizePx}×${viewport.buttonSizePx}px`}</span>
+              <span className="font-mono text-xs text-good tabular-nums">{`${metrics.lower38CompliancePct}% · ${viewport.buttonSizePx}×${viewport.buttonSizePx}px`}</span>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {THUMB_ARC_ACTIONS.map((action) => {
@@ -591,24 +591,24 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
 
           <div className="grid grid-cols-2 gap-2" data-testid="thumbzone-metrics-grid">
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("전체 화면의 캔버스 비율", "Canvas Share of Full Viewport")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("전체 화면의 캔버스 비율", "Canvas Share of Full Viewport")}</div>
               <div data-testid="thumbzone-metric-canvas" className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${metrics.meetsCanvas82Gate ? "text-good" : "text-warn"}`}>{`${metrics.canvasGrossViewportPct}%`}</div>
-              <div className="text-[11px] text-fg-2 [word-break:keep-all]">{metrics.meetsCanvas82Gate ? pick("82% 이상", "At least 82%") : pick("82% 미만", "Below 82%")}</div>
+              <div className="text-xs text-fg-2 [word-break:keep-all]">{metrics.meetsCanvas82Gate ? pick("82% 이상", "At least 82%") : pick("82% 미만", "Below 82%")}</div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("엄지 편안 구간 적중률", "Easy-Reach Hit Rate")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("엄지 편안 구간 적중률", "Easy-Reach Hit Rate")}</div>
               <div data-testid="thumbzone-metric-easy-reach" className="mt-0.5 font-mono text-lg font-bold text-good tabular-nums">{`${metrics.easyReachHitRatePct}%`}</div>
-              <div className="font-mono text-[11px] text-fg-2 tabular-nums">{`Easy R≤${evaluation.reachZones.easyRadiusPx}px`}</div>
+              <div className="font-mono text-xs text-fg-2 tabular-nums">{`Easy R≤${evaluation.reachZones.easyRadiusPx}px`}</div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("44×44px 터치 타깃 준수율", "44×44px Target Compliance")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("44×44px 터치 타깃 준수율", "44×44px Target Compliance")}</div>
               <div data-testid="thumbzone-metric-touch44" className="mt-0.5 font-mono text-lg font-bold text-good tabular-nums">{`${metrics.touchTarget44CompliancePct}%`}</div>
-              <div className="font-mono text-[11px] text-fg-2 tabular-nums">{pick(`최소 ${metrics.minTouchTargetPx}px · 겹침 ${metrics.controlOverlapCount}건`, `Min ${metrics.minTouchTargetPx}px · Overlaps ${metrics.controlOverlapCount}`)}</div>
+              <div className="font-mono text-xs text-fg-2 tabular-nums">{pick(`최소 ${metrics.minTouchTargetPx}px · 겹침 ${metrics.controlOverlapCount}건`, `Min ${metrics.minTouchTargetPx}px · Overlaps ${metrics.controlOverlapCount}`)}</div>
             </div>
             <div className="rounded-xl border border-line bg-card p-3">
-              <div className="text-[11px] text-fg-3 [word-break:keep-all]">{pick("손바닥 오터치 회피 점수", "Palm Rejection Score")}</div>
+              <div className="text-xs text-fg-3 [word-break:keep-all]">{pick("손바닥 오터치 회피 점수", "Palm Rejection Score")}</div>
               <div data-testid="thumbzone-metric-palm" className="mt-0.5 font-mono text-lg font-bold text-cool tabular-nums">{`${palmGuard.palmRejectionScorePct}%`}</div>
-              <div className="font-mono text-[11px] text-fg-2 tabular-nums">
+              <div className="font-mono text-xs text-fg-2 tabular-nums">
                 {palmGuard.foldHingeClearancePx !== null
                   ? pick(`힌지 여유 ${palmGuard.foldHingeClearancePx}px`, `Hinge gap ${palmGuard.foldHingeClearancePx}px`)
                   : pick(`슬라이더 이격 ${palmGuard.sliderPalmClearancePx}px`, `Slider gap ${palmGuard.sliderPalmClearancePx}px`)}
@@ -624,7 +624,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
               <Eye className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
               {pick("실사 Safe-Area & 3대 엄지 도달 호 목업", "Safe-Area & 3-Zone Thumb Heatmap Mockup")}
             </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-good [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-good [word-break:keep-all]">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("OKLCH 전용 · 바이올렛 0%", "OKLCH Only · 0% Violet")}
             </span>
@@ -632,7 +632,7 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
 
           <DeviceThumbzoneMockupSvg result={evaluation} activeActionId={activeActionId} isEn={isEn} />
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-[11px] text-fg-2 [word-break:keep-all]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>{pick("녹색 원: 편안 구간(Easy) · 황색 원: 보통(Stretch) · 외곽: 어려움(Hard)", "Sage: Easy · Amber: Stretch · Outer: Hard")}</span>
             <span className="font-mono text-fg-3 tabular-nums">{`Pivot (${evaluation.thumbPivot.x}, ${evaluation.thumbPivot.y})`}</span>
           </div>
@@ -645,9 +645,9 @@ export function StudioMobileThumbzonePanel(props: StudioMobileThumbzonePanelProp
             <span className="text-xs font-semibold text-fg [word-break:keep-all]">
               {pick("반응형 엄지존 레이아웃 JSON 규격 (toonstudio.mobile-thumbzone.v1)", "Responsive Thumb-Zone Layout Spec JSON")}
             </span>
-            <span className="font-mono text-[11px] text-fg-3 tabular-nums">{`${exportedJson.length} chars`}</span>
+            <span className="font-mono text-xs text-fg-3 tabular-nums">{`${exportedJson.length} chars`}</span>
           </div>
-          <pre data-testid="thumbzone-json-preview" className="max-h-64 overflow-auto overscroll-contain rounded-lg border border-line bg-panel p-3 font-mono text-[11px] text-fg-2">
+          <pre data-testid="thumbzone-json-preview" className="max-h-64 overflow-auto overscroll-contain rounded-lg border border-line bg-panel p-3 font-mono text-xs text-fg-2">
             {exportedJson}
           </pre>
         </div>

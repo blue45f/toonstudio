@@ -171,7 +171,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
           <h4 className="text-xs font-bold text-fg">
             자체 제작 CC0 웹툰 배경 ({STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1.length}종) · V6 Cycles 멀티패스 ({STUDIO_BG3D_ENVIRONMENT_CYCLES_PASSES.length}세트 · 48패스)
           </h4>
-          <p className="mt-0.5 text-[0.62rem] text-fg-3">
+          <p className="mt-0.5 text-xs text-fg-3">
             상업 배포 안전 CC0-1.0 환경 총 {STUDIO_BG3D_CC0_ENVIRONMENT_ASSETS.length}종 · Blender Cycles Beauty/AO/Normal/Depth 2D 합성 플랜
           </p>
         </div>
@@ -181,7 +181,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
           aria-expanded={expanded}
           data-testid="bg3d-authored-cycles-toggle"
           onClick={() => setExpanded((prev) => !prev)}
-          className="shrink-0 rounded-lg border border-line bg-panel px-2.5 py-1 text-[0.64rem] font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
+          className="shrink-0 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
         >
           {expanded ? "패널 접기" : "CC0 배경·멀티패스 열기"}
         </button>
@@ -198,7 +198,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
               data-testid="bg3d-tab-authored-v1"
               onClick={() => setActiveTab("authored-v1")}
               className={cx(
-                "rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors",
+                "rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
                 activeTab === "authored-v1"
                   ? "border-accent/60 bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
@@ -213,7 +213,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
               data-testid="bg3d-tab-cycles-v6"
               onClick={() => setActiveTab("cycles-v6")}
               className={cx(
-                "rounded-lg border px-2.5 py-1 text-[0.64rem] font-bold transition-colors",
+                "rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors",
                 activeTab === "cycles-v6"
                   ? "border-accent/60 bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
@@ -232,7 +232,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                   data-testid="bg3d-authored-theme-all"
                   onClick={() => setThemeFilter("all")}
                   className={cx(
-                    "rounded-full border px-2.5 py-0.5 text-[0.6rem] font-semibold transition-colors",
+                    "rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors",
                     themeFilter === "all"
                       ? "border-accent/60 bg-accent-soft text-accent"
                       : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
@@ -252,7 +252,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                       data-testid={`bg3d-authored-theme-${themeId}`}
                       onClick={() => setThemeFilter(themeId)}
                       className={cx(
-                        "rounded-full border px-2.5 py-0.5 text-[0.6rem] font-semibold transition-colors",
+                        "rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors",
                         themeFilter === themeId
                           ? "border-accent/60 bg-accent-soft text-accent"
                           : "border-line bg-panel text-fg-3 hover:bg-raised hover:text-fg",
@@ -281,11 +281,11 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                           className="h-12 w-16 shrink-0 rounded border border-line/60 bg-card object-cover"
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[0.64rem] font-bold text-fg">{asset.name}</p>
-                          <p className="line-clamp-2 text-[0.55rem] leading-snug text-fg-3">
+                          <p className="truncate text-xs font-bold text-fg">{asset.name}</p>
+                          <p className="line-clamp-2 text-xs leading-snug text-fg-3">
                             {asset.description}
                           </p>
-                          <p className="mt-0.5 text-[0.52rem] text-fg-3">
+                          <p className="mt-0.5 text-xs text-fg-3">
                             {counterpart?.provenance.license ?? asset.provenance.license} ·{" "}
                             {formatKilobytes(asset.byteSize)} · FOV {asset.camera.fovDegrees}°
                           </p>
@@ -296,7 +296,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                         disabled={disabled}
                         data-testid={`bg3d-authored-add-${asset.id}`}
                         onClick={() => handleAddEnvironment(asset.id)}
-                        className="w-full rounded border border-accent/50 bg-accent-soft px-2 py-1 text-[0.6rem] font-bold text-accent transition-colors hover:bg-accent/20 disabled:opacity-45"
+                        className="w-full rounded border border-accent/50 bg-accent-soft px-2 py-1 text-xs font-bold text-accent transition-colors hover:bg-accent/20 disabled:opacity-45"
                       >
                         배치 위치 고르기
                       </button>
@@ -310,7 +310,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label
                   htmlFor="bg3d-cycles-v6-select"
-                  className="text-[0.62rem] font-semibold text-fg-2"
+                  className="text-xs font-semibold text-fg-2"
                 >
                   V6 Cycles 멀티패스 대상 환경 (12종)
                 </label>
@@ -321,7 +321,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                       disabled={disabled}
                       data-testid="bg3d-cycles-v6-add-scene"
                       onClick={() => handleAddEnvironment(selectedV6Asset.id)}
-                      className="rounded border border-accent/50 bg-accent-soft px-2.5 py-1 text-[0.6rem] font-bold text-accent transition-colors hover:bg-accent/20 disabled:opacity-45"
+                      className="rounded border border-accent/50 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent transition-colors hover:bg-accent/20 disabled:opacity-45"
                     >
                       {`${selectedV6Asset.name} 배치 위치 고르기`}
                     </button>
@@ -331,7 +331,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                     disabled={disabled}
                     data-testid="bg3d-cycles-export-psd"
                     onClick={handleExportCyclesPsd}
-                    className="rounded border border-line bg-panel px-2.5 py-1 text-[0.6rem] font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
+                    className="rounded border border-line bg-panel px-2.5 py-1 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:opacity-45"
                   >
                     Cycles 4레이어 PSD 저장
                   </button>
@@ -358,7 +358,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
               {psdReceiptText ? (
                 <p
                   data-testid="bg3d-cycles-psd-receipt"
-                  className="rounded border border-accent/40 bg-accent-soft/60 px-2.5 py-1 text-[0.58rem] font-semibold text-accent"
+                  className="rounded border border-accent/40 bg-accent-soft/60 px-2.5 py-1 text-xs font-semibold text-accent"
                 >
                   {psdReceiptText}
                 </p>
@@ -366,7 +366,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
 
               {selectedCyclesPasses && compositorPlan && activeLayerDescriptor ? (
                 <div className="space-y-2 rounded-lg border border-line bg-panel p-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-1 text-[0.58rem] text-fg-3">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-fg-3">
                     <span>
                       엔진: <strong className="text-fg">{selectedCyclesPasses.engine}</strong> ·{" "}
                       해상도: {selectedCyclesPasses.resolution[0]}×{selectedCyclesPasses.resolution[1]} ·{" "}
@@ -388,14 +388,14 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                         data-testid={`bg3d-cycles-pass-btn-${layer.pass}`}
                         onClick={() => setActivePass(layer.pass)}
                         className={cx(
-                          "rounded border px-2 py-1 text-left text-[0.58rem] transition-colors",
+                          "rounded border px-2 py-1 text-left text-xs transition-colors",
                           activePass === layer.pass
                             ? "border-accent/60 bg-accent-soft font-bold text-accent"
                             : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                         )}
                       >
                         <span className="block truncate">{PASS_LABELS_KO[layer.pass]}</span>
-                        <span className="block text-[0.52rem] text-fg-3">
+                        <span className="block text-xs text-fg-3">
                           {layer.blendMode} · {Math.round(layer.opacity * 100)}% ·{" "}
                           {layer.visible ? "표시" : "숨김"} · {selectedCyclesPasses.colorDepth[layer.pass]}bit
                         </span>
@@ -406,7 +406,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                   {/* Active Pass Layer Mixer Controls */}
                   <div
                     data-testid="bg3d-cycles-active-layer-controls"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-line/60 bg-card px-2 py-1.5 text-[0.58rem]"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-line/60 bg-card px-2 py-1.5 text-xs"
                   >
                     <button
                       type="button"
@@ -460,7 +460,7 @@ export function StudioBg3dAuthoredEnvironmentCyclesPanel({
                       alt={activeLayerDescriptor.label}
                       className="max-h-44 w-full object-contain"
                     />
-                    <div className="flex items-center justify-between border-t border-line/60 px-2 py-1 text-[0.56rem] text-fg-3">
+                    <div className="flex items-center justify-between border-t border-line/60 px-2 py-1 text-xs text-fg-3">
                       <span className="font-semibold text-fg">{activeLayerDescriptor.label}</span>
                       <span>
                         블렌드: {activeLayerDescriptor.blendMode} · 기본 불투명도:{" "}

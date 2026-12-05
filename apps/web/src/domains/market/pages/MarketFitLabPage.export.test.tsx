@@ -7,17 +7,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { useMarketProductionProfile } from "../hooks/use-market-production-profile";
-import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketResources } from "../hooks/use-market-resources";
 import {
   DEFAULT_MARKET_PRODUCTION_PROFILE,
   evaluateAndSortMarketProductionRecords,
   mergeMarketProductionProfile,
 } from "../models/market-production-fit";
-import {
-  MarketFitLabPage,
-  buildMarketFitReportCsv,
-} from "./MarketFitLabPage";
+import { buildMarketFitReportCsv } from "../models/market-fit-report-csv";
+import { MarketFitLabPage } from "./MarketFitLabPage";
 
 vi.mock("../hooks/use-market-production-profile", () => ({
   useMarketProductionProfile: vi.fn(),

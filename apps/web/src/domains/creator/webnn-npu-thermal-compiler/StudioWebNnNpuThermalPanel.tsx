@@ -327,18 +327,18 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent [word-break:keep-all]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
               <Cpu className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {plan.siliconTarget.executionProvider}
             </span>
             <span
               data-testid="webnn-zero-copy-badge"
-              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums [word-break:keep-all] ${g.zeroCopyPass.zeroCopyActive ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums [word-break:keep-all] ${g.zeroCopyPass.zeroCopyActive ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}
             >
               {g.zeroCopyPass.zeroCopyActive ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               {g.zeroCopyPass.zeroCopyActive ? pick("가정 Zero-Copy · Readback 0회", "Assumed Zero-Copy · 0 Readbacks") : pick(`가정 스테이징 · Readback ${g.zeroCopyPass.cpuReadbackCount}회`, `Assumed Staging · ${g.zeroCopyPass.cpuReadbackCount} Readbacks`)}
             </span>
-            <span data-testid="thermal-headroom-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums [word-break:keep-all] ${tierBadgeClass(sim.finalDegradationTier)}`}>
+            <span data-testid="thermal-headroom-badge" className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums [word-break:keep-all] ${tierBadgeClass(sim.finalDegradationTier)}`}>
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick(`모델 열 여유 ${Math.round(sim.finalThermalHeadroom01 * 100)}% · 최대 ${sim.maxDegradationTier}단`, `Modeled Headroom ${Math.round(sim.finalThermalHeadroom01 * 100)}% · Max Tier ${sim.maxDegradationTier}`)}
             </span>
@@ -379,10 +379,10 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
               >
                 <div className="flex w-full items-center justify-between gap-1">
                   <span className="text-xs font-bold">{item.shortLabel}</span>
-                  <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px] text-fg-2">{item.executionProvider.split(" ")[0]}</span>
+                  <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-2">{item.executionProvider.split(" ")[0]}</span>
                 </div>
-                <span className="text-[11px] leading-snug text-fg-2">{pick("정밀도 가정: ", "Precision assumption: ")}{item.nativePrecisionsLabel}</span>
-                <span className="font-mono text-[10px] text-fg-3">{item.spatialTileGrid.layoutLabel}</span>
+                <span className="text-xs leading-snug text-fg-2">{pick("정밀도 가정: ", "Precision assumption: ")}{item.nativePrecisionsLabel}</span>
+                <span className="font-mono text-xs text-fg-3">{item.spatialTileGrid.layoutLabel}</span>
               </button>
             );
           })}
@@ -402,13 +402,13 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
                 onClick={() => updateConfig({ workloadId: wl.id }, `웹툰 AI 워크로드를 '${wl.nameKo}'로 전환했어요.`, `Switched workload to '${wl.nameEn}'.`)}
                 className={`${wl.id === config.workloadId ? BTN_ACTIVE : BTN_OUTLINE} justify-start text-left`}
               >
-                <span className="font-mono text-[10px] opacity-75">{`0${wl.order}`}</span>
+                <span className="font-mono text-xs opacity-75">{`0${wl.order}`}</span>
                 <span className="truncate">{isEn ? wl.nameEn : wl.nameKo}</span>
               </button>
             ))}
           </div>
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-semibold text-fg-2">{pick("양자화 정밀도 정책", "Quantization Precision")}</span>
+            <span className="block text-xs font-semibold text-fg-2">{pick("양자화 정밀도 정책", "Quantization Precision")}</span>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               {QUANTIZATION_MODES.map((mode) => (
                 <button
@@ -432,9 +432,9 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
             >
               <div>
                 <div className="text-xs font-semibold">MLTensor Zero-Copy</div>
-                <div className="text-[11px] text-fg-2">{pick("전송 횟수 가정", "Assumed transfer count")}</div>
+                <div className="text-xs text-fg-2">{pick("전송 횟수 가정", "Assumed transfer count")}</div>
               </div>
-              <span className="font-mono text-[11px] font-bold">{config.zeroCopyMlTensorEnabled ? "ON" : "OFF"}</span>
+              <span className="font-mono text-xs font-bold">{config.zeroCopyMlTensorEnabled ? "ON" : "OFF"}</span>
             </button>
             <button
               type="button" role="switch" data-testid="hover-warmup-switch" aria-checked={config.penHoverWarmupEnabled}
@@ -446,9 +446,9 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
             >
               <div>
                 <div className="text-xs font-semibold">{pick("펜 호버 투기적 워밍업", "Pen Hover Warmup")}</div>
-                <div className="text-[11px] text-fg-2">{pick("워밍업 지연 가정", "Assumed warmup latency")}</div>
+                <div className="text-xs text-fg-2">{pick("워밍업 지연 가정", "Assumed warmup latency")}</div>
               </div>
-              <span className="font-mono text-[11px] font-bold">{config.penHoverWarmupEnabled ? "ON" : "OFF"}</span>
+              <span className="font-mono text-xs font-bold">{config.penHoverWarmupEnabled ? "ON" : "OFF"}</span>
             </button>
           </div>
         </div>
@@ -458,7 +458,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
             <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("열 · 전력 · Compute Pressure 환경 시뮬레이션", "Thermal, Power & Compute Pressure Environment")}
           </div>
           <div className="space-y-1.5">
-            <span className="block text-[11px] font-semibold text-fg-2">{pick("Compute Pressure 상태", "Compute Pressure State")}</span>
+            <span className="block text-xs font-semibold text-fg-2">{pick("Compute Pressure 상태", "Compute Pressure State")}</span>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
               {COMPUTE_PRESSURE_STATES.map((state) => (
                 <button
@@ -473,13 +473,13 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <span className="flex items-center gap-1 text-[11px] font-semibold text-fg-2"><BatteryCharging className="h-3.5 w-3.5" aria-hidden="true" />{pick("전원 · 배터리 모드", "Power Source")}</span>
+              <span className="flex items-center gap-1 text-xs font-semibold text-fg-2"><BatteryCharging className="h-3.5 w-3.5" aria-hidden="true" />{pick("전원 · 배터리 모드", "Power Source")}</span>
               <div className="grid grid-cols-3 gap-1">
                 {POWER_SOURCE_MODES.map((mode) => (
                   <button
                     key={mode} type="button" data-testid={`battery-btn-${mode}`} aria-pressed={mode === config.batteryMode}
                     onClick={() => updateConfig({ batteryMode: mode }, `전원 가정을 '${BATTERY_LABELS[mode].ko}'로 바꿨어요.`, `Switched power assumption to ${BATTERY_LABELS[mode].en}.`)}
-                    className={`${mode === config.batteryMode ? BTN_ACTIVE : BTN_OUTLINE} px-2 text-[11px]`}
+                    className={`${mode === config.batteryMode ? BTN_ACTIVE : BTN_OUTLINE} px-2 text-xs`}
                   >
                     {isEn ? BATTERY_LABELS[mode].en : BATTERY_LABELS[mode].ko}
                   </button>
@@ -487,13 +487,13 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
               </div>
             </div>
             <div className="space-y-1.5">
-              <span className="flex items-center gap-1 text-[11px] font-semibold text-fg-2"><Flame className="h-3.5 w-3.5" aria-hidden="true" />{pick("주변 열 부하 · 목표 Hz", "Ambient Load & Target Hz")}</span>
+              <span className="flex items-center gap-1 text-xs font-semibold text-fg-2"><Flame className="h-3.5 w-3.5" aria-hidden="true" />{pick("주변 열 부하 · 목표 Hz", "Ambient Load & Target Hz")}</span>
               <div className="flex flex-wrap gap-1">
                 {AMBIENT_THERMAL_LEVELS.map((lvl) => (
                   <button
                     key={lvl} type="button" data-testid={`ambient-btn-${lvl}`} aria-pressed={lvl === config.ambientLoadLevel}
                     onClick={() => updateConfig({ ambientLoadLevel: lvl }, `주변 열 부하를 '${AMBIENT_LABELS[lvl].ko}'으로 조정했어요.`, `Set ambient thermal baseline to ${AMBIENT_LABELS[lvl].en}.`)}
-                    className={`${lvl === config.ambientLoadLevel ? BTN_ACTIVE : BTN_OUTLINE} px-2.5 text-[11px]`}
+                    className={`${lvl === config.ambientLoadLevel ? BTN_ACTIVE : BTN_OUTLINE} px-2.5 text-xs`}
                   >
                     {isEn ? AMBIENT_LABELS[lvl].en : AMBIENT_LABELS[lvl].ko}
                   </button>
@@ -502,7 +502,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
                   <button
                     key={hz} type="button" data-testid={`hz-btn-${hz}`} aria-pressed={hz === config.targetFrameRateHz}
                     onClick={() => updateConfig({ targetFrameRateHz: hz }, `목표 주사율을 ${hz}Hz로 변경했어요.`, `Set target refresh rate to ${hz}Hz.`)}
-                    className={`${hz === config.targetFrameRateHz ? BTN_ACTIVE : BTN_OUTLINE} px-2.5 font-mono text-[11px] tabular-nums`}
+                    className={`${hz === config.targetFrameRateHz ? BTN_ACTIVE : BTN_OUTLINE} px-2.5 font-mono text-xs tabular-nums`}
                   >
                     {`${hz}Hz`}
                   </button>
@@ -531,24 +531,24 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
       {/* 핵심 지표 4카드 */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1 text-[11px] text-fg-2"><Zap className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("연산자 융합", "Op Fusion")}</div>
+          <div className="flex items-center gap-1 text-xs text-fg-2"><Zap className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("연산자 융합", "Op Fusion")}</div>
           <div data-testid="kpi-fusion-ops" className="mt-1 font-mono text-base font-bold tabular-nums">{`${g.fusionPass.rawOpCount} → ${g.fusionPass.fusedOpCount}`}</div>
-          <div className="text-[11px] text-fg-3 tabular-nums">{pick(`메모리 왕복 -${g.fusionPass.memoryRoundTripReductionPct}%`, `Mem trips -${g.fusionPass.memoryRoundTripReductionPct}%`)}</div>
+          <div className="text-xs text-fg-3 tabular-nums">{pick(`메모리 왕복 -${g.fusionPass.memoryRoundTripReductionPct}%`, `Mem trips -${g.fusionPass.memoryRoundTripReductionPct}%`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1 text-[11px] text-fg-2"><Gauge className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("양자화 계획", "Quantization")}</div>
+          <div className="flex items-center gap-1 text-xs text-fg-2"><Gauge className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("양자화 계획", "Quantization")}</div>
           <div data-testid="kpi-quant-format" className="mt-1 truncate text-sm font-bold">{g.quantizationPass.effectiveFormatLabel}</div>
-          <div className="text-[11px] text-fg-3 tabular-nums">{pick(`손실 ${g.quantizationPass.estimatedAccuracyLossPct}% / 한계 ${g.quantizationPass.maxAllowedAccuracyLossPct}%`, `Loss ${g.quantizationPass.estimatedAccuracyLossPct}% / ${g.quantizationPass.maxAllowedAccuracyLossPct}%`)}</div>
+          <div className="text-xs text-fg-3 tabular-nums">{pick(`손실 ${g.quantizationPass.estimatedAccuracyLossPct}% / 한계 ${g.quantizationPass.maxAllowedAccuracyLossPct}%`, `Loss ${g.quantizationPass.estimatedAccuracyLossPct}% / ${g.quantizationPass.maxAllowedAccuracyLossPct}%`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1 text-[11px] text-fg-2"><Activity className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("호버 예열 · 복사", "Hover & Copy")}</div>
+          <div className="flex items-center gap-1 text-xs text-fg-2"><Activity className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("호버 예열 · 복사", "Hover & Copy")}</div>
           <div data-testid="kpi-warmup-saved" className="mt-1 font-mono text-base font-bold tabular-nums">{`-${g.hoverWarmupPass.firstStrokeLatencySavedMs} ms`}</div>
-          <div className="text-[11px] text-fg-3 tabular-nums">{pick(`Readback ${g.zeroCopyPass.cpuReadbackCount}회 · ${g.modeledInferenceMs}ms`, `${g.zeroCopyPass.cpuReadbackCount} readbacks · ${g.modeledInferenceMs}ms`)}</div>
+          <div className="text-xs text-fg-3 tabular-nums">{pick(`Readback ${g.zeroCopyPass.cpuReadbackCount}회 · ${g.modeledInferenceMs}ms`, `${g.zeroCopyPass.cpuReadbackCount} readbacks · ${g.modeledInferenceMs}ms`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center gap-1 text-[11px] text-fg-2"><Flame className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("모델 열 여유 · 최저 FPS", "Modeled Thermal Headroom")}</div>
+          <div className="flex items-center gap-1 text-xs text-fg-2"><Flame className="h-3.5 w-3.5 text-accent" aria-hidden="true" />{pick("모델 열 여유 · 최저 FPS", "Modeled Thermal Headroom")}</div>
           <div data-testid="kpi-pid-fps" className="mt-1 font-mono text-base font-bold tabular-nums">{`${sim.minPidEffectiveFps} vs ${sim.minUncontrolledEffectiveFps} fps`}</div>
-          <div className="text-[11px] text-fg-3 tabular-nums">{pick(`열 지수 ${sim.finalThermalIndex}/100 · AW ${sim.antiWindupClampCount}회`, `Idx ${sim.finalThermalIndex}/100 · AW ${sim.antiWindupClampCount}`)}</div>
+          <div className="text-xs text-fg-3 tabular-nums">{pick(`열 지수 ${sim.finalThermalIndex}/100 · AW ${sim.antiWindupClampCount}회`, `Idx ${sim.finalThermalIndex}/100 · AW ${sim.antiWindupClampCount}`)}</div>
         </div>
       </div>
 
@@ -563,7 +563,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
         <div className="space-y-2 rounded-xl border border-line bg-card p-3.5">
           <div className="flex items-center justify-between text-xs font-semibold text-fg">
             <span>{pick("PID 4단 열 강등 계획 예제", "4-Tier Thermal Degradation Plan")}</span>
-            <span className="font-mono text-[11px] text-fg-2 tabular-nums">{`Steady Err ${sim.steadyStateError}`}</span>
+            <span className="font-mono text-xs text-fg-2 tabular-nums">{`Steady Err ${sim.steadyStateError}`}</span>
           </div>
           <ul className="space-y-1.5">
             {plan.degradationLadder.slice(1).map((step) => {
@@ -576,9 +576,9 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
                 >
                   <div className="flex items-center justify-between gap-2 font-semibold">
                     <span>{isEn ? step.titleEn : step.titleKo}</span>
-                    <span className="font-mono text-[10px] tabular-nums text-fg-2">{engagedAt !== null ? pick(`스텝 #${engagedAt} 진입`, `Step #${engagedAt}`) : pick("대기", "Standby")}</span>
+                    <span className="font-mono text-xs tabular-nums text-fg-2">{engagedAt !== null ? pick(`스텝 #${engagedAt} 진입`, `Step #${engagedAt}`) : pick("대기", "Standby")}</span>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-fg-2">{isEn ? step.actionEn : step.actionKo}</p>
+                  <p className="mt-0.5 text-xs text-fg-2">{isEn ? step.actionEn : step.actionKo}</p>
                 </li>
               );
             })}
@@ -588,23 +588,23 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
         <div className="space-y-2.5 rounded-xl border border-line bg-card p-3.5">
           <div className="flex items-center justify-between text-xs font-semibold text-fg">
             <span>{pick("실리콘 연산자 융합 패스 & 정밀도 가드", "Silicon Fusion Blocks & Precision Guard")}</span>
-            <span className="font-mono text-[11px] text-fg-2 tabular-nums">{`Tile ${g.fusionPass.spatialTileUtilizationPct}%`}</span>
+            <span className="font-mono text-xs text-fg-2 tabular-nums">{`Tile ${g.fusionPass.spatialTileUtilizationPct}%`}</span>
           </div>
           <ul className="space-y-1.5">
             {g.fusionPass.fusedBlocks.map((b) => (
               <li key={b.blockId} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs">
                 <div className="min-w-0">
                   <div className="truncate font-mono font-semibold text-fg">{b.pattern}</div>
-                  <div className="truncate text-[11px] text-fg-2">{b.siliconPassTag}</div>
+                  <div className="truncate text-xs text-fg-2">{b.siliconPassTag}</div>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] font-bold text-accent tabular-nums">{`${b.originalOpCount}→${b.fusedOpCount}`}</span>
+                <span className="shrink-0 font-mono text-xs font-bold text-accent tabular-nums">{`${b.originalOpCount}→${b.fusedOpCount}`}</span>
               </li>
             ))}
           </ul>
-          <p data-testid="quant-guard-note" className="rounded-lg border border-line bg-raised px-3 py-2 text-[11px] text-fg-2 [word-break:keep-all]">
+          <p data-testid="quant-guard-note" className="rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
             {isEn ? g.quantizationPass.guardNoteEn : g.quantizationPass.guardNoteKo}
           </p>
-          <p data-testid="honesty-notice" className="flex items-start gap-1.5 text-[11px] text-fg-3 [word-break:keep-all]">
+          <p data-testid="honesty-notice" className="flex items-start gap-1.5 text-xs text-fg-3 [word-break:keep-all]">
             <Eye className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{isEn ? plan.honestyNoticeEn : plan.honestyNoticeKo}</span>
           </p>
@@ -612,7 +612,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
       </div>
 
       {showJsonPreview && (
-        <pre data-testid="webnn-json-preview" className="max-h-64 overflow-auto rounded-xl border border-line-strong bg-canvas p-3 font-mono text-[11px] leading-relaxed text-fg">
+        <pre data-testid="webnn-json-preview" className="max-h-64 overflow-auto rounded-xl border border-line-strong bg-canvas p-3 font-mono text-xs leading-relaxed text-fg">
           {showSnapshot && exportOperation.snapshot ? exportOperation.snapshot.json : planJson}
         </pre>
       )}

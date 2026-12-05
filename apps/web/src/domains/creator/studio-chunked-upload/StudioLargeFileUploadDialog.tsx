@@ -210,7 +210,7 @@ export function StudioLargeFileUploadDialog({
               <Upload size={15} aria-hidden />
               {t("파일 선택", "Choose file")}
             </label>
-            <p className="mt-2 text-[0.62rem] leading-relaxed text-fg-3">
+            <p className="mt-2 text-xs leading-relaxed text-fg-3">
               {t(
                 "또는 여기에 파일을 놓으세요. 완료하면 서버 개인 저장소에 저장돼요.",
                 "Or drop a file here. When finished, it is saved to your private server storage.",

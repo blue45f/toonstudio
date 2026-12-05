@@ -40,10 +40,10 @@ export function StudioWebtoonCanvasPresetPicker({
   return (
     <section data-studio-webtoon-canvas-presets="true">
       <div className="mb-1.5">
-        <p className="text-[0.68rem] font-bold text-fg">
+        <p className="text-xs font-bold text-fg">
           {korean ? "웹툰 플랫폼 규격" : "Webtoon platform sizes"}
         </p>
-        <p className="mt-0.5 text-[0.6rem] leading-snug text-fg-3">
+        <p className="mt-0.5 text-xs leading-snug text-fg-3">
           {korean
             ? "현재 원고의 비율을 바꾸고, 고른 맞춤 방식대로 요소를 다시 배치해요."
             : "Resize the current work and reflow its content with the selected strategy."}
@@ -88,8 +88,8 @@ export function StudioWebtoonCanvasPresetPicker({
                 {active ? <Check size={14} aria-hidden /> : <Smartphone size={14} aria-hidden />}
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-[0.66rem] font-bold">{label}</span>
-                <span className="block text-[0.56rem] tabular-nums text-fg-3">
+                <span className="block truncate text-xs font-bold">{label}</span>
+                <span className="block text-xs tabular-nums text-fg-3">
                   {formatNumber(preset.width)} × {formatNumber(preset.height)}px
                 </span>
               </span>
@@ -98,7 +98,7 @@ export function StudioWebtoonCanvasPresetPicker({
         })}
       </div>
 
-      <p className="mt-1.5 text-[0.56rem] leading-snug text-fg-3">
+      <p className="mt-1.5 text-xs leading-snug text-fg-3">
         {korean
           ? "편집 폭 720px은 그대로 두고, 목표 플랫폼의 가로세로 비율을 높이에 반영해요. 실행 취소 한 번으로 되돌릴 수 있어요."
           : "The editor keeps its 720px working width and maps the target aspect ratio to canvas height. One undo restores the previous size."}

@@ -1,4 +1,4 @@
-import { Aperture, Layers, ShieldCheck, Sparkles, SunMedium } from "lucide-react";
+import { Aperture, Layers, ShieldCheck, Compass, SunMedium } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import {
@@ -120,7 +120,7 @@ export function ProAtelier3dSixPassSyncSection({
       <div className="pas-cut-head">
         <div>
           <h3 className="pas-card-title">
-            <Sparkles size={16} aria-hidden="true" />
+            <Compass size={16} aria-hidden="true" />
             3D→2D 작가 그림체 1클릭 6패스 동기화 · 컷 비파괴 오버라이드
           </h3>
           <p className="pas-card-desc">

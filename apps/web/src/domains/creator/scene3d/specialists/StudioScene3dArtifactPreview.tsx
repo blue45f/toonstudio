@@ -163,7 +163,7 @@ export function StudioScene3dArtifactPreview({
             )}
             {mode === "wipe" && (
               <span
-                className="absolute inset-y-0 w-px bg-white"
+                className="absolute inset-y-0 w-px bg-card"
                 style={{ left: `${divider}%` }}
               />
             )}

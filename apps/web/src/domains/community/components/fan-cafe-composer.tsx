@@ -5,11 +5,11 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import {
   BookOpenText,
+  Coffee,
   Eye,
   ImagePlus,
   MessageCircle,
   Send,
-  Sparkles,
   UsersRound,
   X,
 } from "lucide-react";
@@ -88,9 +88,9 @@ export function FanCafeComposerColumn({
   const attachInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
-    <div id="fan-cafe-composer" tabIndex={-1} className="scroll-mt-[var(--site-header-sticky-offset,5rem)] rounded-xl border border-line bg-card/70 p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+    <div id="fan-cafe-composer" tabIndex={-1} className="scroll-mt-[var(--site-header-sticky-offset,5rem)] rounded-xl border border-line bg-card/70 p-4 shadow-[inset_0_2px_0_color-mix(in_oklch,var(--spectrum-pigment-collab)_50%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       {composeLock ? (
-        <div className="rounded-lg border border-dashed border-line bg-canvas/45 px-4 py-8 text-center">
+        <div className="rounded-xl bg-raised/65 px-4 py-8 text-center">
           <UsersRound className="mx-auto mb-2 text-fg-3" size={18} />
           <p className="text-sm font-medium text-fg">{composeLock.message}</p>
           <p className="mt-1 text-xs text-fg-3">
@@ -109,7 +109,7 @@ export function FanCafeComposerColumn({
       ) : userId ? (
         <div className="flex flex-col gap-3">
           {pendingDraft ? (
-            <div role="status" className="rounded-lg border border-accent/35 bg-accent-soft p-3">
+            <div role="status" className="rounded-xl bg-accent-soft p-3">
               <p className="text-xs font-semibold text-accent">
                 {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "이어서 쓸 임시 글이 있어요")}
               </p>
@@ -150,11 +150,11 @@ export function FanCafeComposerColumn({
           </label>
           {previewing ? (
             <div
-              className="rounded-xl border border-line bg-card p-4"
+              className="rounded-xl bg-raised/65 p-4"
               aria-label={translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "글 미리보기")}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md border border-accent/35 bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent">
+                <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-xs font-medium text-accent">
                   {KIND_ITEMS.find((item) => item.value === composeKind)?.label ?? composeKind}
                 </span>
                 <span className="text-xs text-fg-2">
@@ -311,7 +311,7 @@ export function FanCafeComposerColumn({
           </p>
         </div>
       ) : (
-        <div className="rounded-lg border border-dashed border-line bg-canvas/45 px-4 py-8 text-center">
+        <div className="rounded-xl bg-raised/65 px-4 py-8 text-center">
           <MessageCircle className="mx-auto mb-2 text-fg-3" size={18} />
           <p className="text-sm font-medium text-fg">
             {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "로그인하면 대화방에 글을 쓸 수 있어요.")}
@@ -344,7 +344,7 @@ export function FanCafeComposerColumn({
 /** 통합 피드에서 주제 공간 선택 카드. */
 export function FanCafeSpaceGuide() {
   return (
-    <div className="rounded-xl border border-line bg-panel/45 p-4 text-left">
+    <div className="rounded-xl border border-line bg-panel/55 p-4 text-left shadow-[inset_0_2px_0_color-mix(in_oklch,var(--spectrum-pigment-collab)_50%,transparent)]">
       <p className="text-sm font-semibold text-fg">{bi("주제에 맞는 대화 공간을 고르세요", "Choose a conversation space")}</p>
       <p className="mt-1 text-xs leading-5 text-fg-3">
         {bi("통합 피드에서 대화를 둘러보고, 글을 남길 공간을 선택하세요.", "Browse the shared feed, then choose a space to start your conversation.")}
@@ -354,10 +354,10 @@ export function FanCafeSpaceGuide() {
           { href: "/community/title", icon: BookOpenText, title: bi("작품 대화", "Titles"), body: bi("장면과 해석을 함께 나누기", "Discuss scenes and interpretations") },
           { href: "/community/author", icon: UsersRound, title: bi("작가 대화", "Authors"), body: bi("좋아하는 작가의 이야기", "Talk about your favorite creators") },
           { href: "/community/pencafe", icon: MessageCircle, title: bi("팬카페", "Fan cafés"), body: bi("창작자의 작업과 소식", "Creative work and studio updates") },
-          { href: "/community/cafes", icon: Sparkles, title: bi("회원 카페", "Member cafés"), body: bi("취향이 맞는 사람들과 나누기", "Find people with shared tastes") },
+          { href: "/community/cafes", icon: Coffee, title: bi("회원 카페", "Member cafés"), body: bi("취향이 맞는 사람들과 나누기", "Find people with shared tastes") },
         ].map(({ href, icon: Icon, title, body }) => (
-          <Link key={href} href={href} className="rounded-lg border border-line bg-card/70 p-3 transition-colors duration-150 hover:border-accent/40 hover:bg-raised motion-reduce:transition-none">
-            <Icon size={15} className="text-fg-2" aria-hidden="true" />
+          <Link key={href} href={href} className="rounded-xl bg-raised/65 p-3 transition-colors duration-150 hover:bg-raised motion-reduce:transition-none">
+            <Icon size={15} className="text-pigment-collab" aria-hidden="true" />
             <strong className="mt-2 block text-xs font-semibold text-fg">{title}</strong>
             <span className="mt-0.5 block text-xs text-fg-3">{body}</span>
           </Link>
@@ -370,9 +370,9 @@ export function FanCafeSpaceGuide() {
 /** 통합 피드 성공 빈 상태 — 가짜 사용자 글 대신 첫 대화 주제를 제시한다. */
 export function FanCafeStarterEmpty() {
   return (
-    <div className="rounded-xl border border-dashed border-line bg-panel/35 px-5 py-6">
+    <div className="rounded-xl border border-line bg-panel/45 px-5 py-6 shadow-[inset_0_2px_0_color-mix(in_oklch,var(--spectrum-pigment-collab)_50%,transparent)]">
       <div className="flex items-start gap-3">
-        <MessageCircle size={18} className="mt-0.5 shrink-0 text-fg-3" aria-hidden="true" />
+        <MessageCircle size={18} className="mt-0.5 shrink-0 text-pigment-collab" aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold text-fg">{bi("아직 글이 없어요", "No posts yet")}</p>
           <p className="mt-1 text-xs leading-5 text-fg-2">
@@ -387,8 +387,8 @@ export function FanCafeStarterEmpty() {
           { href: "/showcase/challenges", icon: ImagePlus, title: bi("3컷 챌린지", "3-panel challenge"), body: bi("작은 결과물로 첫 작품을 공개해요.", "Publish a first small piece.") },
           { href: "/collaborate", icon: UsersRound, title: bi("피드백 파트너", "Feedback partner"), body: bi("구도·대사·배경을 함께 검토할 사람을 찾아요.", "Find someone to review layout, dialogue and backgrounds with you.") },
         ].map(({ href, icon: Icon, title, body }) => (
-          <Link key={href} href={href} className="rounded-lg border border-line bg-card/65 p-3 transition-colors duration-150 hover:border-accent/40 hover:bg-raised motion-reduce:transition-none">
-            <Icon size={15} className="text-fg-2" aria-hidden="true" />
+          <Link key={href} href={href} className="rounded-xl bg-raised/65 p-3 transition-colors duration-150 hover:bg-raised motion-reduce:transition-none">
+            <Icon size={15} className="text-pigment-collab" aria-hidden="true" />
             <strong className="mt-2.5 block text-xs font-semibold text-fg">{title}</strong>
             <span className="mt-1 block text-xs leading-5 text-fg-2">{body}</span>
           </Link>

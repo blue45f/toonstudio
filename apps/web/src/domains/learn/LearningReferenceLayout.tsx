@@ -53,15 +53,15 @@ export function LearningReferenceLayout({
                 onError={() => setHeroFailed(true)}
               />
             )}
-            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
-            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-black/40 via-transparent to-transparent" />
-            <div className="relative max-w-3xl p-6 text-white sm:p-10 lg:p-12">
-              <p className="text-xs font-bold tracking-[.16em] text-white/85">{eyebrow}</p>
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-scrim/85 via-scrim/35 to-scrim/10" />
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-scrim/40 via-transparent to-transparent" />
+            <div className="relative max-w-3xl p-6 text-on-scrim sm:p-10 lg:p-12">
+              <p className="text-xs font-bold tracking-[.16em] text-on-scrim/85">{eyebrow}</p>
               <h1 className="mt-4 text-3xl font-bold leading-tight sm:text-5xl">{title}</h1>
-              <p className="mt-5 text-base leading-8 text-white/85 sm:text-lg">{intro}</p>
+              <p className="mt-5 text-base leading-8 text-on-scrim/85 sm:text-lg">{intro}</p>
               {actions && <div className="mt-7 flex flex-wrap gap-3">{actions}</div>}
             </div>
-            <figcaption className="absolute right-4 top-4 max-w-60 rounded-2xl border border-white/20 bg-black/70 px-4 py-3 text-sm leading-6 text-white backdrop-blur-sm sm:right-6 sm:top-6">
+            <figcaption className="absolute right-4 top-4 max-w-60 rounded-2xl border border-on-scrim/20 bg-scrim/70 px-4 py-3 text-sm leading-6 text-on-scrim backdrop-blur-sm sm:right-6 sm:top-6">
               {heroArt.caption}
             </figcaption>
           </figure>
@@ -82,7 +82,7 @@ export function LearningReferenceLayout({
             width={640}
             height={480}
           />
-          <figcaption className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/20 bg-black/70 px-4 py-3 text-sm leading-6 text-white backdrop-blur-sm">
+          <figcaption className="absolute inset-x-4 bottom-4 rounded-2xl border border-on-scrim/20 bg-scrim/70 px-4 py-3 text-sm leading-6 text-on-scrim backdrop-blur-sm">
             읽고 끝나는 정보가 아니라, 다음 제작 행동으로 이어지는 안내예요.
           </figcaption>
         </figure>

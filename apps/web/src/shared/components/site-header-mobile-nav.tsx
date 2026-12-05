@@ -371,7 +371,7 @@ export function MobileHeaderNavigation({
                 <span className="site-bottom-tabs__icon relative grid size-8 shrink-0 place-items-center">
                   <Icon size={20} strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
                 </span>
-                <span className="min-w-0 max-w-full truncate text-[11px] leading-tight">{label}</span>
+                <span className="min-w-0 max-w-full truncate text-xs leading-tight">{label}</span>
               </>;
               return item.id === "all-menu" && onOpenMenu ? <button
                 key={item.id} type="button" className={className} aria-label={label}

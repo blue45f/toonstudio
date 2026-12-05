@@ -14,8 +14,8 @@ export function WorkshopModules() {
     <details data-eng-disclosure="" className="group mt-4 rounded-3xl border border-line/70 bg-panel/60">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-3xl px-5 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
         <span>
-          <span className="block text-xs font-black uppercase tracking-[0.12em] text-accent">{bi("워크숍으로 확장", "Extend into a workshop")}</span>
-          <span className="mt-1 block text-base font-black text-fg">
+          <span className="block text-xs font-bold uppercase tracking-[0.12em] text-accent">{bi("워크숍으로 확장", "Extend into a workshop")}</span>
+          <span className="mt-1 block text-base font-bold text-fg">
             {formatI18nTemplate(String(bi("모듈형 실습 {value0}개 · 권장 {value1}분", "{value0} modular sessions · about {value1} minutes")), { value0: ENGINEERING_SEMINAR_MODULES.length, value1: totalMinutes })}
           </span>
         </span>
@@ -32,7 +32,7 @@ export function WorkshopModules() {
           {ENGINEERING_SEMINAR_MODULES.map((module, moduleIndex) => (
             <li key={module.id} className="grid gap-3 rounded-2xl border border-line bg-card/70 p-4">
               <p className="flex items-center justify-between gap-3">
-                <span className="text-base font-black text-fg">
+                <span className="text-base font-bold text-fg">
                   <span className="mr-2 font-display text-accent">{String(moduleIndex + 1).padStart(2, "0")}</span>
                   {bi(module.title.ko, module.title.en)}
                 </span>

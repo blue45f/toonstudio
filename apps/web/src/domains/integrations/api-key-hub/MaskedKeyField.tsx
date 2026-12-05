@@ -55,11 +55,11 @@ export function StoredKeyRow({
         <code className="font-mono text-sm text-fg-2" aria-label={`${label} 마스킹된 키`}>
           {masked}
         </code>
-        {meta ? <span className="mt-0.5 block text-[0.7rem] text-fg-3">{meta}</span> : null}
+        {meta ? <span className="mt-0.5 block text-xs text-fg-3">{meta}</span> : null}
         {expiry && expiry !== "ok" && expiryLabel ? (
           <span
             role="status"
-            className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[0.7rem] font-semibold ${
+            className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
               expiry === "expired" ? "bg-bad/10 text-bad" : "bg-warn/10 text-warn"
             }`}
           >
@@ -77,7 +77,7 @@ export function StoredKeyRow({
         {copied ? "복사됨" : copyFailed ? integrationsStatusText("integrations.status.maskedKey.copyFailedLabel", "복사 실패") : "복사"}
       </button>
       {copyFailed ? (
-        <span role="alert" className="w-full text-[0.7rem] font-medium text-bad">
+        <span role="alert" className="w-full text-xs font-medium text-bad">
           {integrationsStatusText("integrations.status.maskedKey.copyFailedAlert", "클립보드에 복사하지 못했어요. 브라우저의 클립보드 권한을 확인해 주세요.")}
         </span>
       ) : null}

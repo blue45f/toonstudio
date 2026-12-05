@@ -118,7 +118,7 @@ function Field({
   readonly className?: string;
 }) {
   return (
-    <label className={cn("grid min-w-0 gap-1 text-[0.62rem] font-bold text-fg-3", className)}>
+    <label className={cn("grid min-w-0 gap-1 text-xs font-bold text-fg-3", className)}>
       <span>{label}</span>
       {children}
     </label>

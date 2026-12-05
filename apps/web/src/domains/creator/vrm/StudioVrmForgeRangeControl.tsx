@@ -62,15 +62,15 @@ export function StudioVrmForgeRangeControl({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[0.67rem] font-bold text-fg-2">{label}</p>
+          <p className="text-xs font-bold text-fg-2">{label}</p>
           {hint ? (
-            <p className="mt-0.5 line-clamp-2 text-[0.58rem] leading-relaxed text-fg-3">
+            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3">
               {hint}
             </p>
           ) : null}
         </div>
         <output
-          className="shrink-0 rounded-md border border-line bg-panel px-1.5 py-0.5 text-[0.62rem] font-bold tabular-nums text-fg-2"
+          className="shrink-0 rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg-2"
           aria-live="off"
         >
           {displayValue(value, step, unit)}
@@ -111,7 +111,7 @@ export function StudioVrmForgeRangeControl({
       </div>
 
       <div className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-        <label className="flex min-w-0 items-center gap-1.5 text-[0.58rem] font-semibold text-fg-3">
+        <label className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-fg-3">
           정확한 값
           <input
             type="number"
@@ -121,7 +121,7 @@ export function StudioVrmForgeRangeControl({
             step={step}
             value={value}
             disabled={disabled}
-            className="min-h-9 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2 text-right text-[0.65rem] font-semibold tabular-nums text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
+            className="min-h-9 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2 text-right text-xs font-semibold tabular-nums text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
             onChange={(event) => {
               if (event.currentTarget.value === "") return;
               commit(event.currentTarget.valueAsNumber);
@@ -132,7 +132,7 @@ export function StudioVrmForgeRangeControl({
           type="button"
           aria-label={`${label} 기본값으로 복원`}
           title={`기본값 ${displayValue(normalizedDefault, step, unit)}로 복원`}
-          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-[0.58rem] font-bold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30"
+          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-xs font-bold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-30"
           disabled={disabled || atDefault}
           onClick={() => commit(normalizedDefault)}
         >

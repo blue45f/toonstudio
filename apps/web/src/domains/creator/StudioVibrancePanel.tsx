@@ -21,9 +21,9 @@ import { cn } from "@/shared/lib/utils";
 // 공용 라벨 + 슬라이더 한 줄. 우측 readout은 항상 같은 폭으로 정렬한다(-100..100 수용).
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";
 const RANGE_CLASS = "w-24 accent-accent cursor-pointer";
-const READOUT_CLASS = "w-8 text-right text-[10px] tabular-nums text-fg-3";
+const READOUT_CLASS = "w-8 text-right text-xs tabular-nums text-fg-3";
 const CHIP_CLASS =
-  "rounded-md border border-line bg-card px-2 py-0.5 text-[0.6rem] text-fg-2 transition-colors hover:bg-raised hover:text-fg";
+  "rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2 transition-colors hover:bg-raised hover:text-fg";
 
 // 슬라이더 정의 — 표시 순서·한글 라벨. 둘 다 VIBRANCE_RANGE(-100..100, 정수 readout)를 쓴다.
 const VIBRANCE_SLIDERS: { key: keyof Vibrance; label: string }[] = [
@@ -49,7 +49,7 @@ export function StudioVibrancePanel({
     <div className="space-y-2">
       {/* 헤더 + 항등 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">생동감 (Vibrance)</p>
+        <p className="text-xs font-semibold text-fg-3 uppercase tracking-wider">생동감 (Vibrance)</p>
         <button
           type="button"
           onClick={onReset}

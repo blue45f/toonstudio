@@ -594,7 +594,7 @@ export function StudioLtConvertDialog({
               {vectorStatus}
             </p>
           ) : null}
-          {onApply ? <p className="mb-3 text-[0.7rem] leading-relaxed text-fg-3">
+          {onApply ? <p className="mb-3 text-xs leading-relaxed text-fg-3">
             {t(
               "studio.ltConvert.applyNote",
               "적용하면 선화와 톤, 2개의 레이어가 생성돼요.",

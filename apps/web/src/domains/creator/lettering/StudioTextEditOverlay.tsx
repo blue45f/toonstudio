@@ -326,10 +326,10 @@ export default function StudioTextEditOverlay({
       data-studio-shortcut-boundary="true"
       className="pointer-events-auto absolute left-1/2 top-2.5 z-40 flex max-w-[min(96vw,44rem)] -translate-x-1/2 flex-wrap items-center gap-2 rounded-xl border border-accent/35 bg-panel/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur-sm"
     >
-      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[0.65rem] font-bold text-accent">
+      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
         {el.type === "bubble" ? "말풍선 편집 중" : "글자 편집 중"}
       </span>
-      <span className="text-[0.68rem] text-fg-2">
+      <span className="text-xs text-fg-2">
         단일 키(<kbd className="font-mono font-semibold text-fg">B·V·Space</kbd> 등)는 글자로 입력 ·{" "}
         <kbd className="font-mono font-semibold text-fg">Enter</kbd> 줄바꿈
       </span>
@@ -458,7 +458,7 @@ export function StudioTextEditFallbackModal({
   const form = (
       <div className="w-full max-w-sm rounded-2xl border border-line bg-panel p-4">
         <p className="mb-1 text-sm font-medium text-fg">{pendingText ? bt("새 글자", "Add text") : bt("텍스트 편집", "Edit text")}</p>
-        <p className="mb-2 text-[0.68rem] text-fg-3">
+        <p className="mb-2 text-xs text-fg-3">
           단일 키(B·V·Space 등)는 글자로 입력 · Enter 줄바꿈 · 완료 ⌘Enter · 취소 Esc
         </p>
         <textarea
@@ -504,7 +504,7 @@ export function StudioTextEditFallbackModal({
       </div>
   );
   if (pendingText) return <dialog ref={insertDialog} aria-label={bt("새 글자", "Add text")} data-studio-shortcut-boundary="true"
-    className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-2xl border-0 bg-panel p-0 text-fg backdrop:bg-black/40"
+    className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-2xl border-0 bg-panel p-0 text-fg backdrop:bg-scrim/40"
     onCancel={event => { event.preventDefault(); onCancel(); }}>{form}</dialog>;
-  return <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 p-6">{form}</div>;
+  return <div className="absolute inset-0 z-30 flex items-center justify-center bg-scrim/40 p-6">{form}</div>;
 }

@@ -553,7 +553,7 @@ export function StudioSfxHarmonizerFlipbookPanel(
                 className={isCurrent ? PANEL_BTN_SOLID : PANEL_BTN_IDLE}
               >
                 <span className="tabular-nums">#{frame.frameIndex + 1}</span>
-                {isHero && <span className="text-[11px] opacity-85">대표</span>}
+                {isHero && <span className="text-xs opacity-85">대표</span>}
               </button>
             );
           })}

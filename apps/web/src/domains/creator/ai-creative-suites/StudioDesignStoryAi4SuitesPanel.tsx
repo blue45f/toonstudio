@@ -223,7 +223,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
               )}
             >
               <span className="text-xs font-extrabold">{tab.labelKo}</span>
-              <span className={cn("mt-0.5 text-[0.7rem]", active ? "text-on-accent/90" : "text-fg-3")}>{tab.hintKo}</span>
+              <span className={cn("mt-0.5 text-xs", active ? "text-on-accent/90" : "text-fg-3")}>{tab.hintKo}</span>
             </button>
           );
         })}
@@ -287,7 +287,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
                     <span className="font-semibold text-accent tabular-nums">{item.width}×{item.height}</span>
                   </div>
                   <p className="mt-1 text-fg-2">{item.layoutStrategyKo}</p>
-                  <p className="mt-1.5 text-[0.7rem] text-success tabular-nums">
+                  <p className="mt-1.5 text-xs text-success tabular-nums">
                     안전 여백 유지 {item.safeZonePreserved ? "완료" : "점검 필요"} · 글자 배율 {item.fontScaleRatio}x
                   </p>
                 </article>
@@ -332,7 +332,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
               <ul className="mt-1.5 space-y-1 text-fg-2">
                 {magicWriteResult.variantsKo.map((line, idx) => <li key={`mw-${idx}`}>• {line}</li>)}
               </ul>
-              <p className="mt-1.5 text-[0.7rem] text-fg-3 tabular-nums">
+              <p className="mt-1.5 text-xs text-fg-3 tabular-nums">
                 {magicWriteResult.hashtagsKo.join(" ")} · 총 {magicWriteResult.characterCount}자 · 비용 ₩0
               </p>
               <p role="status" className="mt-1.5 text-xs leading-5 text-fg-2">
@@ -428,7 +428,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
                       <span>{finding.labelKo}</span>
                       <span>{finding.contrastRatio}:1 ({finding.passesAa ? "통과" : "보정 필요"})</span>
                     </div>
-                    <p className="mt-0.5 text-[0.7rem] text-fg-2">{finding.adviceKo}</p>
+                    <p className="mt-0.5 text-xs text-fg-2">{finding.adviceKo}</p>
                   </li>
                 ))}
               </ul>
@@ -444,7 +444,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
                   {figmaBridge.mcpToolChain.map((step) => <li key={step.step}>{step.step}. {step.purposeKo}</li>)}
                 </ol>
               </div>
-              <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-card p-2.5 text-[0.7rem] text-fg-2">{figmaBridge.cssCode}</pre>
+              <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-card p-2.5 text-xs text-fg-2">{figmaBridge.cssCode}</pre>
             </div>
           </details>
         </div>
@@ -482,7 +482,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
                   </div>
                   <p className="mt-1 font-semibold text-accent">{panel.characterNameKo} · 표정·포즈: {card?.labelKo ?? "기본 표정"}</p>
                   <p className="mt-1 text-fg">“{panel.dialogueKo}”</p>
-                  <p className="mt-0.5 text-[0.7rem] text-fg-3">{panel.narrationKo}</p>
+                  <p className="mt-0.5 text-xs text-fg-3">{panel.narrationKo}</p>
                 </article>
               );
             })}
@@ -559,7 +559,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-panel">
                     <div className="h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: `${cut.tensionScore}%` }} />
                   </div>
-                  <p className="mt-1.5 flex items-center gap-1 text-[0.7rem] text-fg-3 tabular-nums">
+                  <p className="mt-1.5 flex items-center gap-1 text-xs text-fg-3 tabular-nums">
                     <Film size={12} aria-hidden="true" />
                     영상 전환: {cut.videoTransition.motionCueKo} · 다음 여백 {box?.gutterAfterPx ?? 180}px
                   </p>
@@ -584,7 +584,7 @@ export function StudioDesignStoryAi4SuitesPanel({ projectTitle, fetchImpl }: Stu
                       <span>{item.labelKo}</span>
                       <span>{item.consistencyScore}%</span>
                     </div>
-                    <p className={cn("mt-0.5 text-[0.68rem]", item.fixHintsKo[0] ? "text-fg-2" : "text-success")}>
+                    <p className={cn("mt-0.5 text-xs", item.fixHintsKo[0] ? "text-fg-2" : "text-success")}>
                       {item.fixHintsKo[0] ?? "비율, 의상, 색감 고정 완료"}
                     </p>
                   </div>

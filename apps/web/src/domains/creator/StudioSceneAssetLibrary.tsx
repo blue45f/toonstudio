@@ -64,7 +64,7 @@ export function StudioSceneAssetLibrary({ items, onUseItem }: {
       <button type="button" aria-label={`${item.title} 미리보기`} className="block aspect-[4/3] w-full overflow-hidden rounded-lg bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setPreview(item)}>
         {previewSource(item) ? <img src={previewSource(item)} alt="" loading="lazy" decoding="async" className="size-full object-contain" /> : <span className="text-xs text-fg-3">장면 템플릿</span>}
       </button>
-      <h4 className="mt-2 line-clamp-2 text-xs font-bold text-fg">{item.title}</h4><p className="my-1 line-clamp-2 text-[0.65rem] text-fg-3">{item.badges.join(" · ")}</p>
+      <h4 className="mt-2 line-clamp-2 text-xs font-bold text-fg">{item.title}</h4><p className="my-1 line-clamp-2 text-xs text-fg-3">{item.badges.join(" · ")}</p>
       <button type="button" className={`${CONTROL} mt-1 w-full`} disabled={pending !== null} onClick={() => void handleUseItem(item)} aria-label={`${item.title} ${item.useLabel}`}>{pending === item.id ? r3c07StatusText("studio.panelStatus.r3c07.sceneAssetLibrary.processing", "처리 중…") : item.useLabel}</button>
     </article>)}</div>
     {result.total === 0 && <p className="py-4 text-center text-xs text-fg-3">{r3c07StatusText("studio.panelStatus.r3c07.sceneAssetLibrary.searchEmpty", "검색 결과가 없어요. 다른 테마를 선택하거나 고품질 공용 라이브러리를 확인해 주세요.")}</p>}

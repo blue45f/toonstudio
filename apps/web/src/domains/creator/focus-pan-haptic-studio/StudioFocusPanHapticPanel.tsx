@@ -439,15 +439,15 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+            <span className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent">
               <Feather className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick("포커스 · 펜촉 햅틱 스튜디오", "Focus & Nib Haptic Studio")}
             </span>
-            <span data-testid="focus-nonmedical-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-[11px] font-semibold text-good [word-break:keep-all]">
+            <span data-testid="focus-nonmedical-badge" className="inline-flex items-center gap-1 rounded-full border border-good bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good [word-break:keep-all]">
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {pick(LOCAL_NON_MEDICAL_NOTICE_KO, LOCAL_NON_MEDICAL_NOTICE_EN)}
             </span>
-            <span data-testid="focus-session-status-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums">
+            <span data-testid="focus-session-status-badge" className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
               {sessionStatusLabel}
             </span>
           </div>
@@ -527,7 +527,7 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
               <Timer className="h-4 w-4 text-accent" aria-hidden="true" />
               {pick("로컬 작업 리듬 시뮬레이터", "Local Work Rhythm Simulator")}
             </span>
-            <span data-testid="rhythm-state-badge" data-rhythm-state={rhythmEval.state} className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold tabular-nums ${rhythmBadgeClass(rhythmEval.state)}`}>
+            <span data-testid="rhythm-state-badge" data-rhythm-state={rhythmEval.state} className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums ${rhythmBadgeClass(rhythmEval.state)}`}>
               {isEn ? rhythmEval.labelEn : rhythmEval.labelKo}
             </span>
           </div>
@@ -550,15 +550,15 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
           <div data-testid="rhythm-adjustment-card" className="space-y-2 rounded-lg border border-line bg-card p-3 text-xs">
             <div className="grid grid-cols-3 gap-2 border-b border-line pb-2 text-center">
               <div>
-                <div className="text-[11px] text-fg-3">{pick("UI 크롬 투명도", "Chrome Opacity")}</div>
+                <div className="text-xs text-fg-3">{pick("UI 크롬 투명도", "Chrome Opacity")}</div>
                 <div data-testid="rhythm-chrome-opacity" className="font-mono font-bold text-fg tabular-nums">{`${Math.round(rhythmEval.adjustment.uiChromeOpacity * 100)}%`}</div>
               </div>
               <div>
-                <div className="text-[11px] text-fg-3">{pick("배경 앰비언스", "Ambience Gain")}</div>
+                <div className="text-xs text-fg-3">{pick("배경 앰비언스", "Ambience Gain")}</div>
                 <div data-testid="rhythm-ambience-db" className="font-mono font-bold text-fg tabular-nums">{`${rhythmEval.adjustment.ambienceGainDb} dB`}</div>
               </div>
               <div>
-                <div className="text-[11px] text-fg-3">{pick("휴식 알림", "Break Cue")}</div>
+                <div className="text-xs text-fg-3">{pick("휴식 알림", "Break Cue")}</div>
                 <div data-testid="rhythm-break-cue" className="font-mono font-bold text-fg tabular-nums">
                   {rhythmEval.adjustment.wristStretchReminderMinutes !== null
                     ? pick(`${rhythmEval.adjustment.wristStretchReminderMinutes}분 스트레칭`, `${rhythmEval.adjustment.wristStretchReminderMinutes}m Stretch`)
@@ -583,7 +583,7 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
               <Move className="h-4 w-4 text-accent" aria-hidden="true" />
               {pick("확대 작화 자동 패닝 설정 (200~600%)", "Zoomed Focus Auto-Pan (200–600%)")}
             </span>
-            <span data-testid="autopan-reason-badge" className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-[11px] font-semibold text-fg-2">
+            <span data-testid="autopan-reason-badge" className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs font-semibold text-fg-2">
               {panReasonLabel(autoPanResult.reason, isEn)}
             </span>
           </div>
@@ -663,11 +663,11 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <span className="text-xs font-bold text-fg">{isEn ? profile.nameEn : profile.nameKo}</span>
-                  <span className="font-mono text-[11px] font-semibold text-fg-2 tabular-nums">{`${profile.baseVibrationHz}Hz`}</span>
+                  <span className="font-mono text-xs font-semibold text-fg-2 tabular-nums">{`${profile.baseVibrationHz}Hz`}</span>
                 </div>
-                <span className="text-[11px] text-fg-2">{isEn ? `${profile.paperEn} · ${profile.nibEn}` : `${profile.paperKo} · ${profile.nibKo}`}</span>
-                <span className="text-[11px] text-fg-3">{isEn ? profile.summaryEn : profile.summaryKo}</span>
-                <div className="mt-1 flex w-full items-center justify-between border-t border-line pt-1.5 font-mono text-[10px] text-fg-2 tabular-nums">
+                <span className="text-xs text-fg-2">{isEn ? `${profile.paperEn} · ${profile.nibEn}` : `${profile.paperKo} · ${profile.nibKo}`}</span>
+                <span className="text-xs text-fg-3">{isEn ? profile.summaryEn : profile.summaryKo}</span>
+                <div className="mt-1 flex w-full items-center justify-between border-t border-line pt-1.5 font-mono text-xs text-fg-2 tabular-nums">
                   <span>{`BP ${profile.bandpassBaseHz}~${profile.bandpassMaxHz}Hz`}</span>
                   <span>{`Q ${profile.bandpassQ}`}</span>
                 </div>
@@ -682,7 +682,7 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
       </div>
 
       {showJson ? (
-        <pre data-testid="focus-json-preview" className="max-h-60 overflow-auto rounded-xl border border-line bg-canvas p-3.5 font-mono text-[11px] text-fg-2 tabular-nums">
+        <pre data-testid="focus-json-preview" className="max-h-60 overflow-auto rounded-xl border border-line bg-canvas p-3.5 font-mono text-xs text-fg-2 tabular-nums">
           {profileJson}
         </pre>
       ) : null}

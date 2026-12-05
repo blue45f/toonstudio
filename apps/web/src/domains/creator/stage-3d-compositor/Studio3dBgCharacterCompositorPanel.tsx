@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Layers, Sparkles, Sun, UserPlus, UserX, Wand2 } from "lucide-react";
+import { Check, Layers, Compass, Sun, UserPlus, UserX, Wand2 } from "lucide-react";
 
 import { KWEBTOON_ARCHETYPE_STAGE_BRIDGE, type KWebtoonArchetypeBridgeId } from "../studio-3d-pro/kwebtoon-npr-ink-contract";
 import {
@@ -165,7 +165,7 @@ export function Studio3dBgCharacterCompositorPanel({
             3D 배경 + 3D 캐릭터 통합 합성
           </h4>
         </div>
-        <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-[11px] text-fg-2 tabular-nums">
+        <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs text-fg-2 tabular-nums">
           접지 오차 {maxGroundError.toFixed(3)}m · 잉크 {harmony.inkContract.inkPx.toFixed(1)}px
         </span>
       </header>
@@ -189,7 +189,7 @@ export function Studio3dBgCharacterCompositorPanel({
           className={`${pillClass(false)} [word-break:keep-all]`}
           onClick={handleBakeCut}
         >
-          <Sparkles size={14} aria-hidden />
+          <Compass size={14} aria-hidden />
           5레이어 분리 컷 굽기
         </button>
       </div>
@@ -207,7 +207,7 @@ export function Studio3dBgCharacterCompositorPanel({
 
       {/* ── 인터랙티브 SVG 스테이지 프리뷰 ─────────────────────────────────── */}
       <div className={`${SUBCARD_CLS} flex flex-col gap-2`}>
-        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-fg-2">
+        <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-fg-2">
           <span className="font-medium text-fg [word-break:keep-all]">
             실시간 합성 스테이지 ({framing.labelKo})
           </span>
@@ -342,7 +342,7 @@ export function Studio3dBgCharacterCompositorPanel({
           />
         </svg>
 
-        <div className="flex flex-wrap items-center gap-2 text-[11px] text-fg-2 tabular-nums">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-fg-2 tabular-nums">
           <span className="inline-flex items-center gap-1">
             <span className="inline-block h-2.5 w-2.5 rounded-full border border-line" style={{ backgroundColor: harmony.keyLightOklchCss }} aria-hidden />
             주광 {harmony.kelvin}K
@@ -387,7 +387,7 @@ export function Studio3dBgCharacterCompositorPanel({
             </optgroup>
           </select>
         </label>
-        <p className="text-[11px] text-fg-2 [word-break:keep-all]">
+        <p className="text-xs text-fg-2 [word-break:keep-all]">
           {background.genreKo} · {background.subtitleKo}
         </p>
 
@@ -476,7 +476,7 @@ export function Studio3dBgCharacterCompositorPanel({
                 </div>
               </div>
 
-              <label className="flex flex-col gap-1 text-[11px] text-fg-2">
+              <label className="flex flex-col gap-1 text-xs text-fg-2">
                 <span>슬롯 {idx + 1} 캐릭터 유형</span>
                 <select
                   aria-label={`슬롯 ${idx + 1} 캐릭터 유형`}
@@ -498,7 +498,7 @@ export function Studio3dBgCharacterCompositorPanel({
                 </select>
               </label>
 
-              <p className="text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+              <p className="text-xs text-fg-2 tabular-nums [word-break:keep-all]">
                 접지: {char.groundedZoneLabelKo} · Y={(char.positionM[1] + char.footSoleLocalY).toFixed(2)}m (오차{" "}
                 {char.groundingErrorMeters.toFixed(3)}m)
               </p>
@@ -522,7 +522,7 @@ export function Studio3dBgCharacterCompositorPanel({
               onClick={() => setState((prev) => applyCompositeFramingPreset(prev, preset.id))}
             >
               <span className="font-semibold">{preset.labelKo}</span>
-              <span className="text-[11px] opacity-80 tabular-nums">
+              <span className="text-xs opacity-80 tabular-nums">
                 {preset.focalLengthMm}mm · {preset.recommendedActorCount}인 · {preset.recommendedAspectRatio}
               </span>
             </button>
@@ -597,7 +597,7 @@ export function Studio3dBgCharacterCompositorPanel({
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+            <p className="text-xs text-fg-2 tabular-nums [word-break:keep-all]">
               등방성 검증: 배경 {harmony.backgroundMeasuredInkPx.toFixed(2)}px = 캐릭터{" "}
               {harmony.characterMeasuredInkPx.toFixed(2)}px (비율 {harmony.isotropicRatio.toFixed(3)}x)
             </p>
@@ -620,13 +620,13 @@ export function Studio3dBgCharacterCompositorPanel({
                     onChange={() => handleTogglePass(layer.passCode)}
                   />
                   <span className="flex flex-col">
-                    <strong className="font-mono text-[11px]">{layer.passCode}</strong>
-                    <span className="text-[11px] text-fg-2 [word-break:keep-all]">
+                    <strong className="font-mono text-xs">{layer.passCode}</strong>
+                    <span className="text-xs text-fg-2 [word-break:keep-all]">
                       {layer.labelKo} · {layer.cspRoleKo}
                     </span>
                   </span>
                 </span>
-                <span className="text-[10px] uppercase text-fg-2">{layer.blendMode}</span>
+                <span className="text-xs uppercase text-fg-2">{layer.blendMode}</span>
               </label>
             ))}
           </fieldset>
@@ -654,7 +654,7 @@ export function Studio3dBgCharacterCompositorPanel({
                 );
               })}
             </div>
-            <p className="text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+            <p className="text-xs text-fg-2 tabular-nums [word-break:keep-all]">
               6패스 자동 그룹({bakePlan.ltSixPassBundle.group.passes.map((p) => p.labelKo.split(" ")[0]).join("·")}) · 유리/철망 알파 컷아웃 노멀 분리{" "}
               {bakePlan.ltSixPassBundle.alphaCutoutMaterials.length}종 보호
             </p>

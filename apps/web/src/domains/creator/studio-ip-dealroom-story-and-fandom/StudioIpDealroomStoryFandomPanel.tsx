@@ -448,7 +448,7 @@ export function StudioIpDealroomStoryFandomPanel({
               <div key={beat.beatId} className="rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FAF8F3] p-2.5 text-xs">
                 <p className="font-semibold text-[#1F4435]">{STORY_ACT_LABELS_KO[beat.act]}</p>
                 <p className="mt-0.5 font-medium text-[#182920]">{beat.title}</p>
-                <label className="mt-2 block text-[11px] text-[#425A4E] tabular-nums">
+                <label className="mt-2 block text-xs text-[#425A4E] tabular-nums">
                   긴장도 {beat.tensionScore}점
                   <input type="range" min={0} max={100} value={beat.tensionScore} aria-label={`${beat.title} 긴장도`} onChange={(e) => handleAdjustBeatTension(beat.beatId, Number(e.target.value))} className="mt-1 min-h-11 w-full accent-[#1F4435]" />
                 </label>
@@ -477,7 +477,7 @@ export function StudioIpDealroomStoryFandomPanel({
               <div key={item.nodeId} className="rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FAF8F3] p-2.5 text-xs tabular-nums">
                 <span className="font-semibold text-[#1F4435]">{CROSS_MEDIA_DOMAIN_LABELS_KO[item.domain]}</span>
                 <p className="mt-0.5 font-medium text-[#182920]">{item.label}</p>
-                <p className="text-[11px] text-[#425A4E]">{item.referenceCode} · {item.hopDistance}단계 파급</p>
+                <p className="text-xs text-[#425A4E]">{item.referenceCode} · {item.hopDistance}단계 파급</p>
               </div>
             ))}
           </div>
@@ -566,9 +566,9 @@ export function StudioIpDealroomStoryFandomPanel({
                 <li key={ms.milestoneId} className="flex items-center justify-between rounded-xl border border-[rgba(34,62,48,0.12)] bg-[#FAF8F3] px-3 py-2">
                   <div>
                     <p className="font-semibold text-[#182920]">{ms.episodeRangeLabel}</p>
-                    <p className="text-[11px] text-[#425A4E]">배정 {ms.plannedAmountKrw.toLocaleString("ko-KR")}원 ({ms.releaseBps / 100}%)</p>
+                    <p className="text-xs text-[#425A4E]">배정 {ms.plannedAmountKrw.toLocaleString("ko-KR")}원 ({ms.releaseBps / 100}%)</p>
                   </div>
-                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${ms.status === "verified-released" ? "bg-[#E6F0EB] text-[#1F4435]" : ms.status === "cancelled-refunded" ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#F3F0E8] text-[#425A4E]"}`}>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${ms.status === "verified-released" ? "bg-[#E6F0EB] text-[#1F4435]" : ms.status === "cancelled-refunded" ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#F3F0E8] text-[#425A4E]"}`}>
                     {ms.status === "verified-released" ? "배분 기록 확정" : ms.status === "cancelled-refunded" ? "취소 환산 기록" : "마일스톤 정산 대기(시뮬레이션)"}
                   </span>
                 </li>

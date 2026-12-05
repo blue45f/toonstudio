@@ -7,7 +7,7 @@
  */
 
 import {
-  Camera, CheckCircle2, Droplets, Flame, Layers, Link2, ShieldAlert, Sparkles, Sun, Unlink2, Wand2, Wind,
+  Camera, CheckCircle2, Droplets, Flame, Layers, Link2, ShieldAlert, Compass, Sun, Unlink2, Wand2, Wind,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
@@ -198,7 +198,7 @@ export function StudioNextgenDrawingFrontierPanel({
   const tabs: readonly { readonly id: NextgenFrontierTabId; readonly ko: string; readonly en: string; readonly icon: ReactElement }[] = [
     { id: "hybrid-wet-cel", ko: "하이브리드 스트로크 · 건조기 · 자동 셀음영", en: "Hybrid Stroke · Dryer · Auto Cel", icon: <Droplets className="h-4 w-4" aria-hidden="true" /> },
     { id: "hdr-camera", ko: "16-bit HDR · 카메라 구도", en: "16-bit HDR · Camera Framing", icon: <Camera className="h-4 w-4" aria-hidden="true" /> },
-    { id: "linter-symbols", ko: "심의/고유명사 린터 · 스마트 심볼 뱅크", en: "Dialogue Linter · Smart Symbols", icon: <Sparkles className="h-4 w-4" aria-hidden="true" /> },
+    { id: "linter-symbols", ko: "심의/고유명사 린터 · 스마트 심볼 뱅크", en: "Dialogue Linter · Smart Symbols", icon: <Compass className="h-4 w-4" aria-hidden="true" /> },
   ];
   const spiralPointsAttr = cameraOverlay.goldenSpiral.curvePoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
@@ -211,7 +211,7 @@ export function StudioNextgenDrawingFrontierPanel({
       <header className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-good/40 bg-good-soft px-2.5 py-0.5 text-xs font-semibold text-good">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{pick("비파괴 하이브리드 · Float16 HDR · 2D 법선 셀음영", "Non-Destructive Hybrid · Float16 HDR · 2D Normal Cel")}</span>
           </div>
           <h2 className="text-base font-bold text-fg">{pick("차세대 드로잉 프런티어 스튜디오", "Nextgen Drawing Frontier Studio")}</h2>

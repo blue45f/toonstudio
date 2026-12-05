@@ -9,6 +9,6 @@
 .virtual-three-avatar-picker button[aria-pressed=true] { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
 .virtual-three-avatar-picker img { width: 100%; min-width: 0; aspect-ratio: 1; object-fit: contain; }
 .virtual-three-avatar-picker strong { font-size: 12px; line-height: 1.45; }
-.virtual-three-avatar-picker small { color: var(--color-fg-2); font-size: 11px; line-height: 1.4; }
+.virtual-three-avatar-picker small { color: var(--color-fg-2); font-size: 0.75rem; line-height: 1.4; }
 @media (max-width: 520px) { .virtual-three-avatar-picker__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (forced-colors: active) { .virtual-three-avatar-picker button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -4px; } }
