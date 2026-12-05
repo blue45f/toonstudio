@@ -427,6 +427,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "zoom-center-keyboard",
+        live: true,
+        title: {
+          ko: "키보드는 화면 중앙, 휠은 포인터",
+          en: "Keyboard zoom holds the center, the wheel holds the pointer",
+        },
+        detail: {
+          ko: "확대·축소 키는 보기 영역의 중앙을 고정한다. 휠 확대는 포인터 아래의 점을 고정한다.",
+          en: "The zoom keys keep the center of the view still. Wheel zoom keeps the point under the pointer still.",
+        },
+      },
+      {
         id: "pressure-curve-corner",
         live: true,
         title: {

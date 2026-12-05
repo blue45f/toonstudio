@@ -139,6 +139,7 @@ import {
   studioLiveBrushPressure,
 } from "./brush/studio-draw-rendering";
 import { isStudioCanvasInteractionBlocked } from "./canvas/studio-canvas-cursor";
+import { studioViewportCenterClientPoint } from "./canvas/studio-keyboard-zoom";
 import { studioCreationLinkParams } from "./creator-studio-links";
 import type { StudioAppSettings } from "./studio-app-settings";
 import { bindStudioSavedBg3dInsertion } from "./studio-cuttoon-editor/studio-saved-bg3d-insertion";
@@ -5872,6 +5873,19 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     stepZoomGestureRef,
   });
   zoomLockedRef.current = zoomLocked;
+  const zoomFromKeyboard = useCallback((direction: 1 | -1) => {
+    const rect = wrapRef.current?.getBoundingClientRect();
+    if (!rect) {
+      setZoom((current) => stepStudioViewZoom(current, direction));
+      return;
+    }
+    const center = studioViewportCenterClientPoint(rect);
+    stepZoomGestureRef.current(
+      (current) => stepStudioViewZoom(current, direction),
+      center.clientX,
+      center.clientY,
+    );
+  }, [setZoom]);
   // 핀치 줌 제스처가 최신 zoom을 stale 없이 읽도록 ref로 동기화.
   useEffect(() => {
     zoomRef.current = zoom;
@@ -14535,6 +14549,7 @@ const puppetWarpArmed =
         setViewTool,
         setWetMixActive,
         setZoom,
+        zoomFromKeyboard,
         shortcutsOpen,
         smudgeActive,
         smudgeDragRef,
