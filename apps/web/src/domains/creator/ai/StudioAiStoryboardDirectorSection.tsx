@@ -41,6 +41,7 @@ import { browserStudioLoraJobStorage, listCompletedStudioStyleModels, loadStudio
 import { analyzeFreehandRoughSketchStrokes, ROUGH_SKETCH_STROKE_TEMPLATES } from "./studio-rough-sketch-analyzer";
 import { StudioAiSuiteInputNeeded, StudioCopyTextButton } from "./StudioAiSuperSuiteControls";
 import { StudioContiScrollSimulatorStrip } from "./StudioContiScrollSimulatorStrip";
+import { StudioContiSheetExportBar } from "./StudioContiSheetExportBar";
 import { StudioWebtoonMasterPipelineCard } from "./StudioWebtoonMasterPipelineCard";
 
 import { cn } from "@/shared/lib/utils";
@@ -54,15 +55,13 @@ export interface StudioAiStoryboardDirectorSectionProps {
   readonly statusForCopy: (id: string) => StudioCopyFeedbackStatus | null;
   readonly onCopy: (id: string, text: string) => void;
   readonly onApplyPrompt?: (prompt: string) => void;
+  readonly onSendCutToStyleFilter?: (sceneSummary: string) => void;
+  readonly onSendDialogueToEmotionLab?: (dialogueText: string) => void;
 }
 
 export function StudioAiStoryboardDirectorSection({
-  idPrefix,
-  scriptInput,
-  onScriptInputChange,
-  statusForCopy,
-  onCopy,
-  onApplyPrompt,
+  idPrefix, scriptInput, onScriptInputChange, statusForCopy, onCopy, onApplyPrompt,
+  onSendCutToStyleFilter, onSendDialogueToEmotionLab,
 }: StudioAiStoryboardDirectorSectionProps): ReactElement {
   const storyboardDirector = useMemo(() => new StudioAiStoryboardDirector(), []);
   const effectiveAi = useMemo(() => {
@@ -235,28 +234,9 @@ export function StudioAiStoryboardDirectorSection({
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="창작자 모드">
-            {(
-              [
-                { id: "aspiring", label: "미래 웹툰작가 코칭" },
-                { id: "pro", label: "전문 작가 프로덕션" },
-              ] as const
-            ).map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                aria-pressed={creatorLevel === mode.id}
-                onClick={() => setCreatorLevel(mode.id)}
-                className={cn(
-                  "rounded-lg border px-2.5 py-1 text-xs font-bold",
-                  STUDIO_EASE,
-                  STUDIO_FOCUS_RING,
-                  creatorLevel === mode.id
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-line bg-card text-fg-2 hover:bg-raised",
-                )}
-              >
-                {mode.label}
-              </button>
+            {([{ id: "aspiring", label: "미래 웹툰작가 코칭" }, { id: "pro", label: "전문 작가 프로덕션" }] as const).map((mode) => (
+              <button key={mode.id} type="button" aria-pressed={creatorLevel === mode.id} onClick={() => setCreatorLevel(mode.id)}
+                className={cn("rounded-lg border px-2.5 py-1 text-xs font-bold", STUDIO_EASE, STUDIO_FOCUS_RING, creatorLevel === mode.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised")}>{mode.label}</button>
             ))}
           </div>
         </div>
@@ -332,22 +312,8 @@ export function StudioAiStoryboardDirectorSection({
           </span>
           <div className="flex flex-wrap gap-1" role="group" aria-label="스토리라인 추천 장르">
             {STORYLINE_GENRES.map((g) => (
-              <button
-                key={g}
-                type="button"
-                aria-pressed={storyGenre === g}
-                onClick={() => setStoryGenre(g)}
-                className={cn(
-                  "rounded border px-2 py-0.5 text-xs font-bold",
-                  STUDIO_EASE,
-                  STUDIO_FOCUS_RING,
-                  storyGenre === g
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-line bg-card text-fg-2 hover:bg-raised",
-                )}
-              >
-                {g}
-              </button>
+              <button key={g} type="button" aria-pressed={storyGenre === g} onClick={() => setStoryGenre(g)}
+                className={cn("rounded border px-2 py-0.5 text-xs font-bold", STUDIO_EASE, STUDIO_FOCUS_RING, storyGenre === g ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised")}>{g}</button>
             ))}
           </div>
         </div>
@@ -582,11 +548,10 @@ export function StudioAiStoryboardDirectorSection({
       </div>
 
       {scriptReady ? (
-        <StudioContiScrollSimulatorStrip
-          storyboardResult={storyboardResult}
-          scriptInput={scriptInput}
-          onApplyRefinedScript={onScriptInputChange}
-        />
+        <>
+          <StudioContiScrollSimulatorStrip storyboardResult={storyboardResult} scriptInput={scriptInput} onApplyRefinedScript={onScriptInputChange} />
+          <StudioContiSheetExportBar storyboardResult={storyboardResult} storyGenre={storyGenre} statusForCopy={statusForCopy} onCopy={onCopy} />
+        </>
       ) : null}
 
       {/* 5. 자동 생성된 컷별 콘티 */}
@@ -664,26 +629,18 @@ export function StudioAiStoryboardDirectorSection({
                           효과음: {cut.suggestedSfx}
                         </span>
                       )}
-                      <StudioCopyTextButton
-                        copyKey={`cut-prompt-${cut.cutNumber}`}
-                        label={`컷 ${cut.cutNumber} 작화 프롬프트`}
-                        text={promptToUse}
-                        statusFor={statusForCopy}
-                        onCopy={onCopy}
-                        variant="quiet"
-                      />
+                      <StudioCopyTextButton copyKey={`cut-prompt-${cut.cutNumber}`} label={`컷 ${cut.cutNumber} 작화 프롬프트`} text={promptToUse} statusFor={statusForCopy} onCopy={onCopy} variant="quiet" />
+                      {onSendCutToStyleFilter ? (
+                        <button type="button" data-testid={`cut-to-style-${cut.cutNumber}`} onClick={() => onSendCutToStyleFilter(cut.summary)}
+                          className={cn("rounded-lg border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-fg", STUDIO_EASE, STUDIO_FOCUS_RING)}>화풍 필터로</button>
+                      ) : null}
+                      {cut.dialogue && onSendDialogueToEmotionLab ? (
+                        <button type="button" data-testid={`cut-to-emotion-${cut.cutNumber}`} onClick={() => onSendDialogueToEmotionLab(cut.dialogue!)}
+                          className={cn("rounded-lg border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-fg", STUDIO_EASE, STUDIO_FOCUS_RING)}>말풍선 매처로</button>
+                      ) : null}
                       {onApplyPrompt ? (
-                        <button
-                          type="button"
-                          onClick={() => onApplyPrompt(promptToUse)}
-                          className={cn(
-                            "rounded-lg border border-accent bg-accent-soft px-2 py-1 text-xs font-bold text-accent hover:bg-raised",
-                            STUDIO_EASE,
-                            STUDIO_FOCUS_RING,
-                          )}
-                        >
-                          이 컷 생성기로 전송
-                        </button>
+                        <button type="button" onClick={() => onApplyPrompt(promptToUse)}
+                          className={cn("rounded-lg border border-accent bg-accent-soft px-2 py-1 text-xs font-bold text-accent hover:bg-raised", STUDIO_EASE, STUDIO_FOCUS_RING)}>이 컷 생성기로 전송</button>
                       ) : null}
                     </div>
                   </div>

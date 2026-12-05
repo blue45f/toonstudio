@@ -10,14 +10,7 @@
  *   studio-workbench-prefs     — 버전 붙은 저장 키로 탭·파라미터 복원
  *   use-studio-copy-feedback   — await·타이머 정리·실패 상태까지 가진 복사(“복사됨”이 거짓말하지 않게)
  */
-import {
-  Compass,
-  MessageCircle,
-  Palette,
-  Sparkles,
-  X,
-  Zap,
-} from "lucide-react";
+import { Compass, Palette, Sparkles, X, Zap } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -40,7 +33,6 @@ import { useStudioCopyFeedback } from "../use-studio-copy-feedback";
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import { useStudioModalSheet } from "../useStudioModalSheet";
 
-import { r44AiStatusText } from "./r44-cat1-status-i18n";
 import { StudioAiEmotionBubbleMatcher } from "./studio-ai-emotion-bubble-matcher";
 import { StudioAiPromptEnhancer } from "./studio-ai-prompt-enhancer";
 import {
@@ -56,10 +48,10 @@ import {
 import type { StudioAiSuitePromptHandoff } from "./studio-ai-suite-handoff";
 
 import { StudioAiStoryboardDirectorSection } from "./StudioAiStoryboardDirectorSection";
-import {
-  StudioAiSuiteInputNeeded,
-  StudioCopyTextButton,
-} from "./StudioAiSuperSuiteControls";
+import { buildSuperSuiteChainActions } from "./studio-ai-super-suite-chain";
+import { StudioAiSuperSuiteChainBar } from "./StudioAiSuperSuiteChainBar";
+import { StudioAiSuiteInputNeeded, StudioCopyTextButton } from "./StudioAiSuperSuiteControls";
+import { StudioEmotionBalloonSequencePanel } from "./StudioEmotionBalloonSequencePanel";
 import {
   AI_SUPER_SUITE_TAB_IDS,
   AI_SUPER_SUITE_TABS,
@@ -162,7 +154,36 @@ export function StudioAiSuperSuiteModal({
     () => bubbleMatcher.match(testDialogue),
     [bubbleMatcher, testDialogue]
   );
-  const dialogueReady = testDialogue.trim().length > 0;
+  const [lastRelaySummary, setLastRelaySummary] = useState<string | null>(null);
+  const chainActions = useMemo(
+    () =>
+      buildSuperSuiteChainActions({
+        activeTab,
+        userConceptPrompt,
+        shadingPromptInstruction: computedShading.promptInstruction,
+        rawPromptInput,
+        rawPromptReady,
+        enhancedPositivePrompt: enhancedResult.enhancedPositivePrompt,
+        scriptInput,
+        testDialogue,
+        setActiveTab,
+        setUserConceptPrompt,
+        setRawPromptInput,
+        setScriptInput,
+        setTestDialogue,
+        setLastRelaySummary,
+      }),
+    [
+      activeTab,
+      computedShading.promptInstruction,
+      enhancedResult.enhancedPositivePrompt,
+      rawPromptInput,
+      rawPromptReady,
+      scriptInput,
+      testDialogue,
+      userConceptPrompt,
+    ],
+  );
 
   // ── 클립보드 ─────────────────────────────────────────────────────────────
   // 훅이 await·타이머 정리·연타 경합·실패 상태를 전부 소유한다. 실패 문구는 읽을 시간이
@@ -323,6 +344,7 @@ export function StudioAiSuperSuiteModal({
             STUDIO_FOCUS_RING
           )}
         >
+          <StudioAiSuperSuiteChainBar activeTab={activeTab} actions={chainActions} lastRelaySummary={lastRelaySummary} />
           {/* TAB 1: Style Filter */}
           {activeTab === "style-filter" && (
             <div className="flex flex-col gap-4">
@@ -812,86 +834,34 @@ export function StudioAiSuperSuiteModal({
               statusForCopy={clipboard.statusFor}
               onCopy={clipboard.copy}
               onApplyPrompt={onApplyPrompt}
+              onSendCutToStyleFilter={(sceneSummary) => {
+                setUserConceptPrompt(sceneSummary);
+                setActiveTab("style-filter");
+                setLastRelaySummary("선택한 컷 장면을 화풍 변환 툰필터로 전달했어요.");
+              }}
+              onSendDialogueToEmotionLab={(dialogueText) => {
+                setTestDialogue(dialogueText);
+                setActiveTab("emotion-bubble");
+                setLastRelaySummary("선택한 컷 대사를 감정-말풍선 매처로 전달했어요.");
+              }}
             />
           )}
 
           {/* TAB 5: Emotion Bubble Matcher */}
           {activeTab === "emotion-bubble" && (
-            <div className="flex flex-col gap-4">
-              <div className={PANEL_CARD_CLASS}>
-                <label
-                  htmlFor={`${idPrefix}-dialogue`}
-                  className="text-[0.75rem] font-bold text-fg"
-                >
-                  대사 문장 입력 및 감정 테스트
-                </label>
-                <input
-                  id={`${idPrefix}-dialogue`}
-                  type="text"
-                  value={testDialogue}
-                  onChange={(e) => setTestDialogue(e.target.value)}
-                  placeholder="예: 닥쳐! 절대 용서 못 해!!"
-                  aria-invalid={!dialogueReady}
-                  aria-describedby={dialogueReady ? undefined : `${idPrefix}-dialogue-error`}
-                  className={cn(TEXT_FIELD_CLASS, STUDIO_TOUCH_TARGET)}
-                />
-                {!dialogueReady && (
-                  <p
-                    id={`${idPrefix}-dialogue-error`}
-                    className="rounded-md border border-bad/35 bg-bad/10 px-2 py-1 text-[0.65rem] font-semibold text-bad"
-                  >
-                    {r44AiStatusText("r44cat1.ai.superSuite.dialogueRequired", "대사를 입력해 주세요. 빈 문장에는 감정이 없어 기본 말풍선만 나와요.")}
-                  </p>
-                )}
-              </div>
-
-              {/* Match Result Display */}
-              {dialogueReady ? (
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-card/80 p-4 text-center shadow-inner sm:p-8">
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent">
-                      감정 분석: {bubbleRecommendation.detectedEmotion} (신뢰도{" "}
-                      {bubbleRecommendation.confidenceScore}%)
-                    </span>
-                    <span className="rounded-full bg-raised px-3 py-1 text-xs font-bold text-fg">
-                      추천 말풍선: {bubbleRecommendation.recommendedBubbleShape}
-                    </span>
-                  </div>
-
-                  {/* Visual Bubble Simulation */}
-                  <div
-                    className="my-6 max-w-sm rounded-2xl p-5 text-center shadow-md"
-                    style={{
-                      backgroundColor: bubbleRecommendation.fillColor,
-                      borderColor: bubbleRecommendation.strokeColor,
-                      borderWidth: `${bubbleRecommendation.strokeWidthPx}px`,
-                      borderStyle: bubbleRecommendation.isDashedBorder ? "dashed" : "solid",
-                    }}
-                  >
-                    <p
-                      className="text-base"
-                      style={{
-                        color: bubbleRecommendation.textColor,
-                        fontWeight: bubbleRecommendation.recommendedFontWeight,
-                      }}
-                    >
-                      {bubbleRecommendation.dialogue}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[0.68rem] text-fg-3">
-                    <span>선 두께: {bubbleRecommendation.strokeWidthPx}px</span>
-                    <span>폰트 굵기: {bubbleRecommendation.recommendedFontWeight}</span>
-                    <span>아이콘: {bubbleRecommendation.suggestedEmoteIcon}</span>
-                  </div>
-                </div>
-              ) : (
-                <StudioAiSuiteInputNeeded
-                  icon={<MessageCircle size={20} aria-hidden />}
-                  description="대사를 입력하면 감정을 읽고 말풍선 모양, 선 두께, 폰트 굵기를 추천해 드려요."
-                />
-              )}
-            </div>
+            <StudioEmotionBalloonSequencePanel
+              idPrefix={idPrefix}
+              testDialogue={testDialogue}
+              onTestDialogueChange={setTestDialogue}
+              bubbleRecommendation={bubbleRecommendation}
+              statusForCopy={clipboard.statusFor}
+              onCopy={clipboard.copy}
+              onSendSequenceToStoryboard={(linesText) => {
+                setScriptInput((prev) => (prev.trim() ? `${prev.trim()}\n${linesText}` : linesText));
+                setActiveTab("storyboard-director");
+                setLastRelaySummary("다중 대사 핑퐁 시퀀스를 콘티 자동 디렉터 대본에 반영했어요.");
+              }}
+            />
           )}
         </div>
       </section>

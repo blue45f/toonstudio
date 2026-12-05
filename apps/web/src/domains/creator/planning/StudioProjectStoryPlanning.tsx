@@ -52,6 +52,7 @@ import { STUDIO_WORLD_LORE_UPDATED_EVENT, ensureStudioWorldLore, readStudioWorld
 import { useStudioEpisodeDocumentTargets } from "./useStudioEpisodeDocumentTargets";
 import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import { applyFreshIdeasSeedToProjectPlanning, applyThreeCutPacketToProjectBeats, buildPlanningEpisodeTelemetrySource, freshIdeasEditorHandoffHref, handoffFreshIdeasScriptToEditor, undoFreshIdeasPlanningApply, type FreshIdeasPlanningUndoToken } from "./fresh-ideas-planning-apply-bridge";
 
 export { STUDIO_STORY_PLANNING_VIEWS };
 export type { StudioProjectStoryPlanningView };
@@ -273,6 +274,7 @@ function EpisodeSynopsisSurface({
   const [storySeedNotice, setStorySeedNotice] = useState<FreshIdeasStorySeedPayload | null>(null);
   const [storyboardPacketNotice, setStoryboardPacketNotice] = useState<FreshIdeasThreeCutStoryboardPacket | null>(null);
   const [seedAppliedBannerKo, setSeedAppliedBannerKo] = useState<string | null>(null);
+  const [planningApplyUndo, setPlanningApplyUndo] = useState<FreshIdeasPlanningUndoToken | null>(null);
   const [planning, setPlanning] = useProjectPlanning(projectId);
   const [source] = useProjectStorySource(projectId);
   const [lore] = useProjectWorldLore(projectId);
@@ -298,6 +300,7 @@ function EpisodeSynopsisSurface({
       sourceTitle,
       sourceSummaryKo: summaryParts.join(" ") || "현재 회차의 로그라인과 전환점을 바탕으로 5대 각도 장면 아이디어를 탐색해요.",
       sourceMetricsSummaryKo: metricParts.join(" · "),
+      telemetrySource: buildPlanningEpisodeTelemetrySource(activePlan, sourceTitle),
     };
   }, [planning, pickedEpisodeId, bibleCharacters.length, lore]);
 
@@ -405,28 +408,31 @@ function EpisodeSynopsisSurface({
             <p className="mt-1 text-fg-2">
               회차 목표 초안: {storySeedNotice.livingSpecSeed.goalKo} · <span className="font-mono tabular-nums">{storySeedNotice.cutSeed.cuts.length}컷</span> · 출처 <span className="font-mono tabular-nums">{storySeedNotice.cutSeed.preservedUrls.length}건</span>
             </p>
-            {seedAppliedBannerKo ? <p className="mt-1 font-mono text-[11px] text-good">{seedAppliedBannerKo}</p> : null}
+            {seedAppliedBannerKo ? <p data-testid="story-planning-fresh-ideas-apply-notice" className="mt-1 font-mono text-[11px] text-good">{seedAppliedBannerKo}</p> : null}
           </div>
-          {targetPlan ? (
-            <button
-              type="button"
-              data-testid="story-planning-apply-fresh-ideas-seed-btn"
-              onClick={() => {
-                const patch = storySeedNotice.livingSpecSeed.episodePlanPatch;
-                const saved = handleSavePlan({
-                  ...targetPlan,
-                  goal: patch.goal,
-                  coreConflict: patch.coreConflict,
-                  logline: targetPlan.logline.trim() || patch.logline,
-                  turningPoints: patch.turningPoints.slice(0, 5),
-                });
-                if (saved) setSeedAppliedBannerKo(`${targetPlan.episodeNumber}화 기획(목표·핵심 갈등·전환점)에 시드를 반영했어요.`);
-              }}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-panel"
-            >
-              {t("현재 회차 기획에 반영", "Apply to current episode plan")}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" data-testid="story-planning-apply-fresh-ideas-seed-btn" onClick={() => {
+              const applied = applyFreshIdeasSeedToProjectPlanning({ storage: window.localStorage, projectId, episodeId: targetPlan?.episodeId, payload: storySeedNotice, eventTarget: window });
+              if (applied.nextPlanning) setPlanning(applied.nextPlanning);
+              setPlanningApplyUndo(applied.undoToken);
+              setSeedAppliedBannerKo(applied.undoToken.summaryKo);
+            }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-panel">
+              {t("회차 기획·컷 목록·리빙 스펙에 사본 반영", "Apply seed copy to episode, beats & living spec")}
             </button>
-          ) : null}
+            <a data-testid="story-planning-open-editor-handoff-link" href={freshIdeasEditorHandoffHref(projectId)} onClick={() => handoffFreshIdeasScriptToEditor(window.sessionStorage, projectId, storySeedNotice.cutSeed.scriptText)} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-panel hover:text-fg">
+              {t("편집기 콘티로 열기", "Open in comic storyboard editor")}
+            </a>
+            {planningApplyUndo ? (
+              <button type="button" data-testid="story-planning-undo-fresh-seed-btn" onClick={() => {
+                const restored = undoFreshIdeasPlanningApply(window.localStorage, planningApplyUndo, window);
+                if (restored) setPlanning(restored);
+                setPlanningApplyUndo(null);
+                setSeedAppliedBannerKo("방금 반영한 리믹스 시드·컷 사본을 이전 상태로 되돌렸어요.");
+              }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 hover:bg-card">
+                {t("방금 반영 되돌리기", "Undo last remix apply")}
+              </button>
+            ) : null}
+          </div>
         </div>
       ) : null}
       {storyboardPacketNotice ? (
@@ -435,31 +441,29 @@ function EpisodeSynopsisSurface({
             <strong className="text-fg">{storyboardPacketNotice.summaryKo}</strong> · <span className="font-mono tabular-nums">{storyboardPacketNotice.packetId}</span> ({storyboardPacketNotice.cuts.map((c) => c.cameraShotCode).join(" → ")})
             {seedAppliedBannerKo ? <p className="mt-1 font-mono text-[11px] text-good">{seedAppliedBannerKo}</p> : null}
           </div>
-          {targetPlan ? (
-            <button
-              type="button"
-              data-testid="story-planning-apply-storyboard-packet-btn"
-              onClick={() => {
-                const cutTurningPoints = storyboardPacketNotice.cuts.map(
-                  (c) => `${c.cutNumber}컷(${c.cameraShotCode}·${c.beatRoleKo}): ${c.dialogueDraftKo}`,
-                );
-                const nextSynopsis = targetPlan.synopsis?.trim()
-                  ? `${targetPlan.synopsis.trim()}\n\n${storyboardPacketNotice.scriptText}`
-                  : storyboardPacketNotice.scriptText;
-                const saved = handleSavePlan({
-                  ...targetPlan,
-                  turningPoints: cutTurningPoints,
-                  synopsis: nextSynopsis,
-                });
-                if (saved) {
-                  setSeedAppliedBannerKo(`${targetPlan.episodeNumber}화 전환점(${storyboardPacketNotice.cuts.length}컷)과 시놉시스에 콘티 패킷을 반영했어요.`);
-                }
-              }}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-raised"
-            >
-              {t("콘티 전환점을 현재 회차에 반영", "Apply storyboard beats to episode")}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" data-testid="story-planning-apply-storyboard-packet-btn" onClick={() => {
+              const token = applyThreeCutPacketToProjectBeats({ storage: window.localStorage, projectId, packet: storyboardPacketNotice, eventTarget: window });
+              if (targetPlan) {
+                const cutTurningPoints = storyboardPacketNotice.cuts.map((c) => `${c.cutNumber}컷(${c.cameraShotCode}·${c.beatRoleKo}): ${c.dialogueDraftKo}`);
+                const nextSynopsis = targetPlan.synopsis?.trim() ? `${targetPlan.synopsis.trim()}\n\n${storyboardPacketNotice.scriptText}` : storyboardPacketNotice.scriptText;
+                handleSavePlan({ ...targetPlan, turningPoints: [...targetPlan.turningPoints, ...cutTurningPoints].slice(0, 8), synopsis: nextSynopsis });
+              }
+              setPlanningApplyUndo(token);
+              setSeedAppliedBannerKo(token.summaryKo);
+            }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-raised">
+              {t("콘티 전환점·컷 목록에 사본 반영", "Apply storyboard beats to episode & beats")}
             </button>
-          ) : null}
+            {planningApplyUndo && !storySeedNotice ? (
+              <button type="button" data-testid="story-planning-undo-fresh-seed-btn" onClick={() => {
+                const restored = undoFreshIdeasPlanningApply(window.localStorage, planningApplyUndo, window);
+                if (restored) setPlanning(restored);
+                setPlanningApplyUndo(null);
+              }} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 hover:bg-raised">
+                {t("방금 반영 되돌리기", "Undo last remix apply")}
+              </button>
+            ) : null}
+          </div>
         </div>
       ) : null}
       <details data-testid="story-planning-fresh-ideas-disclosure" onToggle={(event) => { if (event.currentTarget.open) setFreshIdeasMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
@@ -470,7 +474,7 @@ function EpisodeSynopsisSurface({
         {freshIdeasMounted ? (
           <div className="mt-3 border-t border-line pt-3">
             <Suspense fallback={<PlanningBoardSkeleton />}>
-              <LazyStudioFreshIdeasWorkbenchCard sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={(packet) => { setSeedAppliedBannerKo(null); setStoryboardPacketNotice(packet); }} />
+              <LazyStudioFreshIdeasWorkbenchCard sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} episodeTelemetrySource={freshIdeasContext.telemetrySource} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={(packet) => { setSeedAppliedBannerKo(null); setStoryboardPacketNotice(packet); }} />
             </Suspense>
           </div>
         ) : null}
