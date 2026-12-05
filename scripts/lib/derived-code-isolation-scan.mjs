@@ -270,7 +270,8 @@ export function createWorkspaceResolver(root, files) {
       if (!matches) continue;
       const captured = alias.wildcard ? specifier.slice(alias.prefix.length, specifier.length - alias.suffix.length) : "";
       for (const target of alias.targets) {
-        const resolved = probe(alias.wildcard ? target.replace("*", () => captured) : target);
+        // Alias wildcards substitute every "*" with the same captured path segment.
+        const resolved = probe(alias.wildcard ? target.split("*").join(captured) : target);
         if (resolved) return resolved;
       }
     }

@@ -365,6 +365,10 @@ function createEphemeralTurnCredential(options: {
   issuedAtSeconds: number;
   expiresAtSeconds: number;
 }): { username: string; credential: string; credentialType: "password" } {
+  // Opaque identity uses HMAC-SHA256. The TURN REST password itself must stay
+  // HMAC-SHA1(secret, username) for coturn `--use-auth-secret` compatibility
+  // (draft-uberti-behave-turn-rest / coturn README.turnserver). This is a keyed
+  // MAC required by the protocol, not unkeyed SHA-1 hashing of passwords.
   const opaqueScope = createHmac("sha256", options.secret)
     .update(
       `studio-voice-ice:v1:${options.workId}:${options.userId}:${options.issuedAtSeconds}`
@@ -372,6 +376,7 @@ function createEphemeralTurnCredential(options: {
     .digest("base64url")
     .slice(0, 24);
   const username = `${options.expiresAtSeconds}:${opaqueScope}`;
+  // codeql[js/weak-cryptographic-algorithm] TURN REST / coturn --use-auth-secret requires HMAC-SHA1(secret, username)
   const credential = createHmac("sha1", options.secret)
     .update(username)
     .digest("base64");

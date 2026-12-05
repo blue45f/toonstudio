@@ -66,16 +66,18 @@ allowBuilds:
 
 overrides:
   # glob 7의 callback API는 유지하고 Promise API를 쓰는 rimraf 4/6 경로만 올린다.
-  # CVE-2026-137196 / GHSA-qxr8-q827-836c: ignore 패턴 braceExpandMax 제한 누락 — 14.0.6으로 올린다.
-  'glob@>=9.0.0 <14.0.6': 14.0.6
+  # CVE-2026-137196 / GHSA-qxr8-q827-836c · GHSA-c6wh-w8c3-cv3g:
+  # ignore 패턴 braceExpandMax/brace 경로 우회 — 14.0.7으로 올린다.
+  'glob@>=9.0.0 <14.0.7': 14.0.7
   # 구형 API를 유지하며 공식 수정의 증폭·쌍별 처리 제한을 백포트한다.
   # CVE-2026-118764 / GHSA-g3hv-75wg-m249: 백포트 패치(10.x)는 Dependabot이 취약 버전으로 계속 표시하므로
   # 4~10 범위를 레지스트리 수정판으로 유지한다. GHSA-c859-jr93-m5j4와 GHSA-cf2h-pxjq-68xw도 반영한다.
   # 레지스트리 버전으로 잠그고 기존 보안 백포트와 CommonJS API를 유지한다.
   'minimatch@<4': 3.1.5
   'minimatch@3.1.5>brace-expansion': 5.0.12
-  'minimatch@>=4 <11': 11.0.9
-  'minimatch@>=11.0.0 <11.0.8': 11.0.9
+  # GHSA-3924-r96c-gp9w: 공유 matcher 캐시 Proto 키 가중치 우회 — 11.0.10으로 올린다.
+  'minimatch@>=4 <11': 11.0.10
+  'minimatch@>=11.0.0 <11.0.10': 11.0.10
   # GHSA-mrwp-f3q8-3g9p: 다른 realm에서 생성한 민감 헤더 목록도 리다이렉트에 적용한다.
   'follow-redirects@>=1.16.0 <1.16.2': 1.16.2
   handlebars: '>=4.7.10'
@@ -105,11 +107,12 @@ overrides:
   'node-forge': '>=1.4.0'
   # GHSA-grv7-fg5c-xmjg 수정판. 기존 AST 깊이 제한은 패치로 유지한다.
   'braces@>=3.0.0 <3.0.4': 3.0.3
-  # CVE-2026-137199 / GHSA-ghv9-86vm-4v8m: Windows 배치 파일 명령어 삽입 — 7.1.0으로 올린다.
-  'cross-spawn@>=7.0.0 <7.1.0': 7.1.0
-  # Socket.IO Engine.IO 프로토콜 리비전 불일치 DoS(GHSA-2gc4-cqfq-p2gv): 취약 범위만 수정 릴리스로 올린다.
-  # CVE-2026-137200 / GHSA-v775-f652-7rv6: 미처리 upgrade 오류 DoS — 6.6.12로 올린다.
-  'engine.io@>=6.6.0 <6.6.12': 6.6.12
+  # CVE-2026-137199 / GHSA-ghv9-86vm-4v8m + GHSA-w3gc-668g-rf8f:
+  # Windows 배치/명령 삽입 — 7.1.x 최신 수정판으로 올린다(8.x 메이저는 Electron/Capacitor 경로와 분리).
+  'cross-spawn@>=7.0.0 <7.1.2': 7.1.2
+  # Socket.IO Engine.IO DoS(GHSA-2gc4-cqfq-p2gv / GHSA-v775-f652-7rv6 / GHSA-c8pq-854x-25q2):
+  # 취약 범위만 6.6.13 수정 릴리스로 올린다.
+  'engine.io@>=6.6.0 <6.6.13': 6.6.13
   'js-yaml@>=4.0.0 <4.3.2': 4.3.2
   'postcss@>=8.0.0 <8.5.23': 8.5.23
   # xcode@3.0.1 still requests uuid ^7; force only the vulnerable range onto the
