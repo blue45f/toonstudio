@@ -47,6 +47,11 @@ import {
   type StoryLivingSpecState,
   type StoryNodeEdge,
 } from "./studio-story-living-spec-store";
+import {
+  enqueueFreshIdeasBatchIntoLivingSpecState,
+  ensureParentEdgesForStoryNodes,
+  type FreshIdeasLivingSpecProposalBatch,
+} from "./studio-fresh-ideas-living-spec-bridge";
 
 const LazyPlotrStoryAtelierWorkbench = lazy(() =>
   import("./plotr/PlotrStoryAtelierWorkbench").then((m) => ({
@@ -79,12 +84,14 @@ export interface StudioStoryLivingSpecWorkbenchProps {
   readonly characters?: readonly { readonly id: string; readonly name: string }[];
   readonly locations?: readonly { readonly id: string; readonly name: string }[];
   readonly selectedEpisodeId?: string | null;
+  readonly incomingProposalBatch?: FreshIdeasLivingSpecProposalBatch | null;
+  readonly onLivingSpecStateChange?: (state: StoryLivingSpecState) => void;
 }
 
 type WorkbenchTabId = "synced-3view" | "living-spec" | "proposal-gate" | "review-drawer" | "meeting-brief" | "plotr-atelier";
 
 const EXPANDED_TOOL_COMMIT_EVENT = "toonstudio:expanded-tool-commit";
-const LIVING_SPEC_UPDATED_EVENT = "toonstudio:story-living-spec-updated";
+export const LIVING_SPEC_UPDATED_EVENT = "toonstudio:story-living-spec-updated";
 const APPROVAL_LABEL_KO: Readonly<Record<CutApprovalStatus, string>> = Object.freeze({ draft: "초안", "review-requested": "검토 요청", approved: "승인 완료" });
 const APPROVAL_NEXT_STATUS: Readonly<Record<CutApprovalStatus, CutApprovalStatus>> = Object.freeze({ draft: "review-requested", "review-requested": "approved", approved: "draft" });
 const TAB_ITEMS: readonly { readonly id: WorkbenchTabId; readonly labelKo: string }[] = Object.freeze([
@@ -221,9 +228,12 @@ export function StudioStoryLivingSpecWorkbench({
   planning,
   characters = EMPTY_ENTITIES,
   locations = EMPTY_ENTITIES,
+  incomingProposalBatch = null,
+  onLivingSpecStateChange,
 }: StudioStoryLivingSpecWorkbenchProps): ReactElement {
   const seedContextRef = useRef({ planning, characters, locations });
   seedContextRef.current = { planning, characters, locations };
+  const appliedBatchIdRef = useRef<string | null>(null);
   const [record, setRecord] = useState<PersistedStoryLivingSpecRecord>(() => readOrSeedLivingSpec(projectId, planning, characters, locations));
   const [activeTab, setActiveTab] = useState<WorkbenchTabId>("synced-3view");
   const [hoveredCutKey, setHoveredCutKey] = useState<string | null>(null);
@@ -231,8 +241,13 @@ export function StudioStoryLivingSpecWorkbench({
 
   useEffect(() => {
     const ctx = seedContextRef.current;
+    appliedBatchIdRef.current = null;
     setRecord(readOrSeedLivingSpec(projectId, ctx.planning, ctx.characters, ctx.locations));
   }, [projectId]);
+
+  useEffect(() => {
+    onLivingSpecStateChange?.(record.state);
+  }, [onLivingSpecStateChange, record.state]);
 
   const persistRecord = useCallback(
     (updater: (prev: PersistedStoryLivingSpecRecord, now: string) => PersistedStoryLivingSpecRecord) => {
@@ -252,6 +267,17 @@ export function StudioStoryLivingSpecWorkbench({
     },
     [projectId],
   );
+
+  useEffect(() => {
+    if (!incomingProposalBatch || appliedBatchIdRef.current === incomingProposalBatch.batchId) return;
+    appliedBatchIdRef.current = incomingProposalBatch.batchId;
+    persistRecord((prev, now) => {
+      const result = enqueueFreshIdeasBatchIntoLivingSpecState(prev.state, incomingProposalBatch, now);
+      return result.addedCount > 0 ? { ...prev, state: result.state } : prev;
+    });
+    setActiveTab("proposal-gate");
+    setNoticeKo(incomingProposalBatch.summaryKo);
+  }, [incomingProposalBatch, persistRecord]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -581,8 +607,8 @@ export function StudioStoryLivingSpecWorkbench({
           </div>
           <StudioAiProposalDiffGate
             state={state}
-            onApprove={(proposalId) => { persistRecord((prev, now) => ({ ...prev, state: approveAiProposal(prev.state, proposalId, now) })); setNoticeKo("AI 변경 제안을 승인해 프로젝트 스펙에 반영했어요."); }}
-            onEditAndApprove={(proposalId, edited) => { persistRecord((prev, now) => ({ ...prev, state: editAndApproveAiProposal(prev.state, proposalId, edited, now) })); setNoticeKo("제안 내용을 직접 다듬어 승인했어요."); }}
+            onApprove={(proposalId) => { persistRecord((prev, now) => ({ ...prev, state: ensureParentEdgesForStoryNodes(approveAiProposal(prev.state, proposalId, now)) })); setNoticeKo("AI 변경 제안을 승인해 프로젝트 스펙에 반영했어요."); }}
+            onEditAndApprove={(proposalId, edited) => { persistRecord((prev, now) => ({ ...prev, state: ensureParentEdgesForStoryNodes(editAndApproveAiProposal(prev.state, proposalId, edited, now)) })); setNoticeKo("제안 내용을 직접 다듬어 승인했어요."); }}
             onReject={(proposalId) => { persistRecord((prev, now) => ({ ...prev, state: rejectAiProposal(prev.state, proposalId, now) })); setNoticeKo("AI 변경 제안을 거절했어요."); }}
             onConvertMeetingDecisions={(decisions) => { persistRecord((prev, now) => ({ ...prev, state: convertConfirmedDecisionsToProposals(prev.state, decisions, now) })); setNoticeKo("회의록 확정 항목을 승인 대기 큐로 보냈어요."); }}
             onJumpToTarget={(targetEntityId) => { persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, targetEntityId) })); setActiveTab("synced-3view"); }}

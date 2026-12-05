@@ -7,7 +7,7 @@
  * - 화면 언어는 작가 말로: 시놉시스 → "이번 화 줄거리", emotionalArc → "마음의 변화".
  * - 데이터는 props 로 받는다 (스토어·영속 연결은 후속 단계; 정본은 EpisodePlan/SeasonPlan).
  */
-import { Suspense, lazy, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -69,6 +69,7 @@ export interface StudioEpisodeStoryPageProps {
   readonly bible?: StudioStoryBible | null;
   readonly lore?: StudioWorldLore | null;
   readonly loreHubHref?: string;
+  readonly atelierOpenSignal?: number;
 }
 
 const INPUT_CLASS =
@@ -88,6 +89,7 @@ export function StudioEpisodeStoryPage({
   bible,
   lore,
   loreHubHref,
+  atelierOpenSignal = 0,
 }: StudioEpisodeStoryPageProps) {
   const t = useT();
   const arc = useMemo(() => seasonArcView(season, plans), [season, plans]);
@@ -95,6 +97,9 @@ export function StudioEpisodeStoryPage({
     arc.episodes[0]?.episodeId ?? null,
   );
   const [atelierOpen, setAtelierOpen] = useState(false);
+  useEffect(() => {
+    if (atelierOpenSignal > 0) setAtelierOpen(true);
+  }, [atelierOpenSignal]);
   const [genreSkeletonOpen, setGenreSkeletonOpen] = useState(false);
   const [sceneSettingRefMounted, setSceneSettingRefMounted] = useState(false);
   const selectedId = selectedEpisodeId !== undefined ? selectedEpisodeId : internalSelectedId;

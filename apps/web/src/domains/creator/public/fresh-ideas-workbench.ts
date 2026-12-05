@@ -141,3 +141,4 @@ export {
   type MyReviewTriagedEntry,
   type TaskBriefEnergyAndVoiceReport,
 } from "../fresh-ideas/studio-triage-taskbrief-energy-voice";
+export type { FreshIdeasReviewFeedbackSignal } from "../fresh-ideas/fresh-ideas-lenses-engine";
