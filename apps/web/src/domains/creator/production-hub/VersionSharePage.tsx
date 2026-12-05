@@ -22,6 +22,7 @@ import {
   type ResolvedVersionShare,
   type VersionShareResolution,
 } from "./production-manuscript-version-share-api";
+import { VersionShareBriefVoiceCard } from "./VersionShareBriefVoiceCard";
 
 /**
  * CT-1: `/share/version/:token` 공유 링크 열람 페이지.
@@ -324,6 +325,7 @@ export function VersionSharePage() {
           </Link>
         </div>
       </section>
+      <VersionShareBriefVoiceCard share={share} />
     </div>
   </div>;
 }

@@ -11,6 +11,7 @@ import type { ProductionProjectAggregate } from "@toonstudio/core/production";
 import { ChevronDown, Sparkles } from "lucide-react";
 import { Suspense, useState } from "react";
 
+import { EpisodeStageHandoffBriefVoiceCard } from "./EpisodeStageHandoffBriefVoiceCard";
 import { episodeStageHandoffSource } from "./episode-stage-handoff-source";
 import type { EpisodeStageId } from "./production-project-surfaces";
 import { StageHandoffCard } from "./StageHandoffCard";
@@ -49,6 +50,12 @@ export function EpisodeStageHandoffSection({
         targetStage={targetStage}
         status="ready"
         projectId={aggregate.projectId}
+      />
+      <EpisodeStageHandoffBriefVoiceCard
+        aggregate={aggregate}
+        episodeId={episodeId}
+        targetStage={targetStage}
+        source={source}
       />
       <details
         data-testid="studio-osmu-ip-expansion-disclosure"

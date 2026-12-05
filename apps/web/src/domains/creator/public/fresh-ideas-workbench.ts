@@ -141,3 +141,9 @@ export {
   type MyReviewTriagedEntry,
   type TaskBriefEnergyAndVoiceReport,
 } from "../fresh-ideas/studio-triage-taskbrief-energy-voice";
+export {
+  buildEpisodeStageHandoffBriefAndVoice,
+  buildVersionShareBriefAndVoice,
+  type EpisodeStageHandoffBriefReport,
+  type VersionShareBriefAndVoiceReport,
+} from "../fresh-ideas/studio-version-share-stage-handoff-brief";
