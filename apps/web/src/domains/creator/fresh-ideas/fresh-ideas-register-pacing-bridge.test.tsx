@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { KoreanSpeechRegister, TargetChannelId } from "./fresh-ideas-contracts";
 import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "./fresh-ideas-ingest-deconstruct";
@@ -20,6 +20,19 @@ import {
 } from "./fresh-ideas-quality-ecosystem";
 import { buildChallengeSparkPlan, buildFreshIdeasSourceFromChallengeSpark } from "./challenge-spark-remix";
 import { StudioFreshIdeasV2WorkbenchCard } from "./StudioFreshIdeasV2WorkbenchCard";
+
+vi.mock("../studio-local-database-runtime", () => ({
+  acquireStudioLocalDatabase: async () => ({
+    kvGet: async () => null,
+    kvSet: async () => undefined,
+  }),
+}));
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+afterEach(cleanup);
 
 const ALL_CHANNEL_IDS: readonly TargetChannelId[] = [
   "linkedin-kr",
@@ -106,7 +119,7 @@ describe("Fresh Ideas v2.2 — 14-lens structural parity, 30-draft register lock
     const swapped = applyExtendedLensSwap(core, rec, bundle, deconstruction);
 
     const modeC = runFreshIdeasModeCWorkflow({
-      sourceTitle: bundle.primaryTopic,
+      sourceTitle: bundle.primaryTitle,
       targetPersonaKo: bundle.targetPersonaKo,
       lenses: swapped,
       primaryLensIndex: 0,

@@ -9,8 +9,13 @@ import {
   serializeChannelDraftClipboardText,
   SUPPORTED_CHANNEL_OPTIONS,
 } from "./fresh-ideas-channels-localization";
+import {
+  buildCrossLabsEnvelopeFromBg3dInputs,
+  synthesizeCrossLabsUnifiedRemix,
+} from "./fresh-ideas-cross-labs-adapter";
 import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "./fresh-ideas-ingest-deconstruct";
 import {
+  bindPersonalExperienceToLensCard,
   buildExtendedLensCardById,
   EXTENDED_LENS_PACK,
   generateFiveOrthogonalLenses,
@@ -64,7 +69,7 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/60 Splicing, Register/Particle Gate, Global Privacy & Closed-Loop Bank)", () => {
+describe("Fresh Ideas Unified Advancement Suite (14-Lens 4-Cut Parity, True 40/60 Splicing, Register/Particle Gate, 02 Experience Slot, Global Privacy & Closed-Loop Bank)", () => {
   it("provides 14/14 distinct 4th-cut storyboard blueprints across all core (01~05) & extended (06~14) lenses and true 40/60 hybrid camera/lighting splicing", () => {
     const sampleUrl = ["https:", "", "studio.local", "3d-line-benchmark"].join("/");
     const bundle = ingestFreshIdeasSources([
@@ -112,7 +117,6 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
     }
     expect(seenFirstBeatRoles.size).toBe(9);
 
-    // 14종 전 렌즈의 4컷 결말(컷 4) 블루프린트 시그니처 고유성 검증 (하드코딩 단일 OTS 복제 0건)
     const seenFourthCutSignatures = new Set<string>();
     for (const lens of all14Lenses) {
       const packet4 = buildThreeCutStoryboardSeedPacket({
@@ -134,7 +138,6 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
     }
     expect(seenFourthCutSignatures.size).toBe(14);
 
-    // 실제 40/60 하이브리드 컷 접합 검증 (01 역발상 + 10 단위경제)
     const unitEconLens = buildExtendedLensCardById("unit-economics", bundle, decon);
     const hybridCard = buildHybridFusedLensCard(coreLenses[0]!, unitEconLens);
     expect(hybridCard.secondaryLensId).toBe("unit-economics");
@@ -180,7 +183,7 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
     expect(compressed.replace(/\s+/gu, "").length).toBeLessThanOrEqual(45);
   });
 
-  it("enforces 10-channel × 3-register symmetric lock (30/30 clean 100pt), catches MECHANICAL_PARTICLE & REGISTER_MIXING, streams Korea bridge/banned redactions, and masks corporate/compound KRW", async () => {
+  it("enforces 10-channel × 3-register symmetric lock (30/30 clean 100pt), catches MECHANICAL_PARTICLE & REGISTER_DRIFT, streams Korea bridge/banned redactions, and masks corporate/compound KRW", async () => {
     const usReportUrl = ["https:", "", "studio.local", "us-async-report"].join("/");
     const bundle = ingestFreshIdeasSources([
       {
@@ -220,7 +223,6 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
       }
     }
 
-    // 기계적 조사(REQ-065) 및 종결어미 혼용(REQ-066) 위반 정확 감지
     const mixedAudit = auditFreshIdeasQualityAndSafety(
       lenses,
       "담당자 이(가) 기준선을 잠가요. 그러나 검수 대기열이 길어집니다.",
@@ -231,9 +233,8 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
     expect(mixedAudit.registerConsistent).toBe(false);
     const violationCodes = new Set(mixedAudit.violations.map((v) => v.code));
     expect(violationCodes.has("MECHANICAL_PARTICLE")).toBe(true);
-    expect(violationCodes.has("REGISTER_MIXING")).toBe(true);
+    expect(violationCodes.has("REGISTER_DRIFT")).toBe(true);
 
-    // 스트리밍 브리지: 국내 시장 브리지 전파 + 팀 금칙어 실시간 치환
     let finalStreamText = "";
     const gen = streamFreshIdeasRemixDraft({
       lens: lenses[0]!,
@@ -248,7 +249,6 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
     expect(finalStreamText).toContain("국내 주간 연재");
     expect(finalStreamText).not.toContain("일정표");
 
-    // 확장 비식별 필터: 법인명((주)/주식회사), 복합 억·만원, ₩ 표기, 점/공백 전화번호
     const syntheticEmail = ["lead", "studio.local"].join("@");
     const masked = deidentifyInternalDraftText(
       `(주)푸른스튜디오 및 주식회사 알파랩스, 베타파트너사와 3억 5,000만원(선급금 ₩12,500,000) 계약을 ${syntheticEmail} 및 010.1234.5678 / 02 345 6789로 검토했다.`,
@@ -264,7 +264,6 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
     expect(masked).not.toContain("010.1234.5678");
     expect(masked).not.toContain("02 345 6789");
 
-    // Mode C 비식별 내보내기 및 아이디어 뱅크 재열기/삭제 도메인 검증
     const corpBundle = ingestFreshIdeasSources([
       {
         id: "corp-1",
@@ -308,13 +307,11 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
       />,
     );
 
-    // 전역 비식별 마스킹 ON -> Mode A 헤드라인에서도 법인명·복합 금액 즉시 마스킹
     fireEvent.click(screen.getByTestId("fresh-ideas-global-privacy-mask-toggle"));
     expect(screen.getByTestId("fresh-ideas-mode-a-panel").textContent).not.toContain("푸른스튜디오");
     expect(screen.getByTestId("fresh-ideas-mode-a-panel").textContent).not.toContain("3억 5,000만원");
     expect(screen.getByTestId("fresh-ideas-mode-a-panel").textContent).toContain("국내 기업 파트너사");
 
-    // 4컷 전환 후 Mode C에서 40/60 하이브리드를 콘티 패킷으로 승격 -> 실제 컷 접합 배지 확인
     fireEvent.click(screen.getByTestId("fresh-ideas-storyboard-cut-count-4"));
     fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
     expect(screen.getByTestId("fresh-ideas-mode-c-osmu-card").textContent).not.toContain("푸른스튜디오");
@@ -330,7 +327,6 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
       "모바일 45자 이내 적정",
     );
 
-    // Mode C 아이디어 뱅크 저장 -> 필터 -> 시드 삭제 -> 시드 초안 재열기(Mode B 직행)
     fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
     fireEvent.click(screen.getByTestId("fresh-ideas-save-bank-btn"));
     await waitFor(() => expect(screen.getByTestId("fresh-ideas-bank-count").textContent).toContain("5건"));
@@ -346,17 +342,121 @@ describe("Fresh Ideas Round 5 Advancement Suite (14-Lens 4-Cut Parity, True 40/6
     expect(screen.getByTestId("fresh-ideas-mode-b-panel")).toBeTruthy();
     expect(screen.getByTestId("fresh-ideas-mode-b-panel").textContent).not.toContain("3억 5,000만원");
 
-    // 한글 IME 조합 중(isComposing: true) Enter 입력 시 조기 제출 차단 검증
     const bannedInput = screen.getByTestId("fresh-ideas-banned-phrase-input") as HTMLInputElement;
     fireEvent.change(bannedInput, { target: { value: "기준선" } });
-    fireEvent.keyDown(bannedInput, { key: "Enter", isComposing: true });
+    fireEvent.keyDown(bannedInput, { key: "Enter", keyCode: 229, isComposing: true });
     expect(screen.queryByTestId("fresh-ideas-remove-banned-기준선")).toBeNull();
 
-    // 한글 조합 완료 후(isComposing: false) Enter 입력 시 정상 등록 및 감사 경고 표시
     fireEvent.keyDown(bannedInput, { key: "Enter", isComposing: false });
     expect(screen.getByTestId("fresh-ideas-remove-banned-기준선")).toBeTruthy();
     expect(screen.getByTestId("fresh-ideas-audit-violations").textContent).toContain("BANNED_CLICHE");
     fireEvent.click(screen.getByTestId("fresh-ideas-remove-banned-기준선"));
     expect(screen.queryByTestId("fresh-ideas-audit-violations")).toBeNull();
+  });
+
+  it("binds 02 personal experience slot with Korean IME guard, enforces Cross-Labs & Mode C privacy parity, and wires review-feedback preset & 5-part series promotion", async () => {
+    const writeTextMock = vi.fn(async () => undefined);
+    Object.assign(navigator, { clipboard: { writeText: writeTextMock } });
+
+    const bundle = ingestFreshIdeasSources([
+      {
+        id: "exp-src",
+        title: "주간 70컷 마감 선굵기 기준선",
+        kind: "article",
+        content: "마감 직전 선폭 불일치로 재작업이 반복된다.",
+      },
+    ]);
+    const decon = deconstructFreshIdeasThesis(bundle);
+    const lenses = generateFiveOrthogonalLenses(bundle, decon, {
+      personalExperienceNoteKo: "지난달 14화 마감 3시간 전에 외곽선 두께가 어긋나 18컷을 재검수했다",
+    });
+    const boundStory = bindPersonalExperienceToLensCard(
+      lenses[1]!,
+      "지난달 14화 마감 3시간 전에 외곽선 두께가 어긋나 18컷을 재검수했다",
+    );
+    expect(boundStory.boundExperienceKo).toContain("18컷을 재검수했다");
+    expect(boundStory.experienceSlotPromptKo).toContain("실제 경험 바인딩됨:");
+
+    const crossEnv = buildCrossLabsEnvelopeFromBg3dInputs({
+      episodeTitleKo: "침수 도서관 2화",
+      bg3dOverallScore100: 91,
+      weeklyHoursSaved: 16.5,
+      contrastRatio: 4.8,
+      lineThicknessPx: 1.4,
+      brushOverallScore100: 89,
+      taperSharpness100: 88,
+      averageStrokePx: 1.38,
+      presetNameKo: "주선 G펜",
+      characterOverallScore100: 92,
+      turnaroundScore100: 90,
+      faceSdfScore100: 93,
+      outlineWidthMm: 0.35,
+    });
+    const crossUnified = synthesizeCrossLabsUnifiedRemix(crossEnv, {
+      register: "hapsyo",
+      preferredChannel: "internal-1pager",
+      bridgeForeignSourceToKorea: true,
+      extraBannedPhrases: ["재작업"],
+      personalExperienceNoteKo: "3시간 전 외곽선 재검수",
+    });
+    expect(crossUnified.modeC.osmuPackage.linkedInFeedCut.register).toBe("hapsyo");
+    expect(crossUnified.lenses[1]?.boundExperienceKo).toBe("3시간 전 외곽선 재검수");
+    expect(crossUnified.audit.violations.some((v) => v.code === "BANNED_CLICHE")).toBe(true);
+
+    render(
+      <StudioFreshIdeasV2WorkbenchCard
+        sourceTitle="알파고객사 35억원 배경 파이프라인"
+        sourceSummaryKo="알파고객사와 35억원 예산으로 주간 70컷 3D 배경 기준선을 잠근다."
+        crossLabsEnvelope={crossEnv}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-v2-lens-02"));
+    const expInput = screen.getByTestId("fresh-ideas-experience-slot-input");
+    fireEvent.change(expInput, { target: { value: "마감 2시간 전 외곽선 반려 12컷 수정" } });
+    fireEvent.keyDown(expInput, { key: "Enter", keyCode: 229, isComposing: true });
+    expect(screen.getByTestId("fresh-ideas-experience-slot-status").textContent).not.toContain(
+      "실제 경험 바인딩됨:",
+    );
+    fireEvent.click(screen.getByTestId("fresh-ideas-experience-slot-apply-btn"));
+    expect(screen.getByTestId("fresh-ideas-experience-slot-status").textContent).toContain(
+      "실제 경험 바인딩됨: 마감 2시간 전 외곽선 반려 12컷 수정",
+    );
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-v3-generate-storyboard-btn"));
+    await waitFor(() => expect(screen.getByTestId("fresh-ideas-v3-copy-script-btn")).toBeTruthy());
+    fireEvent.click(screen.getByTestId("fresh-ideas-v3-copy-script-btn"));
+    await waitFor(() => expect(writeTextMock).toHaveBeenCalled());
+    fireEvent.click(screen.getByTestId("fresh-ideas-experience-slot-clear-btn"));
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-source-drawer-toggle"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-preset-review-feedback"));
+    expect(screen.getByTestId("fresh-ideas-density-badge").textContent).toContain("소스 2건");
+    fireEvent.click(screen.getByTestId("fresh-ideas-source-reset-btn"));
+    expect(screen.getByTestId("fresh-ideas-density-badge").textContent).toContain("소스 1건");
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-b-channel-draft"));
+    const bannedInput = screen.getByTestId("fresh-ideas-banned-phrase-input");
+    fireEvent.change(bannedInput, { target: { value: "기준선" } });
+    fireEvent.keyDown(bannedInput, { key: "Enter", keyCode: 229, isComposing: true });
+    expect(screen.queryByTestId("fresh-ideas-remove-banned-기준선")).toBeNull();
+    fireEvent.click(screen.getByTestId("fresh-ideas-add-banned-phrase-btn"));
+    expect(screen.getByTestId("fresh-ideas-remove-banned-기준선")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("fresh-ideas-stream-btn"));
+    await waitFor(() => expect(screen.getByTestId("fresh-ideas-stream-output")).toBeTruthy());
+    expect(screen.getByTestId("fresh-ideas-stream-output").textContent).not.toContain("기준선");
+    fireEvent.click(screen.getByTestId("fresh-ideas-remove-banned-기준선"));
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-mode-c-ecosystem"));
+    fireEvent.click(screen.getByTestId("fresh-ideas-mode-c-privacy-toggle"));
+    expect(screen.getByTestId("fresh-ideas-osmu-headline").textContent).not.toContain("35억원");
+    expect(screen.getByTestId("fresh-ideas-osmu-headline").textContent).toContain("국내 중견 파트너사");
+    writeTextMock.mockClear();
+    fireEvent.click(screen.getByTestId("fresh-ideas-copy-docs-btn"));
+    await waitFor(() => expect(writeTextMock).toHaveBeenCalledTimes(1));
+    expect(String(writeTextMock.mock.calls[0]?.[0] ?? "")).not.toContain("35억원");
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-promote-series-part-3"));
+    expect(screen.getByTestId("fresh-ideas-mode-b-panel")).toBeTruthy();
   });
 });
