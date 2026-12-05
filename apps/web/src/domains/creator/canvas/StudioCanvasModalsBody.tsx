@@ -32,6 +32,7 @@ import {
 
 import { StudioFrameDrawingRoleBar } from "./StudioFrameDrawingRoleBar";
 import { StudioFrameSoundtrackBar } from "./StudioFrameSoundtrackBar";
+import { StudioTimelineTrackCopyBar } from "./StudioTimelineTrackCopyBar";
 import { localizeText } from "./studio-canvas-viewport-primitives";
 import { AiAssetNotice } from "./StudioCanvasAiAssetNotice";
 import type {
@@ -436,6 +437,12 @@ export const StudioCanvasModalsBody = memo(function StudioCanvasModalsBody({
       )}
       {timelineOpen && (
         <Suspense fallback={null}>
+          <StudioTimelineTrackCopyBar
+            doc={animTimeline}
+            focusedTrackId={timelineFocusedTrackId}
+            rows={elements.map((el) => ({ id: el.id, label: elementLabel(el) }))}
+            onDocChange={(next) => updateActivePage({ animTimeline: next })}
+          />
           <StudioAnimTimelinePanel
             doc={animTimeline}
             rows={elements

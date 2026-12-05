@@ -120,7 +120,7 @@ const INTENT_OPTIONS: readonly StudioAssetIntent[] = [
 ];
 
 const IMAGE_ACCEPT =
-  "image/*,.bmp,.dib,.tga,.icb,.vda,.vst,.ppm,.pam,.qoi,.tif,.tiff";
+  "image/*,.bmp,.dib,.tga,.icb,.vda,.vst,.ppm,.pam,.qoi,.tif,.tiff,.hdr";
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-panel";
 const CONTROL =

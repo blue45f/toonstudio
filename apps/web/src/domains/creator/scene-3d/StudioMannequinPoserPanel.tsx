@@ -16,6 +16,7 @@ import { StudioVrmPhotoPoseScanner, type StudioVrmPhotoPoseApplyPayload } from "
 
 import { getWebtoonPosePresetById } from "./studio-3d-advanced-poses-library";
 import { StudioMannequinDuoFigureSwitch, StudioMannequinDuoPartnerCard } from "./StudioMannequinDuoPartnerCard";
+import { StudioMannequinHandReplaceDrop } from "./StudioMannequinHandReplaceDrop";
 import { StudioMannequinEngineStatusBadge, StudioMannequinSceneErrorStage } from "./StudioMannequinEngineReadiness";
 import { StudioMannequinModalCloseButton, StudioMannequinViewportNotices } from "./StudioMannequinWebglRecoveryBanner";
 import { isStudioMannequinWebglUnavailableError } from "./studio-mannequin-webgl-probe";
@@ -1700,6 +1701,7 @@ export function StudioMannequinPoserPanel({
                     hostOwnsHistory
                     onBodyMorphChange={handleMagicBodyMorphChange}
                   />
+                  <StudioMannequinHandReplaceDrop scene={magicPoserScene} />
                 </div>
               ) : null}
               {tab === "joint" ? (

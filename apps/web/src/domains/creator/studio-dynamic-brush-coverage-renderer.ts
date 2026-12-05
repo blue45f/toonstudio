@@ -376,6 +376,8 @@ export interface StudioDynamicBrushCoverageMarkPlanInput {
    * polygons from the returned marks. Full retained/export plans leave this at zero.
    */
   readonly dryMediaUnionLeadingSourceDabsToSkip?: number;
+  /** 지우개 획. 질감 반전이 켜져 있으면 패턴을 뒤집는다. */
+  readonly erasing?: boolean;
   /**
    * 종이 결 침착. 브러시 반응(`studio-paper-brush-response`)만 넘기면 문서가 깔아 둔 종이는
    * 렌더러가 직접 조회한다. 생략하면 정확한 항등이라 기존 호출부의 픽셀은 한 비트도 바뀌지
@@ -1475,6 +1477,7 @@ export function planStudioDynamicBrushCoverageMarks(
           strokeOriginX,
           strokeOriginY,
           strokeSeed: dynamicSeed,
+          erasing: input.erasing === true,
         });
         if (!composedAlphaMap) return "invalid-mark";
         const mark: StudioDynamicBrushCoverageMark = {

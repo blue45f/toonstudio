@@ -42,7 +42,7 @@ function makeStroke(
 }
 
 describe("studio-vector-surgery-pointer-session", () => {
-  it("7종 수술 + 부분 단순화(총 8종) 도구 메타데이터를 빠짐없이 제공한다", () => {
+  it("수술 도구와 부분 단순화 메타데이터를 빠짐없이 제공한다", () => {
     const ids = STUDIO_VECTOR_SURGERY_TOOL_SPECS.map((s) => s.id);
     expect(ids).toEqual([
       "pinch",
@@ -52,6 +52,7 @@ describe("studio-vector-surgery-pointer-session", () => {
       "redraw-segment",
       "simplify",
       "split",
+      "knife",
       "corner-toggle",
     ]);
   });
@@ -336,5 +337,54 @@ describe("studio-vector-surgery-pointer-session", () => {
     expect(stalePatch.stale).toBe(true);
     expect(stalePatch.changed).toBe(false);
     expect(stalePatch.nextDocumentStrokes).toBe(remotelyChanged);
+  });
+
+  it("칼이 사각형 테두리를 가로지르면 열린 획 두 개로 나눈다", () => {
+    const rect = makeStroke("box", [0, 0, 40, 20], { kind: "rect" });
+    let session = beginVectorSurgeryPointerSession(
+      [rect],
+      { x: -5, y: 10, pointerId: 3 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 50, y: 10, pointerId: 3 });
+    expect(session.previewStrokes).toHaveLength(2);
+    expect(session.previewStrokes.every((stroke) => stroke.kind === "freehand")).toBe(true);
+    const tops = session.previewStrokes.filter((stroke) => stroke.points.some((value, index) => index % 2 === 1 && value === 0));
+    const bottoms = session.previewStrokes.filter((stroke) => stroke.points.some((value, index) => index % 2 === 1 && value === 20));
+    expect(tops).toHaveLength(1);
+    expect(bottoms).toHaveLength(1);
+  });
+
+  it("칼이 삼각형 테두리를 가로지르면 열린 획 두 개로 나눈다", () => {
+    const triangle = makeStroke("tri", [0, 0, 60, 60], { kind: "triangle" });
+    let session = beginVectorSurgeryPointerSession(
+      [triangle],
+      { x: -5, y: 40, pointerId: 4 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    session = updateVectorSurgeryPointerSession(session, { x: 70, y: 40, pointerId: 4 });
+    expect(session.previewStrokes).toHaveLength(2);
+    expect(session.previewStrokes.every((stroke) => stroke.kind === "freehand")).toBe(true);
+  });
+
+  it("칼이 직선과 화살표를 나누고 화살촉은 끝 조각에 남긴다", () => {
+    const line = makeStroke("shaft", [0, 0, 40, 0], { kind: "line" });
+    let lineSession = beginVectorSurgeryPointerSession(
+      [line],
+      { x: 20, y: -8, pointerId: 5 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    lineSession = updateVectorSurgeryPointerSession(lineSession, { x: 20, y: 8, pointerId: 5 });
+    expect(lineSession.previewStrokes).toHaveLength(2);
+    expect(lineSession.previewStrokes.every((stroke) => stroke.kind === "line")).toBe(true);
+
+    const arrow = makeStroke("arrow", [0, 0, 40, 0], { kind: "arrow" });
+    let arrowSession = beginVectorSurgeryPointerSession(
+      [arrow],
+      { x: 20, y: -8, pointerId: 6 },
+      { tool: "knife", radiusPx: 8 },
+    );
+    arrowSession = updateVectorSurgeryPointerSession(arrowSession, { x: 20, y: 8, pointerId: 6 });
+    expect(arrowSession.previewStrokes.map((stroke) => stroke.kind)).toEqual(["line", "arrow"]);
   });
 });

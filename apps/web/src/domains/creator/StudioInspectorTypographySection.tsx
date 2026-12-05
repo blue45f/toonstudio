@@ -19,25 +19,28 @@
 import { Bold, Italic } from "lucide-react";
 import { Suspense, useEffect, useRef } from "react";
 
+import { toggleDynamicText } from "./lettering/studio-dynamic-text";
+import { cycleLastGlyph, glyphChoicesFor } from "./lettering/studio-glyph-palette";
+import { studioTextBaselineShiftPx, type StudioTextDominantBaseline } from "./lettering/studio-text-baseline-shift";
 import {
   STUDIO_TEXT_SCALE_RATIO_RANGE,
   readStudioTextBoxStyleFromElement,
   toStudioTextBoxStyleElementPatch,
 } from "./lettering/studio-text-box-style";
-import { normalizeTextPath } from "./lettering/studio-text-path";
+import { copyTextCharacterStyle, peekTextCharacterStyle } from "./lettering/studio-text-style-clipboard";
+import { StudioGlyphOffsetControls } from "./lettering/StudioGlyphOffsetControls";
+import { StudioTextRangeFormatControls } from "./lettering/StudioTextRangeFormatControls";
+import { StudioTextStylePresetControls } from "./lettering/StudioTextStylePresetControls";
 import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./studio-brand-kit";
 import {
   StudioCustomFontsPanel,
-  StudioTextEffectPanel,
-  StudioTextPathPanel,
 } from "./studio-page-lazy-ui";
-import { StudioCircularTextPanel } from "./text/StudioCircularTextPanel";
 import { StudioPresetFontPreload } from "./studio-preset-font-loading";
+import { StudioAdvancedTypographyControls } from "./lettering/StudioAdvancedTypographyControls";
 import { StudioColorField } from "./StudioColorField";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 
-import type { TextPathConfig } from "./lettering/studio-text-path";
 import type { BubbleEl, El, TextEl } from "./studio-element-model";
 
 import { cn } from "@/shared/lib/utils";
@@ -365,6 +368,18 @@ export function StudioInspectorTypographySection({
                   }
                 />
 
+                <label className="flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2">
+                  외곽선을 글자 뒤에
+                  <input
+                    type="checkbox"
+                    checked={text.paintOrder !== "fill"}
+                    aria-label="외곽선을 글자 뒤에"
+                    onChange={(event) => patchEl(text.id, {
+                      paintOrder: event.target.checked ? undefined : "fill",
+                    } as Partial<El>)}
+                    className="size-11 accent-accent cursor-pointer"
+                  />
+                </label>
                 <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
                   외곽선 두께
                   <span className="flex items-center gap-2">
@@ -500,6 +515,139 @@ export function StudioInspectorTypographySection({
             )}
           </div>
 
+          <button
+            type="button"
+            className="mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg disabled:opacity-50"
+            disabled={glyphChoicesFor(Array.from(text.text).at(-1) ?? "").length < 2}
+            onClick={() => patchEl(text.id, { text: cycleLastGlyph(text.text) } as Partial<El>)}
+          >
+            마지막 글자 다음 모양
+          </button>
+          <div className="mt-1 grid grid-cols-2 gap-1">
+            <button
+              type="button"
+              className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg"
+              onClick={() => copyTextCharacterStyle(text)}
+            >
+              글자 모양 복사
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg disabled:opacity-50"
+              disabled={!peekTextCharacterStyle()}
+              onClick={() => {
+                const style = peekTextCharacterStyle();
+                if (style) patchEl(text.id, style as Partial<El>);
+              }}
+            >
+              글자 모양 붙이기
+            </button>
+          </div>
+          <StudioTextStylePresetControls
+            text={text}
+            onApply={(patch) => patchEl(text.id, patch as Partial<El>)}
+          />
+          <StudioTextRangeFormatControls
+            key={`range:${text.id}`}
+            text={text}
+            onChange={(rangeFormats) => patchEl(text.id, { rangeFormats } as Partial<El>)}
+          />
+          <StudioGlyphOffsetControls
+            key={text.id}
+            text={text}
+            onChange={(glyphOffsets) => patchEl(text.id, { glyphOffsets } as Partial<El>)}
+          />
+
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>글자 기준</span>
+            <select
+              value={text.dominantBaseline ?? "alphabetic"}
+              aria-label="글자 기준"
+              data-testid="text-dominant-baseline"
+              className="min-h-11 rounded border border-line bg-card px-2 text-xs text-fg"
+              onChange={(event) => {
+                const next = event.target.value as StudioTextDominantBaseline;
+                patchEl(text.id, {
+                  dominantBaseline: next === "alphabetic" ? undefined : next,
+                } as Partial<El>);
+              }}
+            >
+              <option value="alphabetic">알파벳</option>
+              <option value="central">가운데</option>
+              <option value="hanging">매달림</option>
+            </select>
+          </label>
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>기준선 이동</span>
+            <span className="flex items-center gap-2">
+              <input
+                type="range"
+                min={-80}
+                max={80}
+                step={1}
+                value={studioTextBaselineShiftPx(text.baselineShift)}
+                aria-label="기준선 이동"
+                data-testid="text-baseline-shift"
+                onChange={(event) => {
+                  const next = studioTextBaselineShiftPx(Number(event.target.value));
+                  patchEl(text.id, { baselineShift: next === 0 ? undefined : next } as Partial<El>);
+                }}
+                className="h-11 w-28 accent-accent"
+              />
+              <span className="w-12 text-right tabular-nums text-fg-3">{studioTextBaselineShiftPx(text.baselineShift)}px</span>
+            </span>
+          </label>
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>동적 글자</span>
+            <input
+              type="checkbox"
+              checked={text.dynamicText === true}
+              aria-label="동적 글자"
+              data-testid="text-dynamic-toggle"
+              onChange={() => patchEl(text.id, toggleDynamicText(text) as Partial<El>)}
+            />
+          </label>
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>원 안에 글자 흘리기</span>
+            <input
+              type="checkbox"
+              checked={text.flowInsideCircle === true}
+              disabled={text.vertical === true}
+              aria-label="원 안에 글자 흘리기"
+              data-testid="text-flow-in-circle"
+              onChange={(event) => patchEl(text.id, { flowInsideCircle: event.target.checked } as Partial<El>)}
+            />
+          </label>
+          {text.flowInsideCircle === true && text.vertical !== true ? (
+            <label className="mt-1 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
+              <span>타원 높이</span>
+              <input
+                type="range"
+                min={Math.max(8, text.fontSize)}
+                max={Math.max(text.width * 2, text.fontSize + 8)}
+                aria-label="타원 높이"
+                value={text.flowEllipseHeight ?? text.width}
+                className="h-11 w-28 accent-accent"
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  patchEl(text.id, {
+                    flowEllipseHeight: Math.abs(next - text.width) < 1 ? undefined : next,
+                  } as Partial<El>);
+                }}
+              />
+            </label>
+          ) : null}
+          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+            <span>상자 안에서 줄바꿈</span>
+            <input
+              type="checkbox"
+              checked={text.wrapInBox === true}
+              aria-label="상자 안에서 줄바꿈"
+              data-testid="text-wrap-in-box"
+              onChange={(event) => patchEl(text.id, { wrapInBox: event.target.checked } as Partial<El>)}
+            />
+          </label>
+
           <details className="mt-2.5 rounded-lg border border-line/60 bg-card/45 p-2 [word-break:keep-all]">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none hover:text-fg">
               <span>글자 배경 상자</span>
@@ -584,77 +732,7 @@ export function StudioInspectorTypographySection({
         </StudioInspectorSection>
       ) : null}
 
-      {text ? (
-        <StudioInspectorSection
-          sectionId="element.typography-advanced"
-          activeCount={text.textPath ? 1 : 0}
-          loadingLabel={t("studio.canvas.panelLoading.advancedTypesetting", "고급 조판을 여는 중...")}
-        >
-          <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.textEffectsPanel", "글자 효과 패널을 여는 중...")} />}>
-            <StudioTextEffectPanel onApply={(patch) => patchEl(text.id, patch as Partial<El>)} />
-          </Suspense>
-          <div className="border-t border-line/40 pt-2.5">
-            <Suspense fallback={<StudioPanelLoading label={t("studio.canvas.panelLoading.curvedTextPanel", "곡선 텍스트 패널을 여는 중...")} />}>
-              <StudioTextPathPanel
-                value={normalizeTextPath(text.textPath)}
-                onPatch={(patch: Partial<TextPathConfig>) =>
-                  patchEl(text.id, {
-                    textPath: normalizeTextPath({ ...normalizeTextPath(text.textPath), ...patch }),
-                  } as Partial<El>)
-                }
-                onApplyPreset={(v: TextPathConfig) => patchEl(text.id, { textPath: v } as Partial<El>)}
-                onReset={() => patchEl(text.id, { textPath: undefined } as Partial<El>)}
-              />
-            </Suspense>
-          </div>
-          {/* CSP 패리티(main 6ddf0406): 원형 텍스트. 외곽선·그림자는 외형 섹션이, 자간·행간은 문단
-              섹션이 이미 소유하므로 main 의 중복 블록은 들이지 않는다 — 밀도 감사의
-              duplicate-control-id 계약이 그 이유다. */}
-          <div className="mt-2.5 border-t border-line/40 pt-2.5">
-            <StudioCircularTextPanel
-              text={text.text}
-              enabled={
-                text.textPath?.shape === "circleUp" ||
-                text.textPath?.shape === "circleDown"
-              }
-              options={{
-                centerX: text.x + text.width / 2,
-                centerY: text.y + (text.fontSize || 24),
-                radius: Math.max(30, (text.textPath?.curve ?? 50) * 2),
-                startAngleDeg: -90,
-                direction:
-                  text.textPath?.shape === "circleDown"
-                    ? "counter-clockwise"
-                    : "clockwise",
-                orientation: "outward",
-              }}
-              onToggleEnabled={(enabled) => {
-                if (enabled) {
-                  patchEl(text.id, {
-                    textPath: { shape: "circleUp", curve: 50 },
-                  } as Partial<El>);
-                } else {
-                  patchEl(text.id, {
-                    textPath: undefined,
-                  } as Partial<El>);
-                }
-              }}
-              onOptionsChange={(options) => {
-                const shape =
-                  options.direction === "counter-clockwise"
-                    ? "circleDown"
-                    : "circleUp";
-                patchEl(text.id, {
-                  textPath: {
-                    shape,
-                    curve: Math.round(options.radius / 2),
-                  },
-                } as Partial<El>);
-              }}
-            />
-          </div>
-        </StudioInspectorSection>
-      ) : null}
+      {text ? <StudioAdvancedTypographyControls text={text} patchEl={patchEl} /> : null}
     </>
   );
 }

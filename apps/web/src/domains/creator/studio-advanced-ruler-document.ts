@@ -2,18 +2,13 @@ import {
   canonicalizeStudioConcentricRuler,
   canonicalizeStudioParallelRuler,
   canonicalizeStudioRadialRuler,
-  mirrorStudioConcentricRulerHorizontally,
-  mirrorStudioParallelRulerHorizontally,
-  mirrorStudioRadialRulerHorizontally,
 } from "./studio-advanced-ruler-guide-snap";
 import {
   canonicalizeStudioCurveRuler,
-  mirrorStudioCurveRulerHorizontally,
   type StudioCurvePoint,
 } from "./studio-curve-ruler";
 import {
   canonicalizeStudioFisheyeRuler,
-  mirrorStudioFisheyeRulerHorizontally,
   type StudioFisheyeOutsidePolicy,
 } from "./studio-fisheye-ruler";
 
@@ -67,7 +62,7 @@ interface StudioAdvancedRulerBase {
   scope: StudioAdvancedRulerScope;
 }
 
-export type StudioCurveRulerSnapMode = "through-start" | "on-curve" | "fixed";
+export type StudioCurveRulerSnapMode = "through-start" | "on-curve" | "fixed" | "arc";
 
 export interface StudioAuthoredCurveRuler extends StudioAdvancedRulerBase {
   type: "curve";
@@ -245,7 +240,7 @@ function canonicalCurve(value: unknown, strict: boolean): StudioAuthoredCurveRul
   const curve = canonicalizeStudioCurveRuler(source);
   const scope = strict ? strictScope(source.scope) : canonicalScope(source.scope);
   if (!curve || !scope) return null;
-  const snapMode = source.snapMode === "on-curve" || source.snapMode === "fixed"
+  const snapMode = source.snapMode === "on-curve" || source.snapMode === "fixed" || source.snapMode === "arc"
     ? source.snapMode
     : "through-start";
   const fixedOffset = typeof source.fixedOffset === "number" && Number.isFinite(source.fixedOffset)
@@ -552,6 +547,71 @@ export type StudioAdvancedRulerJsonObject = { [key: string]: StudioAdvancedRuler
  * Deep JSON-safe copy of one authored ruler for CRDT/export payload builders, so those builders
  * stay kind-agnostic when new ruler kinds are added.
  */
+const STUDIO_ADVANCED_RULER_DUPLICATE_OFFSET_PX = 24;
+
+function duplicatedRulerName(name: string): string {
+  const next = `${name} 복제`;
+  return next.length <= MAX_NAME_LENGTH ? next : next.slice(0, MAX_NAME_LENGTH);
+}
+
+function duplicateStudioAdvancedRulerShape(
+  ruler: StudioAdvancedRuler,
+  id: string,
+): StudioAdvancedRuler {
+  const dx = STUDIO_ADVANCED_RULER_DUPLICATE_OFFSET_PX;
+  const dy = STUDIO_ADVANCED_RULER_DUPLICATE_OFFSET_PX;
+  const scope = { kind: ruler.scope.kind, groupId: ruler.scope.groupId };
+  const name = duplicatedRulerName(ruler.name);
+  if (ruler.type === "curve") {
+    return {
+      ...ruler,
+      id,
+      name,
+      scope,
+      p0: { x: ruler.p0.x + dx, y: ruler.p0.y + dy },
+      p1: { x: ruler.p1.x + dx, y: ruler.p1.y + dy },
+      p2: { x: ruler.p2.x + dx, y: ruler.p2.y + dy },
+      p3: { x: ruler.p3.x + dx, y: ruler.p3.y + dy },
+    };
+  }
+  if (ruler.type === "fisheye" || ruler.type === "concentric" || ruler.type === "radial") {
+    return {
+      ...ruler,
+      id,
+      name,
+      scope,
+      centerX: ruler.centerX + dx,
+      centerY: ruler.centerY + dy,
+    };
+  }
+  return {
+    ...ruler,
+    id,
+    name,
+    scope,
+    originX: ruler.originX + dx,
+    originY: ruler.originY + dy,
+  };
+}
+
+/** 고른 자를 조금 비켜 하나 더 두고, 그 복제본을 선택·스냅 대상으로 삼는다. */
+export function duplicateStudioAdvancedRuler(
+  document: StudioAdvancedRulerDocument,
+  sourceId: string,
+  nextId: string,
+): StudioAdvancedRulerDocument {
+  if (document.rulers.length >= STUDIO_ADVANCED_RULER_MAX_COUNT) return document;
+  if (nextId.length === 0 || document.rulers.some((ruler) => ruler.id === nextId)) return document;
+  const source = document.rulers.find((ruler) => ruler.id === sourceId);
+  if (!source) return document;
+  return {
+    ...document,
+    rulers: [...document.rulers, duplicateStudioAdvancedRulerShape(source, nextId)],
+    selectedRulerId: nextId,
+    activeSnapRulerId: nextId,
+  };
+}
+
 export function copyStudioAdvancedRulerAsJson(
   ruler: StudioAdvancedRuler
 ): StudioAdvancedRulerJsonObject {
@@ -692,104 +752,7 @@ export function resolveActiveStudioAdvancedRuler(
   )) ?? null;
 }
 
-export function mirrorStudioAdvancedRulerDocument(
-  document: StudioAdvancedRulerDocument,
-  canvasWidth: number
-): StudioAdvancedRulerDocument {
-  const rulers = document.rulers.map((ruler): StudioAdvancedRuler => {
-    if (ruler.type === "curve") {
-      const mirrored = mirrorStudioCurveRulerHorizontally(ruler, canvasWidth);
-      return mirrored ? {
-        ...ruler,
-        ...mirrored,
-        scope: { ...ruler.scope },
-        fixedOffset: -ruler.fixedOffset,
-      } : {
-        ...ruler,
-        scope: { ...ruler.scope },
-        p0: { ...ruler.p0 },
-        p1: { ...ruler.p1 },
-        p2: { ...ruler.p2 },
-        p3: { ...ruler.p3 },
-      };
-    }
-    if (ruler.type === "parallel") {
-      const mirrored = mirrorStudioParallelRulerHorizontally(ruler, canvasWidth);
-      return { ...ruler, ...mirrored, scope: { ...ruler.scope } };
-    }
-    if (ruler.type === "concentric") {
-      const mirrored = mirrorStudioConcentricRulerHorizontally(ruler, canvasWidth);
-      return { ...ruler, ...mirrored, scope: { ...ruler.scope } };
-    }
-    if (ruler.type === "radial") {
-      const mirrored = mirrorStudioRadialRulerHorizontally(ruler, canvasWidth);
-      return { ...ruler, ...mirrored, scope: { ...ruler.scope } };
-    }
-    const mirrored = mirrorStudioFisheyeRulerHorizontally(ruler, canvasWidth);
-    return { ...ruler, ...mirrored, scope: { ...ruler.scope } };
-  });
-  return { ...document, rulers };
-}
-
-export function areStudioAdvancedRulerDocumentsEqual(
-  left: StudioAdvancedRulerDocument,
-  right: StudioAdvancedRulerDocument
-): boolean {
-  if (
-    left.version !== right.version ||
-    left.activeSnapRulerId !== right.activeSnapRulerId ||
-    left.selectedRulerId !== right.selectedRulerId ||
-    left.rulers.length !== right.rulers.length
-  ) {
-    return false;
-  }
-  return left.rulers.every((ruler, index) => {
-    const other = right.rulers[index];
-    if (
-      !other ||
-      ruler.type !== other.type ||
-      ruler.id !== other.id ||
-      ruler.name !== other.name ||
-      ruler.enabled !== other.enabled ||
-      ruler.visible !== other.visible ||
-      ruler.scope.kind !== other.scope.kind ||
-      ruler.scope.groupId !== other.scope.groupId
-    ) {
-      return false;
-    }
-    if (ruler.type === "curve" && other.type === "curve") {
-      return ruler.snapMode === other.snapMode &&
-        ruler.fixedOffset === other.fixedOffset &&
-        pointEqual(ruler.p0, other.p0) &&
-        pointEqual(ruler.p1, other.p1) &&
-        pointEqual(ruler.p2, other.p2) &&
-        pointEqual(ruler.p3, other.p3);
-    }
-    if (ruler.type === "fisheye" && other.type === "fisheye") {
-      return ruler.guideFamily === other.guideFamily &&
-        ruler.centerX === other.centerX &&
-        ruler.centerY === other.centerY &&
-        ruler.radius === other.radius &&
-        ruler.rotationDeg === other.rotationDeg &&
-        ruler.fovDeg === other.fovDeg &&
-        ruler.strength === other.strength &&
-        ruler.outsidePolicy === other.outsidePolicy;
-    }
-    if (ruler.type === "parallel" && other.type === "parallel") {
-      return ruler.angleDeg === other.angleDeg &&
-        ruler.originX === other.originX &&
-        ruler.originY === other.originY &&
-        ruler.guideSpacing === other.guideSpacing;
-    }
-    if (ruler.type === "concentric" && other.type === "concentric") {
-      return ruler.centerX === other.centerX &&
-        ruler.centerY === other.centerY &&
-        ruler.guideSpacing === other.guideSpacing;
-    }
-    if (ruler.type === "radial" && other.type === "radial") {
-      return ruler.centerX === other.centerX &&
-        ruler.centerY === other.centerY;
-    }
-    return false;
-  });
-}
+export {
+  areStudioAdvancedRulerDocumentsEqual,
+  mirrorStudioAdvancedRulerDocument,
+} from "./ruler/studio-advanced-ruler-document-transforms";

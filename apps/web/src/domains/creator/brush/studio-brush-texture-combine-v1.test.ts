@@ -34,6 +34,41 @@ describe("normalizeStudioBrushTextureSettingsV1", () => {
   });
 });
 
+describe("부드러운 질감", () => {
+  it("낮은 강도에서는 패턴이 거의 남지 않고, 강도 1에서는 패턴이 전부 드러난다", () => {
+    const soft = normalizeStudioBrushTextureSettingsV1({
+      mode: "multiply",
+      depth: 0.2,
+      soft: true,
+    });
+    const hard = normalizeStudioBrushTextureSettingsV1({ mode: "multiply", depth: 0.2 });
+    const softLow = applyStudioBrushTextureV1(soft, 1, 0, 1, 0);
+    const hardLow = applyStudioBrushTextureV1(hard, 1, 0, 1, 0);
+    expect(softLow).toBeGreaterThan(hardLow);
+    expect(softLow).toBeGreaterThan(0.95);
+    const softFull = normalizeStudioBrushTextureSettingsV1({
+      mode: "multiply",
+      depth: 1,
+      soft: true,
+    });
+    expect(applyStudioBrushTextureV1(softFull, 1, 0.25, 1, 0)).toBeCloseTo(0.25);
+    expect(normalizeStudioBrushTextureSettingsV1().soft).toBeUndefined();
+  });
+
+  it("지우개에서 질감 반전을 켜면 패턴이 뒤집히고, 칠할 때는 그대로다", () => {
+    const settings = normalizeStudioBrushTextureSettingsV1({
+      mode: "multiply",
+      depth: 1,
+      invertForEraser: true,
+    });
+    const paint = applyStudioBrushTextureV1(settings, 1, 0.2, 1, 0, null, false);
+    const erase = applyStudioBrushTextureV1(settings, 1, 0.2, 1, 0, null, true);
+    expect(paint).toBeCloseTo(0.2);
+    expect(erase).toBeCloseTo(0.8);
+    expect(normalizeStudioBrushTextureSettingsV1().invertForEraser).toBeUndefined();
+  });
+});
+
 describe("resolveStudioBrushTextureLevelV1", () => {
   it("무조정이면 항등이다", () => {
     const s = normalizeStudioBrushTextureSettingsV1();

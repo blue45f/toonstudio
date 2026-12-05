@@ -9,7 +9,7 @@ import {
 import type { StudioRasterInterchangeFormat, StudioRgbaBitmap } from "../render/studio-raster-interchange";
 
 export const STUDIO_CANVAS_IMAGE_ACCEPT =
-  "image/*,.bmp,.dib,.tga,.icb,.vda,.vst,.ppm,.pam,.qoi,.tif,.tiff" as const;
+  "image/*,.bmp,.dib,.tga,.icb,.vda,.vst,.ppm,.pam,.qoi,.tif,.tiff,.hdr" as const;
 export const STUDIO_CANVAS_OPEN_RASTER_MAX_BYTES = 64 * 1024 * 1024;
 
 const OPEN_RASTER_EXTENSION_FORMAT: Readonly<Record<string, StudioRasterInterchangeFormat>> = Object.freeze({
@@ -24,6 +24,7 @@ const OPEN_RASTER_EXTENSION_FORMAT: Readonly<Record<string, StudioRasterIntercha
   qoi: "qoi",
   tif: "tiff",
   tiff: "tiff",
+  hdr: "hdr",
 });
 
 const OPEN_RASTER_MIME_FORMAT: Readonly<Record<string, StudioRasterInterchangeFormat>> = Object.freeze({
@@ -34,6 +35,7 @@ const OPEN_RASTER_MIME_FORMAT: Readonly<Record<string, StudioRasterInterchangeFo
   "image/x-portable-pixmap": "ppm",
   "image/x-portable-arbitrarymap": "pam",
   "image/qoi": "qoi",
+  "image/vnd.radiance": "hdr",
   "image/tiff": "tiff",
   "image/x-tiff": "tiff",
 });
@@ -150,7 +152,7 @@ async function loadOpenRasterFileForCanvas(
   format: StudioRasterInterchangeFormat
 ): Promise<{ src: string; width: number; height: number; isAnimatedGif: false }> {
   if (file.size > STUDIO_CANVAS_OPEN_RASTER_MAX_BYTES) {
-    throw new Error("BMP/TGA/PPM/PAM/QOI/TIFF 원본은 64MB 이하여야 해요.");
+    throw new Error("BMP/TGA/PPM/PAM/QOI/TIFF/HDR 원본은 64MB 이하여야 해요.");
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   const { decodeStudioRasterInterchangeAsync } = await import( "../render/studio-raster-interchange-worker-client");

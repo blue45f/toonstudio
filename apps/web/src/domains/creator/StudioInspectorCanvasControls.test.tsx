@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BG_PRESETS } from "./studio-assets";
 import { GRADIENT_PRESETS, gradientToBgGrad } from "./studio-gradients";
+import { resetStudioGuideColorForTests } from "./canvas/studio-guide-color";
 import { resetStudioInspectorSectionStateCache } from "./studio-inspector-section-state";
 import {
   StudioInspectorCanvasControls,
@@ -51,6 +52,7 @@ beforeEach(() => {
   // 접기 상태는 이제 저장된다 — 테스트 간 누수를 막는다.
   globalThis.localStorage.clear();
   resetStudioInspectorSectionStateCache();
+  resetStudioGuideColorForTests();
 });
 
 /**
@@ -306,6 +308,8 @@ describe("StudioInspectorCanvasControls", () => {
       target: { value: "60" },
     });
     expect(props.onGridSizeChange).toHaveBeenCalledWith(60);
+    fireEvent.change(screen.getByLabelText("격자·안내선 색"), { target: { value: "#ff0000" } });
+    expect((screen.getByLabelText("격자·안내선 색") as HTMLInputElement).value).toBe("#ff0000");
 
     const webtoonGuideToggle = screen.getByLabelText("웹툰 규격 가이드");
     fireEvent.focus(webtoonGuideToggle);

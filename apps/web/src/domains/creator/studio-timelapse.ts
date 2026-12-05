@@ -124,6 +124,8 @@ export interface TimelapseExportOptions {
   maxStepHoldSec: number; // 한 단계 최대 표시 시간(단계가 너무 적을 때 지루하게 늘어지지 않게)
   maxDurationSec: number; // 절대 상한(모션 내보내기와 동일 관례) — 넘으면 균등 축소
   maxSteps: number; // 실제 캡처할 최대 단계 수(비용이 큰 Stage 캡처 자체를 상한)
+  /** 켜면 히스토리 단계를 건너뛰지 않는다. 메모리 상한은 그대로다. */
+  realtime?: boolean;
   maxCaptureMemoryBytes: number; // 캡처 래스터 합산 메모리 상한 — 캡처본은 녹화 끝까지 유지되므로 단계 수를 이 상한으로 샘플링
   tailHoldSec: number; // 마지막 프레임 추가 정지(마무리 여운)
 }
@@ -236,10 +238,13 @@ export function planTimelapseExport(
   options?: Partial<TimelapseExportOptions>
 ): TimelapseExportPlan {
   const o = normalizeTimelapseExportOptions(options);
+  const stepBudget = options?.realtime === true
+    ? Math.min(2000, Math.max(1, steps.length))
+    : o.maxSteps;
   const memoryMaxSteps = timelapseMemoryCappedMaxSteps(
     o.width,
     o.height,
-    o.maxSteps,
+    stepBudget,
     o.maxCaptureMemoryBytes
   );
   const thinned = thinTimelapseSteps(steps, memoryMaxSteps);

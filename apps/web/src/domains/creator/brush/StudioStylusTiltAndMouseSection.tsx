@@ -191,6 +191,35 @@ export function StudioStylusTiltAndMouseSection({
         ))}
       </div>
 
+      <div className="mt-2 grid grid-cols-2 gap-2" aria-label="펜 기울기 보정">
+        {([
+          ["tiltOffsetXDeg", "기울기 보정 X", -45, 45],
+          ["tiltOffsetYDeg", "기울기 보정 Y", -45, 45],
+          ["defaultTiltXDeg", "기울기 없을 때 X", -60, 60],
+          ["defaultTiltYDeg", "기울기 없을 때 Y", -60, 60],
+        ] as const).map(([key, label, min, max]) => (
+          <label key={key} className="text-[0.54rem] font-semibold text-fg-3">
+            <span className="mb-0.5 flex justify-between">
+              <span>{label}</span>
+              <span className="tabular-nums text-fg-2">{policy[key]}°</span>
+            </span>
+            <input
+              type="range"
+              aria-label={label}
+              min={min}
+              max={max}
+              step={1}
+              value={policy[key]}
+              onChange={(event) => setStudioStylusTiltMousePolicy({
+                ...policy,
+                [key]: Number(event.target.value),
+              })}
+              className="min-h-11 w-full accent-accent"
+            />
+          </label>
+        ))}
+      </div>
+
       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[7.5rem_1fr] sm:items-center">
         <svg
           viewBox={`0 0 ${TILT_GRAPH_W} ${TILT_GRAPH_H}`}

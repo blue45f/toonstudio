@@ -450,6 +450,7 @@ describe("StudioInspectorRulersSection 통합 배선 (단일 원근 자 · 3D �
         insertIsometricPrimitive: vi.fn(async () => undefined),
         insertIsometricSolid: vi.fn(),
         addAdvancedRuler: vi.fn(),
+        duplicateAdvancedRuler: vi.fn(),
         patchAdvancedRuler: vi.fn(),
         removeAdvancedRuler: vi.fn(),
         selectAdvancedRuler: vi.fn(),

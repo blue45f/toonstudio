@@ -34,12 +34,12 @@ import { cn } from "@/shared/lib/utils";
 const STUDIO_SYMMETRY_RADIAL_COUNT_OPTIONS = [2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32] as const;
 
 interface StudioInspectorSymmetrySectionProps {
-  symmetryType: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+  symmetryType: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
   symmetryRadialCount: number;
   symmetryCenterX: number;
   symmetryCenterY: number;
   canvasH: number;
-  setSymmetryType: (value: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk") => void;
+  setSymmetryType: (value: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval") => void;
   setSymmetryRadialCount: import("react").Dispatch<import("react").SetStateAction<number>>;
   setSymmetryCenterX: import("react").Dispatch<import("react").SetStateAction<number>>;
   setSymmetryCenterY: import("react").Dispatch<import("react").SetStateAction<number>>;
@@ -53,20 +53,21 @@ export function StudioInspectorSymmetrySection({
   return (
     <StudioInspectorSection sectionId="tool.symmetry" loadingLabel={t("studio.canvas.panelLoading.symmetryRuler", "대칭 자를 여는 중...")}>
       <div className="space-y-2">
-        <div className="grid grid-cols-5 gap-1">
+        <div className="grid grid-cols-3 gap-1">
           {([
             { id: "none", label: "없음" },
             { id: "vertical", label: "세로" },
             { id: "horizontal", label: "가로" },
             { id: "radial", label: "방사" },
             { id: "kaleidoscope", label: "만화경" },
+            { id: "interval", label: "간격" },
           ] as const).map((type) => (
             <button
               key={type.id}
               type="button"
               onClick={() => setSymmetryType(type.id)}
               className={cn(
-                "rounded py-1 text-xs font-semibold border transition-colors cursor-pointer",
+                "min-h-11 rounded py-1 text-xs font-semibold border transition-colors cursor-pointer",
                 symmetryType === type.id ? "border-accent bg-accent/15 text-accent" : "border-line text-fg-2 hover:bg-raised",
               )}
             >
@@ -77,16 +78,16 @@ export function StudioInspectorSymmetrySection({
 
         {symmetryType !== "none" && (
           <div className="space-y-2 pl-1.5 border-l border-line/50 ml-1 py-1 animate-fade-in">
-            {(symmetryType === "radial" || symmetryType === "kaleidoscope") && (
+            {(symmetryType === "radial" || symmetryType === "kaleidoscope" || symmetryType === "interval") && (
               <label className="flex items-center justify-between gap-2 text-xs text-fg-3">
-                <span>갈래 수</span>
+                <span>{symmetryType === "interval" ? "복사 수" : "갈래 수"}</span>
                 <select
                   value={symmetryRadialCount}
                   onChange={(e) => setSymmetryRadialCount(Number(e.target.value))}
                   className="rounded border border-line bg-card px-1 py-0.5 text-xs text-fg focus-visible:outline focus-visible:outline-accent"
                 >
-                  {STUDIO_SYMMETRY_RADIAL_COUNT_OPTIONS.map((num) => (
-                    <option key={num} value={num}>{num}방향</option>
+                  {(symmetryType === "interval" ? [2, 3, 4, 5, 6, 8] : STUDIO_SYMMETRY_RADIAL_COUNT_OPTIONS).map((num) => (
+                    <option key={num} value={num}>{symmetryType === "interval" ? `${num}개` : `${num}방향`}</option>
                   ))}
                 </select>
               </label>
@@ -171,6 +172,7 @@ interface StudioInspectorRulersSectionProps {
   vectorStrokes?: readonly DrawEl[];
   onVectorStrokesChange?: (next: DrawEl[]) => void;
   addAdvancedRuler: (type: StudioAdvancedRuler["type"]) => void;
+  duplicateAdvancedRuler: (id: string) => void;
   patchAdvancedRuler: (id: string, patch: Partial<StudioAdvancedRuler>) => void;
   removeAdvancedRuler: (id: string) => void;
   selectAdvancedRuler: (id: string | null) => void;
@@ -190,7 +192,7 @@ export function StudioInspectorRulersSection({
   previewIsometricCellSizeClamped, setIsometricCellSizeClamped,
   previewIsometricOrigin, commitIsometricOrigin, resetIsometricOrigin,
   insertIsometricPrimitive, insertIsometricSolid,
-  addAdvancedRuler, patchAdvancedRuler, removeAdvancedRuler, selectAdvancedRuler, setActiveAdvancedRuler,
+  addAdvancedRuler, duplicateAdvancedRuler, patchAdvancedRuler, removeAdvancedRuler, selectAdvancedRuler, setActiveAdvancedRuler,
 }: StudioInspectorRulersSectionProps) {
   const t = useT();
   const [fallbackVectorStrokes, setFallbackVectorStrokes] = useState<DrawEl[] | undefined>(undefined);
@@ -278,7 +280,7 @@ export function StudioInspectorRulersSection({
         <StudioAdvancedRulerPanel
           document={advancedRulers} groups={groups} canvasWidth={CANVAS_W} canvasHeight={canvasH}
           disabled={drawingAssistControlsDisabled} disabledReason={drawingAssistDisabledReason ?? undefined}
-          onAdd={addAdvancedRuler} onPatch={patchAdvancedRuler} onRemove={removeAdvancedRuler}
+          onAdd={addAdvancedRuler} onDuplicate={duplicateAdvancedRuler} onPatch={patchAdvancedRuler} onRemove={removeAdvancedRuler}
           onSelect={selectAdvancedRuler} onSetActiveSnap={setActiveAdvancedRuler}
           vectorStrokes={resolvedVectorStrokes} onVectorStrokesChange={handleVectorStrokesChange}
         />

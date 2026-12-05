@@ -1,4 +1,4 @@
-import { Suspense, useRef, type Dispatch, type SetStateAction } from "react";
+import { Suspense, useRef, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import {
   Circle as KCircle,
   Ellipse,
@@ -16,6 +16,8 @@ import {
   StudioIsometricGridOverlay,
   StudioPerspectiveOverlay,
 } from "../studio-page-lazy-ui";
+import { readStudioGuideColor, studioGuideColorStroke, subscribeStudioGuideColor } from "./studio-guide-color";
+import { drawStudioRectGridCadence, readStudioRectGridAxis, subscribeStudioRectGridAxis } from "./studio-rect-grid-axis";
 
 import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "../studio-advanced-ruler-document";
 import type { SharedGutterSegment } from "../studio-frame-folder";
@@ -59,6 +61,8 @@ export function StudioCanvasGuideUnderlay({
   showWebtoonGuides,
   webtoonGuides,
 }: StudioCanvasGuideUnderlayProps) {
+  const gridAxis = useSyncExternalStore(subscribeStudioRectGridAxis, readStudioRectGridAxis, readStudioRectGridAxis);
+  const guideColor = useSyncExternalStore(subscribeStudioGuideColor, readStudioGuideColor, readStudioGuideColor);
   const safeArea = showWebtoonGuides && webtoonGuides
     ? webtoonGuides.safeAreaMargin(canvasWidth)
     : null;
@@ -67,52 +71,23 @@ export function StudioCanvasGuideUnderlay({
     <>
       {showGrid && (
         <>
-          {/* grid-v- grid-h- — deterministic minor/major grid paths */}
-          {/* Konva's strokeShape() resolves paint from Shape props. Keeping stroke only on the
-              raw context made the old grid silently transparent in the browser. */}
           <Shape
             listening={false}
             perfectDrawEnabled={false}
-            stroke="rgba(37, 99, 235, 0.20)"
+            stroke={studioGuideColorStroke(guideColor, "0.20")}
             strokeWidth={1 / effScale}
             sceneFunc={(context, shape) => {
-              const numCols = Math.ceil(canvasWidth / gridSize);
-              const numRows = Math.ceil(canvasHeight / gridSize);
-              context.beginPath();
-              for (let index = 0; index <= numCols; index++) {
-                if (index % 5 === 0) continue;
-                const x = index * gridSize;
-                context.moveTo(x, 0);
-                context.lineTo(x, canvasHeight);
-              }
-              for (let index = 0; index <= numRows; index++) {
-                if (index % 5 === 0) continue;
-                const y = index * gridSize;
-                context.moveTo(0, y);
-                context.lineTo(canvasWidth, y);
-              }
+              drawStudioRectGridCadence(context, { canvasWidth, canvasHeight, gridSize, major: false, axis: gridAxis });
               context.strokeShape(shape);
             }}
           />
           <Shape
             listening={false}
             perfectDrawEnabled={false}
-            stroke="rgba(37, 99, 235, 0.42)"
+            stroke={studioGuideColorStroke(guideColor, "0.42")}
             strokeWidth={1.35 / effScale}
             sceneFunc={(context, shape) => {
-              const numCols = Math.ceil(canvasWidth / gridSize);
-              const numRows = Math.ceil(canvasHeight / gridSize);
-              context.beginPath();
-              for (let index = 0; index <= numCols; index += 5) {
-                const x = index * gridSize;
-                context.moveTo(x, 0);
-                context.lineTo(x, canvasHeight);
-              }
-              for (let index = 0; index <= numRows; index += 5) {
-                const y = index * gridSize;
-                context.moveTo(0, y);
-                context.lineTo(canvasWidth, y);
-              }
+              drawStudioRectGridCadence(context, { canvasWidth, canvasHeight, gridSize, major: true, axis: gridAxis });
               context.strokeShape(shape);
             }}
           />
@@ -267,6 +242,7 @@ export function StudioCanvasGuideOverlayLayers({
   onPreviewVerticalGapDrag,
   onCommitVerticalGapDrag,
 }: StudioCanvasGuideOverlayLayersProps) {
+  const guideColor = useSyncExternalStore(subscribeStudioGuideColor, readStudioGuideColor, readStudioGuideColor);
   // Cumulative document deltas per gutter handle (node offsets are zeroed after each move).
   const sharedGutterDragTotalsRef = useRef(new Map<string, number>());
   const verticalGapDragTotalsRef = useRef(new Map<string, number>());
@@ -519,7 +495,7 @@ export function StudioCanvasGuideOverlayLayers({
                 points={guide.type === "v"
                   ? [guide.pos, 0, guide.pos, canvasHeight]
                   : [0, guide.pos, canvasWidth, guide.pos]}
-                stroke="#0ea5e9"
+                stroke={guideColor}
                 strokeWidth={1.5 / effScale}
                 dash={[8 / effScale, 5 / effScale]}
                 listening={false}

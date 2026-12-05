@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  closedShapeOutlinePoints,
+  joinClosedCutPieces,
+  polylineCutParameter,
+  polylineCutParameters,
+} from "./studio-stroke-knife";
+
+describe("polylineCutParameter", () => {
+  it("returns the fraction where a cut crosses the stroke", () => {
+    const parameter = polylineCutParameter([0, 0, 10, 0], {
+      x1: 4,
+      y1: -2,
+      x2: 4,
+      y2: 2,
+    });
+    expect(parameter).toBeCloseTo(0.4, 5);
+    expect(polylineCutParameters([0, -5, 0, 5, 10, 5, 10, -5], {
+      x1: -1,
+      y1: 0,
+      x2: 11,
+      y2: 0,
+    })).toHaveLength(2);
+    expect(polylineCutParameter([0, 0, 10, 0], {
+      x1: 4,
+      y1: 2,
+      x2: 8,
+      y2: 4,
+    })).toBeNull();
+  });
+
+  it("unfolds a rectangle into a closed outline and joins the cut ends", () => {
+    const outline = closedShapeOutlinePoints("rect", [0, 0, 40, 20]);
+    expect(outline).toEqual([0, 0, 40, 0, 40, 20, 0, 20, 0, 0]);
+    const hits = polylineCutParameters(outline ?? [], { x1: -5, y1: 10, x2: 50, y2: 10 });
+    expect(hits).toHaveLength(2);
+    const joined = joinClosedCutPieces([
+      { points: [0, 0, 10, 0] },
+      { points: [20, 0, 30, 0] },
+      { points: [40, 0, 0, 0] },
+    ]);
+    expect(joined).toHaveLength(2);
+    expect(joined[0]?.points).toEqual([40, 0, 0, 0, 10, 0]);
+  });
+
+  it("closes a triangle and a default polygon", () => {
+    expect(closedShapeOutlinePoints("triangle", [0, 0, 40, 30])?.length).toBe(8);
+    expect(closedShapeOutlinePoints("polygon", [0, 0, 40, 30])?.length).toBe(14);
+    expect(closedShapeOutlinePoints("star", [0, 0, 40, 40])?.length).toBe(22);
+  });
+});

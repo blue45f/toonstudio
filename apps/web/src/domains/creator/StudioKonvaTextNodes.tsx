@@ -10,6 +10,11 @@ import {
   planDialogueVerticalRubyOverlayPlacements,
   readDialogueRubySpans,
 } from "./lettering/studio-dialogue-ruby-layout";
+import { studioTextRaisedPx } from "./lettering/studio-text-baseline-shift";
+import { planStudioGlyphOffsetPlacements } from "./lettering/studio-glyph-offset";
+import { planStudioTextRangeRuns } from "./lettering/studio-text-range-runs";
+import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
+import { wrapTextInCircle } from "./lettering/studio-text-ellipse-flow";
 import {
   buildTextPathData,
   isFlatTextPath,
@@ -97,7 +102,7 @@ export function StudioKonvaTextNode({
         ref={innerRef}
         text={el.text}
         x={el.x}
-        y={el.y}
+        y={el.y - studioTextRaisedPx(el)}
         data={buildTextPathData(normalizeTextPath(el.textPath), el.width, el.fontSize, pathAdvance)}
         fontSize={el.fontSize}
         fill={el.fillType === "gradient" ? undefined : el.fill}
@@ -111,7 +116,7 @@ export function StudioKonvaTextNode({
           : {})}
         stroke={el.stroke}
         strokeWidth={el.strokeWidth ?? 0}
-        fillAfterStrokeEnabled
+        fillAfterStrokeEnabled={el.paintOrder !== "fill"}
         lineJoin="round"
         rotation={el.rotation}
         opacity={el.opacity ?? 1}
@@ -144,12 +149,26 @@ export function StudioKonvaTextNode({
     );
   }
 
-  const text = el.text;
+  const letterSpacingForWrap = el.letterSpacing ?? 0;
+  const rubySpans = readDialogueRubySpans(el.rubySpans);
+  const flowInCircle = el.flowInsideCircle === true && !rubySpans;
+  const text = flowInCircle
+    ? wrapTextInCircle(
+      el.text,
+      el.width,
+      el.fontSize,
+      letterSpacingForWrap,
+      el.lineHeight ?? 1,
+      el.flowEllipseHeight ?? el.width,
+    )
+    : el.wrapInBox && !rubySpans
+      ? wrapTextInBox(el.text, el.width, el.fontSize, letterSpacingForWrap)
+      : el.text;
   const fontFamily = el.font ?? "Pretendard, sans-serif";
   const fontStyle = el.fontStyle ?? "bold";
   const letterSpacing = el.letterSpacing ?? 0;
   const lineHeight = el.lineHeight ?? 1;
-  const align = el.align ?? "left";
+  const align = flowInCircle ? "center" : (el.align ?? "left");
   const fill = el.fillType === "gradient" ? undefined : el.fill;
   const gradientProps =
     el.fillType === "gradient"
@@ -167,7 +186,6 @@ export function StudioKonvaTextNode({
 
   // rubySpans is a stable element-model field; base stays one KText and each horizontal reading is
   // a smaller overlay Text centered on its annotated segment.
-  const rubySpans = readDialogueRubySpans(el.rubySpans);
   const rubyOverlays = rubySpans
     ? planDialogueRubyOverlayPlacements(text, rubySpans, {
         fontSize: el.fontSize,
@@ -184,7 +202,7 @@ export function StudioKonvaTextNode({
         key={el.id}
         ref={innerRef}
         x={el.x}
-        y={el.y}
+        y={el.y - studioTextRaisedPx(el)}
         width={el.width}
         rotation={el.rotation}
         opacity={el.opacity ?? 1}
@@ -204,7 +222,7 @@ export function StudioKonvaTextNode({
           {...gradientProps}
           stroke={el.stroke}
           strokeWidth={el.strokeWidth ?? 0}
-          fillAfterStrokeEnabled
+          fillAfterStrokeEnabled={el.paintOrder !== "fill"}
           lineJoin="round"
           fontFamily={fontFamily}
           fontStyle={fontStyle}
@@ -240,6 +258,108 @@ export function StudioKonvaTextNode({
     );
   }
 
+  const rangeRuns = !flowInCircle && !el.wrapInBox && !rubySpans && el.fillType !== "gradient"
+    ? planStudioTextRangeRuns({
+      text,
+      fontSize: el.fontSize,
+      fill: el.fill,
+      fontStyle,
+      letterSpacing,
+      align,
+      boxWidth: el.width,
+      dominantBaseline: el.dominantBaseline,
+      ranges: el.rangeFormats,
+    })
+    : null;
+  if (rangeRuns) {
+    return (
+      <KGroup
+        studioElementId={el.id}
+        key={el.id}
+        ref={innerRef}
+        x={el.x}
+        y={el.y - studioTextRaisedPx(el)}
+        width={el.width}
+        rotation={el.rotation}
+        opacity={el.opacity ?? 1}
+        {...toKonvaSkewAttrs(el)}
+        {...interactionProps}
+        onTransformEnd={(event: Konva.KonvaEventObject<Event>) =>
+          onCommitTransform(el.id, el.fontSize, event, { minFontSize: 10, patchWidth: true })
+        }
+      >
+        {rangeRuns.map((run, index) => (
+          <KText
+            key={`${index}-${run.text}`}
+            text={run.text}
+            x={run.x}
+            y={run.y}
+            fontSize={run.fontSize}
+            fill={run.fill}
+            fontFamily={fontFamily}
+            fontStyle={run.fontStyle ?? fontStyle}
+            wrap="none"
+          />
+        ))}
+      </KGroup>
+    );
+  }
+
+  const glyphPlacements = !flowInCircle && !el.wrapInBox && !rubySpans
+    ? planStudioGlyphOffsetPlacements({
+      text,
+      fontSize: el.fontSize,
+      letterSpacing,
+      align,
+      boxWidth: el.width,
+      offsets: el.glyphOffsets,
+    })
+    : null;
+  if (glyphPlacements) {
+    return (
+      <KGroup
+        studioElementId={el.id}
+        key={el.id}
+        ref={innerRef}
+        x={el.x}
+        y={el.y - studioTextRaisedPx(el)}
+        width={el.width}
+        rotation={el.rotation}
+        opacity={el.opacity ?? 1}
+        {...toKonvaSkewAttrs(el)}
+        {...interactionProps}
+        onTransformEnd={(event: Konva.KonvaEventObject<Event>) =>
+          onCommitTransform(el.id, el.fontSize, event, { minFontSize: 10, patchWidth: true })
+        }
+      >
+        {glyphPlacements.map((glyph, index) => (
+          <KText
+            key={`${index}-${glyph.char}`}
+            text={glyph.char}
+            x={glyph.x}
+            y={glyph.y}
+            fontSize={el.fontSize}
+            fill={fill}
+            {...gradientProps}
+            stroke={el.stroke}
+            strokeWidth={el.strokeWidth ?? 0}
+            fillAfterStrokeEnabled={el.paintOrder !== "fill"}
+            lineJoin="round"
+            fontFamily={fontFamily}
+            fontStyle={fontStyle}
+            wrap="none"
+            shadowColor={el.shadowColor}
+            shadowBlur={el.shadowBlur}
+            shadowOffsetX={el.shadowOffsetX}
+            shadowOffsetY={el.shadowOffsetY}
+            shadowOpacity={el.shadowOpacity}
+            shadowEnabled={shadowEnabled}
+          />
+        ))}
+      </KGroup>
+    );
+  }
+
   return (
     <KText
       studioElementId={el.id}
@@ -247,14 +367,14 @@ export function StudioKonvaTextNode({
       ref={innerRef}
       text={text}
       x={el.x}
-      y={el.y}
+      y={el.y - studioTextRaisedPx(el)}
       width={el.width}
       fontSize={el.fontSize}
       fill={fill}
       {...gradientProps}
       stroke={el.stroke}
       strokeWidth={el.strokeWidth ?? 0}
-      fillAfterStrokeEnabled
+      fillAfterStrokeEnabled={el.paintOrder !== "fill"}
       lineJoin="round"
       rotation={el.rotation}
       opacity={el.opacity ?? 1}
@@ -333,7 +453,7 @@ function StudioKonvaVerticalTextNode({
       key={el.id}
       ref={innerRef}
       x={el.x}
-      y={el.y}
+      y={el.y - studioTextRaisedPx(el)}
       // Group의 width/height는 렌더에 쓰이지 않지만 StudioPage commitTextTransformEnd가
       // node.width()로 새 el.width를 계산하므로 가로쓰기와 같은 의미(inline size)를 유지한다.
       width={el.width}
@@ -382,7 +502,7 @@ function StudioKonvaVerticalTextNode({
                 : {})}
               stroke={el.stroke}
               strokeWidth={el.strokeWidth ?? 0}
-              fillAfterStrokeEnabled
+              fillAfterStrokeEnabled={el.paintOrder !== "fill"}
               lineJoin="round"
               shadowColor={el.shadowColor}
               shadowBlur={el.shadowBlur}
@@ -437,7 +557,7 @@ export function StudioKonvaStickerNode({
       ref={innerRef}
       text={el.text}
       x={el.x}
-      y={el.y}
+      y={el.y - studioTextRaisedPx(el)}
       fontSize={el.fontSize}
       rotation={el.rotation}
       opacity={el.opacity ?? 1}

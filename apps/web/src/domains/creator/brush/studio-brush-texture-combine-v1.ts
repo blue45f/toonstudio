@@ -138,6 +138,13 @@ export interface StudioBrushTextureSettingsV1 {
   /** 패턴 값 반전. 레벨 조정의 마지막에 적용된다. */
   invert?: boolean;
   /**
+   * 부드러운 질감. 강도(depth)가 낮으면 패턴이 거의 보이지 않고, 높아질수록 패턴이 드러난다.
+   * 없으면 기존 깊이 공식을 그대로 쓴다.
+   */
+  soft?: boolean;
+  /** 지우개일 때 패턴을 뒤집는다. 없으면 칠할 때와 같은 패턴을 쓴다. */
+  invertForEraser?: boolean;
+  /**
    * 선택적 깊이 컨트롤 — dab 깊이 배율을 입력 컨트롤(필압 등)에도 건다.
    * absent/null이면 키 해석 자체를 하지 않아 기존 해시 지터 동작과 바이트 동일하다.
    */
@@ -152,6 +159,10 @@ export interface NormalizedStudioBrushTextureSettingsV1 {
   readonly brightness: number;
   readonly contrast: number;
   readonly invert: boolean;
+  /** true일 때만 남긴다. 없으면 기존 깊이 공식을 쓴다. */
+  readonly soft?: boolean;
+  /** true일 때만 남긴다. 지우개 획에서 패턴을 뒤집는다. */
+  readonly invertForEraser?: boolean;
   /** 정규화된 깊이 컨트롤. 설정이 없거나 무효면 null(중립). */
   readonly depthControl: NormalizedStudioBrushTextureDepthControlV1 | null;
 }
@@ -248,6 +259,8 @@ export function normalizeStudioBrushTextureSettingsV1(
       DEFAULT_TEXTURE_V1.contrast,
     ),
     invert: src.invert === true,
+    ...(src.soft === true ? { soft: true } : {}),
+    ...(src.invertForEraser === true ? { invertForEraser: true } : {}),
   });
 }
 
@@ -270,6 +283,8 @@ export function studioBrushTextureIsPlainMultiplyV1(
     && settings.brightness === 0
     && settings.contrast === 0
     && settings.invert === false
+    && settings.soft !== true
+    && settings.invertForEraser !== true
     && settings.depthJitter === 0
     // 깊이 컨트롤이 걸린 설정은 샘플이 오면 깊이가 달라질 수 있어 순수 multiply가 아니다.
     // 컨트롤이 없던 레거시 설정은 depthControl이 null이라 판정이 기존과 동일하다.
@@ -561,8 +576,10 @@ export function applyStudioBrushTextureV1(
   strokeSeed: number,
   dabIndex: number,
   depthControlSample?: StudioBrushTextureDepthControlSampleV1 | null,
+  erasing = false,
 ): number {
-  const levelled = resolveStudioBrushTextureLevelV1(settings, rawPatternValue);
+  const adjusted = resolveStudioBrushTextureLevelV1(settings, rawPatternValue);
+  const levelled = settings.invertForEraser === true && erasing ? 1 - adjusted : adjusted;
   const depth =
     depthControlSample == null
       ? resolveStudioBrushTextureDabDepthV1(settings, strokeSeed, dabIndex)
@@ -572,5 +589,10 @@ export function applyStudioBrushTextureV1(
           dabIndex,
           depthControlSample,
         );
-  return combineStudioBrushTextureCoverageV1(settings.mode, coverage, levelled, depth);
+  if (settings.soft !== true) {
+    return combineStudioBrushTextureCoverageV1(settings.mode, coverage, levelled, depth);
+  }
+  const full = combineStudioBrushTextureCoverageV1(settings.mode, coverage, levelled, 1);
+  const mix = depth * depth;
+  return lerp(clamp01(finiteOr(coverage, 0)), full, mix);
 }

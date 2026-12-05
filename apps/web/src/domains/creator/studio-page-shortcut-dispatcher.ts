@@ -10,6 +10,7 @@ import {
   resolveStudioDrawingShortcut,
   shouldPreserveStudioTabNavigation,
 } from "./brush/studio-drawing-shortcuts";
+import { applyStudioKeyboardZoom } from "./canvas/studio-keyboard-zoom";
 import { removeBubbleShapePoint } from "./lettering/studio-bubble-custom-shape";
 import { matchStudioShortcut, type StudioAppSettings } from "./studio-app-settings";
 import {
@@ -34,7 +35,7 @@ import {
   type SelectionAdjustPlan,
   type SelectionToolKind,
 } from "./studio-selection-tools";
-import { resolveStudioViewShortcut, stepStudioViewZoom } from "./studio-view-controls";
+import { resolveStudioViewShortcut } from "./studio-view-controls";
 import type { StudioShortcutAnnouncement } from "./studio-page-shortcut-notice";
 
 import type { NormalizedStudioBrushDynamicsSettings } from "./brush/studio-brush-dynamics";
@@ -270,6 +271,7 @@ export interface StudioShortcutHandlerContext {
   readonly ungroupSelectedElements: () => boolean;
   readonly viewTool: "zoom" | "rotate" | null;
   readonly viewTransformSuppressed: boolean;
+  readonly zoomFromKeyboard?: (direction: 1 | -1) => void;
   readonly wetMixActive: boolean;
   readonly wetMixDragRef: { current: object | null };
   readonly zoomToSelection: () => void;
@@ -468,6 +470,7 @@ export function buildStudioShortcutHandler(
     ungroupSelectedElements,
     viewTool,
     viewTransformSuppressed,
+    zoomFromKeyboard,
     wetMixActive,
     wetMixDragRef,
     zoomToSelection,
@@ -556,7 +559,6 @@ export function buildStudioShortcutHandler(
         return;
       }
 
-      // 앱 설정 → Shortcuts: user-bound chords (tool switchers etc.).
       const sc = appSettingsRef.current.shortcuts;
       if (!e.repeat && matchStudioShortcut(sc["correct-current-stroke"], e) && openSmartShapeEditor) {
         e.preventDefault(); openSmartShapeEditor(); return;
@@ -758,16 +760,14 @@ export function buildStudioShortcutHandler(
         setShortcutsOpen((v) => !v);
         return;
       }
-      // Magma식 보기 키는 Shift+S(기존 크기 잠금)와 Shift+G(고급 채우기)보다 먼저 해석한다.
-      // 입력 필드·모달·메뉴·레이어 트리는 위 shortcut boundary 가 이미 보호한다.
       const viewShortcut = resolveStudioViewShortcut(e);
       if (viewShortcut) {
         e.preventDefault();
         if (viewTransformSuppressed) return;
         if (viewShortcut === "zoom-in") {
-          setZoom((current) => stepStudioViewZoom(current, 1));
+          applyStudioKeyboardZoom(1, setZoom, zoomFromKeyboard);
         } else if (viewShortcut === "zoom-out") {
-          setZoom((current) => stepStudioViewZoom(current, -1));
+          applyStudioKeyboardZoom(-1, setZoom, zoomFromKeyboard);
         } else if (viewShortcut === "fit-width") {
           fitCanvasToWidth();
           announceDrawingShortcut({ code: "fitToScreen" });
@@ -877,12 +877,12 @@ export function buildStudioShortcutHandler(
       } else if (mod && (e.key === "=" || e.key === "+")) {
         e.preventDefault();
         if (!viewTransformSuppressed) {
-          setZoom((current) => stepStudioViewZoom(current, 1));
+          applyStudioKeyboardZoom(1, setZoom, zoomFromKeyboard);
         }
       } else if (mod && e.key === "-") {
         e.preventDefault();
         if (!viewTransformSuppressed) {
-          setZoom((current) => stepStudioViewZoom(current, -1));
+          applyStudioKeyboardZoom(-1, setZoom, zoomFromKeyboard);
         }
       } else if (mod && e.key === "0") {
         e.preventDefault();

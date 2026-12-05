@@ -144,7 +144,7 @@ export interface StudioLiveGesturePreviewSketch {
 }
 
 export interface StudioLiveGesturePreviewSymmetry {
-  readonly type: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+  readonly type: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
   readonly centerX: number;
   readonly centerY: number;
   readonly radialCount?: number;
@@ -458,7 +458,7 @@ function isSymmetry(value: unknown): value is StudioLiveGesturePreviewSymmetry {
   if (
     !isPlainRecord(value)
     || !hasExactKeys(value, ["type", "centerX", "centerY"], SYMMETRY_KEYS)
-    || !["none", "vertical", "horizontal", "radial", "kaleidoscope", "silk"].includes(
+    || !["none", "vertical", "horizontal", "radial", "kaleidoscope", "silk", "interval"].includes(
       value.type as string,
     )
     || !isFiniteRange(

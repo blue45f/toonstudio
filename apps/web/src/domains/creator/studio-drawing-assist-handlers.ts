@@ -2,6 +2,7 @@
 // 드로잉 어시스트 설정은 페이지 문서에 포함되어 저장/undo/협업에서 같은 상태를 본다.
 import {
   createStudioAdvancedRulerOfType,
+  duplicateStudioAdvancedRuler,
   normalizeStudioAdvancedRulerDocument,
   STUDIO_ADVANCED_RULER_NAME_PREFIXES,
   type StudioAdvancedRuler,
@@ -313,6 +314,18 @@ export function createStudioDrawingAssistHandlers({
     }), true);
   }
 
+  function duplicateAdvancedRuler(id: string): void {
+    const nextId = uid();
+    commitStudioDrawingAssistDocument((current) => ({
+      ...current,
+      perspective: { ...current.perspective, active: false },
+      isometric: { ...current.isometric, active: false },
+      advanced: normalizeStudioAdvancedRulerDocument(
+        duplicateStudioAdvancedRuler(current.advanced, id, nextId),
+      ),
+    }));
+  }
+
   function removeAdvancedRuler(id: string): void {
     updateStudioAdvancedRulers((current) => ({
       ...current,
@@ -362,6 +375,7 @@ export function createStudioDrawingAssistHandlers({
     addAdvancedRuler,
     patchAdvancedRuler,
     previewAdvancedRuler,
+    duplicateAdvancedRuler,
     removeAdvancedRuler,
     selectAdvancedRuler,
     setActiveAdvancedRuler,

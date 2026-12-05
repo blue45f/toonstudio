@@ -74,7 +74,7 @@ import type {
 } from "@/platform/creator-client";
 
 const STUDIO_CANVAS_IMAGE_ACCEPT =
-  "image/*,.bmp,.dib,.tga,.icb,.vda,.vst,.ppm,.pam,.qoi,.tif,.tiff";
+  "image/*,.bmp,.dib,.tga,.icb,.vda,.vst,.ppm,.pam,.qoi,.tif,.tiff,.hdr";
 
 const toolBtn = (active: boolean) => studioToolButtonClass(active, { dense: true });
 

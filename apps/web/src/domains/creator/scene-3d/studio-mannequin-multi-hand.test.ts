@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyStudioMannequinHandPresetToTargets,
+  replaceFigureHandsPlan,
   createStudioMannequinMultiHandSelection,
   resolveStudioMannequinMultiHandTargets,
   STUDIO_MANNEQUIN_MULTI_HAND_TARGET_LABELS,
@@ -80,5 +81,13 @@ describe("studio-mannequin-multi-hand — 다중 손 동시 조절", () => {
     );
     expect(applied[0].angles.rightHand).toEqual(preset.wrist);
     expect(applied[1].angles.rightHand).toEqual(preset.wrist);
+  });
+
+  it("손 모델을 인형에 놓으면 그 인형의 양손이 바뀐다", () => {
+    const preset = getStudioMannequinHandPreset("point");
+    if (!preset) throw new Error("가리키기 프리셋이 없다");
+    const applied = replaceFigureHandsPlan(preset, "lead", false);
+    expect(applied.map((entry) => entry.target)).toEqual(["lead-left", "lead-right"]);
+    expect(applied.every((entry) => entry.curl.thumb === preset.curl.thumb)).toBe(true);
   });
 });

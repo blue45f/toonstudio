@@ -6,7 +6,7 @@ import {
   studioBg3dClassNames as cx,
 } from "./studio-bg3d-editor-ui";
 import { type StudioBg3dPushPullAxis, type StudioBg3dPushPullFace } from "./studio-bg3d-push-pull";
-import { StudioBg3dCc0SurfaceMaterialPicker } from "./StudioBg3dCc0SurfaceMaterialPicker";
+import { StudioBg3dSurfaceLookBar } from "./StudioBg3dSurfaceLookBar";
 import { StudioBg3dSnapAndAxisQuickCard } from "./StudioBg3dPlacementAndAxisHud";
 import { StudioBg3dProceduralStarterPanel } from "./StudioBg3dProceduralStarterPanel";
 import { StudioBg3dPushPullSection } from "./StudioBg3dShapesPanelPushPull";
@@ -653,10 +653,7 @@ export function StudioBg3dShapesPanel({
                         </div>
                       </div>
 
-                      <StudioBg3dCc0SurfaceMaterialPicker disabled={selectedIsLocked} selectedMaterialId={selectedPrimitive.materialOverride?.surfaceMaterialId ?? null} onSelectMaterial={(entry) => {
-                        updateColor(selectedPrimitive.id, entry.tintHex);
-                        applySurfacePreset(selectedPrimitive.id, entry.id);
-                      }} />
+                      <StudioBg3dSurfaceLookBar disabled={selectedIsLocked} color={selectedPrimitive.color} materialId={selectedPrimitive.materialOverride?.surfaceMaterialId ?? null} onSelectMaterial={(entry) => { updateColor(selectedPrimitive.id, entry.tintHex); applySurfacePreset(selectedPrimitive.id, entry.id); }} onApplyLook={(look) => { updateColor(selectedPrimitive.id, look.color); if (look.materialId) applySurfacePreset(selectedPrimitive.id, look.materialId); }} />
                     </div>
                   ) : selectedCustomModel ? (
                     <div className="space-y-3">
@@ -940,9 +937,7 @@ export function StudioBg3dShapesPanel({
                             원본 재질과 텍스처는 보존한 채 이 배치에만 색, 투명도, 와이어 설정을 적용해요.
                           </p>
                         )}
-                        <StudioBg3dCc0SurfaceMaterialPicker disabled={selectedIsLocked} selectedMaterialId={selectedCustomModel.materialOverride?.surfaceMaterialId ?? null} onSelectMaterial={(_entry, override) => {
-                          updateCustomModelMaterial(selectedCustomModel.id, override);
-                        }} />
+                        <StudioBg3dSurfaceLookBar disabled={selectedIsLocked} color={selectedCustomModel.materialOverride?.color ?? "#ffffff"} materialId={selectedCustomModel.materialOverride?.surfaceMaterialId ?? null} onSelectMaterial={(_entry, override) => { updateCustomModelMaterial(selectedCustomModel.id, override); }} onApplyLook={(look) => { updateCustomModelMaterial(selectedCustomModel.id, (current) => ({ ...current, color: look.color, colorMode: "replace", ...(look.materialId ? { surfaceMaterialId: look.materialId } : {}) })); }} />
                       </div>
 
                       <div className="space-y-2 rounded-xl border border-line bg-card/55 p-2.5">

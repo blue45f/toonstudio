@@ -119,4 +119,23 @@ describe("studioBrushSymmetryTransforms", () => {
     expect(variations[1]?.[0]?.x).toBe(7);
     expect(dab).toEqual(original);
   });
+
+  it("간격 복사는 같은 획을 32px씩 오른쪽으로 옮긴다", () => {
+    const transforms = studioBrushSymmetryTransforms({
+      type: "interval",
+      centerX: 0,
+      centerY: 0,
+      radialCount: 3,
+    });
+    expect(transforms.map((transform) => transform.e)).toEqual([0, 32, 64]);
+    const copies = studioDynamicBrushDabVariations([dab], {
+      type: "interval",
+      centerX: 0,
+      centerY: 0,
+      radialCount: 3,
+    });
+    expect(copies).toHaveLength(3);
+    expect(copies[1]?.[0]?.x).toBe(dab.x + 32);
+    expect(copies[2]?.[0]?.y).toBe(dab.y);
+  });
 });

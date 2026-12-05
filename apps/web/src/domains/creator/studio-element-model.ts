@@ -280,6 +280,8 @@ export interface TextEl {
   font?: string; // 글꼴(웹툰 대사용)
   stroke?: string; // 효과음(SFX) 외곽선
   strokeWidth?: number;
+  /** 외곽선을 칠보다 먼저 그린다. `fill`이면 외곽선이 글자 위에 올라앉는다. */
+  paintOrder?: "fill" | "stroke";
   letterSpacing?: number; // 자간(px)
   lineHeight?: number; // 행간(배수)
   vertical?: boolean;
@@ -296,6 +298,20 @@ export interface TextEl {
   gradientDirection?: "vertical" | "horizontal";
   gradient?: StudioGradientSpec; // 멀티스톱 그라데이션(엔진) — 있으면 위 2색 레거시 필드보다 우선.
   textPath?: TextPathConfig; // 곡선 텍스트(아치/물결/원) — 미설정/none이면 직선.
+  /** 가로쓰기에서 상자 너비 안에 줄을 나눈다. 세로쓰기·루비는 기존 조판을 유지한다. */
+  wrapInBox?: boolean;
+  /** 가로쓰기 글자를 너비와 같은 지름의 원 안에 흘린다. */
+  flowInsideCircle?: boolean;
+  /** 원 흘리기의 세로 지름. 없거나 너비와 같으면 원이다. */
+  flowEllipseHeight?: number;
+  /** 기준선 이동(px). 양수는 글자를 위로, 음수는 아래로. 0이면 생략한다. */
+  baselineShift?: number;
+  /** 글자 크기에 맞춘 기준. 없으면 알파벳 기준이다. */
+  dominantBaseline?: "alphabetic" | "central" | "hanging";
+  /** 줄바꿈 없는 가로쓰기에서 글자마다 제자리를 벗어나는 거리. 전부 0이면 생략한다. */
+  glyphOffsets?: readonly { readonly dx: number; readonly dy: number }[];
+  /** 동적 글자. 켜고 꺼도 글꼴·크기·색은 지워지지 않는다. */
+  dynamicText?: boolean;
   /** Lossless dialogue ruby annotations. Rendering/exporters must report unsupported spans. */
   rubySpans?: readonly StudioDialogueRubySpan[];
   /** Optional range-local typography retained independently of the base text style. */
@@ -572,7 +588,7 @@ export interface DrawEl extends StudioBrushCatalogIdentityMetadata, StudioElemen
   // 도형 파라미터(별 꼭짓점/다각형 변/모서리 반경) — 미설정 시 기존 하드코딩과 동일한 기본값.
   shapeParams?: ShapeParams;
   symmetry?: {
-    type: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+    type: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
     centerX: number;
     centerY: number;
     radialCount?: number;

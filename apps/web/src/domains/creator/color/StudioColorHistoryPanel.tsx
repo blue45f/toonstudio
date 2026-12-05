@@ -7,13 +7,18 @@
  */
 
 import { History, Plus, Trash2 } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 
 import {
   addColorToHistory,
   clearColorHistory,
   INITIAL_COLOR_HISTORY,
 } from "./studio-color-history";
+import {
+  readStudioColorHistoryScope,
+  setStudioColorHistoryScope,
+  subscribeStudioColorHistoryScope,
+} from "./studio-color-history-scope";
 
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -42,6 +47,11 @@ export function StudioColorHistoryPanel({
   className,
 }: StudioColorHistoryPanelProps) {
   const t = useT();
+  const historyScope = useSyncExternalStore(
+    subscribeStudioColorHistoryScope,
+    readStudioColorHistoryScope,
+    readStudioColorHistoryScope,
+  );
   const [localHistory, setHistory] = useState<readonly string[]>(initialHistory);
   const history = controlledHistory ?? localHistory;
   const [hoveredHex, setHoveredHex] = useState<string | null>(null);
@@ -126,6 +136,15 @@ export function StudioColorHistoryPanel({
 
         {/* Quick Action Buttons */}
         <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            aria-pressed={historyScope === "document"}
+            aria-label="색 기록을 이 작품에만 남기기"
+            onClick={() => setStudioColorHistoryScope(historyScope === "document" ? "global" : "document")}
+            className="min-h-11 rounded border border-line bg-card px-2 text-[10px] font-medium text-fg-2 hover:bg-raised hover:text-fg"
+          >
+            {historyScope === "document" ? "이 작품" : "모든 작품"}
+          </button>
           <button
             type="button"
             onClick={handleRegisterCurrent}

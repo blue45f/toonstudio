@@ -96,6 +96,13 @@ function props(overrides: Partial<StudioAdvancedRulerPanelProps> = {}): StudioAd
 }
 
 describe("StudioAdvancedRulerPanel", () => {
+  it("asks to duplicate the ruler named in the list", () => {
+    const onDuplicate = vi.fn();
+    render(<StudioAdvancedRulerPanel {...props({ onDuplicate })} />);
+    fireEvent.click(screen.getByRole("button", { name: "옷 주름 복제" }));
+    expect(onDuplicate).toHaveBeenCalledWith("curve-a");
+  });
+
   it("adds curve and fisheye rulers from explicit controls", () => {
     const onAdd = vi.fn();
     render(<StudioAdvancedRulerPanel {...props({ onAdd })} />);

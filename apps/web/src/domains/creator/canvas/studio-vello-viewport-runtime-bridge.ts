@@ -117,6 +117,7 @@ export interface StudioViewportToolLayersPhase1Slice {
   readonly canvasWidth?: number;
   readonly showGrid?: boolean;
   readonly gridSize?: number;
+  readonly gridAxis?: "both" | "horizontal" | "vertical";
   readonly marqueeRect?: StudioVelloMarqueeRect | null;
   readonly rulers?: StudioVelloRulerOverlayConfig | null;
   readonly transformBox?: StudioVelloTransformBox | null;
@@ -327,13 +328,18 @@ export function adaptViewportToolLayersToPhase1State(
   const guides: StudioVelloGuideLine[] = [];
   if (slice.showGrid && typeof slice.gridSize === "number" && Number.isFinite(slice.gridSize) && slice.gridSize >= 4) {
     const step = slice.gridSize;
+    const axis = slice.gridAxis === "horizontal" || slice.gridAxis === "vertical" ? slice.gridAxis : "both";
     const cols = Math.min(MAX_GRID_LINES_PER_AXIS, Math.ceil((slice.canvasWidth ?? 800) / step));
     const rows = Math.min(MAX_GRID_LINES_PER_AXIS, Math.ceil(slice.canvasH / step));
-    for (let i = 1; i <= cols; i += 1) {
-      guides.push({ id: `grid-v-${i}`, axis: "x", position: i * step, kind: "gutter", color: i % 5 === 0 ? GRID_MAJOR_COLOR : GRID_MINOR_COLOR });
+    if (axis !== "horizontal") {
+      for (let i = 1; i <= cols; i += 1) {
+        guides.push({ id: `grid-v-${i}`, axis: "x", position: i * step, kind: "gutter", color: i % 5 === 0 ? GRID_MAJOR_COLOR : GRID_MINOR_COLOR });
+      }
     }
-    for (let i = 1; i <= rows; i += 1) {
-      guides.push({ id: `grid-h-${i}`, axis: "y", position: i * step, kind: "gutter", color: i % 5 === 0 ? GRID_MAJOR_COLOR : GRID_MINOR_COLOR });
+    if (axis !== "vertical") {
+      for (let i = 1; i <= rows; i += 1) {
+        guides.push({ id: `grid-h-${i}`, axis: "y", position: i * step, kind: "gutter", color: i % 5 === 0 ? GRID_MAJOR_COLOR : GRID_MINOR_COLOR });
+      }
     }
   }
   for (const [idx, x] of slice.guides.x.entries()) guides.push({ id: `guide-x-${idx}`, axis: "x", position: x, kind: "margin" });

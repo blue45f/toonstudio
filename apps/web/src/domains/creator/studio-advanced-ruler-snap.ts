@@ -35,6 +35,7 @@ import {
   type StudioParallelSnapSession,
   type StudioRadialSnapSession,
 } from "./studio-advanced-ruler-guide-snap";
+import { curveArcThroughPoint, snapPointToThreePointArc } from "./ruler/studio-curve-arc-snap";
 import {
   beginStudioCurveSnapSession,
   snapStudioCurvePoint,
@@ -110,10 +111,15 @@ export function snapStudioAdvancedRulerStrokePoint(
     const session = state?.type === "curve" && state.session.ruler.id === ruler.id
       ? state.session
       : beginStudioCurveSnapSession(ruler, start, {
-          offsetMode: ruler.snapMode,
+          offsetMode: ruler.snapMode === "arc" ? "on-curve" : ruler.snapMode,
           offset: ruler.fixedOffset,
         });
     if (!session) return null;
+    if (ruler.snapMode === "arc") {
+      const through = curveArcThroughPoint(ruler.p0, ruler.p1, ruler.p2, ruler.p3);
+      const arcPoint = snapPointToThreePointArc(ruler.p0, through, ruler.p3, target);
+      if (arcPoint) return { state: { type: "curve", session }, point: arcPoint };
+    }
     const transition = snapStudioCurvePoint(session, target);
     if (!transition) return null;
     return { state: { type: "curve", session: transition.session }, point: transition.point };

@@ -81,6 +81,7 @@ export function StudioTimelapsePanel({
   const [activeTab, setActiveTab] = useState<"record" | "shortform">("record");
   const [resolutionId, setResolutionId] = useState<string>(TIMELAPSE_RESOLUTION_PRESETS[0].id);
   const [durationId, setDurationId] = useState<string>(TIMELAPSE_DURATION_PRESETS[1].id);
+  const [realtime, setRealtime] = useState(false);
   // 공유 클립 워터마크 — 게스트는 항상 표시(체크 해제 불가), 로그인 사용자만 끌 수 있다.
   const [watermarkOn, setWatermarkOn] = useState(true);
   const [preparing, setPreparing] = useState(false);
@@ -125,6 +126,7 @@ export function StudioTimelapsePanel({
     width: resolution.width,
     height: resolution.height,
     targetDurationSec: duration.targetDurationSec,
+    realtime,
   });
   const exporting = preparing || progress != null;
   const recordDisabledReason = !supported
@@ -337,6 +339,17 @@ export function StudioTimelapsePanel({
           <p className="mb-3 text-xs text-fg-3">
             {hasContent ? `${steps.length}단계 · 약 ${formatSeconds(plan.durationSec)}` : "단계 없음"}
           </p>
+
+          <label className="mb-3 flex min-h-11 cursor-pointer items-center gap-2 text-xs text-fg-2">
+            <input
+              type="checkbox"
+              checked={realtime}
+              disabled={exporting}
+              onChange={(event) => setRealtime(event.target.checked)}
+              className="size-4 shrink-0 accent-[var(--color-accent)]"
+            />
+            <span>모든 단계 남기기</span>
+          </label>
 
           <label className="mb-3 flex cursor-pointer items-start gap-2 text-xs text-fg-2">
             <input

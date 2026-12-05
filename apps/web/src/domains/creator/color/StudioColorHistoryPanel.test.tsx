@@ -4,10 +4,26 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioColorHistoryPanel } from "./StudioColorHistoryPanel";
+import { readStudioColorHistoryScope, resetStudioColorHistoryScopeForTests } from "./studio-color-history-scope";
 
 describe("StudioColorHistoryPanel", () => {
   afterEach(() => {
+    resetStudioColorHistoryScopeForTests();
     cleanup();
+  });
+
+  it("switches color history between this work and every work", () => {
+    render(
+      <StudioColorHistoryPanel
+        activeColor="#fcd5b5"
+        onSelectColor={vi.fn()}
+      />,
+    );
+    const scopeButton = screen.getByRole("button", { name: "색 기록을 이 작품에만 남기기" });
+    expect(scopeButton.textContent).toBe("모든 작품");
+    fireEvent.click(scopeButton);
+    expect(readStudioColorHistoryScope()).toBe("document");
+    expect(scopeButton.textContent).toBe("이 작품");
   });
 
   it("renders with header, CSP badge, and initial swatches", () => {

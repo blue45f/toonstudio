@@ -19,6 +19,7 @@ import {
   type VectorPinchFixEnds,
   type VectorWidthAdjustMode,
 } from "./studio-drawel-vector-correction";
+import { closedShapeOutlinePoints, joinClosedCutPieces, polylineCutParameters } from "./studio-stroke-knife";
 
 import type { DrawEl } from "../studio-element-model";
 import type { NodeEditVectorSurgeryTool } from "../studio-node-edit";
@@ -41,6 +42,7 @@ export const STUDIO_VECTOR_SURGERY_TOOL_SPECS: readonly VectorSurgeryToolSpec[] 
   { id: "redraw-segment", label: "구간 다시 그리기", undoLabel: "벡터선 구간 다시 그리기", interactionKind: "guide-stroke" },
   { id: "simplify", label: "부분 단순화", undoLabel: "벡터선 부분 단순화", interactionKind: "brush-sweep" },
   { id: "split", label: "제어점 분할", undoLabel: "벡터선 분할", interactionKind: "point-click" },
+  { id: "knife", label: "칼로 자르기", undoLabel: "벡터선 자르기", interactionKind: "drag-deform" },
   { id: "corner-toggle", label: "모서리 전환", undoLabel: "모서리 곡률 전환", interactionKind: "point-click" },
 ]);
 
@@ -156,6 +158,13 @@ const pointCountOf = (points: readonly number[]): number => Math.floor(points.le
 const isEditableVectorStroke = (stroke: DrawEl): boolean =>
   stroke.type === "draw"
   && (stroke.kind === undefined || stroke.kind === "freehand")
+  && stroke.locked !== true
+  && stroke.hidden !== true
+  && pointCountOf(stroke.points) >= 2;
+
+const canKnifeOpenStroke = (stroke: DrawEl): boolean =>
+  stroke.type === "draw"
+  && (stroke.kind === "line" || stroke.kind === "arrow")
   && stroke.locked !== true
   && stroke.hidden !== true
   && pointCountOf(stroke.points) >= 2;
@@ -512,6 +521,65 @@ function evaluateSessionPreview(
       previewStrokes.push(res.stroke);
     }
     return { previewStrokes, targetStrokeId: affected[0] ?? null, overlay: mkOverlay(radiusPx, affected, { removedVerticesCount: totalRemoved }) };
+  }
+
+function splitStrokeAtParameters(stroke: DrawEl, parameters: readonly number[]): DrawEl[] {
+  const pieces: DrawEl[] = [];
+  let rest = stroke;
+  let covered = 0;
+  for (let index = 0; index < parameters.length; index += 1) {
+    const parameter = parameters[index] ?? covered;
+    const span = 1 - covered;
+    if (span <= 1e-6) break;
+    const local = (parameter - covered) / span;
+    const parts = splitVectorStrokeAtParameter(rest, local, [
+      `${stroke.id}:knife-${index}`,
+      `${stroke.id}:knife-rest-${index}`,
+    ]);
+    if (!parts) break;
+    pieces.push(parts[0]);
+    rest = parts[1];
+    covered = parameter;
+  }
+  pieces.push(rest);
+  return pieces;
+}
+
+  if (options.tool === "knife") {
+    const cutLength = Math.hypot(cursor.x - anchor.x, cursor.y - anchor.y);
+    if (cutLength < 2) {
+      return { previewStrokes: baseStrokes, targetStrokeId: null, overlay: mkOverlay(hitRadiusPx, []) };
+    }
+    const cut = { x1: anchor.x, y1: anchor.y, x2: cursor.x, y2: cursor.y };
+    const affected: string[] = [];
+    const previewStrokes = baseStrokes.flatMap((stroke) => {
+      const outline = closedShapeOutlinePoints(stroke.kind, stroke.points, stroke.shapeParams);
+      const openStroke = !outline && canKnifeOpenStroke(stroke);
+      const source = outline
+        ? { ...stroke, kind: "freehand" as const, points: outline, pressures: undefined, fill: undefined }
+        : stroke;
+      if (!outline && !openStroke && !isEditableVectorStroke(source)) return [stroke];
+      if (outline && !isEditableVectorStroke(source)) return [stroke];
+      const parameters = polylineCutParameters(source.points, cut);
+      if (parameters.length === 0 || (outline && parameters.length < 2)) return [stroke];
+      const split = splitStrokeAtParameters(source, parameters);
+      const pieces = outline ? joinClosedCutPieces(split) : split;
+      if (pieces.length < 2) return [stroke];
+      affected.push(stroke.id);
+      if (stroke.kind === "line") return pieces.map((piece) => ({ ...piece, kind: "line" as const }));
+      if (stroke.kind === "arrow") {
+        return pieces.map((piece, index) => ({
+          ...piece,
+          kind: index === pieces.length - 1 ? "arrow" as const : "line" as const,
+        }));
+      }
+      return pieces;
+    });
+    return {
+      previewStrokes,
+      targetStrokeId: affected[0] ?? null,
+      overlay: mkOverlay(hitRadiusPx, affected, { pinchVector: { from: anchor, to: cursor } }),
+    };
   }
 
   if (options.tool === "split") {

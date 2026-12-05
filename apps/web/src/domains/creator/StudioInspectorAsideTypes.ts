@@ -95,6 +95,7 @@ export interface StudioInspectorAsideHandlers {
   replaceDrawWithHokusaiNaturalMedia: StudioHokusaiNaturalMediaReplaceHandler;
   prepareNativeBrushDocumentConversion?: StudioNativeBrushDocumentPrepare;
   addAdvancedRuler: (type: StudioAdvancedRuler["type"]) => void;
+  duplicateAdvancedRuler: (id: string) => void;
   addBubbleShapePointFromInspector: () => void;
   addFilterMask: (fill: FilterMaskPaintMode) => void;
   addLayerGroup: (seedElId?: string) => void;
@@ -104,6 +105,8 @@ export interface StudioInspectorAsideHandlers {
   alignSelected: (mode: "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom" | "distributeH" | "distributeV") => void;
   zoomToSelection: () => void;
   flipSelected: (axis: "horizontal" | "vertical") => void;
+  rotateSelectedQuarter: () => void;
+  shearSelected: () => void;
   applyFigmaSelectionLayoutPatch: (patch: StudioFigmaSelectionLayoutPatch) => void;
   announceDrawingShortcut: (message: string) => void;
   applyBgPreset: (p: BgPreset) => void;
@@ -127,6 +130,7 @@ export interface StudioInspectorAsideHandlers {
   applyPageGrade: (grade: PageGrade) => void;
   applyPixelSelectionAdjust: (plan: SelectionAdjustPlan) => Promise<void>;
   applyPixelSelectionContentTransform: (transform: SelectionContentTransform) => Promise<void>;
+  applySelectionFrameScale: (scaleX: number, scaleY: number, angleDeg: number) => Promise<void>;
   applyPuppetWarpToSelectedImage: () => Promise<void>;
   applySavedBrush: (saved: StudioSavedBrush) => void;
   assignElementToGroup: (elId: string, groupId: string | undefined) => void;
@@ -549,7 +553,7 @@ export interface StudioInspectorAsideProps {
   setSymmetryCenterX: import("react").Dispatch<import("react").SetStateAction<number>>;
   setSymmetryCenterY: import("react").Dispatch<import("react").SetStateAction<number>>;
   setSymmetryRadialCount: import("react").Dispatch<import("react").SetStateAction<number>>;
-  setSymmetryType: (value: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk") => void;
+  setSymmetryType: (value: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval") => void;
   setTiltEnabled: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   setTipAngle: import("react").Dispatch<import("react").SetStateAction<number>>;
   setTipRoundness: import("react").Dispatch<import("react").SetStateAction<number>>;
@@ -600,7 +604,7 @@ export interface StudioInspectorAsideProps {
   symmetryCenterX: number;
   symmetryCenterY: number;
   symmetryRadialCount: number;
-  symmetryType: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
+  symmetryType: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk" | "interval";
   tagsText: string;
   timelinePlaying: boolean;
   tiltEnabled: boolean;
