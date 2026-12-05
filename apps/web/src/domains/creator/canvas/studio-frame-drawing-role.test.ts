@@ -5,7 +5,7 @@ import {
   readFrameDrawingRole,
   toggleFrameDrawingRole,
   type StudioAnimFrame,
-} from "./studio-frame-animation";
+} from "../studio-frame-animation";
 
 function frame(id: string, role?: StudioAnimFrame["drawingRole"]): StudioAnimFrame {
   return role ? { id, src: `data:${id}`, drawingRole: role } : { id, src: `data:${id}` };
