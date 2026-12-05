@@ -490,6 +490,7 @@ export function scanPinholeAndColorBleed(
         stage: "coloring",
         severity: component.length >= 6 ? "high" : "medium",
       };
+      component.sort((a, b) => a - b);
       pinholes.push({ id, centerX, centerY, pixelCount: component.length, bounds, pixelIndices: component, reason, redlinePin });
     }
   }
@@ -560,6 +561,7 @@ export function scanPinholeAndColorBleed(
         pixelCount: component.length, label: labelKo, labelKo, labelEn,
         stage: "coloring", severity: protrusionPx >= 4 || component.length >= 8 ? "high" : "medium",
       };
+      component.sort((a, b) => a - b);
       colorBleeds.push({ id, centerX, centerY, pixelCount: component.length, protrusionPx, bounds, pixelIndices: component, dominantRgba, redlinePin });
     }
   }

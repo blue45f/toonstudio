@@ -168,4 +168,41 @@ describe("StudioUnifiedStageInspector", () => {
     });
     sessionStorage.clear();
   });
+
+  it("applies 35mm optical prime focal presets in Stage 3 and auto-couples contour pen width in Stage 4", () => {
+    const updateCameraLens = vi.fn();
+    const updateLtLineSettings = vi.fn();
+    const h = createMockHost({
+      updateCameraLens,
+      updateLtLineSettings,
+      sceneBaseDocument: {
+        camera: {
+          fovDegrees: 15.9,
+          position: [0, 1.52, 1.15] as const,
+          target: [0, 1.48, 0] as const,
+        },
+      },
+    });
+
+    const { rerender } = render(
+      <StudioUnifiedStageInspector h={h} activeStage="shot" onSelectStage={vi.fn()} />,
+    );
+
+    expect(screen.getByTestId("unified-lens-equivalent-readout").textContent).toContain("mm");
+    fireEvent.click(screen.getByTestId("unified-focal-preset-85"));
+    expect(updateCameraLens).toHaveBeenCalledTimes(1);
+
+    rerender(<StudioUnifiedStageInspector h={h} activeStage="ink" onSelectStage={vi.fn()} />);
+    const autoBtn = screen.getByTestId("unified-ink-auto-focal-couple-btn");
+    expect(autoBtn.textContent).toContain("클로즈업 강조 태선");
+    fireEvent.click(autoBtn);
+    expect(updateLtLineSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        enabled: true,
+      }),
+    );
+    const appliedWidth = updateLtLineSettings.mock.calls[0]?.[0]?.widthPx;
+    expect(appliedWidth).toBeGreaterThanOrEqual(2.2);
+    expect(appliedWidth).toBeLessThanOrEqual(4.0);
+  });
 });

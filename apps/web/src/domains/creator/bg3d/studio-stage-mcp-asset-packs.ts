@@ -1,10 +1,26 @@
 /**
- * 통합 3D 스테이지용 Tripo Studio H3.1/P2.0 · Meshy AI MCP 검증 실물 에셋 팩 및 교차 파이프라인 카탈로그.
+ * 통합 3D 스테이지용 Tripo Studio H3.1/P2.0 · Meshy AI MCP 검증 실물 에셋 팩,
+ * 휴머노이드 장착 소켓 규격 및 한국 웹툰 장르 원클릭 스타터 번들 카탈로그.
  *
  * 모든 에셋은 Meshopt + WebP 압축과 GLBForge(mobile-hero / desktop-hero 100점) 무결성 검증을 통과했으며,
  * 클릭 즉시 현재 3D 스테이지 바닥(Y=0)에 스폰된다.
  */
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+
+export type StudioStagePropSocketSlot =
+  | "rightHand"
+  | "leftForearm"
+  | "headCrown"
+  | "headForehead"
+  | "deskSurface";
+
+export interface StudioStagePropSocketSpec {
+  readonly slot: StudioStagePropSocketSlot;
+  readonly labelKo: string;
+  readonly labelEn: string;
+  readonly localOffsetMeters: readonly [number, number, number];
+  readonly gripPitchDeg: number;
+}
 
 export interface StudioStageVerifiedMcpAssetEntry extends StudioStageActorCatalogEntry {
   readonly providerId: "tripo-3d" | "meshy-3d";
@@ -15,6 +31,7 @@ export interface StudioStageVerifiedMcpAssetEntry extends StudioStageActorCatalo
   readonly triangles: number;
   readonly glbforgeScore: number;
   readonly rightsLicenseTier: "paid-api-commercial";
+  readonly socketBinding?: StudioStagePropSocketSpec;
 }
 
 export const STUDIO_STAGE_TRIPO_SET_PACK: readonly StudioStageVerifiedMcpAssetEntry[] = Object.freeze([
@@ -154,6 +171,13 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     triangles: 7793,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
+    socketBinding: Object.freeze({
+      slot: "rightHand",
+      labelKo: "오른손 그립",
+      labelEn: "Right-hand grip",
+      localOffsetMeters: [0, 0.04, 0.02] as const,
+      gripPitchDeg: -78,
+    }),
   }),
   Object.freeze({
     id: "meshy-prop-heater-shield",
@@ -174,6 +198,13 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     triangles: 6983,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
+    socketBinding: Object.freeze({
+      slot: "leftForearm",
+      labelKo: "왼팔 방패 마운트",
+      labelEn: "Left-arm mount",
+      localOffsetMeters: [-0.06, 0.02, 0.05] as const,
+      gripPitchDeg: 0,
+    }),
   }),
   Object.freeze({
     id: "meshy-prop-star-wand",
@@ -194,6 +225,13 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     triangles: 4188,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
+    socketBinding: Object.freeze({
+      slot: "rightHand",
+      labelKo: "오른손 스태프",
+      labelEn: "Right-hand wand",
+      localOffsetMeters: [0, 0.06, 0.01] as const,
+      gripPitchDeg: -82,
+    }),
   }),
   Object.freeze({
     id: "meshy-prop-open-laptop",
@@ -214,6 +252,13 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     triangles: 5066,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
+    socketBinding: Object.freeze({
+      slot: "deskSurface",
+      labelKo: "책상 상판 스냅",
+      labelEn: "Desk-top snap",
+      localOffsetMeters: [0, 0.74, 0] as const,
+      gripPitchDeg: 0,
+    }),
   }),
   Object.freeze({
     id: "meshy-prop-cat-ear-headband",
@@ -234,6 +279,13 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     triangles: 4206,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
+    socketBinding: Object.freeze({
+      slot: "headCrown",
+      labelKo: "정수리 밴드 소켓",
+      labelEn: "Crown headband",
+      localOffsetMeters: [0, 0.16, 0.01] as const,
+      gripPitchDeg: 4,
+    }),
   }),
   Object.freeze({
     id: "meshy-prop-adventurer-goggles",
@@ -254,8 +306,97 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     triangles: 6310,
     glbforgeScore: 100,
     rightsLicenseTier: "paid-api-commercial",
+    socketBinding: Object.freeze({
+      slot: "headForehead",
+      labelKo: "이마 고글 소켓",
+      labelEn: "Forehead goggles",
+      localOffsetMeters: [0, 0.09, 0.08] as const,
+      gripPitchDeg: -8,
+    }),
   }),
 ]);
+
+export interface StudioStageGenreStarterBundle {
+  readonly id: string;
+  readonly labelKo: string;
+  readonly labelEn: string;
+  readonly badgeKo: string;
+  readonly badgeEn: string;
+  readonly assetIds: readonly string[];
+}
+
+/** 한국 웹툰 주요 장르별 Tripo 배경 1종 + Meshy 검증 소품 복합 스타터 번들. */
+export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarterBundle[] = Object.freeze([
+  Object.freeze({
+    id: "rofan-knight-oath",
+    labelKo: "로판 황궁 기사 서약",
+    labelEn: "Palace Knight Oath",
+    badgeKo: "황궁 + 장검·실드",
+    badgeEn: "Courtyard + Sword/Shield",
+    assetIds: [
+      "tripo-stage-rofan-courtyard",
+      "meshy-prop-fantasy-longsword",
+      "meshy-prop-heater-shield",
+    ],
+  }),
+  Object.freeze({
+    id: "academy-magical-afterschool",
+    labelKo: "학원 마법 방과후",
+    labelEn: "Academy Magic Club",
+    badgeKo: "교실 + 스태프·헤어밴드",
+    badgeEn: "Classroom + Wand/Band",
+    assetIds: [
+      "tripo-stage-classroom-kit",
+      "meshy-prop-star-wand",
+      "meshy-prop-cat-ear-headband",
+    ],
+  }),
+  Object.freeze({
+    id: "noir-detective-nightshift",
+    labelKo: "추리 누아르 야간 수사",
+    labelEn: "Noir Detective Desk",
+    badgeKo: "탐정 책상 + 노트북·고글",
+    badgeEn: "Office + Laptop/Goggles",
+    assetIds: [
+      "tripo-stage-detective-office",
+      "meshy-prop-open-laptop",
+      "meshy-prop-adventurer-goggles",
+    ],
+  }),
+  Object.freeze({
+    id: "modern-cafe-creator",
+    labelKo: "현대 테라스 작업 브런치",
+    labelEn: "Terrace Cafe Laptop",
+    badgeKo: "거리 카페 + 노트북",
+    badgeEn: "Street Cafe + Laptop",
+    assetIds: [
+      "tripo-stage-street-cafe",
+      "meshy-prop-open-laptop",
+    ],
+  }),
+]);
+
+/** 장르 스타터 번들 클릭 시 아직 배치되지 않은 검증 에셋만 추려 중복 없는 스폰 계획을 반환한다. */
+export function resolveGenreStarterBundleSpawnPlan(
+  bundleId: string,
+  alreadySpawnedIds: readonly string[],
+): readonly StudioStageVerifiedMcpAssetEntry[] {
+  const bundle = STUDIO_STAGE_GENRE_STARTER_BUNDLES.find((entry) => entry.id === bundleId);
+  if (!bundle) return [];
+  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_MESHY_PROP_PACK];
+  const byId = new Map(catalog.map((entry) => [entry.id, entry]));
+  const existing = new Set(alreadySpawnedIds);
+  const toSpawn: StudioStageVerifiedMcpAssetEntry[] = [];
+  for (const id of bundle.assetIds) {
+    if (existing.has(id)) continue;
+    const found = byId.get(id);
+    if (found) {
+      toSpawn.push(found);
+      existing.add(id);
+    }
+  }
+  return Object.freeze(toSpawn);
+}
 
 export interface StudioStageCrossMcpQuickCard {
   readonly id: string;

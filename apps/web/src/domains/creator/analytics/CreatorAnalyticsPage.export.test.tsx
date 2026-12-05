@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildAnalyticsCsv, CreatorAnalyticsPage } from "./CreatorAnalyticsPage";
+import { buildAnalyticsCsv } from "./creator-analytics-csv";
+import { CreatorAnalyticsPage } from "./CreatorAnalyticsPage";
 import { buildClientMockAnalytics } from "./mock-analytics";
 
 const api = vi.hoisted(() => ({

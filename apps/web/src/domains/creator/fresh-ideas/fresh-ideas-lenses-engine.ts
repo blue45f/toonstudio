@@ -52,6 +52,7 @@ export interface FreshIdeaLensCardV2 {
   readonly retrievalPlaceholdersKo?: readonly string[];
   readonly playbookStepsKo?: readonly { readonly actionKo: string; readonly doneCriteriaKo: string }[];
   readonly blindSpotAxis?: BlindSpotAxisId;
+  readonly boundExperienceKo?: string;
   readonly preservedUrls: readonly string[];
   readonly orthogonalityPivoted?: boolean;
   readonly recommendedForUser?: boolean;
@@ -59,6 +60,32 @@ export interface FreshIdeaLensCardV2 {
   readonly secondaryLabelKo?: string;
   readonly secondaryHeadlineKo?: string;
   readonly secondaryAngleKo?: string;
+}
+
+export function bindPersonalExperienceToLensCard(
+  lens: FreshIdeaLensCardV2,
+  experienceNoteKo?: string,
+): FreshIdeaLensCardV2 {
+  const cleaned = (experienceNoteKo ?? "").replace(/[🔥📖📊✅🎯💡✨🚀🎉]/gu, "").trim();
+  if (lens.id !== "personal-story-hook" || !cleaned) return lens;
+  const baseBeats = lens.fourBeatArcKo ?? [
+    "기존 통념 점검",
+    "예상 밖의 마찰 장면",
+    "관점 전환 계기",
+    "바뀐 행동 원칙",
+  ];
+  return Object.freeze({
+    ...lens,
+    angleKo: `실제 현장 회고(${cleaned})를 출발점으로 삼아 원문 원칙이 작동하는 조건을 4박자로 입증해요.`,
+    experienceSlotPromptKo: `실제 경험 바인딩됨: ${cleaned}`,
+    boundExperienceKo: cleaned,
+    fourBeatArcKo: Object.freeze([
+      baseBeats[0] ?? "기존 통념 점검",
+      `실제 마찰 장면: ${cleaned}`,
+      baseBeats[2] ?? "관점 전환 계기",
+      baseBeats[3] ?? "바뀐 행동 원칙",
+    ] as const),
+  });
 }
 
 export interface ExtendedLensDefinition {
@@ -164,6 +191,7 @@ export function generateFiveOrthogonalLenses(
     readonly contrarianMode?: ContrarianIntensityMode;
     readonly preferredLensId?: CoreLensId;
     readonly blindSpotAxisOverride?: BlindSpotAxisId;
+    readonly personalExperienceNoteKo?: string;
   },
 ): readonly FreshIdeaLensCardV2[] {
   const isRegulated = bundle.regulatedDomain !== "none";
@@ -216,7 +244,7 @@ export function generateFiveOrthogonalLenses(
     recommendedForUser: options?.preferredLensId === "contrarian-take",
   };
 
-  const storyCard: FreshIdeaLensCardV2 = {
+  const rawStoryCard: FreshIdeaLensCardV2 = {
     id: "personal-story-hook",
     indexTag: "02",
     labelKo: "경험담 오프닝",
@@ -235,6 +263,7 @@ export function generateFiveOrthogonalLenses(
     preservedUrls: bundle.preservedUrls,
     recommendedForUser: options?.preferredLensId === "personal-story-hook",
   };
+  const storyCard = bindPersonalExperienceToLensCard(rawStoryCard, options?.personalExperienceNoteKo);
 
   const lowDensitySkipNoteKo = isLowDensity
     ? "원문이 짧은 인용구라 무리한 외부 통계 추정을 생략하고, 내일 당장 직접 측정할 수 있는 현장 관찰 지표 2건으로 전환했어요."
@@ -539,7 +568,50 @@ export function buildExtendedLensCardById(
 ): FreshIdeaLensCardV2 {
   const def =
     EXTENDED_LENS_PACK.find((item) => item.id === extendedLensId) ?? EXTENDED_LENS_PACK[0]!;
-  return def.buildCard(bundle, decon);
+  const raw = def.buildCard(bundle, decon);
+  const inferredRegulated =
+    bundle.regulatedDomain !== "none"
+      ? bundle.regulatedDomain
+      : /(?:계약|저작권|정산|수익률|법률|투자|의료|진단)/u.test(
+            `${bundle.primaryTopic} ${bundle.normalizedBodyText}`,
+          )
+        ? "legal-finance"
+        : "none";
+  const regulatedSafetyNoteKo =
+    raw.regulatedSafetyNoteKo ??
+    (inferredRegulated !== "none"
+      ? `민감 도메인(${inferredRegulated}) 안전선 적용: 의학적·법률적·투자 자문 단정을 배제하고 제도·운영 절차의 조건부 한계만 다뤄요.`
+      : undefined);
+  const needsFourBeat =
+    !raw.fourBeatArcKo &&
+    (extendedLensId === "historical-parallel" || extendedLensId === "cross-domain-analogy");
+  const needsPlaybook =
+    !raw.playbookStepsKo &&
+    (extendedLensId === "failure-autopsy" || extendedLensId === "workflow-stack");
+  return Object.freeze({
+    ...raw,
+    falsifiableBoundaryKo: raw.falsifiableBoundaryKo ?? decon.boundaryConditionKo,
+    regulatedSafetyNoteKo,
+    ...(needsFourBeat
+      ? {
+          fourBeatArcKo: Object.freeze([
+            `초기 배경: ${bundle.primaryTopic} 도입 전 기존 관행`,
+            `전환 마찰: ${decon.logicalLeapKo}`,
+            `구조 대조: ${decon.boundaryConditionKo}`,
+            `실무 기준: 재작업 방지를 위한 단일 검수 기준선 적용`,
+          ] as const),
+        }
+      : {}),
+    ...(needsPlaybook
+      ? {
+          playbookStepsKo: Object.freeze([
+            { actionKo: `${bundle.primaryTopic} 입력 기준선 잠금`, doneCriteriaKo: "누락 항목 0건 확인" },
+            { actionKo: "고위험 병목 단계 체크포인트 배치", doneCriteriaKo: "재작업 사유 1줄 기록" },
+            { actionKo: "주간 회고에서 기준선 갱신", doneCriteriaKo: "소요 시간 전후 비교" },
+          ]),
+        }
+      : {}),
+  });
 }
 
 export function applyExtendedLensSwap(

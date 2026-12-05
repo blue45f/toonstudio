@@ -5,7 +5,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  resolveGenreStarterBundleSpawnPlan,
   STUDIO_STAGE_CROSS_MCP_QUICK_CARDS,
+  STUDIO_STAGE_GENRE_STARTER_BUNDLES,
   STUDIO_STAGE_MESHY_PROP_PACK,
   STUDIO_STAGE_TRIPO_SET_PACK,
 } from "./studio-stage-mcp-asset-packs";
@@ -41,6 +43,31 @@ describe("studio-stage-mcp-asset-packs", () => {
       const digest = createHash("sha256").update(buf).digest("hex");
       expect(digest).toBe(entry.sha256);
     }
+  });
+
+  it("attaches humanoid/surface socket bindings to all 6 Meshy props and deduplicates genre starter bundles", () => {
+    for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
+      expect(prop.socketBinding).toBeDefined();
+      expect(prop.socketBinding?.labelKo.length).toBeGreaterThan(2);
+      expect(prop.socketBinding?.localOffsetMeters).toHaveLength(3);
+    }
+
+    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(4);
+    const fullPlan = resolveGenreStarterBundleSpawnPlan("rofan-knight-oath", []);
+    expect(fullPlan.map((item) => item.id)).toEqual([
+      "tripo-stage-rofan-courtyard",
+      "meshy-prop-fantasy-longsword",
+      "meshy-prop-heater-shield",
+    ]);
+
+    const dedupPlan = resolveGenreStarterBundleSpawnPlan("rofan-knight-oath", [
+      "tripo-stage-rofan-courtyard",
+    ]);
+    expect(dedupPlan.map((item) => item.id)).toEqual([
+      "meshy-prop-fantasy-longsword",
+      "meshy-prop-heater-shield",
+    ]);
+    expect(resolveGenreStarterBundleSpawnPlan("unknown-bundle", [])).toEqual([]);
   });
 
   it("exposes cross-MCP workflow presets linking Tripo Studio and Meshy AI pipelines", () => {

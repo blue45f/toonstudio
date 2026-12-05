@@ -25,6 +25,7 @@ vi.mock("@/shared/components/share-page-button", () => ({
 function makeRanked(rank: number, slug: string, title: string, score: number): RankedTitle {
   return {
     rank,
+    delta: 0,
     score,
     title: {
       id: slug,

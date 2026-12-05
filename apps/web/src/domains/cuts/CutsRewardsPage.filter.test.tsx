@@ -56,9 +56,9 @@ describe("CutsRewardsPage 정산 구분 필터·URL 동기화·명세 요약 복
     expect(within(roleGroup).getAllByRole("button")).toHaveLength(4);
 
     const csv = buildCutsRewardsCsv(
-      { id: "2026-11", status: "open", poolKrw: 1000000 },
+      { id: "2026-11", startsAt: "2026-11-01T00:00:00Z", endsAt: "2026-12-01T00:00:00Z", status: "open", poolKrw: 1000000 },
       "박구름",
-      [{ clipId: "c1", titleId: "sky-whale", title: "하늘 고래", episodeNumber: 3, role: "original", qualifiedViews: 500, amountKrw: 45000 }],
+      [{ clipId: "c1", title: "하늘 고래", episodeNumber: 3, role: "original", qualifiedViews: 500, weight: 1, amountKrw: 45000 }],
     );
     expect(csv.startsWith("\uFEFFperiod,status,recipient")).toBe(true);
     expect(csv).toContain("2026-11,open,박구름,c1,하늘 고래,3,original,500,45000");

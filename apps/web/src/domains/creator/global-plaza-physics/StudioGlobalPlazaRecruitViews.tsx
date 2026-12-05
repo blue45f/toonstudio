@@ -46,11 +46,11 @@ function mapGuildToCollaborationRole(guildZoneId: PlazaGuildZoneId): Collaborati
   switch (guildZoneId) {
     case "lineart-storyboard":
       return "ink";
-    case "color-retouch":
+    case "color-post":
       return "color";
-    case "bg3d-unreal":
+    case "bg3d-modeling":
       return "background";
-    case "typeset-localization":
+    case "global-lettering-sea":
       return "lettering";
     default:
       return "other";

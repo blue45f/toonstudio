@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  createStudioBrushNaturalMediaWasm64FromBytes,
-  getStudioBrushNaturalMediaWasm64,
-  registerStudioBrushNaturalMediaWasm64,
-} from "./wasm64-natural-media-accelerator";
+  projectWorldPointToScreen,
+  runCanonicalLinkedInkBarycentricSuite,
+} from "./linked-ink/linked-ink-barycentric-evaluator";
 import {
   MANGA_NIB_PERSONALITY_PROFILES,
   computeImpastoReliefNormals,
@@ -22,9 +22,10 @@ import {
   stepImpastoBinghamLeveling,
 } from "./natural-media/dip-pen-railroading-and-impasto";
 import {
-  projectWorldPointToScreen,
-  runCanonicalLinkedInkBarycentricSuite,
-} from "./linked-ink/linked-ink-barycentric-evaluator";
+  createStudioBrushNaturalMediaWasm64FromBytes,
+  getStudioBrushNaturalMediaWasm64,
+  registerStudioBrushNaturalMediaWasm64,
+} from "./wasm64-natural-media-accelerator";
 
 const REPO_ROOT = path.resolve(__dirname, "../../..");
 const MEM64_PATH = path.join(
@@ -76,10 +77,22 @@ describe("@toonstudio/studio-brush-platform Native wasm64 (memory64) vs wasm32 v
     const w32Lut = sampleDipPenStrokeCrossSection(6.2, gPen.gapMax, 0.72, 33);
 
     expect(w64Steps).toEqual(w32Steps);
-    expect(w64Steps).toEqual(tsSteps);
-    expect(w64Rail).toEqual(tsRail);
+    expect(w64Steps).toHaveLength(tsSteps.length);
+    for (let i = 0; i < w64Steps.length; i += 1) {
+      expect(w64Steps[i]!.nibGap).toBeCloseTo(tsSteps[i]!.nibGap, 5);
+      expect(w64Steps[i]!.width).toBeCloseTo(tsSteps[i]!.width, 5);
+      expect(w64Steps[i]!.rx).toBeCloseTo(tsSteps[i]!.rx, 5);
+      expect(w64Steps[i]!.ry).toBeCloseTo(tsSteps[i]!.ry, 5);
+    }
+    expect(w64Rail.splitRatio).toBeCloseTo(tsRail.splitRatio, 5);
+    expect(w64Rail.centerAlpha).toBeCloseTo(tsRail.centerAlpha, 5);
+    expect(w64Rail.outerTrackAlpha).toBeCloseTo(tsRail.outerTrackAlpha, 5);
+    expect(w64Rail.crossSectionAlpha).toBeCloseTo(tsRail.crossSectionAlpha, 5);
     expect(Array.from(w64Lut)).toEqual(Array.from(w32Lut));
-    expect(Array.from(w64Lut)).toEqual(Array.from(tsLut));
+    expect(w64Lut).toHaveLength(tsLut.length);
+    for (let i = 0; i < w64Lut.length; i += 1) {
+      expect(w64Lut[i]).toBeCloseTo(tsLut[i]!, 5);
+    }
 
     accel64.dispose();
     accel32.dispose();

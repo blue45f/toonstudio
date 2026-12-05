@@ -135,7 +135,7 @@ export function AuthorPage() {
     const byMedium = mediumFilter === "all" ? byQuery : byQuery.filter((w) => w.type === mediumFilter);
     if (sortOrder === "default") return byMedium;
     return [...byMedium].sort((a, b) => {
-      if (sortOrder === "rating") return (b.stats?.rating ?? 0) - (a.stats?.rating ?? 0);
+      if (sortOrder === "rating") return (b.stats?.ratingAvg ?? 0) - (a.stats?.ratingAvg ?? 0);
       return (b.stats?.views ?? 0) - (a.stats?.views ?? 0);
     });
   }, [works, workQuery, mediumFilter, sortOrder]);

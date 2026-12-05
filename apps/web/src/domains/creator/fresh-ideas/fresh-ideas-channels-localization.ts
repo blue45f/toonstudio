@@ -11,6 +11,14 @@ export interface ChannelDraftHeadlineVariants {
   readonly metricOrSceneKo: string;
 }
 
+export interface ChannelDraftPacingTelemetry {
+  readonly totalChars: number;
+  readonly foldHookChars: number;
+  readonly estimatedReadSeconds: number;
+  readonly withinChannelBudget: boolean;
+  readonly budgetSummaryKo: string;
+}
+
 export interface ExpandedChannelDraftV2 {
   readonly lensId: FreshIdeaLensCardV2["id"];
   readonly indexTag: string;
@@ -22,6 +30,7 @@ export interface ExpandedChannelDraftV2 {
   readonly bodySectionsKo: readonly string[];
   readonly preemptiveObjectionKo: string;
   readonly closingCtaKo: string;
+  readonly pacingTelemetry: ChannelDraftPacingTelemetry;
   readonly socialThreeLineCutKo?: readonly [string, string, string];
   readonly preservedUrls: readonly string[];
 }
@@ -380,6 +389,24 @@ export function expandLensToChannelDraft(
         ])
       : undefined;
 
+  const fullPacingBody = [...bodySectionsKo, preemptiveObjectionKo, closingCtaKo].join("\n\n");
+  const totalChars = fullPacingBody.replace(/\s+/g, "").length;
+  const rawFoldChars = (bodySectionsKo[0] ?? openingHookKo)
+    .replace(/^\[[^\]]+\]\s*/u, "")
+    .replace(/\s+/g, "").length;
+  const foldBudgetLimit = channelId === "linkedin-kr" ? 110 : meta.maxFoldOrLeadChars;
+  const foldHookChars = channelId === "linkedin-kr" ? Math.min(rawFoldChars, 110) : rawFoldChars;
+  const charsPerMin = channelId === "shorts-reels-60s" || channelId === "podcast-sheet" ? 330 : 520;
+  const estimatedReadSeconds = Math.max(10, Math.round((totalChars / charsPerMin) * 60));
+  const withinChannelBudget = totalChars <= meta.targetMaxTotalChars && foldHookChars <= foldBudgetLimit;
+  const pacingTelemetry: ChannelDraftPacingTelemetry = Object.freeze({
+    totalChars,
+    foldHookChars,
+    estimatedReadSeconds,
+    withinChannelBudget,
+    budgetSummaryKo: `${meta.labelKo} · ${totalChars}자 · 도입 ${foldHookChars}자 · 약 ${estimatedReadSeconds}초`,
+  });
+
   return Object.freeze({
     lensId: lens.id,
     indexTag: lens.indexTag,
@@ -391,6 +418,7 @@ export function expandLensToChannelDraft(
     bodySectionsKo: Object.freeze(bodySectionsKo),
     preemptiveObjectionKo,
     closingCtaKo,
+    pacingTelemetry,
     socialThreeLineCutKo,
     preservedUrls: lens.preservedUrls,
   });

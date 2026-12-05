@@ -16,6 +16,7 @@ import { ShowcaseEmptyState, ShowcaseUnavailableState } from "../publishing/Show
 import "./analytics.css";
 // creatorAnalytics.* 사전은 셸 번들에서 분리돼 이 모듈 평가 시점에 동기 등록된다.
 import "./creator-analytics-i18n";
+import { buildAnalyticsCsv } from "./creator-analytics-csv";
 import { AnalyticsPanel } from "./AnalyticsPanel";
 import { AnalyticsNextActions, AnalyticsSampleBanner, type AnalyticsSampleReason } from "./AnalyticsGuides";
 import type {
@@ -42,45 +43,6 @@ function parseAnalyticsPeriod(raw: string | null): CreatorAnalyticsPeriod {
   return raw && VALID_PERIODS.has(raw as CreatorAnalyticsPeriod)
     ? (raw as CreatorAnalyticsPeriod)
     : "30d";
-}
-
-function escapeCsvCell(value: string | number): string {
-  const str = String(value);
-  if (/[",\n\r]/u.test(str)) return `"${str.replaceAll('"', '""')}"`;
-  return str;
-}
-
-export function buildAnalyticsCsv(payload: CreatorAnalyticsResponse): string {
-  const retentionByEp = new Map(payload.retention.map((pt) => [pt.episode, pt.retentionRate]));
-  const lines: string[] = [
-    ["section", "episode_or_key", "title_or_label", "views_or_value", "likes", "comments", "retention_pct"]
-      .map(escapeCsvCell)
-      .join(","),
-  ];
-  for (const kpi of payload.kpis) {
-    lines.push(
-      ["kpi", kpi.key, kpi.label, kpi.value, "", "", ""]
-        .map(escapeCsvCell)
-        .join(","),
-    );
-  }
-  for (const ep of payload.episodes) {
-    const ret = retentionByEp.get(ep.episode);
-    lines.push(
-      [
-        "episode",
-        ep.episode,
-        ep.title,
-        ep.views,
-        ep.likes,
-        ep.comments,
-        ret !== undefined ? Math.round(ret * 1000) / 10 : "",
-      ]
-        .map(escapeCsvCell)
-        .join(","),
-    );
-  }
-  return `\uFEFF${lines.join("\n")}`;
 }
 
 function AnalyticsSkeleton({ label }: { label: string }) {
@@ -206,7 +168,7 @@ export function CreatorAnalyticsPage() {
     if (!payload) return;
     const activeSeriesTitle =
       seriesOptions.find((item) => item.id === selectedSeries)?.title ?? payload.seriesId;
-    const kpiSummary = payload.kpis.map((item) => `${item.label}: ${item.value}`).join(" · ");
+    const kpiSummary = payload.kpis.map((item) => `${item.key}: ${item.value}`).join(" · ");
     const text = `[ToonStudio Analytics] ${activeSeriesTitle} (${payload.period}) — ${kpiSummary}`;
     try {
       await navigator.clipboard.writeText(text);

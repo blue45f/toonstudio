@@ -198,6 +198,7 @@ export function FreshIdeasModeBChannelPanel({
       >
         <div className="flex flex-wrap items-center gap-2">
           <span
+            data-testid="fresh-ideas-mode-b-pacing-badge"
             className={
               readiness.budgetStatus === "optimal"
                 ? "text-good"

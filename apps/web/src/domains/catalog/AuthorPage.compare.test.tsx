@@ -42,7 +42,7 @@ const SAMPLE_WORKS = [
     genres: ["판타지"],
     tags: [],
     availability: [],
-    stats: { rating: 4.5, views: 200_000 },
+    stats: { ratingAvg: 4.5, views: 200_000 },
   },
   {
     id: "w2",
@@ -52,7 +52,7 @@ const SAMPLE_WORKS = [
     genres: ["액션"],
     tags: [],
     availability: [],
-    stats: { rating: 4.9, views: 800_000 },
+    stats: { ratingAvg: 4.9, views: 800_000 },
   },
 ];
 
