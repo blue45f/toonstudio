@@ -140,13 +140,14 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
       },
       {
         id: "head-paint-guides",
+        live: true,
         title: {
           ko: "3D 두상 칠하기와 얼굴 가이드",
           en: "Paint on a 3D head, with face guides",
         },
         detail: {
-          ko: "두상 표면에 칠하고 눈·코·입 영역을 가이드로 보여주는 방향이다. 5.2.1이 고친 것은 예전 파일의 두상 스케일이므로, 저장 호환을 같이 설계해야 한다.",
-          en: "Paint on the head surface and show eye, nose, and mouth regions as guides. The 5.2.1 fix is about older files with a rescaled head, so file compatibility belongs in the same design.",
+          ko: "두상 텍스처에 직접 칠하고, 눈·코·입 가이드를 켜고 끌 수 있다. 가이드는 화면에만 보이고 칠한 텍스처는 바꾸지 않는다.",
+          en: "Paint directly on a head texture, and show or hide eye, nose, and mouth guides. The guides stay on screen and do not change the painted texture.",
         },
       },
       {
@@ -163,13 +164,14 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
       },
       {
         id: "hands-together",
+        live: true,
         title: {
           ko: "여러 손 포즈를 한 번에",
           en: "Pose several hands at once",
         },
         detail: {
-          ko: "선택된 손 모델의 형태를 같이 맞추는 방향이다. 한 손만 고치는 현재 흐름과 나란히 두고, 선택 범위가 분명할 때만 적용한다.",
-          en: "Match the shape of every selected hand model together. Keep the one-hand flow, and apply the group edit only when the selection is explicit.",
+          ko: "양손을 같이 고르면 같은 손 프리셋이 양쪽에 적용된다. 상대 인형의 손도 선택된 쪽만 한 번에 바뀐다.",
+          en: "Choosing both hands applies one hand preset to each side. A partner figure's hands change together only for the sides that are selected.",
         },
       },
     ],
@@ -233,13 +235,14 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
       },
       {
         id: "panel-split",
+        live: true,
         title: {
-          ko: "칸 나누기·합치기 대조",
-          en: "Compare panel split and merge",
+          ko: "칸 나누기·합치기",
+          en: "Split and merge panels",
         },
         detail: {
-          ko: "벡터 칸을 나누고 합치는 공개 도구를 우리 칸 편집 옆에 두고, 없는 동작만 설계 후보로 남긴다.",
-          en: "Place their vector panel split and merge next to our panel editing, and keep only the missing actions as design candidates.",
+          ko: "칸 검수에서 한 칸을 가로 또는 세로로 나누고, 둘 이상을 포함하는 사각형 하나로 합친다.",
+          en: "In panel review, one panel can be split horizontally or vertically, and two or more panels can merge into their bounding rectangle.",
         },
       },
     ],
@@ -360,13 +363,14 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
     responses: [
       {
         id: "quick-compare",
+        live: true,
         title: {
           ko: "보정 전과 후를 한 화면에서",
           en: "Before and after on one screen",
         },
         detail: {
-          ko: "로컬 보정 레이어의 적용 전과 후를 가르거나 바꿔 보는 방향만 제안한다. 클라우드 생성형 편집은 이 브리프의 설계 대상이 아니다.",
-          en: "The proposal is only a local before-and-after split for adjustment layers. Cloud generative editing is outside this brief.",
+          ko: "필터 대화상자에서 원본과 적용 결과를 한 화면에서 가른다. 클라우드 생성형 편집은 이 브리프의 대상이 아니다.",
+          en: "The filter dialog splits the original and the filtered result on one screen. Cloud generative editing is outside this brief.",
         },
       },
     ],
@@ -403,13 +407,14 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
     responses: [
       {
         id: "brush-library-search",
+        live: true,
         title: {
           ko: "브러시 검색과 획 흔들림",
           en: "Brush search and stroke jitter",
         },
         detail: {
-          ko: "라이브러리 검색, 획을 따라 찍히는 간격의 흔들림, 브러시마다 다른 필압 곡선을 기존 브러시 스튜디오와 대조한다.",
-          en: "Compare library search, spacing jitter along the stroke, and a per-brush pressure curve with the brush studio we already have.",
+          ko: "내 브러시를 이름으로 찾고, 브러시마다 필압 곡선과 간격 흔들림을 둔다.",
+          en: "Search saved brushes by name. Each brush keeps its own pressure curve and spacing jitter.",
         },
       },
     ],
