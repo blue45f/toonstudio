@@ -152,7 +152,14 @@ export function StudioKonvaTextNode({
   const rubySpans = readDialogueRubySpans(el.rubySpans);
   const flowInCircle = el.flowInsideCircle === true && !rubySpans;
   const text = flowInCircle
-    ? wrapTextInCircle(el.text, el.width, el.fontSize, letterSpacingForWrap, el.lineHeight ?? 1)
+    ? wrapTextInCircle(
+      el.text,
+      el.width,
+      el.fontSize,
+      letterSpacingForWrap,
+      el.lineHeight ?? 1,
+      el.flowEllipseHeight ?? el.width,
+    )
     : el.wrapInBox && !rubySpans
       ? wrapTextInBox(el.text, el.width, el.fontSize, letterSpacingForWrap)
       : el.text;

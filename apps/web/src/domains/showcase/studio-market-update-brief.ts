@@ -571,6 +571,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "text-in-ellipse",
+        live: true,
+        title: {
+          ko: "글자를 타원 안에 흘리기",
+          en: "Flow text inside an ellipse",
+        },
+        detail: {
+          ko: "원 안에 글자 흘리기를 켠 뒤 타원 높이를 바꾸면 위·아래 줄은 짧고 가운데 줄은 그 타원에 맞춰 길어진다. 높이를 너비와 같게 두면 원이다.",
+          en: "With text flowing inside a circle, changing the ellipse height shortens the top and bottom lines and lengthens the middle to that ellipse. Matching the height to the width keeps a circle.",
+        },
+      },
+      {
         id: "shape-number-units",
         live: true,
         title: {

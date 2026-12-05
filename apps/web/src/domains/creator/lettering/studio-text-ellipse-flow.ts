@@ -1,12 +1,22 @@
 import { glyphWidth, isCjk } from "./studio-text-box-wrap";
 
+/** 타원 안에서 lineIndex번째 줄이 쓸 수 있는 현의 길이. 타원 밖이면 0이다. */
+export function ellipseChordWidth(
+  width: number,
+  height: number,
+  lineIndex: number,
+  lineHeightPx: number,
+): number {
+  if (!(width > 0) || !(height > 0) || !(lineHeightPx > 0) || lineIndex < 0) return 0;
+  const verticalRadius = height / 2;
+  const fromCenter = (lineIndex + 0.5) * lineHeightPx - verticalRadius;
+  const inside = verticalRadius * verticalRadius - fromCenter * fromCenter;
+  return inside > 0 ? (width * Math.sqrt(inside)) / verticalRadius : 0;
+}
+
 /** 원 안에서 lineIndex번째 줄이 쓸 수 있는 현의 길이. 원 밖이면 0이다. */
 export function circleChordWidth(diameter: number, lineIndex: number, lineHeightPx: number): number {
-  if (!(diameter > 0) || !(lineHeightPx > 0) || lineIndex < 0) return 0;
-  const radius = diameter / 2;
-  const fromCenter = (lineIndex + 0.5) * lineHeightPx - radius;
-  const inside = radius * radius - fromCenter * fromCenter;
-  return inside > 0 ? 2 * Math.sqrt(inside) : 0;
+  return ellipseChordWidth(diameter, diameter, lineIndex, lineHeightPx);
 }
 
 function tokenWidth(token: string, fontSize: number, letterSpacing: number): number {
@@ -23,19 +33,22 @@ export function wrapTextInCircle(
   fontSize: number,
   letterSpacing = 0,
   lineHeight = 1,
+  height = diameter,
 ): string {
+  const ellipseHeight = Number.isFinite(height) && height > 0 ? height : diameter;
   const lineHeightPx = fontSize * (Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : 1);
   if (!text || !Number.isFinite(diameter) || diameter < fontSize || !(fontSize > 0)) return text;
-  if (circleChordWidth(diameter, 0, lineHeightPx) <= 0) return text;
+  if (ellipseChordWidth(diameter, ellipseHeight, 0, lineHeightPx) <= 0) return text;
   return text
     .split("\n")
-    .map((paragraph) => wrapParagraphInCircle(paragraph, diameter, fontSize, letterSpacing, lineHeightPx))
+    .map((paragraph) => wrapParagraphInCircle(paragraph, diameter, ellipseHeight, fontSize, letterSpacing, lineHeightPx))
     .join("\n");
 }
 
 function wrapParagraphInCircle(
   paragraph: string,
-  diameter: number,
+  width: number,
+  height: number,
   fontSize: number,
   letterSpacing: number,
   lineHeightPx: number,
@@ -44,13 +57,13 @@ function wrapParagraphInCircle(
   const lines: string[] = [];
   let lineIndex = 0;
   let current = "";
-  let width = 0;
+  let lineWidth = 0;
 
-  const limit = (): number => circleChordWidth(diameter, lineIndex, lineHeightPx);
+  const limit = (): number => ellipseChordWidth(width, height, lineIndex, lineHeightPx);
   const commitLine = (): void => {
     lines.push(current.replace(/\s+$/u, ""));
     current = "";
-    width = 0;
+    lineWidth = 0;
     lineIndex += 1;
   };
   const appendRemainder = (rest: string): void => {
@@ -83,27 +96,27 @@ function wrapParagraphInCircle(
           return lines.filter((line) => line.length > 0).join("\n");
         }
         const next = glyphWidth(char, fontSize, letterSpacing);
-        if (current && width + next > limit()) commitLine();
+        if (current && lineWidth + next > limit()) commitLine();
         if (limit() <= 0) {
           appendRemainder(chars.slice(charIndex).join("") + tokens.slice(index + 1).join(""));
           return lines.filter((line) => line.length > 0).join("\n");
         }
         current += char;
-        width += next;
+        lineWidth += next;
       }
       continue;
     }
-    if (current && width + size > limit()) {
+    if (current && lineWidth + size > limit()) {
       commitLine();
       if (limit() <= 0) {
         appendRemainder(tokens.slice(index).join(""));
         return lines.filter((line) => line.length > 0).join("\n");
       }
       current = token.trimStart();
-      width = tokenWidth(current, fontSize, letterSpacing);
+      lineWidth = tokenWidth(current, fontSize, letterSpacing);
     } else {
       current += token;
-      width += size;
+      lineWidth += size;
     }
   }
   if (current.trim()) lines.push(current.replace(/\s+$/u, ""));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { circleChordWidth, wrapTextInCircle } from "./studio-text-ellipse-flow";
+import { circleChordWidth, ellipseChordWidth, wrapTextInCircle } from "./studio-text-ellipse-flow";
 import { lineWidths } from "./studio-text-box-wrap";
 
 describe("wrapTextInCircle", () => {
@@ -17,5 +17,14 @@ describe("wrapTextInCircle", () => {
 
   it("keeps a short string on one line when the first chord can hold it", () => {
     expect(wrapTextInCircle("가나", 80, 16)).toBe("가나");
+  });
+
+  it("gives a wide ellipse a longer middle line than a circle of the same height", () => {
+    expect(ellipseChordWidth(160, 48, 1, 16)).toBeGreaterThan(circleChordWidth(48, 1, 16));
+    const circle = wrapTextInCircle("가".repeat(20), 48, 16);
+    const ellipse = wrapTextInCircle("가".repeat(20), 160, 16, 0, 1, 48);
+    const circleMiddle = circle.split("\n")[1] ?? circle;
+    const ellipseMiddle = ellipse.split("\n")[1] ?? ellipse;
+    expect(ellipseMiddle.length).toBeGreaterThan(circleMiddle.length);
   });
 });

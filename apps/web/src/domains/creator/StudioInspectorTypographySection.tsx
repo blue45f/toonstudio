@@ -616,6 +616,25 @@ export function StudioInspectorTypographySection({
               onChange={(event) => patchEl(text.id, { flowInsideCircle: event.target.checked } as Partial<El>)}
             />
           </label>
+          {text.flowInsideCircle === true && text.vertical !== true ? (
+            <label className="mt-1 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
+              <span>타원 높이</span>
+              <input
+                type="range"
+                min={Math.max(8, text.fontSize)}
+                max={Math.max(text.width * 2, text.fontSize + 8)}
+                aria-label="타원 높이"
+                value={text.flowEllipseHeight ?? text.width}
+                className="h-11 w-28 accent-accent"
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  patchEl(text.id, {
+                    flowEllipseHeight: Math.abs(next - text.width) < 1 ? undefined : next,
+                  } as Partial<El>);
+                }}
+              />
+            </label>
+          ) : null}
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>상자 안에서 줄바꿈</span>
             <input

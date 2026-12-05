@@ -302,6 +302,8 @@ export interface TextEl {
   wrapInBox?: boolean;
   /** 가로쓰기 글자를 너비와 같은 지름의 원 안에 흘린다. */
   flowInsideCircle?: boolean;
+  /** 원 흘리기의 세로 지름. 없거나 너비와 같으면 원이다. */
+  flowEllipseHeight?: number;
   /** 기준선 이동(px). 양수는 글자를 위로, 음수는 아래로. 0이면 생략한다. */
   baselineShift?: number;
   /** 글자 크기에 맞춘 기준. 없으면 알파벳 기준이다. */
