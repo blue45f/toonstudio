@@ -40,6 +40,7 @@ import {
   STUDIO_AUTO_COLOR_STROKE_MIN_DISTANCE_DOC_DEFAULT,
 } from "../studio-auto-color-hints-canvas-seed";
 import { normalizeCalligraphyStylusInput, strokeSampleDistanceForScale } from "../studio-brush";
+import { applyStudioStylusTiltHandedness } from "../brush/studio-stylus-tilt-mouse-policy";
 import {
   hasStudioCanonicalVNextQualityShadowRuntime,
   submitStudioCanonicalVNextQualityShadowFinalParity,
@@ -280,7 +281,7 @@ export function bindStudioCuttoonStagePointersFixedRate(
       );
     const captureMotionChannels =
       capturePointerDynamics || captureInkSensorChannels;
-    const stylus = captureStylus ? normalizeCalligraphyStylusInput(pointerSample) : null;
+    const stylus = captureStylus ? applyStudioStylusTiltHandedness(normalizeCalligraphyStylusInput(pointerSample)) : null;
     const tangentialPressure = Number.isFinite(pointerSample.tangentialPressure)
       ? Math.min(1, Math.max(-1, pointerSample.tangentialPressure))
       : 0;

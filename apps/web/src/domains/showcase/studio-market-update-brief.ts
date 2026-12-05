@@ -330,6 +330,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "Choosing Interval in the symmetry ruler copies the same stroke to the right in 32 px steps. The copy count runs from 2 to 8.",
         },
       },
+      {
+        id: "stylus-tilt-handedness",
+        live: true,
+        title: {
+          ko: "펜 기울기 보정과 기본 기울기",
+          en: "Pen tilt offset and a fallback tilt",
+        },
+        detail: {
+          ko: "기울기 곡선에서 보정 X·Y를 더하면 펜이 보고한 기울기가 그 각도만큼 움직인다. 펜이 기울기를 보고하지 않으면 기본 기울기를 쓴다. 마우스 입력은 그대로다.",
+          en: "Tilt offset X and Y shift the angle a pen reports. When a pen reports no tilt, the fallback tilt is used. Mouse input stays unchanged.",
+        },
+      },
     ],
   },
   {

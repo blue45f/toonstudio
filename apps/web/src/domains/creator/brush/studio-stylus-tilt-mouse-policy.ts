@@ -31,6 +31,12 @@ export interface StudioStylusTiltMousePolicy {
   readonly mouseFallbackMode: StudioMousePressureFallbackMode;
   readonly mouseSensitivity: number;
   readonly mouseNominalPressure: number;
+  /** 오른손·왼손 차이를 메우는 기울기 보정(도). */
+  readonly tiltOffsetXDeg: number;
+  readonly tiltOffsetYDeg: number;
+  /** 펜이 기울기를 보고하지 않을 때 쓰는 기본 기울기(도). */
+  readonly defaultTiltXDeg: number;
+  readonly defaultTiltYDeg: number;
 }
 
 export const DEFAULT_STUDIO_STYLUS_TILT_MOUSE_POLICY: StudioStylusTiltMousePolicy =
@@ -45,6 +51,10 @@ export const DEFAULT_STUDIO_STYLUS_TILT_MOUSE_POLICY: StudioStylusTiltMousePolic
     mouseFallbackMode: "velocity",
     mouseSensitivity: 0.65,
     mouseNominalPressure: 0.72,
+    tiltOffsetXDeg: 0,
+    tiltOffsetYDeg: 0,
+    defaultTiltXDeg: 0,
+    defaultTiltYDeg: 0,
   });
 
 const TILT_PRESETS: Readonly<
@@ -136,6 +146,10 @@ export function normalizeStudioStylusTiltMousePolicy(
     mouseNominalPressure: Number(
       clamp(finiteOr(src.mouseNominalPressure, defaults.mouseNominalPressure), 0.15, 1).toFixed(2),
     ),
+    tiltOffsetXDeg: Number(clamp(finiteOr(src.tiltOffsetXDeg, defaults.tiltOffsetXDeg), -45, 45).toFixed(1)),
+    tiltOffsetYDeg: Number(clamp(finiteOr(src.tiltOffsetYDeg, defaults.tiltOffsetYDeg), -45, 45).toFixed(1)),
+    defaultTiltXDeg: Number(clamp(finiteOr(src.defaultTiltXDeg, defaults.defaultTiltXDeg), -60, 60).toFixed(1)),
+    defaultTiltYDeg: Number(clamp(finiteOr(src.defaultTiltYDeg, defaults.defaultTiltYDeg), -60, 60).toFixed(1)),
   });
 }
 
@@ -164,8 +178,42 @@ export function isStudioStylusTiltMousePolicyDefault(
     policy.maxTiltBroadening === d.maxTiltBroadening &&
     policy.mouseFallbackMode === d.mouseFallbackMode &&
     policy.mouseSensitivity === d.mouseSensitivity &&
-    policy.mouseNominalPressure === d.mouseNominalPressure
+    policy.mouseNominalPressure === d.mouseNominalPressure &&
+    policy.tiltOffsetXDeg === d.tiltOffsetXDeg &&
+    policy.tiltOffsetYDeg === d.tiltOffsetYDeg &&
+    policy.defaultTiltXDeg === d.defaultTiltXDeg &&
+    policy.defaultTiltYDeg === d.defaultTiltYDeg
   );
+}
+
+export interface StudioStylusTiltSample {
+  readonly pointerType: string;
+  readonly tiltX: number;
+  readonly tiltY: number;
+  readonly twist: number;
+  readonly hasTilt: boolean;
+}
+
+/** 펜 기울기에 손 보정을 더하고, 기울기가 없으면 기본 기울기를 넣는다. */
+export function applyStudioStylusTiltHandedness<T extends StudioStylusTiltSample>(
+  sample: T,
+  policy: StudioStylusTiltMousePolicy = getStudioStylusTiltMousePolicySnapshot(),
+): T {
+  if (sample.pointerType !== "pen" || !policy.tiltEnabled) return sample;
+  const offsetX = policy.tiltOffsetXDeg;
+  const offsetY = policy.tiltOffsetYDeg;
+  const fallbackX = policy.defaultTiltXDeg;
+  const fallbackY = policy.defaultTiltYDeg;
+  if (offsetX === 0 && offsetY === 0 && fallbackX === 0 && fallbackY === 0) return sample;
+  const useFallback = !sample.hasTilt && (fallbackX !== 0 || fallbackY !== 0);
+  const tiltX = clamp(useFallback ? fallbackX : sample.tiltX + offsetX, -90, 90);
+  const tiltY = clamp(useFallback ? fallbackY : sample.tiltY + offsetY, -90, 90);
+  return {
+    ...sample,
+    tiltX,
+    tiltY,
+    hasTilt: Math.hypot(tiltX, tiltY) > Number.EPSILON,
+  };
 }
 
 export interface StudioTiltCurveEvaluation {
