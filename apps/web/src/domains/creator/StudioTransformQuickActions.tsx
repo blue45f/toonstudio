@@ -9,6 +9,7 @@ export interface StudioTransformQuickActionsProps {
   readonly onFlipHorizontal?: () => void;
   readonly onFlipVertical?: () => void;
   readonly onRotateQuarter?: () => void;
+  readonly onShear?: () => void;
 }
 
 export function StudioTransformQuickActions({
@@ -18,6 +19,7 @@ export function StudioTransformQuickActions({
   onFlipHorizontal,
   onFlipVertical,
   onRotateQuarter,
+  onShear,
 }: StudioTransformQuickActionsProps) {
   const className = "size-9 gap-0 px-0 pointer-coarse:size-11";
   return (
@@ -48,6 +50,20 @@ export function StudioTransformQuickActions({
           className={buttonClass({ size: "sm", variant: "quiet", className })}
         >
           <RotateCw size={14} aria-hidden />
+        </button>
+      ) : null}
+      {onShear ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onShear}
+          title={disabledReason ?? "선택한 레이어를 가로로 15° 기울이기"}
+          aria-label="선택 가로 기울이기"
+          data-inspector-control-id="selection.shear"
+          data-inspector-priority="advanced"
+          className={buttonClass({ size: "sm", variant: "quiet", className })}
+        >
+          <span aria-hidden className="text-[0.7rem] font-bold leading-none">/</span>
         </button>
       ) : null}
       {onFlipHorizontal ? (

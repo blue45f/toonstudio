@@ -12,6 +12,7 @@ import {
 import {
   planStudioSelectionFlip,
   planStudioSelectionQuarterTurn,
+  planStudioSelectionShear,
   selectStudioFigmaDesignTargets,
 } from "../studio-figma-selection-ux";
 import { planStudioMultiSelectionLayoutPatch } from "../studio-selection-transform-multi";
@@ -150,6 +151,27 @@ export function useStudioSelectionTransform(options: StudioSelectionTransformOpt
     announceDrawingShortcut(targets.length > 1 ? `${targets.length}개 요소를 90° 돌렸어요` : "90° 회전");
   }
 
+  function shearSelected() {
+    const targets = selectStudioFigmaDesignTargets(elements, marqueeIds, selected);
+    if (targets.length === 0) return;
+    if (targets.some((element) => isEffectivelyHidden(element, groups))) {
+      setError("숨긴 레이어가 포함된 선택은 함께 기울이지 않아요. 숨김을 해제하거나 선택에서 빼 주세요.");
+      return;
+    }
+    if (targets.some((element) => isEffectivelyLocked(element, groups))) {
+      setError("잠긴 레이어는 기울일 수 없어요. 잠금을 해제한 뒤 다시 시도하세요.");
+      return;
+    }
+    const next = planStudioSelectionShear(elements, targets.map((element) => element.id));
+    if (!next) return;
+    if (next.every((element, index) => element === elements[index])) {
+      announceDrawingShortcut("더 기울일 수 없어요 · 가로 기울임은 60°까지예요");
+      return;
+    }
+    if (!commit(next)) return;
+    announceDrawingShortcut(targets.length > 1 ? `${targets.length}개 요소를 가로로 기울였어요` : "가로 기울임");
+  }
+
   function applyFigmaSelectionLayoutPatch(patch: StudioFigmaSelectionLayoutPatch) {
     const targets = selectStudioFigmaDesignTargets(elements, marqueeIds, selected);
     if (targets.length > 1) {
@@ -213,6 +235,7 @@ export function useStudioSelectionTransform(options: StudioSelectionTransformOpt
     alignSelected,
     flipSelected,
     rotateSelectedQuarter,
+    shearSelected,
     applyFigmaSelectionLayoutPatch,
     reorder,
   };

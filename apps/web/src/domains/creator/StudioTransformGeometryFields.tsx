@@ -27,6 +27,7 @@ export interface StudioTransformGeometryFieldsProps {
   readonly onFlipHorizontal?: () => void;
   readonly onFlipVertical?: () => void;
   readonly onRotateQuarter?: () => void;
+  readonly onShear?: () => void;
 }
 
 export function StudioTransformGeometryFields({
@@ -45,6 +46,7 @@ export function StudioTransformGeometryFields({
   onFlipHorizontal,
   onFlipVertical,
   onRotateQuarter,
+  onShear,
 }: StudioTransformGeometryFieldsProps) {
   const sizePatch = (dimension: "width" | "height", value: number) => ({
     [dimension]: value,
@@ -132,6 +134,7 @@ export function StudioTransformGeometryFields({
           onFlipHorizontal={onFlipHorizontal}
           onFlipVertical={onFlipVertical}
           onRotateQuarter={onRotateQuarter}
+          onShear={onShear}
         />
       </div>
 

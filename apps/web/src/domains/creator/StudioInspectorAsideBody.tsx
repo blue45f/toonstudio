@@ -46,6 +46,7 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
     zoomToSelection,
     flipSelected,
     rotateSelectedQuarter,
+    shearSelected,
     selectLayersFromNavigator,
     announceDrawingShortcut,
     pathBooleanBusy,
@@ -159,6 +160,7 @@ export function StudioInspectorAsideBody(props: StudioInspectorAsideProps) {
                 onFlipHorizontal={() => flipSelected("horizontal")}
                 onFlipVertical={() => flipSelected("vertical")}
                 onRotateQuarter={rotateSelectedQuarter}
+                onShear={shearSelected}
               />
             </div>
           )}

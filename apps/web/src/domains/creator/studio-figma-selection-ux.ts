@@ -12,6 +12,7 @@ import {
   studioDrawSymmetryIsMirrored,
 } from "./brush/studio-draw-object-transform";
 import { elBounds, type StudioElementBounds } from "./studio-element-geometry";
+import { clampSkewDeg } from "./studio-skew";
 import {
   normalizeStudioViewRotation,
   planStudioViewScrollToDocumentPoint,
@@ -363,6 +364,51 @@ export function planStudioSelectionQuarterTurn(
       x: spun.x + (moved.x - ownCenterX),
       y: spun.y + (moved.y - ownCenterY),
       rotation,
+    } as El;
+  });
+}
+
+const SELECTION_SHEAR_STEP_DEG = 15;
+
+/**
+ * Shears the selection sideways around its center. Strokes move their points.
+ * Placed layers gain horizontal skew and slide with the same center.
+ */
+export function planStudioSelectionShear(
+  elements: readonly El[],
+  selectedIds: readonly string[],
+  stepDeg = SELECTION_SHEAR_STEP_DEG,
+): El[] | null {
+  if (!Number.isFinite(stepDeg) || stepDeg === 0) return null;
+  const selected = new Set(selectedIds);
+  const targets = elements.filter((element) => selected.has(element.id));
+  if (targets.length === 0) return null;
+  const bounds = unionStudioSelectionBounds(targets);
+  if (!bounds) return null;
+  const centerY = bounds.y + bounds.h / 2;
+  const slope = Math.tan((stepDeg * Math.PI) / 180);
+  return elements.map((element) => {
+    if (!selected.has(element.id)) return element;
+    if (element.type === "draw") {
+      const points = element.points.map((value, index, all) => {
+        if (index % 2 === 1) return value;
+        const y = all[index + 1] ?? 0;
+        return value + slope * (y - centerY);
+      });
+      return { ...element, points } as El;
+    }
+    if (!("x" in element) || !("y" in element)) return element;
+    const current = "skewX" in element && typeof element.skewX === "number" ? element.skewX : 0;
+    const nextSkew = clampSkewDeg(current + stepDeg);
+    const applied = nextSkew - current;
+    if (applied === 0) return element;
+    const box = elBounds(element);
+    const ownCenterY = box.y + box.h / 2;
+    const shift = Math.tan((applied * Math.PI) / 180) * (ownCenterY - centerY);
+    return {
+      ...element,
+      x: element.x + shift,
+      ...(nextSkew === 0 ? { skewX: undefined } : { skewX: nextSkew }),
     } as El;
   });
 }

@@ -427,6 +427,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "selection-shear",
+        live: true,
+        title: {
+          ko: "고른 레이어를 함께 가로로 기울이기",
+          en: "Shear the selected layers sideways together",
+        },
+        detail: {
+          ko: "선택 도구의 가로 기울이기는 고른 레이어를 선택 중심 기준으로 15도씩 함께 기울인다. 놓인 요소는 60도에서 멈춘다.",
+          en: "Sideways shear in the selection tools leans the chosen layers together by 15 degrees around the selection center. A placed layer stops at 60 degrees.",
+        },
+      },
+      {
         id: "selection-quarter-turn",
         live: true,
         title: {

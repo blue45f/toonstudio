@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planStudioSelectionQuarterTurn } from "../studio-figma-selection-ux";
+import { planStudioSelectionQuarterTurn, planStudioSelectionShear } from "../studio-figma-selection-ux";
 import type { DrawEl, ImageEl } from "../studio-element-model";
 
 describe("planStudioSelectionQuarterTurn", () => {
@@ -39,5 +39,26 @@ describe("planStudioSelectionQuarterTurn", () => {
     }
     expect(turnedImage && "rotation" in turnedImage ? turnedImage.rotation : 0).toBe(90);
     expect(turnedImage && "y" in turnedImage ? turnedImage.y : 0).not.toBe(0);
+  });
+
+  it("shears a vertical stroke sideways around the selection center", () => {
+    const stroke: DrawEl = {
+      id: "stroke",
+      type: "draw",
+      points: [0, 0, 0, 10],
+      x: 0,
+      y: 0,
+      strokeWidth: 2,
+      brushId: "pen",
+      color: "#111111",
+    } as DrawEl;
+    const next = planStudioSelectionShear([stroke], ["stroke"], 15);
+    const turned = next?.[0];
+    expect(turned?.type).toBe("draw");
+    if (turned?.type !== "draw") return;
+    const dx = (turned.points[2] ?? 0) - (turned.points[0] ?? 0);
+    const dy = (turned.points[3] ?? 0) - (turned.points[1] ?? 0);
+    expect(dy).toBeCloseTo(10, 5);
+    expect(dx).toBeCloseTo(Math.tan((15 * Math.PI) / 180) * 10, 5);
   });
 });

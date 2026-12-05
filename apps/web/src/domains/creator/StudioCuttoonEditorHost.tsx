@@ -13911,6 +13911,7 @@ const puppetWarpArmed =
     alignSelected,
     flipSelected,
     rotateSelectedQuarter,
+    shearSelected,
     applyFigmaSelectionLayoutPatch,
     reorder,
   } = useStudioSelectionTransform({
@@ -14476,6 +14477,7 @@ const puppetWarpArmed =
         fitCanvasToWidth,
         flipSelected,
         rotateSelectedQuarter,
+        shearSelected,
         groupResizeRef,
         groupSelectedElements,
         groups,
@@ -20709,7 +20711,7 @@ function clearSelectionForEdit() {
         activateCanvasTool: activatePrimaryCanvasTool, activatePixelSelectionToolFromInspector,
         applyBuiltInBrushPreset, addAdvancedRuler, duplicateAdvancedRuler, addBubbleShapePointFromInspector, addFilterMask,
         addLayerGroup, addLayerMask, createLayerMaskFromSelection, addVanishingPointHandler,
-        alignPerspectiveToEyeLevel, alignSelected, zoomToSelection, flipSelected, rotateSelectedQuarter,
+        alignPerspectiveToEyeLevel, alignSelected, zoomToSelection, flipSelected, rotateSelectedQuarter, shearSelected,
         applyFigmaSelectionLayoutPatch, announceDrawingShortcut, applyBgPreset,
         onBrushEngineProgramsChange: setBrushEnginePrograms, applyContentAwareFill,
         extractPixelSelectionToLayer, applyCropToSelectedImage, applyDynamicsPreset,
@@ -21477,7 +21479,7 @@ function clearSelectionForEdit() {
     ...buildStudioCanvasViewportRestHandlers({
       appSettingsRef, persistAppSettings, reanchorStudioCommentPin,
       forwarded: {
-        acknowledgeAiNotice, alignSelected, zoomToSelection, flipSelected, rotateSelectedQuarter,
+        acknowledgeAiNotice, alignSelected, zoomToSelection, flipSelected, rotateSelectedQuarter, shearSelected,
         applyAdvancedFillPreview, applyBuiltInBrushPreset, applyDialogueReplacePlan,
         importDialogueInterchange, applyTranslationDraft, cancelAdvancedFillPreview,
         cancelAiNotice, cancelEditText, captureAnimFrame, captureTimelineKeyframe,
