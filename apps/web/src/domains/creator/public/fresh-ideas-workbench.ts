@@ -23,7 +23,13 @@ export {
   synthesizeHybridLensCard,
   deidentifyInternalDraftText,
   detectKoreanRegisterDrift,
+  serializeEcosystemHandoffPrompt,
+  type EcosystemSkillHandoffTarget,
+  type SerializedSeriesCountOption,
 } from "../fresh-ideas/fresh-ideas-quality-ecosystem";
+export {
+  extractIdeaBankSourceParts,
+} from "../fresh-ideas/fresh-ideas-workspace-export-bridge";
 export {
   buildThreeCutStoryboardSeedPacket,
   type FreshIdeasThreeCutStoryboardPacket,
@@ -31,4 +37,7 @@ export {
 } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
 export {
   buildFreshIdeasSourceFromChallengeSpark,
+  SPARK_LENS_TWISTS,
+  type SparkCutCountOption,
+  type SparkLensTwistId,
 } from "../fresh-ideas/challenge-spark-remix";

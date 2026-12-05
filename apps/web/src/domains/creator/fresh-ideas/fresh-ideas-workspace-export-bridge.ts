@@ -137,7 +137,7 @@ export function buildStructuredGoogleDocMarkdown(
     "",
     ...googleDocExportPayload.appendixRemainingSeedsKo.map((seed) => `- ${fmt(seed)}`),
     "",
-    "## 부록 2 · 5부작 연재 커리큘럼",
+    `## 부록 2 · ${serializedSeries.length}부작 연재 커리큘럼`,
     "",
     ...serializedSeries.map(
       (ep) => `${ep.partNumber}. ${fmt(ep.episodeTitleKo)} — ${fmt(ep.cliffhangerBridgeKo)}`,
@@ -205,6 +205,24 @@ export function removeIdeaBankRecord(
     throw new Error("삭제할 아이디어를 찾을 수 없어요.");
   }
   return Object.freeze(existing.filter((item) => item.id !== recordId));
+}
+
+/** 저장된 `sourceTitleAndUrl`에서 제목과 `https://...` URL을 무손실 분리한다. */
+export function extractIdeaBankSourceParts(sourceTitleAndUrl: string): {
+  readonly titleKo: string;
+  readonly url: string;
+} {
+  const match = /^(.*?)\s*\((https?:\/\/[^\s)]+)\)\s*$/iu.exec(sourceTitleAndUrl.trim());
+  if (match) {
+    return Object.freeze({
+      titleKo: match[1]!.trim() || "복원된 아이디어 원문",
+      url: match[2]!.trim(),
+    });
+  }
+  return Object.freeze({
+    titleKo: sourceTitleAndUrl.trim() || "복원된 아이디어 원문",
+    url: "",
+  });
 }
 
 /**

@@ -1,9 +1,8 @@
 /**
- * challenge-spark-remix.ts — 창작 챌린지 주제 → 3컷 콘티 스파크 리믹서 순수 모델.
+ * challenge-spark-remix.ts — 창작 챌린지 주제 → 3컷 / 4컷(기·승·전·결) 콘티 스파크 리믹서 순수 모델.
  *
- * 외부 API 없이 선택된 챌린지(id/title/theme) + 분위기 4종 + 카메라 구도 3종 + 리믹스 시드를
- * 결정론적으로 결합해 1컷 도입 · 2컷 전환 · 3컷 여운/반전 콘티 스파크, 추천 컷 비율,
- * 클립보드 복사용 메모 텍스트, 스튜디오 딥링크를 생성한다.
+ * 외부 API 없이 선택된 챌린지(id/title/theme) + 분위기 4종 + 카메라 구도 3종 + Fresh Ideas 관점 비틀기 4종 +
+ * 컷 수(3컷/4컷) + 리믹스 시드를 결정론적으로 결합해 콘티 스파크, 추천 컷 비율, 클립보드 메모, 스튜디오 딥링크를 생성한다.
  */
 
 import type { ChallengeSummary } from "@/platform/creator-client";
@@ -12,7 +11,9 @@ import { buildStudioHref } from "../creator-studio-links";
 
 export type SparkMoodId = "flutter" | "tension" | "humor" | "afterglow";
 export type SparkCameraId = "closeup-twist" | "high-angle-isolation" | "one-take-rush";
-export type SparkCutStageId = "setup" | "turn" | "payoff";
+export type SparkCutStageId = "setup" | "escalation" | "turn" | "payoff";
+export type SparkCutCountOption = 3 | 4;
+export type SparkLensTwistId = "default" | "contrarian" | "empathy" | "hidden-detail";
 export type SparkLocale = "ko" | "en";
 
 export type ChallengeSparkInput = Pick<ChallengeSummary, "id" | "title" | "theme">;
@@ -37,8 +38,14 @@ export interface SparkCameraSpec {
   readonly shotTagsEn: readonly [string, string, string];
 }
 
+export interface SparkLensTwistSpec {
+  readonly id: SparkLensTwistId;
+  readonly labelKo: string;
+  readonly labelEn: string;
+}
+
 export interface SparkCutBeat {
-  readonly index: 1 | 2 | 3;
+  readonly index: 1 | 2 | 3 | 4;
   readonly stage: SparkCutStageId;
   readonly stageLabelKo: string;
   readonly stageLabelEn: string;
@@ -58,14 +65,23 @@ export interface ChallengeSparkPlan {
   readonly challengeTheme: string;
   readonly mood: SparkMoodSpec;
   readonly camera: SparkCameraSpec;
+  readonly cutCount: SparkCutCountOption;
+  readonly lensTwist: SparkLensTwistId;
   readonly seed: number;
   readonly ratioLabelKo: string;
   readonly ratioLabelEn: string;
-  readonly cuts: readonly [SparkCutBeat, SparkCutBeat, SparkCutBeat];
+  readonly cuts: readonly SparkCutBeat[];
   readonly clipboardTextKo: string;
   readonly clipboardTextEn: string;
   readonly studioHref: string;
 }
+
+export const SPARK_LENS_TWISTS: readonly SparkLensTwistSpec[] = [
+  { id: "default", labelKo: "정석 전개", labelEn: "Classic Arc" },
+  { id: "contrarian", labelKo: "01 역발상 반전", labelEn: "01 Contrarian Flip" },
+  { id: "empathy", labelKo: "02 감정 균열", labelEn: "02 Empathy Crack" },
+  { id: "hidden-detail", labelKo: "05 숨은 디테일", labelEn: "05 Hidden Detail" },
+] as const;
 
 export const SPARK_MOODS: readonly SparkMoodSpec[] = [
   {
@@ -331,6 +347,34 @@ function pickVariant<T>(items: readonly T[], hash: number, salt: number): T {
   return items[mixed % items.length] as T;
 }
 
+function applyLensTwistToTurn(
+  baseKo: string,
+  baseEn: string,
+  twist: SparkLensTwistId,
+  themeKo: string,
+  themeEn: string,
+): { readonly ko: string; readonly en: string } {
+  if (twist === "contrarian") {
+    return {
+      ko: `[역발상 전환] 독자가 예상한 방향을 뒤집어, ‘${themeKo}’의 원인이 사실 주인공 자신의 선택이었음을 드러내요.`,
+      en: `[Contrarian flip] Invert expectations by revealing the trigger behind "${themeEn}" came from the protagonist's own choice.`,
+    };
+  }
+  if (twist === "empathy") {
+    return {
+      ko: `[감정 균열] 강한 척하던 표정이 0.5초 무너지며 ‘${themeKo}’ 앞에서 숨겨 온 진심이 새어 나와요.`,
+      en: `[Empathy crack] Let the composed mask slip for half a second so unspoken vulnerability surfaces inside "${themeEn}".`,
+    };
+  }
+  if (twist === "hidden-detail") {
+    return {
+      ko: `[숨은 디테일] 배경 구석에 놓인 작은 흔적 하나를 클로즈업해 ‘${themeKo}’의 숨겨진 사각지대를 비춰요.`,
+      en: `[Hidden detail] Punch in on an overlooked background trace that reframes the blind spot of "${themeEn}".`,
+    };
+  }
+  return { ko: baseKo, en: baseEn };
+}
+
 export function nextSparkCamera(current: SparkCameraId): SparkCameraId {
   const index = SPARK_CAMERAS.findIndex((item) => item.id === current);
   const next = SPARK_CAMERAS[(index + 1) % SPARK_CAMERAS.length];
@@ -342,8 +386,12 @@ export function buildChallengeSparkPlan(params: {
   readonly moodId: SparkMoodId;
   readonly cameraId: SparkCameraId;
   readonly seed: number;
+  readonly cutCount?: SparkCutCountOption;
+  readonly lensTwist?: SparkLensTwistId;
 }): ChallengeSparkPlan {
   const safeSeed = Number.isFinite(params.seed) ? Math.max(0, Math.floor(params.seed)) : 0;
+  const cutCount: SparkCutCountOption = params.cutCount === 4 ? 4 : 3;
+  const lensTwist: SparkLensTwistId = params.lensTwist ?? "default";
   const mood = SPARK_MOODS.find((item) => item.id === params.moodId) ?? SPARK_MOODS[0]!;
   const camera = SPARK_CAMERAS.find((item) => item.id === params.cameraId) ?? SPARK_CAMERAS[0]!;
   const rawTitle = params.challenge.title.trim();
@@ -359,8 +407,9 @@ export function buildChallengeSparkPlan(params: {
 
   const setupDirKo = pickVariant(pool.setupKo, hash, 1)(cleanThemeKo, camera.shotTagsKo[0]);
   const setupDirEn = pickVariant(pool.setupEn, hash, 1)(cleanThemeEn, camera.shotTagsEn[0]);
-  const turnDirKo = pickVariant(pool.turnKo, hash, 5)(cleanThemeKo, cleanTitleKo);
-  const turnDirEn = pickVariant(pool.turnEn, hash, 5)(cleanThemeEn, cleanTitleEn);
+  const rawTurnKo = pickVariant(pool.turnKo, hash, 5)(cleanThemeKo, cleanTitleKo);
+  const rawTurnEn = pickVariant(pool.turnEn, hash, 5)(cleanThemeEn, cleanTitleEn);
+  const twistedTurn = applyLensTwistToTurn(rawTurnKo, rawTurnEn, lensTwist, cleanThemeKo, cleanThemeEn);
   const payoffDirKo = pickVariant(pool.payoffKo, hash, 9)(cleanThemeKo, cleanTitleKo);
   const payoffDirEn = pickVariant(pool.payoffEn, hash, 9)(cleanThemeEn, cleanTitleEn);
 
@@ -368,17 +417,11 @@ export function buildChallengeSparkPlan(params: {
   const hook2Index = ((hash >>> 7) ^ (safeSeed * 5 + 1)) >>> 0;
   const hook3Index = ((hash >>> 13) ^ (safeSeed * 7 + 2)) >>> 0;
 
-  const cutTones: readonly [string, string, string] = [
-    "var(--color-cool)",
-    mood.toneVar,
-    "var(--color-good)",
-  ];
-
-  const cuts: readonly [SparkCutBeat, SparkCutBeat, SparkCutBeat] = [
+  const baseThreeCuts: readonly [SparkCutBeat, SparkCutBeat, SparkCutBeat] = [
     {
       index: 1,
       stage: "setup",
-      stageLabelKo: "1컷 도입",
+      stageLabelKo: cutCount === 4 ? "1컷 기(도입)" : "1컷 도입",
       stageLabelEn: "Cut 1 · Setup",
       shotTagKo: camera.shotTagsKo[0],
       shotTagEn: camera.shotTagsEn[0],
@@ -387,27 +430,27 @@ export function buildChallengeSparkPlan(params: {
       visualDirectionEn: setupDirEn,
       dialogueHookKo: pool.hooksKo[0][hook1Index % pool.hooksKo[0].length] ?? "",
       dialogueHookEn: pool.hooksEn[0][hook1Index % pool.hooksEn[0].length] ?? "",
-      toneVar: cutTones[0],
+      toneVar: "var(--color-cool)",
     },
     {
-      index: 2,
+      index: cutCount === 4 ? 3 : 2,
       stage: "turn",
-      stageLabelKo: "2컷 전환",
-      stageLabelEn: "Cut 2 · Turn",
+      stageLabelKo: cutCount === 4 ? "3컷 전(반전)" : "2컷 전환",
+      stageLabelEn: cutCount === 4 ? "Cut 3 · Twist" : "Cut 2 · Turn",
       shotTagKo: camera.shotTagsKo[1],
       shotTagEn: camera.shotTagsEn[1],
       frameRatio: camera.frameRatios[1],
-      visualDirectionKo: turnDirKo,
-      visualDirectionEn: turnDirEn,
+      visualDirectionKo: twistedTurn.ko,
+      visualDirectionEn: twistedTurn.en,
       dialogueHookKo: pool.hooksKo[1][hook2Index % pool.hooksKo[1].length] ?? "",
       dialogueHookEn: pool.hooksEn[1][hook2Index % pool.hooksEn[1].length] ?? "",
-      toneVar: cutTones[1],
+      toneVar: mood.toneVar,
     },
     {
-      index: 3,
+      index: cutCount === 4 ? 4 : 3,
       stage: "payoff",
-      stageLabelKo: "3컷 여운·반전",
-      stageLabelEn: "Cut 3 · Payoff",
+      stageLabelKo: cutCount === 4 ? "4컷 결(클리프행어)" : "3컷 여운·반전",
+      stageLabelEn: cutCount === 4 ? "Cut 4 · Cliffhanger" : "Cut 3 · Payoff",
       shotTagKo: camera.shotTagsKo[2],
       shotTagEn: camera.shotTagsEn[2],
       frameRatio: camera.frameRatios[2],
@@ -415,14 +458,41 @@ export function buildChallengeSparkPlan(params: {
       visualDirectionEn: payoffDirEn,
       dialogueHookKo: pool.hooksKo[2][hook3Index % pool.hooksKo[2].length] ?? "",
       dialogueHookEn: pool.hooksEn[2][hook3Index % pool.hooksEn[2].length] ?? "",
-      toneVar: cutTones[2],
+      toneVar: "var(--color-good)",
     },
   ];
 
+  const cuts: readonly SparkCutBeat[] =
+    cutCount === 4
+      ? [
+          baseThreeCuts[0],
+          {
+            index: 2,
+            stage: "escalation",
+            stageLabelKo: "2컷 승(고조)",
+            stageLabelEn: "Cut 2 · Escalation",
+            shotTagKo: "미디엄 클로즈업 · 호흡 압축",
+            shotTagEn: "Medium close-up · rising beat",
+            frameRatio: "4:5",
+            visualDirectionKo: `‘${cleanThemeKo}’의 이상 징후가 한 뼘 더 가까워지며 인물의 선택 압박이 고조돼요.`,
+            visualDirectionEn: `Pull closer inside "${cleanThemeEn}" as subtle pressure tightens around the next choice.`,
+            dialogueHookKo: "“잠깐만, 방금 그거 다시 봐.”",
+            dialogueHookEn: "“Hold on—look at that again.”",
+            toneVar: "var(--color-warn)",
+          },
+          baseThreeCuts[1],
+          baseThreeCuts[2],
+        ]
+      : baseThreeCuts;
+
+  const twistSpec = SPARK_LENS_TWISTS.find((t) => t.id === lensTwist) ?? SPARK_LENS_TWISTS[0]!;
+  const twistMetaKo = lensTwist === "default" ? "" : ` · 관점: ${twistSpec.labelKo}`;
+  const twistMetaEn = lensTwist === "default" ? "" : ` · Angle: ${twistSpec.labelEn}`;
+
   const clipboardTextKo = [
-    `[챌린지 3컷 스파크] ${cleanTitleKo}`,
+    `[챌린지 ${cutCount}컷 스파크] ${cleanTitleKo}`,
     `주제: ${cleanThemeKo}`,
-    `분위기: ${mood.labelKo} · 카메라 구도: ${camera.labelKo} · 추천 컷 비율: ${camera.ratioLabelKo} (시드 #${safeSeed + 1})`,
+    `분위기: ${mood.labelKo} · 카메라 구도: ${camera.labelKo} · 추천 컷 비율: ${camera.ratioLabelKo}${twistMetaKo} (시드 #${safeSeed + 1})`,
     "",
     ...cuts.map(
       (cut) =>
@@ -431,9 +501,9 @@ export function buildChallengeSparkPlan(params: {
   ].join("\n");
 
   const clipboardTextEn = [
-    `[Challenge 3-Cut Spark] ${cleanTitleEn}`,
+    `[Challenge ${cutCount}-Cut Spark] ${cleanTitleEn}`,
     `Theme: ${cleanThemeEn}`,
-    `Mood: ${mood.labelEn} · Camera: ${camera.labelEn} · Ratio: ${camera.ratioLabelEn} (Seed #${safeSeed + 1})`,
+    `Mood: ${mood.labelEn} · Camera: ${camera.labelEn} · Ratio: ${camera.ratioLabelEn}${twistMetaEn} (Seed #${safeSeed + 1})`,
     "",
     ...cuts.map(
       (cut) =>
@@ -447,6 +517,8 @@ export function buildChallengeSparkPlan(params: {
     challengeTheme: cleanThemeKo,
     mood,
     camera,
+    cutCount,
+    lensTwist,
     seed: safeSeed,
     ratioLabelKo: camera.ratioLabelKo,
     ratioLabelEn: camera.ratioLabelEn,
@@ -458,7 +530,7 @@ export function buildChallengeSparkPlan(params: {
 }
 
 /**
- * 주간 챌린지 3컷 스파크(`ChallengeSparkPlan`)를 `@generate-fresh-ideas` 14렌즈 리믹스 파이프라인의
+ * 주간 챌린지 스파크(`ChallengeSparkPlan`)를 `@generate-fresh-ideas` 14렌즈 리믹스 파이프라인의
  * 표준 입력 소스(`article` 규격)로 무손실 변환한다.
  */
 export function buildFreshIdeasSourceFromChallengeSpark(plan: ChallengeSparkPlan): {

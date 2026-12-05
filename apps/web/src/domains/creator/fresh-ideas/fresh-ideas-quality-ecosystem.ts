@@ -12,6 +12,15 @@ import {
   type FreshIdeaLensCardV2,
 } from "./fresh-ideas-lenses-engine";
 
+export type SerializedSeriesCountOption = 3 | 5;
+
+export type EcosystemSkillHandoffTarget =
+  | "match-my-writing-style"
+  | "get-more-perspectives"
+  | "prep-for-meetings"
+  | "focus-my-energy"
+  | "series-curriculum";
+
 export interface QualitySafetyViolation {
   readonly code:
     | "UNSLOP_EMOJI"
@@ -115,19 +124,8 @@ const REGULATED_UNSAFE_RE = /(?:처방약\s*임의\s*중단|탈세\s*방법|무�
 const MECHANICAL_PARTICLE_RE = /(?:이\(가\)|을\(를\)|은\(는\)|과\(와\)|로\(으로\)|\(으\)로)/;
 
 const GENERIC_STOP_WORDS = new Set([
-  "우리가",
-  "모두가",
-  "중요한",
-  "이유는",
-  "방법은",
-  "성공하는",
-  "더나은",
-  "진짜",
-  "핵심",
-  "본질",
-  "결국",
-  "생각",
-  "이야기",
+  "우리가", "모두가", "중요한", "이유는", "방법은", "성공하는", "더나은",
+  "진짜", "핵심", "본질", "결국", "생각", "이야기",
 ]);
 
 export function evaluateSubjectSwapSpecificity(
@@ -240,9 +238,6 @@ function hasHapsyoEndingInLine(text: string): boolean {
   return false;
 }
 
-/**
- * 잠긴 한국어 종결어미(`haera`/`haeyo`/`hapsyo`)와 충돌하는 본문 종결 혼용 여부를 판별한다 (REQ-066).
- */
 export function detectKoreanRegisterDrift(
   draftText: string,
   expectedRegister: KoreanSpeechRegister,
@@ -426,10 +421,6 @@ export function fuseTwoLensAngles(
   });
 }
 
-/**
- * Mode C `40/60` 하이브리드 결합 결과를 Mode B 10종 채널 초안·스트리밍·3/4컷 실제 접합 콘티로
- * 즉시 승격 가능한 1급 `FreshIdeaLensCardV2` 객체로 변환한다 (REQ-096).
- */
 export function buildHybridFusedLensCard(
   lensA: FreshIdeaLensCardV2,
   lensB: FreshIdeaLensCardV2,
@@ -472,6 +463,27 @@ export function buildHybridFusedLensCard(
 
 export const synthesizeHybridLensCard = buildHybridFusedLensCard;
 
+export function serializeEcosystemHandoffPrompt(
+  bundle: ModeCEcosystemBundle,
+  target: EcosystemSkillHandoffTarget,
+  options?: { readonly deidentify?: boolean },
+): string {
+  const raw =
+    target === "series-curriculum"
+      ? [
+          `# ${bundle.googleDocExportPayload.titleKo} (${bundle.serializedSeries.length}부작 연재 기획)`,
+          ...bundle.serializedSeries.map((ep) => `${ep.partNumber}. ${ep.episodeTitleKo}\n   - ${ep.cliffhangerBridgeKo}`),
+        ].join("\n")
+      : target === "match-my-writing-style"
+        ? `@match-my-writing-style 다음 초안을 내 평소 보낸 메일·문서 문체 호흡으로 다듬어줘:\n\n${bundle.osmuPackage.linkedInFeedCut.bodySectionsKo.join("\n\n")}`
+        : target === "get-more-perspectives"
+          ? `@get-more-perspectives ${bundle.stressTestAdvisorPromptKo}\n\n핵심 논지:\n${bundle.hybridFusion.mergedDraftKo}`
+          : target === "prep-for-meetings"
+            ? `@prep-for-meetings ${bundle.meetingAgendaBriefKo}\n\n사전 공유 초안:\n${bundle.osmuPackage.linkedInFeedCut.headlineVariants.directThesisKo}`
+            : `@focus-my-energy ${bundle.energyTaggingSummaryKo}`;
+  return options?.deidentify ? deidentifyInternalDraftText(raw) : raw;
+}
+
 export function runFreshIdeasModeCWorkflow(params: {
   readonly sourceTitle: string;
   readonly sourceUrl?: string;
@@ -482,6 +494,7 @@ export function runFreshIdeasModeCWorkflow(params: {
   readonly preferredChannel?: TargetChannelId;
   readonly register?: KoreanSpeechRegister;
   readonly bridgeForeignSourceToKorea?: boolean;
+  readonly seriesEpisodeCount?: SerializedSeriesCountOption;
   readonly dateIso?: string;
 }): ModeCEcosystemBundle {
   const {
@@ -494,6 +507,7 @@ export function runFreshIdeasModeCWorkflow(params: {
     preferredChannel = "linkedin-kr",
     register,
     bridgeForeignSourceToKorea = false,
+    seriesEpisodeCount = 5,
     dateIso = new Date().toISOString().slice(0, 10),
   } = params;
 
@@ -543,19 +557,25 @@ export function runFreshIdeasModeCWorkflow(params: {
     })),
   );
 
-  const seriesOrder: readonly FreshIdeaLensCardV2["id"][] = [
-    "contrarian-take",
-    "personal-story-hook",
-    "data-evidence-angle",
-    "what-they-missed",
-    "practical-playbook",
-  ];
+  const seriesOrder: readonly FreshIdeaLensCardV2["id"][] =
+    seriesEpisodeCount === 3
+      ? ["contrarian-take", "data-evidence-angle", "practical-playbook"]
+      : [
+          "contrarian-take",
+          "personal-story-hook",
+          "data-evidence-angle",
+          "what-they-missed",
+          "practical-playbook",
+        ];
   const orderedForSeries = seriesOrder
     .map((id) => lenses.find((l) => l.id === id))
     .filter((item): item is FreshIdeaLensCardV2 => Boolean(item));
   const extraExtended = lenses.filter((l) => !seriesOrder.includes(l.id));
   const combinedSeries = [...orderedForSeries, ...extraExtended];
-  const finalSeriesPool = combinedSeries.length >= 3 ? combinedSeries.slice(0, 5) : lenses.slice(0, 5);
+  const finalSeriesPool =
+    combinedSeries.length >= seriesEpisodeCount
+      ? combinedSeries.slice(0, seriesEpisodeCount)
+      : lenses.slice(0, seriesEpisodeCount);
 
   const serializedSeries: readonly SerializedSeriesEpisode[] = Object.freeze(
     finalSeriesPool.map((lens, idx) => ({
