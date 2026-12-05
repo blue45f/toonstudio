@@ -170,3 +170,219 @@ describe("가상 공간 로컬 Yjs 작업 사본", () => {
     expect(localStorage.getItem(roomKey)).toBeNull();
   });
 });
+
+describe("가상 공간 멀티피어(DirectPort) 및 멀티탭(BroadcastChannel) 실시간 Yjs 수렴", () => {
+  function createInMemoryDirectMesh() {
+    type Listener = (sender: { sessionId: string; displayName: string; role: "editor" }, payload: string) => void;
+    const peers = new Map<string, { participant: { sessionId: string; displayName: string; role: "editor" }; listeners: Set<Listener> }>();
+    const connect = (sessionId: string, displayName: string) => {
+      const participant = { sessionId, displayName, role: "editor" as const };
+      const listeners = new Set<Listener>();
+      peers.set(sessionId, { participant, listeners });
+      return {
+        getPeers: () => [...peers.values()].map((entry) => entry.participant),
+        send: (targetSessionId: string, payload: string) => {
+          const target = peers.get(targetSessionId);
+          if (!target) return false;
+          for (const fn of target.listeners) fn(participant, payload);
+          return true;
+        },
+        subscribe: (listener: Listener) => {
+          listeners.add(listener);
+          return () => { listeners.delete(listener); };
+        },
+      };
+    };
+    return { connect };
+  }
+
+  it("DirectPort(WebSocket/WebRTC) 원격 피어가 뒤늦게 입장해도 상태벡터 핸드셰이크로 기존 컷 인계와 검수 핀을 즉시 동기화한다", () => {
+    const mesh = createInMemoryDirectMesh();
+    const portA = mesh.connect("peer-a", "선화작가");
+    const { result: hookA } = renderHook(() =>
+      useVirtualSpaceYjsDoc({
+        scopeId: "work-live:hq",
+        selfSessionId: "peer-a",
+        selfDisplayName: "선화작가",
+        personal: false,
+        signedIn: true,
+        directPort: portA,
+        canEdit: true,
+      }),
+    );
+
+    act(() => {
+      hookA.current.createCutHandoff({
+        episodeLabel: "EP.12",
+        cutLabel: "#18",
+        fromStage: "line",
+        toStage: "color",
+        note: "선화 완료, 밑색 부탁해요",
+        urgent: true,
+      });
+      hookA.current.addReviewPin({
+        cutId: "EP.12-#18",
+        x: 0.42,
+        y: 0.68,
+        comment: "어깨 명암 경계 확인",
+      });
+    });
+
+    // 다른 기기·브라우저에서 접속하는 원격 피어를 모사하기 위해 localStorage를 비운 뒤 연결한다.
+    localStorage.clear();
+    const portB = mesh.connect("peer-b", "채색어시");
+    const { result: hookB } = renderHook(() =>
+      useVirtualSpaceYjsDoc({
+        scopeId: "work-live:hq",
+        selfSessionId: "peer-b",
+        selfDisplayName: "채색어시",
+        personal: false,
+        signedIn: true,
+        directPort: portB,
+        canEdit: true,
+      }),
+    );
+
+    expect(hookB.current.state.cutHandoffs).toHaveLength(1);
+    expect(hookB.current.state.cutHandoffs?.[0]).toMatchObject({
+      episodeLabel: "EP.12",
+      cutLabel: "#18",
+      fromStage: "line",
+      toStage: "color",
+      urgent: true,
+    });
+    expect(hookB.current.state.reviewPins).toHaveLength(1);
+    expect(hookB.current.state.reviewPins[0]?.comment).toBe("어깨 명암 경계 확인");
+  });
+
+  it("DirectPort 두 피어 간 컷 인계 등록·수락·공정 완료·완료 정리가 양방향 실시간 수렴한다", () => {
+    const mesh = createInMemoryDirectMesh();
+    const portA = mesh.connect("peer-a", "선화작가");
+    const portB = mesh.connect("peer-b", "PD검수");
+
+    const { result: hookA } = renderHook(() =>
+      useVirtualSpaceYjsDoc({
+        scopeId: "work-live:episode-12",
+        selfSessionId: "peer-a",
+        selfDisplayName: "선화작가",
+        personal: false,
+        signedIn: true,
+        directPort: portA,
+        canEdit: true,
+      }),
+    );
+    localStorage.clear();
+    const { result: hookB } = renderHook(() =>
+      useVirtualSpaceYjsDoc({
+        scopeId: "work-live:episode-12",
+        selfSessionId: "peer-b",
+        selfDisplayName: "PD검수",
+        personal: false,
+        signedIn: true,
+        directPort: portB,
+        canEdit: true,
+      }),
+    );
+
+    act(() => {
+      hookA.current.createCutHandoff({
+        episodeLabel: "EP.12",
+        cutLabel: "#21",
+        fromStage: "lettering",
+        toStage: "review",
+        note: "식자 배치 완료",
+      });
+    });
+
+    const handoffId = hookB.current.state.cutHandoffs?.[0]?.id;
+    expect(handoffId).toBeTruthy();
+
+    act(() => {
+      hookB.current.acceptCutHandoff(handoffId!);
+    });
+    expect(hookA.current.state.cutHandoffs?.[0]?.assigneeName).toBe("PD검수");
+    expect(hookA.current.state.cutHandoffs?.[0]?.status).toBe("in-progress");
+
+    act(() => {
+      hookB.current.advanceCutHandoff(handoffId!);
+    });
+    expect(hookA.current.state.cutHandoffs?.[0]?.status).toBe("done");
+
+    act(() => {
+      hookB.current.clearCompletedCutHandoffs();
+    });
+    expect(hookA.current.state.cutHandoffs).toEqual([]);
+    expect(hookB.current.state.cutHandoffs).toEqual([]);
+  });
+
+  it("BroadcastChannel 멀티 탭 환경에서 컷 인계 등록·수락·완료 정리가 탭 간 즉시 동기화된다", () => {
+    const channels = new Map<string, Set<MockBroadcastChannel>>();
+    class MockBroadcastChannel {
+      readonly name: string;
+      private readonly listeners = new Set<(event: MessageEvent<unknown>) => void>();
+      constructor(name: string) {
+        this.name = name;
+        if (!channels.has(name)) channels.set(name, new Set());
+        channels.get(name)!.add(this);
+      }
+      addEventListener(type: string, fn: (event: MessageEvent<unknown>) => void) {
+        if (type === "message") this.listeners.add(fn);
+      }
+      removeEventListener(type: string, fn: (event: MessageEvent<unknown>) => void) {
+        if (type === "message") this.listeners.delete(fn);
+      }
+      postMessage(data: unknown) {
+        for (const peer of channels.get(this.name) ?? []) {
+          if (peer === this) continue;
+          for (const fn of peer.listeners) {
+            fn({ data } as MessageEvent<unknown>);
+          }
+        }
+      }
+      close() {
+        channels.get(this.name)?.delete(this);
+        this.listeners.clear();
+      }
+    }
+    vi.stubGlobal("BroadcastChannel", MockBroadcastChannel);
+
+    const { result: tabA } = renderHook(() =>
+      useVirtualSpaceYjsDoc({
+        scopeId: "solo-atelier",
+        selfSessionId: "tab-a",
+        selfDisplayName: "작가탭A",
+        personal: true,
+        signedIn: false,
+        canEdit: true,
+      }),
+    );
+    const { result: tabB } = renderHook(() =>
+      useVirtualSpaceYjsDoc({
+        scopeId: "solo-atelier",
+        selfSessionId: "tab-b",
+        selfDisplayName: "작가탭B",
+        personal: true,
+        signedIn: false,
+        canEdit: true,
+      }),
+    );
+
+    act(() => {
+      tabA.current.createCutHandoff({
+        episodeLabel: "EP.05",
+        cutLabel: "#09",
+        fromStage: "review",
+        toStage: "done",
+        urgent: true,
+      });
+    });
+
+    expect(tabB.current.state.cutHandoffs).toHaveLength(1);
+    expect(tabB.current.state.cutHandoffs?.[0]?.cutLabel).toBe("#09");
+
+    act(() => {
+      tabB.current.clearCompletedCutHandoffs();
+    });
+    expect(tabA.current.state.cutHandoffs).toEqual([]);
+  });
+});

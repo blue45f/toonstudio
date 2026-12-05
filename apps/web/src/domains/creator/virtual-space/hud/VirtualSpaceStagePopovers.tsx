@@ -1,9 +1,10 @@
-import { PenTool, Presentation, StickyNote, X } from "lucide-react";
+import { ArrowRightLeft, PenTool, Presentation, StickyNote, X } from "lucide-react";
 import { Suspense, useEffect } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { StudioVirtualSpaceActionSheet } from "../StudioVirtualSpaceActionSheet";
+import { StudioVirtualSpaceCutHandoffBoard } from "../StudioVirtualSpaceCutHandoffBoard";
 import { StudioVirtualSpaceAppEmbedPanel } from "../StudioVirtualSpaceAppEmbedPanel";
 import { StudioVirtualSpaceDirectory } from "../StudioVirtualSpaceDirectory";
 import { StudioVirtualSpaceNpcDialoguePanel, type StudioNpcDialogueAction } from "../StudioVirtualSpaceNpcDialoguePanel";
@@ -42,7 +43,7 @@ import {
   StudioVirtualSpaceWhiteboard,
 } from "./space-lazy-panels";
 
-export type SoloBoardTab = "whiteboard" | "stickies" | "annotation";
+export type SoloBoardTab = "whiteboard" | "stickies" | "annotation" | "handoffs";
 
 export interface VirtualSpaceStagePopoversProps {
   readonly projectId: string;
@@ -118,6 +119,7 @@ export interface VirtualSpaceStagePopoversProps {
 
 export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps) {
   const bt = useBilingual("VirtualSpaceStagePopovers");
+  const en = typeof document !== "undefined" && Boolean(document.documentElement.lang?.toLowerCase().startsWith("en"));
   const {
     projectId, personal, touch, worldReady, authoringMode, builtinKind, stageKind, artStyle,
     worldManifest, roomById, locationZoneRoomId, snapshot, chatSnapshot, chatOpen, setChatOpen,
@@ -176,7 +178,8 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
               note: intent.note,
               urgent: intent.urgent,
             });
-            setPanel("today");
+            if (personal) setSoloBoardOpen("handoffs");
+            else setPanel("today");
           } : undefined}
         />
       ) : null}
@@ -269,7 +272,9 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
                 ? bt("공유 화이트보드", "Whiteboard")
                 : soloBoardOpen === "annotation"
                   ? bt("실시간 주석 보드", "Live annotation board")
-                  : bt("포스트잇 칸반", "Sticky notes")
+                  : soloBoardOpen === "handoffs"
+                    ? (en ? "Cut Handoff Board" : "컷 인계 보드")
+                    : bt("포스트잇 칸반", "Sticky notes")
             }
             data-space-interactive="true"
             className="flex h-[min(78dvh,680px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-panel p-4 shadow-2xl"
@@ -281,7 +286,9 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
                     ? bt("공유 화이트보드", "Whiteboard")
                     : soloBoardOpen === "annotation"
                       ? bt("실시간 주석 보드", "Live annotation board")
-                      : bt("포스트잇 칸반", "Sticky notes")}
+                      : soloBoardOpen === "handoffs"
+                        ? (en ? "Cut Handoff Board" : "컷 인계 보드")
+                        : bt("포스트잇 칸반", "Sticky notes")}
                 </h2>
                 <div role="tablist" aria-label={bt("보드 전환", "Switch board")} className="flex flex-wrap items-center gap-1">
                   <button
@@ -314,6 +321,16 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
                   >
                     <Presentation size={13} aria-hidden />{bt("실시간 주석", "Live annotation")}
                   </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    data-testid="solo-board-tab-handoffs"
+                    aria-selected={soloBoardOpen === "handoffs"}
+                    onClick={() => setSoloBoardOpen("handoffs")}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold ${soloBoardOpen === "handoffs" ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:text-fg"}`}
+                  >
+                    <ArrowRightLeft size={13} aria-hidden />{en ? "Cut handoffs" : "컷 인계"}
+                  </button>
                 </div>
               </div>
               <button
@@ -336,6 +353,32 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
                     onNote={yjsSpace.addBoardNote}
                     onRemove={yjsSpace.removeBoardEntity}
                     onClearOwn={yjsSpace.clearOwnBoardEntities}
+                  />
+                ) : soloBoardOpen === "handoffs" ? (
+                  <StudioVirtualSpaceCutHandoffBoard
+                    cutHandoffs={yjsSpace.state.cutHandoffs ?? []}
+                    reviewPins={yjsSpace.state.reviewPins}
+                    canEdit={permissions.canUseBoard}
+                    selfDisplayName={localName}
+                    onCreateHandoff={yjsSpace.createCutHandoff}
+                    onAcceptHandoff={yjsSpace.acceptCutHandoff}
+                    onAdvanceHandoff={yjsSpace.advanceCutHandoff}
+                    onRemoveHandoff={yjsSpace.removeCutHandoff}
+                    onClearCompleted={yjsSpace.clearCompletedCutHandoffs}
+                    onToggleReviewPin={yjsSpace.toggleReviewPinResolved}
+                    onMoveToRoom={(roomId) => {
+                      setSoloBoardOpen(null);
+                      const spawn = worldManifest.spawns.find((s) => s.id === roomId)?.point;
+                      const room = roomById.get(roomId);
+                      if (spawn) quickTravelTo(spawn);
+                      else if (room) quickTravelTo({ x: room.x + room.width / 2, y: room.y + room.height / 2 });
+                      engineBridge.focusWorld();
+                    }}
+                    onShareToChat={(msg) => {
+                      sendSpaceChat("all", msg);
+                      setSoloBoardOpen(null);
+                      setChatOpen(true);
+                    }}
                   />
                 ) : soloBoardOpen === "annotation" ? (
                   <StudioVirtualSpaceLiveAnnotationPanel

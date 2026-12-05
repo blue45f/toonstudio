@@ -262,26 +262,100 @@ export function useVirtualSpaceYjsDoc(input: {
       }
     };
 
+    const replyToStateVector = (
+      remoteSvBase64: string,
+      replyWanted: boolean,
+      emitPacket: (payload: Record<string, unknown>) => void,
+    ) => {
+      const remoteSv = decodeYjsUpdateBase64(remoteSvBase64);
+      if (!remoteSv) return;
+      const diff = Y.encodeStateAsUpdate(doc, remoteSv);
+      const hasMissingUpdates = diff.byteLength > 2;
+      if (!hasMissingUpdates && !replyWanted) return;
+      const payload: Record<string, unknown> = {
+        wire: VIRTUAL_SPACE_YJS_WIRE,
+        scopeId: input.scopeId,
+      };
+      if (hasMissingUpdates) {
+        const encodedDiff = encodeYjsUpdateBase64(diff);
+        if (encodedDiff.length <= 44_000) payload.update = encodedDiff;
+      }
+      if (replyWanted) {
+        payload.stateVector = encodeYjsUpdateBase64(Y.encodeStateVector(doc));
+        payload.replyWanted = false;
+      }
+      if (payload.update !== undefined || payload.stateVector !== undefined) {
+        emitPacket(payload);
+      }
+    };
+
     doc.on("update", persistAndBroadcast);
 
     const onBroadcast = (event: MessageEvent<unknown>) => {
-      const msg = event.data as { readonly wire?: unknown; readonly update?: unknown } | null;
-      if (!msg || msg.wire !== VIRTUAL_SPACE_YJS_WIRE || typeof msg.update !== "string") return;
-      const bytes = decodeYjsUpdateBase64(msg.update);
-      if (bytes) Y.applyUpdate(doc, bytes, "broadcast");
+      const msg = event.data as {
+        readonly wire?: unknown;
+        readonly update?: unknown;
+        readonly stateVector?: unknown;
+        readonly replyWanted?: unknown;
+      } | null;
+      if (!msg || msg.wire !== VIRTUAL_SPACE_YJS_WIRE) return;
+      if (typeof msg.update === "string") {
+        const bytes = decodeYjsUpdateBase64(msg.update);
+        if (bytes) Y.applyUpdate(doc, bytes, "broadcast");
+      }
+      if (typeof msg.stateVector === "string") {
+        replyToStateVector(msg.stateVector, msg.replyWanted === true, (payload) => {
+          channel?.postMessage(payload);
+        });
+      }
     };
     channel?.addEventListener("message", onBroadcast);
 
-    const unsubDirect = input.directPort?.subscribe((_sender, raw) => {
+    const unsubDirect = input.directPort?.subscribe((sender, raw) => {
       try {
-        const parsed = JSON.parse(raw) as { readonly wire?: unknown; readonly scopeId?: unknown; readonly update?: unknown };
-        if (parsed.wire !== VIRTUAL_SPACE_YJS_WIRE || parsed.scopeId !== input.scopeId || typeof parsed.update !== "string") return;
-        const bytes = decodeYjsUpdateBase64(parsed.update);
-        if (bytes) Y.applyUpdate(doc, bytes, "remote");
+        const parsed = JSON.parse(raw) as {
+          readonly wire?: unknown;
+          readonly scopeId?: unknown;
+          readonly update?: unknown;
+          readonly stateVector?: unknown;
+          readonly replyWanted?: unknown;
+        };
+        if (parsed.wire !== VIRTUAL_SPACE_YJS_WIRE || parsed.scopeId !== input.scopeId) return;
+        if (typeof parsed.update === "string") {
+          const bytes = decodeYjsUpdateBase64(parsed.update);
+          if (bytes) Y.applyUpdate(doc, bytes, "remote");
+        }
+        if (typeof parsed.stateVector === "string" && input.directPort && sender.sessionId !== input.selfSessionId) {
+          replyToStateVector(parsed.stateVector, parsed.replyWanted === true, (payload) => {
+            const serialized = JSON.stringify(payload);
+            if (serialized.length <= 44_000) {
+              input.directPort?.send(sender.sessionId, serialized);
+            }
+          });
+        }
       } catch {
         // Ignore non-Yjs direct packets.
       }
     });
+
+    const initialSv = encodeYjsUpdateBase64(Y.encodeStateVector(doc));
+    const helloPayload = {
+      wire: VIRTUAL_SPACE_YJS_WIRE,
+      scopeId: input.scopeId,
+      stateVector: initialSv,
+      replyWanted: true,
+    };
+    channel?.postMessage(helloPayload);
+    if (input.directPort) {
+      const serializedHello = JSON.stringify(helloPayload);
+      if (serializedHello.length <= 44_000) {
+        for (const peer of input.directPort.getPeers()) {
+          if (peer.sessionId !== input.selfSessionId) {
+            input.directPort.send(peer.sessionId, serializedHello);
+          }
+        }
+      }
+    }
 
     setState(readSnapshotFromDoc(doc, Boolean(input.directPort)));
 
