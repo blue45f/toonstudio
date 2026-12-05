@@ -29,7 +29,7 @@ import {
   writeClipboardFallback,
   type StudioClipboardPayload,
 } from "./studio-page-meta";
-import { readOsClipboardImageFile } from "./studio-os-clipboard-image";
+import { readOsClipboardImageFile } from "./clipboard/studio-os-clipboard-image";
 import { withShotTag } from "./studio-panel-shot-tags";
 
 import type { AnimationTimelineDoc } from "./studio-anim-tracks";
