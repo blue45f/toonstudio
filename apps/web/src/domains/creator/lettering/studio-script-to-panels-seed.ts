@@ -2,9 +2,15 @@
  * 대본(`[컷 N]` 마커 파싱) -> 컷·말풍선·대사 양방향 시드 + 전 페이지 검색·치환 헬퍼.
  *
  * Plotr의 대본->글콘티 분할·대사 양방향 동기화와 스토리 에디터의 전 페이지 검색·치환,
- * 그리고 Konva 2D 뷰포트 말풍선 꼬리 자동 스냅 기하(`tailDirection`/`tailXRatio`/`tailHeight`/`tailAnchorPoint`)를
+ * 그리고 Konva 2D 뷰포트 말풍선 단일·합창 다중 꼬리 자동 스냅 기하(`tailDirection`/`extraTails`/`tailAnchorPoint`)를
  * 단일 순수 모듈(DOM/Konva 무의존)로 제공한다.
  */
+import {
+  computeMultiSpeakerBubbleTails,
+  inferMultiSpeakerAnchorPoints,
+  parseMultiSpeakerNames,
+} from "./studio-bubble-multitail-reflow-sync";
+import type { BubbleTailSpec } from "./studio-bubble-path";
 import {
   computeKonvaViewportBubbleTailSnap,
   inferPanelSpeakerAnchorPoint,
@@ -63,6 +69,7 @@ export interface ScriptPanelSeedBinding {
     readonly seededTailDirection?: "bottom" | "top" | "left" | "right";
     readonly seededTailXRatio?: number;
     readonly seededTailHeight?: number;
+    readonly seededExtraTailCount?: number;
   }[];
 }
 
@@ -246,7 +253,8 @@ export function parseWebtoonScript(scriptText: string): ParsedScriptDocument {
 
 /**
  * 파싱된 대본을 세로 웹툰 컷(frame)과 Konva 2D 호환 말풍선(bubble/text) 요소 묶음으로 시드한다.
- * 대사 말풍선은 컷 구도·화자 프리셋에 맞춰 화자 입 좌표(`tailAnchorPoint`)와 꼬리 방향(`tailDirection`, `tailXRatio`, `tailHeight`)이 자동 스냅된다.
+ * 단일 화자는 주 꼬리 스냅, 다중 화자(`민수·서연`, `민수 & 서연`, `합창` 또는 `chorus-dual` 프리셋)는
+ * `extraTails`(최대 3갈래)가 자동 분기 스냅된다.
  */
 export function seedPanelsFromScript(
   scriptText: string,
@@ -309,6 +317,7 @@ export function seedPanelsFromScript(
         seededTailDirection?: "bottom" | "top" | "left" | "right";
         seededTailXRatio?: number;
         seededTailHeight?: number;
+        seededExtraTailCount?: number;
       }[] = [];
 
       const bubbleWidth = Math.min(340, Math.round(panelWidth * 0.56));
@@ -320,8 +329,10 @@ export function seedPanelsFromScript(
 
       cut.dialogues.forEach((dialogue, index) => {
         const elementId = `${pageId}-dlg-${cut.cutNumber}-${index + 1}`;
+        const multiSpeakers = parseMultiSpeakerNames(dialogue.speaker);
+        const isChorus = multiSpeakers.length >= 2 || cutPreset === "chorus-dual";
         let speakerSlot = index;
-        if (dialogue.speaker) {
+        if (dialogue.speaker && !isChorus) {
           const existing = speakerSlotByName.get(dialogue.speaker);
           if (existing !== undefined) {
             speakerSlot = existing;
@@ -349,7 +360,7 @@ export function seedPanelsFromScript(
                 : anchor.tailSide === "right";
 
         const bx =
-          cutPreset === "center-closeup"
+          isChorus || cutPreset === "center-closeup"
             ? Math.round(sideMarginPx + (panelWidth - bubbleWidth) * 0.5)
             : alignRight
               ? sideMarginPx + panelWidth - bubbleWidth - 28
@@ -382,19 +393,26 @@ export function seedPanelsFromScript(
             seededY: by,
           });
         } else {
-          const tailSnap = computeKonvaViewportBubbleTailSnap({
-            bubble: {
-              x: bx,
-              y: by,
-              width: bubbleWidth,
-              height: bubbleHeight,
-              rotation: 0,
-              tail: anchor.tailSide,
-            },
-            targetPoint: { x: anchor.x, y: anchor.y },
-            panel: frameRect,
-            canvasWidth,
-          });
+          const multiSnap = isChorus
+            ? computeMultiSpeakerBubbleTails({
+                bubble: { x: bx, y: by, width: bubbleWidth, height: bubbleHeight, rotation: 0, tail: "left" },
+                speakerTargets: inferMultiSpeakerAnchorPoints({
+                  frame: frameRect,
+                  speakerCount: Math.max(2, multiSpeakers.length),
+                  dialogueIndex: index,
+                }).map((pt, sIdx) => ({ label: multiSpeakers[sIdx], point: pt })),
+                panel: frameRect,
+                canvasWidth,
+              })
+            : null;
+          const tailSnap =
+            multiSnap ??
+            computeKonvaViewportBubbleTailSnap({
+              bubble: { x: bx, y: by, width: bubbleWidth, height: bubbleHeight, rotation: 0, tail: anchor.tailSide },
+              targetPoint: { x: anchor.x, y: anchor.y },
+              panel: frameRect,
+              canvasWidth,
+            });
 
           elements.push({
             id: elementId,
@@ -414,6 +432,9 @@ export function seedPanelsFromScript(
             tailDirection: tailSnap?.tailDirection ?? "bottom",
             tailXRatio: tailSnap?.tailXRatio ?? 0.35,
             tailHeight: tailSnap?.tailHeight ?? 30,
+            ...(multiSnap && multiSnap.extraTails.length > 0
+              ? { extraTails: multiSnap.extraTails, extraTailAnchorPoints: multiSnap.extraTailAnchorPoints }
+              : {}),
             tailAnchorPoint: tailSnap?.tailAnchorPoint ?? { x: anchor.x, y: anchor.y },
             text: dialogue.text,
           });
@@ -430,6 +451,9 @@ export function seedPanelsFromScript(
             seededTailDirection: tailSnap?.tailDirection,
             seededTailXRatio: tailSnap?.tailXRatio,
             seededTailHeight: tailSnap?.tailHeight,
+            ...(multiSnap && multiSnap.extraTails.length > 0
+              ? { seededExtraTailCount: multiSnap.extraTails.length }
+              : {}),
           });
         }
         totalDialogueCount += 1;
@@ -526,16 +550,23 @@ interface PreservedCanvasBubbleOverride {
   readonly text?: string;
   readonly x?: number;
   readonly y?: number;
+  readonly width?: number;
+  readonly height?: number;
+  readonly fontSize?: number;
+  readonly vertical?: boolean;
   readonly tail?: "left" | "right" | "none";
   readonly tailDirection?: "bottom" | "top" | "left" | "right";
   readonly tailXRatio?: number;
   readonly tailHeight?: number;
+  readonly extraTails?: BubbleTailSpec[];
   readonly tailAnchorId?: string;
   readonly tailAnchorPoint?: { x: number; y: number };
+  readonly extraTailAnchorIds?: readonly string[];
+  readonly extraTailAnchorPoints?: readonly { x: number; y: number }[];
 }
 
 /**
- * 대본을 다시 시드하더라도 캔버스에서 작가가 직접 고친 대사 텍스트와 말풍선 위치·꼬리 방향은 덮어쓰지 않고 보존한다.
+ * 대본을 다시 시드하더라도 캔버스에서 작가가 직접 고친 대사 텍스트와 말풍선 위치·크기·다중 꼬리 방향은 덮어쓰지 않고 보존한다.
  */
 export function reconcileScriptWithCanvasEdits(
   previousSeed: SeededScriptCanvasResult,
@@ -563,25 +594,39 @@ export function reconcileScriptWithCanvasEdits(
       const textChanged = live.text !== undefined && live.text !== dialogue.seededText;
       const posChanged =
         (live.x !== undefined && live.x !== dialogue.seededX) ||
-        (live.y !== undefined && live.y !== dialogue.seededY);
+        (live.y !== undefined && live.y !== dialogue.seededY) ||
+        live.vertical === true;
       const tailChanged =
         (live.tailDirection !== undefined && live.tailDirection !== dialogue.seededTailDirection) ||
         (live.tailXRatio !== undefined && live.tailXRatio !== dialogue.seededTailXRatio) ||
         (live.tailHeight !== undefined && live.tailHeight !== dialogue.seededTailHeight) ||
+        (live.extraTails?.length ?? 0) !== (dialogue.seededExtraTailCount ?? 0) ||
         live.tailAnchorId !== undefined;
 
       if (textChanged || posChanged || tailChanged) {
         manualEditByLineId.set(dialogue.lineId, {
           ...(textChanged ? { text: live.text } : {}),
-          ...(posChanged ? { x: live.x, y: live.y } : {}),
+          ...(posChanged
+            ? {
+                x: live.x,
+                y: live.y,
+                width: live.width,
+                height: live.height,
+                fontSize: live.fontSize,
+                vertical: live.vertical,
+              }
+            : {}),
           ...(tailChanged
             ? {
                 tail: live.tail,
                 tailDirection: live.tailDirection,
                 tailXRatio: live.tailXRatio,
                 tailHeight: live.tailHeight,
+                extraTails: live.extraTails,
                 tailAnchorId: live.tailAnchorId,
                 tailAnchorPoint: live.tailAnchorPoint,
+                extraTailAnchorIds: live.extraTailAnchorIds,
+                extraTailAnchorPoints: live.extraTailAnchorPoints,
               }
             : {}),
         });
@@ -615,14 +660,19 @@ export function reconcileScriptWithCanvasEdits(
         ...(override.text !== undefined ? { text: override.text } : {}),
         ...(override.x !== undefined ? { x: override.x } : {}),
         ...(override.y !== undefined ? { y: override.y } : {}),
+        ...(override.width !== undefined ? { width: override.width } : {}),
+        ...(override.height !== undefined ? { height: override.height } : {}),
+        ...(override.fontSize !== undefined ? { fontSize: override.fontSize } : {}),
+        ...(override.vertical !== undefined ? { vertical: override.vertical } : {}),
         ...(override.tail !== undefined ? { tail: override.tail } : {}),
         ...(override.tailDirection !== undefined ? { tailDirection: override.tailDirection } : {}),
         ...(override.tailXRatio !== undefined ? { tailXRatio: override.tailXRatio } : {}),
         ...(override.tailHeight !== undefined ? { tailHeight: override.tailHeight } : {}),
+        ...(override.extraTails !== undefined ? { extraTails: override.extraTails } : {}),
         ...(override.tailAnchorId !== undefined ? { tailAnchorId: override.tailAnchorId } : {}),
-        ...(override.tailAnchorPoint !== undefined
-          ? { tailAnchorPoint: override.tailAnchorPoint }
-          : {}),
+        ...(override.tailAnchorPoint !== undefined ? { tailAnchorPoint: override.tailAnchorPoint } : {}),
+        ...(override.extraTailAnchorIds !== undefined ? { extraTailAnchorIds: override.extraTailAnchorIds } : {}),
+        ...(override.extraTailAnchorPoints !== undefined ? { extraTailAnchorPoints: override.extraTailAnchorPoints } : {}),
       };
     }),
   }));

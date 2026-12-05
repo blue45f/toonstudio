@@ -57,8 +57,10 @@ describe("StudioMultilingualBalloonFitCard & StudioLocalizationPanel wiring", ()
     expect(screen.getByText(/배치 초안에 반영했어요/)).toBeTruthy();
   });
 
-  it("4개 국어 리플로우 솔버, 일본어 세로쓰기(Tategaki) 글리프 회전/치환, SFX 메타데이터, CSV/XLIFF 왕복 역주입이 동작한다", () => {
+  it("4개 국어 리플로우 솔버, 일본어 세로쓰기, Konva 말풍선 리사이즈·합창 다중 꼬리 동시 재스냅, CSV/XLIFF 왕복 역주입이 동작한다", () => {
     const onReinject = vi.fn();
+    const onApplyRec = vi.fn();
+    const onApplyGeom = vi.fn();
     render(
       <StudioMultilingualBalloonFitCard
         sourceText="오늘 자정에 탑 꼭대기에서 만나지 않으면 계약은 전부 무효가 됩니다"
@@ -67,29 +69,40 @@ describe("StudioMultilingualBalloonFitCard & StudioLocalizationPanel wiring", ()
         fontSizePx={20}
         cutId="cut-008"
         bubbleId="b-08"
-        speaker="수연"
+        speaker="수연·민수"
         localizedTexts={{
           ko: "오늘 자정에 탑 꼭대기에서 만나지 않으면 계약은 전부 무효가 됩니다",
           en: "If we do not meet at the top of the tower before midnight, the entire contract becomes void.",
           ja: "「待って…本当に（コーヒー）——行くのー？」",
           es: "Si no nos reunimos en la cima de la torre antes de medianoche, todo el contrato quedará anulado.",
         }}
+        onApplyRecommendation={onApplyRec}
+        onApplyGeometryAndTailPatch={onApplyGeom}
         onReinjectDialogue={onReinject}
       />,
     );
 
     expect(screen.getByTestId("multilingual-reflow-solver-section")).toBeTruthy();
+    expect(screen.getByTestId("multilingual-konva-tail-resnap-panel")).toBeTruthy();
     expect(screen.getByTestId("reflow-sfx-metadata-strip").textContent).toContain("비손상 레이어 분리");
 
-    // 스페인어 선택 시 빨간 넘침 배지 분류 확인
+    // 3인 합창 꼬리 전환 + 스페인어 확장 시 총 꼬리 3갈래 실벡터 및 동시 반영 콜백 확인
+    fireEvent.click(screen.getByTestId("reflow-speaker-count-3"));
     fireEvent.click(screen.getByTestId("reflow-locale-btn-es"));
     expect(screen.getByTestId("reflow-overflow-badge").getAttribute("data-badge-tone")).toBe("red");
+    expect(screen.getByTestId("multilingual-konva-tail-summary").textContent).toContain("총 꼬리 3갈래");
 
-    // 일본어 선택 시 세로쓰기(Tategaki) 글리프 회전/치환 요약 표시
+    fireEvent.click(screen.getByTestId("multilingual-apply-konva-resnap-btn"));
+    expect(onApplyGeom).toHaveBeenCalledTimes(1);
+    expect(onApplyGeom.mock.calls[0]?.[0]?.totalTailCount).toBe(3);
+    expect(onApplyRec).toHaveBeenCalledTimes(1);
+
+    // 일본어 선택 시 세로쓰기(Tategaki) 종횡비 전환 + 글리프 회전/치환 요약 표시
     fireEvent.click(screen.getByTestId("reflow-locale-btn-ja"));
     expect(screen.getByTestId("reflow-tategaki-toggle")).toBeTruthy();
     expect(screen.getByTestId("reflow-tategaki-summary").textContent).toContain("90° 회전");
     expect(screen.getByTestId("reflow-tategaki-summary").textContent).toContain("﹁");
+    expect(screen.getByTestId("multilingual-konva-tail-summary").textContent).toContain("세로쓰기 종횡비 전환");
 
     // CSV 추출 및 왕복 역주입
     fireEvent.click(screen.getByTestId("reflow-export-csv"));

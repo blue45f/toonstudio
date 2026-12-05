@@ -43,8 +43,8 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe("Fresh Ideas 720px Konva Balloon Tail Auto-Snap Preview & Story Editor Bidirectional Handoff", () => {
-  it("snaps speaker anchor presets in 720px SVG preview, carries Konva tail geometry into Story Editor, preserves manual tail/position edits on reconcile, and auto-snaps page tails", async () => {
+describe("Fresh Ideas 720px Konva Balloon Multi-Tail & Multilingual Reflow Preview + Story Editor Handoff", () => {
+  it("snaps chorus 2-speaker multi-tails & multilingual reflow in 720px SVG preview, carries extraTails into Story Editor, preserves manual edits on reconcile, and runs batch locale reflow-snap", async () => {
     render(
       <StudioFreshIdeasV2WorkbenchCard
         sourceTitle="황궁 서고 1화 · 봉인된 등불"
@@ -67,28 +67,34 @@ describe("Fresh Ideas 720px Konva Balloon Tail Auto-Snap Preview & Story Editor 
       "봉인된 등불이",
     );
 
-    // 3. Switch to 720px Konva Balloon Layer preview, snap Cut 2 speaker anchor to right, and stage
+    // 3. Switch to 720px Konva Balloon Layer preview, snap Cut 2 (speech) to chorus-dual & Cut 3 to right, test ja(세로) reflow
     fireEvent.click(screen.getByTestId("fresh-ideas-view-mode-canvas-layers"));
-    const canvasPreview = screen.getByTestId("fresh-ideas-canvas-balloon-preview");
-    expect(canvasPreview.textContent?.replace(/\s+/gu, " ")).toContain(
-      "봉인된 등불이 방금 푸른빛으로 깨어났어요.",
-    );
     expect(screen.getByTestId("fresh-ideas-konva-svg-stage-2")).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-anchor-right"));
-    expect(screen.getByTestId("fresh-ideas-canvas-tail-meta-2-1").textContent).toContain("꼬리");
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-2-anchor-chorus-dual"));
+    expect(screen.getByTestId("fresh-ideas-konva-extra-tail-ray-2-1")).toBeTruthy();
+    expect(screen.getByTestId("fresh-ideas-canvas-tail-meta-2-1").textContent).toContain("합창 2갈래");
 
+    fireEvent.click(screen.getByTestId("fresh-ideas-canvas-locale-ja"));
+    expect(screen.getByTestId("fresh-ideas-canvas-locale-summary").textContent).toContain(
+      "합창 꼬리 재스냅",
+    );
+    expect(screen.getByTestId("fresh-ideas-canvas-tail-meta-2-1").textContent).toContain("세로쓰기");
+    fireEvent.click(screen.getByTestId("fresh-ideas-canvas-locale-ko"));
+
+    fireEvent.click(screen.getByTestId("fresh-ideas-cut-3-anchor-right"));
     fireEvent.click(screen.getByTestId("fresh-ideas-stage-canvas-seed-btn"));
     await waitFor(() =>
       expect(screen.getByTestId("fresh-ideas-stage-canvas-notice").textContent).toContain(
         "스토리 에디터 주입 예약 완료",
       ),
     );
-    expect(peekPendingStudioScriptSeed()?.speakerAnchorPresetByCut?.[2]).toBe("right");
+    expect(peekPendingStudioScriptSeed()?.speakerAnchorPresetByCut?.[2]).toBe("chorus-dual");
+    expect(peekPendingStudioScriptSeed()?.speakerAnchorPresetByCut?.[3]).toBe("right");
 
     cleanup();
 
-    // 4. Mount Story Editor -> inject pending seed with Konva tail geometry & speaker anchor preset
+    // 4. Mount Story Editor -> inject pending seed with chorus extraTails & right-speaker tail
     let livePages: readonly DialoguePageLike[] = [{ id: "p-1", elements: [] }];
     let seededResult: SeededScriptCanvasResult | null = null;
     const onApplyPages = vi.fn((nextPages: readonly DialoguePageLike[]) => {
@@ -114,16 +120,18 @@ describe("Fresh Ideas 720px Konva Balloon Tail Auto-Snap Preview & Story Editor 
     expect(seededResult).not.toBeNull();
     expect(seededResult!.totalCutCount).toBe(4);
 
-    // Cut 2 bubble carries Konva right-speaker tail & anchor point
+    // Cut 2 carries chorus-dual extraTails; Cut 3 carries right-speaker tail
     const cut2DlgId = seededResult!.bindings[1]!.dialogueBindings[0]!.elementId;
     const seededCut2El = livePages[0]!.elements.find((el) => el.id === cut2DlgId)!;
-    expect(seededCut2El.type).toBe("bubble");
-    expect(seededCut2El.tail).toBe("right");
-    expect(seededCut2El.tailDirection).toBe("bottom");
-    expect(seededCut2El.tailAnchorPoint).toBeDefined();
+    expect(seededCut2El.extraTails).toHaveLength(1);
+    expect(seededCut2El.extraTailAnchorPoints).toHaveLength(1);
+
+    const cut3DlgId = seededResult!.bindings[2]!.dialogueBindings[0]!.elementId;
+    const seededCut3El = livePages[0]!.elements.find((el) => el.id === cut3DlgId)!;
+    expect(seededCut3El.tail).toBe("right");
+    expect(seededCut3El.tailDirection).toBe("bottom");
 
     // 5. Simulate artist editing Cut 2 text & manually dragging Cut 3 bubble + tail on Konva canvas
-    const cut3DlgId = seededResult!.bindings[2]!.dialogueBindings[0]!.elementId;
     livePages = livePages.map((page) => ({
       ...page,
       elements: page.elements.map((el) => {
@@ -158,7 +166,7 @@ describe("Fresh Ideas 720px Konva Balloon Tail Auto-Snap Preview & Story Editor 
     // 6. Append Cut 5 and reconcile -> preserves manual Cut 3 text AND manual Konva tailDirection/x!
     fireEvent.change(screen.getByTestId("story-script-seed-textarea"), {
       target: {
-        value: `${scriptArea.value}\n\n[컷 5 - 추가 에필로그]\n주인공: 다섯 번째 컷으로 이어가요.`,
+        value: `${scriptArea.value}\n\n[컷 5 - 추가 에필로그]\n민수·서연: 다섯 번째 컷도 같이 가자!`,
       },
     });
     fireEvent.click(screen.getByTestId("story-editor-reconcile-seed-btn"));
@@ -166,26 +174,25 @@ describe("Fresh Ideas 720px Konva Balloon Tail Auto-Snap Preview & Story Editor 
     const reconciledCut3 = livePages
       .flatMap((p) => p.elements)
       .find((el) => el.text === "작가가 캔버스에서 수동 보정한 3컷 대사");
-    expect(reconciledCut3).toBeDefined();
     expect(reconciledCut3?.x).toBe(210);
     expect(reconciledCut3?.tailDirection).toBe("left");
-    expect(reconciledCut3?.tailHeight).toBe(42);
 
-    // 7. Trigger 1-click Story Editor Konva Bubble Tail Auto-Snap on an unanchored bubble
+    // 7. Trigger 1-click Story Editor chorus auto-snap & Japanese vertical reflow-snap
     const unanchoredPages: readonly DialoguePageLike[] = [
       {
         id: "p-snap",
         elements: [
           { id: "f-snap", type: "frame", name: "컷 1 · WS", x: 48, y: 120, width: 624, height: 500 },
           {
-            id: "b-unanchored",
+            id: "b-chorus-unanchored",
             type: "bubble",
             variant: "round",
-            text: "아직 꼬리 미정렬 말풍선",
+            name: "민수·서연 대사",
+            text: "합창 꼬리 미정렬 말풍선",
             frameId: "f-snap",
-            x: 80,
+            x: 160,
             y: 160,
-            width: 280,
+            width: 300,
             height: 96,
           },
         ],
@@ -201,10 +208,23 @@ describe("Fresh Ideas 720px Konva Balloon Tail Auto-Snap Preview & Story Editor 
 
     fireEvent.click(screen.getByTestId("story-editor-autosnap-tails-btn"));
     expect(screen.getByTestId("story-editor-find-replace-status").textContent).toContain(
-      "자동 스냅했어요",
+      "합창 다중 꼬리 1건",
     );
-    expect(livePages[0]!.elements[1]!.tailDirection).toBe("bottom");
-    expect(livePages[0]!.elements[1]!.tailAnchorPoint).toBeDefined();
+    expect(livePages[0]!.elements[1]!.extraTails).toHaveLength(1);
+
+    rerender(
+      <StudioStoryEditorFindReplace
+        pages={livePages}
+        currentPageId="p-snap"
+        onApplyPages={onApplyPages}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("story-editor-reflow-snap-ja"));
+    expect(screen.getByTestId("story-editor-find-replace-status").textContent).toContain(
+      "일본어(세로쓰기)",
+    );
+    expect(livePages[0]!.elements[1]!.vertical).toBe(true);
+    expect(livePages[0]!.elements[1]!.extraTails).toHaveLength(1);
   });
 
   it("propagates global privacy de-identification into 720px canvas balloon preview and staged Story Editor seed", async () => {

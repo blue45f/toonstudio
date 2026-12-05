@@ -38,7 +38,8 @@ export type SpeakerAnchorPreset =
   | "dialogue-alternating"
   | "left"
   | "center-closeup"
-  | "right";
+  | "right"
+  | "chorus-dual";
 
 export interface ViewportSafeRect {
   readonly x: number;
