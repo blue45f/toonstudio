@@ -5,14 +5,11 @@
  * 지난 달은 확정액으로 보여주고, 어떤 클립의 어떤 조회가 얼마가 됐는지
  * 클립별 내역까지 펼친다. 팬 리믹스가 번 조회에서 원작자에게 돌아온
  * 30%도 같은 내역에 구분돼 찍힌다.
- *
- * 데이터는 cuts-rewards의 CutsRewardsApi 계약으로만 들어온다.
- * 지금은 로컬 어댑터(데모 원장 + 이 브라우저의 실제 시청 이벤트)가
- * 붙어 있고, 서버 정산이 열리면 어댑터만 교체된다.
  */
 
-import { ArrowLeft, Clapperboard, Coins, RefreshCw } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Check, Clapperboard, Coins, Copy, FileSpreadsheet, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
@@ -37,6 +34,18 @@ import { formatCutsCount, useCutsStore } from "./cuts-store";
 import "./cuts.css";
 
 type LoadState = "loading" | "ready" | "error";
+type RoleFilterId = "all" | RewardClipBreakdown["role"];
+
+const ROLE_FILTER_IDS: ReadonlySet<RoleFilterId> = new Set([
+  "all",
+  "original",
+  "remix-original",
+  "remix-creator",
+]);
+
+function parseRoleFilter(raw: string | null): RoleFilterId {
+  return raw && ROLE_FILTER_IDS.has(raw as RoleFilterId) ? (raw as RoleFilterId) : "all";
+}
 
 function periodLabel(period: RewardPeriod, t: (ko: string, en: string) => string): string {
   const [year, month] = period.id.split("-");
@@ -49,8 +58,44 @@ function roleLabel(role: RewardClipBreakdown["role"], t: (ko: string, en: string
   return t("내 작품", "My title");
 }
 
+function escapeCsvCell(value: string | number): string {
+  const str = String(value);
+  return /[",\n\r]/u.test(str) ? `"${str.replaceAll('"', '""')}"` : str;
+}
+
+export function buildCutsRewardsCsv(
+  period: RewardPeriod,
+  recipientName: string,
+  clips: readonly RewardClipBreakdown[],
+): string {
+  const rows = [
+    ["period", "status", "recipient", "clip_id", "title", "episode", "role", "qualified_views", "amount_krw"]
+      .map(escapeCsvCell)
+      .join(","),
+  ];
+  for (const row of clips) {
+    rows.push(
+      [
+        period.id,
+        period.status,
+        recipientName,
+        row.clipId,
+        row.title,
+        row.episodeNumber,
+        row.role,
+        row.qualifiedViews,
+        row.amountKrw,
+      ]
+        .map(escapeCsvCell)
+      .join(","),
+    );
+  }
+  return `\uFEFF${rows.join("\n")}`;
+}
+
 export function CutsRewardsPage() {
   const t = useBilingual("cuts");
+  const [searchParams, setSearchParams] = useSearchParams();
   const clips = useCutsStore((state) => state.clips);
   const viewEvents = useCutsStore((state) => state.viewEvents);
   const publishClip = useCutsStore((state) => state.publishClip);
@@ -61,20 +106,27 @@ export function CutsRewardsPage() {
     [clips, viewEvents],
   );
 
+  const requestedPeriodParam = searchParams.get("period");
+  const roleFilter = parseRoleFilter(searchParams.get("role"));
+
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [periods, setPeriods] = useState<readonly RewardPeriod[]>([]);
   const [settlements, setSettlements] = useState<ReadonlyMap<string, RewardSettlement>>(new Map());
-  const [periodId, setPeriodId] = useState<string | null>(null);
+  const [periodId, setPeriodId] = useState<string | null>(requestedPeriodParam);
   const [recipientChoice, setRecipientChoice] = useState<string | null>(null);
   const [payoutModel, setPayoutModel] = useState<"toonstudio-70-30" | "tiktok-creator-rewards" | "youtube-shorts-rpm" | "webtoon-superlike">("toonstudio-70-30");
   const [retentionTier, setRetentionTier] = useState<"qualified-50" | "completion-75" | "loop-100">("qualified-50");
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
-  // 피드를 거치지 않고 바로 들어와도 데모 작품으로 정산이 보이게 시드를 채운다.
-  // publishClip은 앞에 붙이므로, 시드 순서를 유지하려면 뒤집어 넣어야 한다.
-  // 단, 스토어 복원이 끝나기 전에 빈 목록을 보고 시드를 넣으면 복원된 본인
-  // 클립과 경쟁한다 — 피드와 같은 하이드레이션 게이트 뒤에서만 넣는다.
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     const ensureSeeded = () => {
       if (useCutsStore.getState().clips.length === 0) {
@@ -98,12 +150,14 @@ export function CutsRewardsPage() {
         const byPeriod = new Map(results.map((settlement) => [settlement.period.id, settlement]));
         setPeriods(list);
         setSettlements(byPeriod);
-        setPeriodId((previous) => previous ?? list[0]?.id ?? null);
+        setPeriodId((previous) => {
+          if (previous && byPeriod.has(previous)) return previous;
+          return list[0]?.id ?? null;
+        });
         setRefreshFailed(false);
         setLoadState("ready");
       } catch {
         if (!cancelled) {
-          // 이미 보여줄 정산이 있으면 유지하되, 낡은 숫자를 신선한 것처럼 두지 않는다.
           setLoadState((previous) => {
             if (previous === "ready") {
               setRefreshFailed(true);
@@ -119,7 +173,31 @@ export function CutsRewardsPage() {
     };
   }, [api, reloadTick]);
 
-  // 수령자 목록 — 전 기간 합산 금액 큰 순.
+  const selectPeriod = (nextId: string) => {
+    setPeriodId(nextId);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (periods[0]?.id === nextId) next.delete("period");
+        else next.set("period", nextId);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const selectRoleFilter = (nextRole: RoleFilterId) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextRole === "all") next.delete("role");
+        else next.set("role", nextRole);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
   const recipients = useMemo(() => {
     const totals = new Map<string, { displayName: string; amountKrw: number }>();
     for (const settlement of settlements.values()) {
@@ -138,9 +216,6 @@ export function CutsRewardsPage() {
 
   const selectedPeriod = periods.find((period) => period.id === periodId) ?? null;
   const selectedSettlement = periodId ? settlements.get(periodId) ?? null : null;
-  // 수령자 기본값은 최고액 수령자가 아니라 "내 정산"이다 — 사용자가 직접 고르기
-  // 전까지는 로그인 계정의 수령자 항목을, 없으면 첫 항목을 파생값으로 쓴다.
-  // (상태로 굳히면 로그인 판정이 늦게 도착했을 때 기본값이 남의 정산으로 남는다.)
   const firstSettlement = periods[0] ? settlements.get(periods[0].id) ?? null : null;
   const autoRecipientKey =
     (actorId
@@ -153,6 +228,39 @@ export function CutsRewardsPage() {
     selectedSettlement && recipientKey
       ? selectRecipientSettlement(selectedSettlement, recipientKey)
       : null;
+
+  const filteredClips = useMemo(() => {
+    if (!mySettlement) return [];
+    if (roleFilter === "all") return mySettlement.clips;
+    return mySettlement.clips.filter((row) => row.role === roleFilter);
+  }, [mySettlement, roleFilter]);
+
+  const handleExportCsv = () => {
+    if (!selectedPeriod || !mySettlement) return;
+    const csv = buildCutsRewardsCsv(selectedPeriod, mySettlement.displayName, filteredClips);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = `toonstudio-cuts-rewards-${selectedPeriod.id}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(objectUrl);
+  };
+
+  const handleCopySummary = async () => {
+    if (!selectedPeriod || !mySettlement) return;
+    const summaryText = `[Cuts Rewards ${selectedPeriod.id}] ${mySettlement.displayName} · ${formatKrw(mySettlement.amountKrw)} (${formatCutsCount(mySettlement.qualifiedViews)} views)`;
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setCopiedSummary(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedSummary(false), 2200);
+    } catch {
+      setCopiedSummary(false);
+    }
+  };
 
   return (
     <div className="cuts-rewards">
@@ -211,13 +319,13 @@ export function CutsRewardsPage() {
                 data-testid={`cuts-rewards-rea-model-${id}`}
                 aria-pressed={payoutModel === id}
                 onClick={() => setPayoutModel(id)}
-                className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${payoutModel === id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50"}`}
+                className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${payoutModel === id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50"}`}
               >
                 {label}
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-1.5" role="group" aria-label={t("시청 유지율 구간", "View retention tier")}>
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("시청 유지율 구간", "View retention tier")}>
             {([
               ["qualified-50", t("50%+ 적격", "50%+ Qualified")],
               ["completion-75", t("75%+ 완주(×1.35)", "75%+ Complete (×1.35)")],
@@ -229,7 +337,7 @@ export function CutsRewardsPage() {
                 data-testid={`cuts-rewards-rea-tier-${tierId}`}
                 aria-pressed={retentionTier === tierId}
                 onClick={() => setRetentionTier(tierId)}
-                className={`rounded-lg border px-2 py-1 text-xs font-bold transition-colors ${retentionTier === tierId ? "border-accent bg-accent/15 text-accent" : "border-line bg-panel text-fg-3"}`}
+                className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${retentionTier === tierId ? "border-accent bg-accent/15 text-accent" : "border-line bg-panel text-fg-3"}`}
               >
                 {tierLabel}
               </button>
@@ -248,7 +356,7 @@ export function CutsRewardsPage() {
           </p>
           <button
             type="button"
-            className="cuts-button cuts-button--primary"
+            className="cuts-button cuts-button--primary min-h-11"
             onClick={() =>
               requestAuthModalOpen({ reason: "protected-action", source: "cuts-rewards" })
             }
@@ -273,7 +381,7 @@ export function CutsRewardsPage() {
           <p>{t("정산을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.", "Couldn't load the settlement. Please try again in a moment.")}</p>
           <button
             type="button"
-            className="cuts-button cuts-button--primary"
+            className="cuts-button cuts-button--primary min-h-11"
             onClick={() => {
               setLoadState("loading");
               setReloadTick((tick) => tick + 1);
@@ -289,7 +397,7 @@ export function CutsRewardsPage() {
           <p>{t("새 정산을 불러오지 못해 이전에 계산한 정산을 그대로 보여주고 있어요.", "Couldn't refresh — showing the settlement calculated earlier.")}</p>
           <button
             type="button"
-            className="cuts-button cuts-button--primary"
+            className="cuts-button cuts-button--primary min-h-11"
             onClick={() => setReloadTick((tick) => tick + 1)}
           >
             <RefreshCw size={16} aria-hidden="true" /> {t("다시 시도", "Retry")}
@@ -311,36 +419,62 @@ export function CutsRewardsPage() {
 
       {loadState === "ready" && selectedPeriod && selectedSettlement ? (
         <>
-          <div className="cuts-rewards__controls">
-            <label>
-              {t("정산 기간", "Period")}
-              <select
-                value={selectedPeriod.id}
-                onChange={(event) => setPeriodId(event.target.value)}
-              >
-                {periods.map((period) => (
-                  <option key={period.id} value={period.id}>
-                    {periodLabel(period, t)} ·{" "}
-                    {period.status === "open" ? t("진행 중", "In progress") : t("마감", "Closed")}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t("받는 사람", "Recipient")}
-              <select
-                value={recipientKey ?? ""}
-                onChange={(event) => setRecipientChoice(event.target.value)}
-              >
-                {recipients.map((recipient) => (
-                  <option key={recipient.key} value={recipient.key}>
-                    {recipient.key.startsWith("creator:")
-                      ? `${t("팬", "Fan")} ${recipient.displayName}`
-                      : recipient.displayName}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="cuts-rewards__controls flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <label>
+                {t("정산 기간", "Period")}
+                <select
+                  className="min-h-11"
+                  value={selectedPeriod.id}
+                  onChange={(event) => selectPeriod(event.target.value)}
+                >
+                  {periods.map((period) => (
+                    <option key={period.id} value={period.id}>
+                      {periodLabel(period, t)} ·{" "}
+                      {period.status === "open" ? t("진행 중", "In progress") : t("마감", "Closed")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {t("받는 사람", "Recipient")}
+                <select
+                  className="min-h-11"
+                  value={recipientKey ?? ""}
+                  onChange={(event) => setRecipientChoice(event.target.value)}
+                >
+                  {recipients.map((recipient) => (
+                    <option key={recipient.key} value={recipient.key}>
+                      {recipient.key.startsWith("creator:")
+                        ? `${t("팬", "Fan")} ${recipient.displayName}`
+                        : recipient.displayName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {mySettlement ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="cuts-rewards-export-csv"
+                  onClick={handleExportCsv}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+                >
+                  <FileSpreadsheet size={14} aria-hidden="true" />
+                  {t("정산 명세 CSV 저장", "Export CSV")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="cuts-rewards-copy-summary"
+                  onClick={() => void handleCopySummary()}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
+                >
+                  {copiedSummary ? <Check size={14} aria-hidden="true" className="text-good" /> : <Copy size={14} aria-hidden="true" />}
+                  {copiedSummary ? t("정산 요약 복사됨", "Summary copied") : t("정산 요약 복사", "Copy summary")}
+                </button>
+              </div>
+            ) : null}
           </div>
 
           <section
@@ -388,31 +522,73 @@ export function CutsRewardsPage() {
 
           {mySettlement ? (
             <section aria-label={t("클립별 내역", "Per-clip breakdown")}>
-              <h2>{t("클립별 내역", "Per-clip breakdown")}</h2>
-              <div className="cuts-rewards__table-wrap">
-                <table className="cuts-rewards__table">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t("작품", "Title")}</th>
-                      <th scope="col">{t("구분", "Kind")}</th>
-                      <th scope="col">{t("유효 조회", "Qualified views")}</th>
-                      <th scope="col">{t("금액", "Amount")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {mySettlement.clips.map((row) => (
-                      <tr key={`${row.clipId}-${row.role}`}>
-                        <td>
-                          {row.title} {t(`${row.episodeNumber}화`, `Ep. ${row.episodeNumber}`)}
-                        </td>
-                        <td>{roleLabel(row.role, t)}</td>
-                        <td>{formatCutsCount(row.qualifiedViews)}</td>
-                        <td>{formatKrw(row.amountKrw)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2>{t("클립별 내역", "Per-clip breakdown")}</h2>
+                <div
+                  role="group"
+                  aria-label={t("정산 구분 필터", "Settlement role filter")}
+                  className="flex flex-wrap gap-1.5"
+                >
+                  {([
+                    ["all", t("전체 구분", "All roles")],
+                    ["original", t("내 작품", "My title")],
+                    ["remix-original", t("팬 리믹스의 원작(30%)", "Original of remix (30%)")],
+                    ["remix-creator", t("내가 만든 리믹스(70%)", "My remix (70%)")],
+                  ] as const).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      data-testid={`cuts-rewards-role-filter-${id}`}
+                      aria-pressed={roleFilter === id}
+                      onClick={() => selectRoleFilter(id)}
+                      className={`inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-semibold transition-colors ${
+                        roleFilter === id
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-line bg-card text-fg-2 hover:border-accent/45"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
+              {filteredClips.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-line bg-panel/45 px-4 py-4 text-xs text-fg-2">
+                  <span>{t("선택한 구분에 해당하는 클립 내역이 없어요.", "No clips match the selected role filter.")}</span>
+                  <button
+                    type="button"
+                    onClick={() => selectRoleFilter("all")}
+                    className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-accent"
+                  >
+                    {t("전체 구분 보기", "Show all roles")}
+                  </button>
+                </div>
+              ) : (
+                <div className="cuts-rewards__table-wrap">
+                  <table className="cuts-rewards__table">
+                    <thead>
+                      <tr>
+                        <th scope="col">{t("작품", "Title")}</th>
+                        <th scope="col">{t("구분", "Kind")}</th>
+                        <th scope="col">{t("유효 조회", "Qualified views")}</th>
+                        <th scope="col">{t("금액", "Amount")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredClips.map((row) => (
+                        <tr key={`${row.clipId}-${row.role}`}>
+                          <td>
+                            {row.title} {t(`${row.episodeNumber}화`, `Ep. ${row.episodeNumber}`)}
+                          </td>
+                          <td>{roleLabel(row.role, t)}</td>
+                          <td>{formatCutsCount(row.qualifiedViews)}</td>
+                          <td>{formatKrw(row.amountKrw)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           ) : (
             <ActionableEmptyState
@@ -439,11 +615,11 @@ export function CutsRewardsPage() {
                     <button
                       type="button"
                       className={
-                        `cuts-rewards__history-row` +
+                        `cuts-rewards__history-row min-h-11` +
                         (period.id === periodId ? " cuts-rewards__history-row--current" : "")
                       }
                       aria-current={period.id === periodId ? "true" : undefined}
-                      onClick={() => setPeriodId(period.id)}
+                      onClick={() => selectPeriod(period.id)}
                     >
                       <span>
                         {periodLabel(period, t)} ·{" "}

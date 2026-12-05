@@ -1,6 +1,6 @@
-import { ArrowLeftRight, Clapperboard, Plus } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { ArrowLeftRight, Check, Clapperboard, Link2, Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import {
   TIMELAPSE_CLIP_SORT_OPTIONS,
@@ -23,19 +23,28 @@ import Link from "@/shared/navigation/router-link";
 
 const SCOPE = "domains.community.TimelapseGalleryPage";
 
-/**
- * 타임랩스 갤러리 — 클립 목록(썸네일 그리드). 게스트-퍼스트: 로그인 없이 볼 수 있다.
- * 현재는 브라우저 로컬 클립을 보여주고, 서버 어댑터가 등록되면 같은 페이지에서
- * 서버 클립과 합쳐 보여준다(`useTimelapseShareStore`의 serverAdapter 훅).
- */
 export function TimelapseGalleryPage() {
   const b = useBilingual(SCOPE);
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const sort = parseTimelapseClipSort(searchParams.get("sort"));
   const mineOnly = searchParams.get("mine") === "1";
-  const [query, setQuery] = useState("");
+  const urlQuery = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(() => urlQuery);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const [telemetryMode, setTelemetryMode] = useState<"stroke-heatmap" | "layer-chronology" | "c2pa-human-proof">("stroke-heatmap");
   const [replaySpeed, setReplaySpeed] = useState<"1x" | "4x" | "16x">("4x");
+
+  useEffect(() => {
+    setQuery(urlQuery);
+  }, [urlQuery]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const clips = useTimelapseShareStore((s) => s.clips);
   const hydrated = useTimelapseShareHydrated();
@@ -64,11 +73,40 @@ export function TimelapseGalleryPage() {
     return sortTimelapseClips(filtered, sort);
   }, [clips, ownerIds, mineOnly, query, sort]);
 
-  function updateParam(key: "sort" | "mine", value: string | null) {
+  const aggregateStats = useMemo(() => {
+    let totalStrokes = 0;
+    let totalDurationMs = 0;
+    for (const clip of shown) {
+      totalStrokes += clip.strokeCount ?? 0;
+      totalDurationMs += clip.durationMs ?? 0;
+    }
+    return {
+      totalStrokes,
+      totalSeconds: Math.max(0, Math.round(totalDurationMs / 1000)),
+    };
+  }, [shown]);
+
+  function updateParam(key: "sort" | "mine" | "q", value: string | null) {
     const next = new URLSearchParams(searchParams);
-    if (value === null) next.delete(key);
+    if (value === null || value === "") next.delete(key);
     else next.set(key, value);
     setSearchParams(next, { replace: true });
+  }
+
+  function updateSearchQuery(nextVal: string) {
+    setQuery(nextVal);
+    updateParam("q", nextVal.trim() ? nextVal : null);
+  }
+
+  async function copyGalleryLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
+      setCopiedLink(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+    } catch {
+      setCopiedLink(false);
+    }
   }
 
   function handleChipKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
@@ -133,7 +171,7 @@ export function TimelapseGalleryPage() {
             <select
               value={sort}
               onChange={(e) => updateParam("sort", e.target.value)}
-              className="min-h-9 bg-transparent text-fg outline-none"
+              className="min-h-11 bg-transparent text-fg outline-none"
             >
               {TIMELAPSE_CLIP_SORT_OPTIONS.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -168,7 +206,7 @@ export function TimelapseGalleryPage() {
             <input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => updateSearchQuery(e.target.value)}
               placeholder={b("제목·설명·작성자로 검색", "Search title, description, author")}
               style={{ minHeight: "44px" }}
               className="min-h-11 scroll-my-24 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -178,13 +216,35 @@ export function TimelapseGalleryPage() {
       </SitePageHeader>
 
       <section aria-labelledby="timelapse-results-title" className="mt-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="timelapse-results-title" className="text-lg font-semibold text-fg">
-            {mineOnly ? b("내 클립", "My clips") : b("공유된 클립", "Shared clips")}
-          </h2>
-          <p className="text-sm text-fg-2" aria-live="polite">
-            {b(`총 ${shown.length}개`, `${shown.length} total`)}
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h2 id="timelapse-results-title" className="text-lg font-semibold text-fg">
+              {mineOnly ? b("내 클립", "My clips") : b("공유된 클립", "Shared clips")}
+            </h2>
+            <p className="text-sm text-fg-2" aria-live="polite">
+              {b(`총 ${shown.length}개`, `${shown.length} total`)}
+            </p>
+            {shown.length > 0 ? (
+              <span
+                data-testid="timelapse-aggregate-stats"
+                className="rounded-full border border-line bg-panel px-2.5 py-0.5 font-mono text-xs tabular-nums text-fg-3"
+              >
+                {b(
+                  `누적 ${aggregateStats.totalStrokes.toLocaleString("ko-KR")}획 · ${aggregateStats.totalSeconds}초`,
+                  `${aggregateStats.totalStrokes.toLocaleString("en-US")} strokes · ${aggregateStats.totalSeconds}s`,
+                )}
+              </span>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            data-testid="timelapse-copy-filter-link"
+            onClick={() => void copyGalleryLink()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {copiedLink ? <Check size={14} aria-hidden className="text-good" /> : <Link2 size={14} aria-hidden />}
+            {copiedLink ? b("갤러리 주소 복사됨", "Gallery link copied") : b("갤러리 주소 복사", "Copy gallery link")}
+          </button>
         </div>
 
         {!hydrated && clips.length === 0 ? (
