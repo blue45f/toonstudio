@@ -140,6 +140,7 @@ import {
   studioLiveBrushPressure,
 } from "./brush/studio-draw-rendering";
 import { isStudioCanvasInteractionBlocked } from "./canvas/studio-canvas-cursor";
+import { setStudioGuideColor, STUDIO_GUIDE_COLOR_DEFAULT, STUDIO_GUIDE_COLOR_EVENT, studioGuideColorForDocument } from "./canvas/studio-guide-color";
 import { studioViewportCenterClientPoint } from "./canvas/studio-keyboard-zoom";
 import { studioCreationLinkParams } from "./creator-studio-links";
 import type { StudioAppSettings } from "./studio-app-settings";
@@ -2406,6 +2407,23 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     const nextPages = pages.map((p) => (p.id === activePage.id ? { ...p, ...patch } : p));
     commitPages(nextPages);
   }
+  const applyGuideColorRef = useRef<(color: string) => void>(() => {});
+  applyGuideColorRef.current = (color: string) => {
+    if ((activePage.guideColor ?? STUDIO_GUIDE_COLOR_DEFAULT) === color) return;
+    if (!markStudioDocumentChanged()) return;
+    updateActivePage({ guideColor: studioGuideColorForDocument(color) });
+  };
+  useEffect(() => {
+    const onGuideColor = (event: Event) => {
+      const detail = (event as CustomEvent<string>).detail;
+      if (typeof detail === "string") applyGuideColorRef.current(detail);
+    };
+    window.addEventListener(STUDIO_GUIDE_COLOR_EVENT, onGuideColor);
+    return () => window.removeEventListener(STUDIO_GUIDE_COLOR_EVENT, onGuideColor);
+  }, []);
+  useEffect(() => {
+    setStudioGuideColor(activePage.guideColor);
+  }, [activePage.id, activePage.guideColor]);
   // ── 페이지 색보정(그레이드) ──────────────────────────────────────────────
   // 그레이드 슬라이더는 연속 입력이라 저장 중 차단(fail-closed)을 쓰면 드래그가 끊긴다.
   // 대신 저장 중이 아닐 때 조용히 범프해 오토세이브 게이트가 이 커밋을 버리지 않게 한다.

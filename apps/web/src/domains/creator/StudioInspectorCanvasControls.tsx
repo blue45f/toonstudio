@@ -17,6 +17,7 @@ import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioMagicResizePanel } from "./StudioMagicResizePanel";
 import { StudioPaperSurfacePicker } from "./StudioPaperSurfacePicker";
 import { StudioPercentGuideControls } from "./StudioPercentGuideControls";
+import { readStudioGuideColor, requestStudioGuideColor, subscribeStudioGuideColor } from "./canvas/studio-guide-color";
 import { readStudioRectGridAxis, setStudioRectGridAxis, subscribeStudioRectGridAxis, type StudioRectGridAxis } from "./canvas/studio-rect-grid-axis";
 
 import type { PaperGrainKind } from "./brush/studio-paper-texture";
@@ -150,6 +151,7 @@ export function StudioInspectorCanvasControls({
 }: StudioInspectorCanvasControlsProps) {
   const t = useT();
   const gridAxis = useSyncExternalStore(subscribeStudioRectGridAxis, readStudioRectGridAxis, readStudioRectGridAxis);
+  const guideColor = useSyncExternalStore(subscribeStudioGuideColor, readStudioGuideColor, readStudioGuideColor);
   const panelGutterReasonId = useId();
   const fixedAmount = 240;
   const panelGutterDisabledReason = controlsDisabled
@@ -225,6 +227,14 @@ export function StudioInspectorCanvasControls({
               onChange={(event) => onShowGridChange(event.currentTarget.checked)}
               disabled={controlsDisabled}
               className={checkboxClass}
+            />
+            <input
+              type="color"
+              value={guideColor}
+              aria-label={localizeText(t, "격자·안내선 색", "studio.canvas.guideColor")}
+              disabled={controlsDisabled}
+              onChange={(event) => requestStudioGuideColor(event.currentTarget.value)}
+              className="h-11 w-11 cursor-pointer rounded border border-line bg-card disabled:cursor-not-allowed disabled:opacity-60"
             />
             {showGrid && (
               <select

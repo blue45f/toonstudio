@@ -29,7 +29,7 @@ import type { StudioShared3dStagePersistedState } from "../studio-shared-3d-stag
 
 const PAGE_PAYLOAD_KEYS = [
   "bg", "bgGrad", "canvasH", "name", "note", "hideMaster", "shotType", "cameraAngle",
-  "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "layerComps", "colorProof",
+  "drawingAssist", "drawingPractice", "paperSurface", "paperGrainVisible", "guideColor", "layerComps", "colorProof",
 ] as const;
 
 export const STUDIO_CRDT_PAGE_PAYLOAD_VERSION = 1 as const;
@@ -65,6 +65,7 @@ export interface StudioCrdtCompatibleOrderedPage<
   drawingPractice?: StudioDrawingPracticeDocument;
   paperSurface?: StudioPaperSurfaceSettings;
   paperGrainVisible?: boolean;
+  guideColor?: string;
   layerComps?: readonly StudioLayerComp[];
   colorProof?: StudioColorProofDocument;
   /** Synchronized through the dedicated per-stage CRDT sidecar, never the 8 KiB page envelope. */
@@ -125,6 +126,9 @@ function validateOptionalPageProperties(props: StudioCrdtJsonObject): void {
   }
   if ("paperGrainVisible" in props && typeof props.paperGrainVisible !== "boolean") {
     throw new Error("페이지 종이 결 표시 값이 올바르지 않아요.");
+  }
+  if ("guideColor" in props && (typeof props.guideColor !== "string" || !/^#[0-9a-f]{6}$/u.test(props.guideColor))) {
+    throw new Error("페이지 격자 색이 올바르지 않아요.");
   }
 }
 

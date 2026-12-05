@@ -571,6 +571,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "grid-guide-color",
+        live: true,
+        title: {
+          ko: "격자와 안내선의 색을 작품에 남기기",
+          en: "Save the grid and guide color with the page",
+        },
+        detail: {
+          ko: "격자 옆의 색을 고르면 사각 격자와 사용자 안내선이 그 색으로 바뀌고, 그 페이지에 남는다. 기본 파랑으로 되돌리면 색 키는 빠진다.",
+          en: "The color beside the grid changes the rectangular grid and the user guides, and the page keeps it. Returning to the default blue removes the color key.",
+        },
+      },
+      {
         id: "rect-grid-axis",
         live: true,
         title: {
