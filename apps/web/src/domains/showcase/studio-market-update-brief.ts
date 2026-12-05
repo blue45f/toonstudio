@@ -366,6 +366,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "With texture invert on, only an eraser stroke flips the pattern. A paint stroke keeps the same pattern.",
         },
       },
+      {
+        id: "marker-blend",
+        live: true,
+        title: {
+          ko: "마커는 색만 섞고 불투명도는 쌓지 않음",
+          en: "A marker mixes color without stacking opacity",
+        },
+        detail: {
+          ko: "치즐 마커로 같은 자리를 다시 칠하면 색은 섞이지만 불투명도는 더 진한 쪽을 넘지 않는다.",
+          en: "Painting again with the chisel marker mixes the color, and the opacity stays at the stronger of the two strokes.",
+        },
+      },
     ],
   },
   {
