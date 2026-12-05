@@ -12,6 +12,7 @@ import {
   type MyReviewTriageStatus,
   type MyReviewTriageStatusFilter,
 } from "./production-my-review-triage-model";
+import { ProductionMyReviewEnergyAndBriefCard } from "./ProductionMyReviewEnergyAndBriefCard";
 import { ProductionPill, type ProductionTone } from "./production-ui";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -265,6 +266,14 @@ export function ProductionMyReviewTriageSection({
           </label>
         </div>
       </div>
+
+      <ProductionMyReviewEnergyAndBriefCard
+        items={queue.filteredItems}
+        allCount={queue.countsByStatus.all}
+        myCount={queue.myCount}
+        filters={filters}
+        onItemClick={handleItemClick}
+      />
 
       {queue.filteredItems.length > 0 ? (
         <ul className="mt-4 grid gap-2.5 lg:grid-cols-2" data-triage-list="true">

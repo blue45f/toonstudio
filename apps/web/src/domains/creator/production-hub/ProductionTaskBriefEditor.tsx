@@ -2,6 +2,7 @@ import { productionText, useProductionCopy } from "./production-workboard-copy";
 import { ArrowDown, ArrowUp, GripVertical, ListChecks, Pilcrow, Quote, Trash2, Type } from "lucide-react";
 import { useState } from "react";
 import type { ProductionTaskBriefBlock } from "@toonstudio/core/production";
+import { ProductionTaskBriefEnergyVoiceBar } from "./ProductionTaskBriefEnergyVoiceBar";
 import { moveProductionItem } from "./production-workboard-model";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
@@ -57,6 +58,11 @@ export function ProductionTaskBriefEditor({ blocks, onChange, disabled = false }
           </button>
         ))}
       </div>
+      <ProductionTaskBriefEnergyVoiceBar
+        blocks={blocks}
+        onChange={onChange}
+        disabled={disabled}
+      />
       {blocks.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line p-5 text-sm leading-6 text-fg-3">
           {productionText(
