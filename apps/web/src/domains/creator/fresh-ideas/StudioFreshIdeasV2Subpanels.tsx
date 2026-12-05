@@ -301,6 +301,7 @@ export function FreshIdeasSourceAndDeconstructDrawer({
               </span>
               <p className="text-fg-2">전제 1: {deconstruction.unspokenAssumptionsKo[0]}</p>
               <p className="text-fg-2">논리 도약: {deconstruction.logicalLeapKo}</p>
+              <p className="text-fg-3">2차 파급: {deconstruction.secondOrderChainKo}</p>
               <p className="text-fg-3">합의/충돌: {bundle.directClashKo}</p>
             </div>
             <div className="space-y-1.5">

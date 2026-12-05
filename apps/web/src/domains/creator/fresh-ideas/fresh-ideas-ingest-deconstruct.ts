@@ -182,7 +182,8 @@ export function ingestFreshIdeasSources(
   const hasYoutube = safeSources.some((s) => s.kind === "youtube-transcript");
   const hasSlidePdf = safeSources.some((s) => s.kind === "slide-pdf");
   const hasMeeting = safeSources.some((s) => s.kind === "meeting-transcript");
-  const hasDiagram = safeSources.some((s) => s.kind === "visual-diagram");
+  const hasDiagram =
+    safeSources.some((s) => s.kind === "visual-diagram") || structuralAnchors.diagramFlows.length > 0;
 
   const sharedConsensusKo = isMultiDoc
     ? `${safeSources.map((s) => s.title).join("·")} 모두 기존 방식의 효율 저하를 핵심 과제로 전제해요.`
@@ -257,6 +258,9 @@ export function deconstructFreshIdeasThesis(
     concreteBehaviorTerms.push(
       `전환 챕터(${bundle.structuralAnchors.chapters[0]!.timestamp} ${bundle.structuralAnchors.chapters[0]!.titleKo})`,
     );
+  }
+  if (bundle.structuralAnchors.diagramFlows.length > 0) {
+    concreteBehaviorTerms.push(`도식 흐름(${bundle.structuralAnchors.diagramFlows[0]})`);
   }
   if (concreteBehaviorTerms.length === 0) {
     concreteBehaviorTerms.push("실무 핸드오프 시간", "주간 수정 횟수", "검수 통과율");

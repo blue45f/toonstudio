@@ -49,6 +49,7 @@ import {
 } from "./fresh-ideas-spark-pace-bridge";
 import { FreshIdeasModeALensAndStoryboardPanel } from "./StudioFreshIdeasModeAPanel";
 import { StudioFreshIdeasQualityInspector } from "./StudioFreshIdeasQualityInspector";
+import { StudioFreshIdeasTelemetryBar } from "./StudioFreshIdeasTelemetryBar";
 import { FreshIdeasModeBChannelPanel } from "./StudioFreshIdeasV2ModeBPanel";
 import { FreshIdeasModeCEcosystemPanel, FreshIdeasSourceAndDeconstructDrawer, type CustomSourceDraftState } from "./StudioFreshIdeasV2Subpanels";
 
@@ -128,14 +129,13 @@ export function StudioFreshIdeasV2WorkbenchCard({
   useEffect(() => subscribeFreshIdeasBridgeSync(() => setBridgeEnvelope(loadFreshIdeasBridgeEnvelope())), []);
 
   useEffect(() => {
-    if (activeMode !== "mode-c-ecosystem") return;
     let active = true;
     void freshIdeasIdeaBank.list().then(
       (records) => { if (active) { setSavedRecords(records); setBankError(""); } },
       (cause: unknown) => { if (active) setBankError(ideaBankErrorMessage(cause, "아이디어 뱅크를 열지 못했어요.")); },
     );
     return () => { active = false; };
-  }, [activeMode]);
+  }, []);
 
   const episodeTelemetry = useMemo(
     () => extractEpisodeTelemetryForFreshIdeas(episodeTelemetrySource ?? { episodeTitleKo: sourceTitle, pages: [] }),
@@ -572,20 +572,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
         </div>
       )}
 
-      <div data-testid="fresh-ideas-v3-episode-telemetry-badge" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-panel px-3 py-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span data-testid="fresh-ideas-v3-telemetry-mode" className={`rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${episodeTelemetry.isEmptyDocument ? "border-warn/40 bg-warn/10 text-warn" : "border-accent/40 bg-raised text-fg"}`}>
-            {episodeTelemetry.modeLabelKo}
-          </span>
-          <span className="text-[11px] text-fg-3">{episodeTelemetry.diagnosticNoteKo}</span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums text-fg-2">
-          <span data-testid="fresh-ideas-v3-metric-cuts" className="rounded border border-line bg-card px-2 py-0.5">컷 {episodeTelemetry.metricsDisplayKo.cutCountKo}</span>
-          <span data-testid="fresh-ideas-v3-metric-dialogue" className="rounded border border-line bg-card px-2 py-0.5">평균 대사 {episodeTelemetry.metricsDisplayKo.averageDialogueCharsKo}</span>
-          <span data-testid="fresh-ideas-v3-metric-bg3d" className="rounded border border-line bg-card px-2 py-0.5">3D 배경 {episodeTelemetry.metricsDisplayKo.bg3dCutRatioKo}</span>
-          <span data-testid="fresh-ideas-v3-metric-silent" className="rounded border border-line bg-card px-2 py-0.5">무대사 액션 {episodeTelemetry.metricsDisplayKo.silentActionCutRatioKo}</span>
-        </div>
-      </div>
+      <StudioFreshIdeasTelemetryBar telemetry={episodeTelemetry} />
 
       <FreshIdeasCrossSurfaceBridgeBar
         disabled={disabled} envelope={bridgeEnvelope}

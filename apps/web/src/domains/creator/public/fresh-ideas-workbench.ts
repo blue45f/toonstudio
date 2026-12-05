@@ -11,6 +11,13 @@ export {
   type TargetChannelId,
 } from "../fresh-ideas/fresh-ideas-contracts";
 export {
+  ingestFreshIdeasSources,
+  deconstructFreshIdeasThesis,
+  type FreshIdeasSourceItem,
+  type MultiSourceIngestionBundle,
+  type ThesisDeconstructionResult,
+} from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
+export {
   expandLensToChannelDraft,
   evaluateChannelDraftReadiness,
   serializeChannelDraftClipboardText,
@@ -34,6 +41,7 @@ export {
   deidentifyInternalDraftText,
   detectKoreanRegisterDrift,
   buildFreshIdeasSkillHandoffPackets,
+  runFreshIdeasModeCWorkflow,
   type ChainedSkillHandoffPacket,
   type ChainedSkillId,
   type SeriesPartCountOption,
@@ -62,6 +70,11 @@ export {
   StudioStoryboardCanvasBalloonPreview,
   type StudioStoryboardCanvasBalloonPreviewProps,
 } from "../fresh-ideas/StudioStoryboardCanvasBalloonPreview";
+export {
+  buildBg3dEpisodeTelemetrySource,
+  buildGrowthIpEpisodeTelemetrySource,
+  buildStoryPlanningEpisodeTelemetrySource,
+} from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
 export {
   buildFreshIdeasSourceFromChallengeSpark,
   SPARK_LENS_TWISTS,

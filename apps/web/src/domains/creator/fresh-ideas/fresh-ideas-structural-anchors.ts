@@ -6,6 +6,7 @@
  * - meeting-transcript: Speaker turns ("발화자: ...") & direct priority clash synthesis
  * - changelog-pr: Conventional commits, Breaking/Feat/Fix/Perf bullets & #PR numbers
  * - community-comments: Reader pushback & question sentences
+ * - visual-diagram: Arrow state/process flows ("A -> B -> C" / "A → B → C", REQ-020)
  * - self-past-post: 2018~2025 -> 2026 temporal delta refresh signal
  */
 
@@ -36,7 +37,7 @@ export interface ReleaseChangeBreakdown {
 }
 
 export interface MultimodalQuickPreset {
-  readonly id: "csv-table" | "youtube-chapters" | "changelog-pr";
+  readonly id: "csv-table" | "youtube-chapters" | "changelog-pr" | "visual-diagram";
   readonly badgeKo: string;
   readonly kind: FreshIdeasSourceKind;
   readonly titleKo: string;
@@ -52,6 +53,7 @@ export interface MultimodalStructuralAnchors {
   readonly releaseItems: readonly string[];
   readonly releaseBreakdown: ReleaseChangeBreakdown | null;
   readonly readerObjections: readonly string[];
+  readonly diagramFlows: readonly string[];
   readonly temporalRefreshSummaryKo: string;
   readonly summaryBadgesKo: readonly string[];
 }
@@ -96,6 +98,16 @@ export const MULTIMODAL_QUICK_PRESETS: readonly MultimodalQuickPreset[] = Object
       "- Breaking: 구형 외곽선 캐시 포맷 제거 (#3280)",
       "- Feat: 375px 세로 스크롤 밀도 가드 추가",
       "- Fix: 말풍선 줄바꿈 떨림 패치",
+    ].join("\n"),
+  },
+  {
+    id: "visual-diagram",
+    badgeKo: "도식 흐름 프리셋",
+    kind: "visual-diagram",
+    titleKo: "주간 연재 선화·식자 파이프라인 흐름도",
+    contentKo: [
+      "콘티 확정 -> 3D 카메라 배치 -> 선화 보정 -> 말풍선 식자",
+      "하지만 선화 보정 단계에서 반려 시 콘티 확정으로 역방향 재검수 루프가 발생한다.",
     ].join("\n"),
   },
 ]);
@@ -199,7 +211,8 @@ function parseMarkdownOrCsvTable(text: string): TabularStructureSummary | null {
 function parseSpeakerTurns(text: string): readonly SpeakerTurnAnchor[] {
   const turns: SpeakerTurnAnchor[] = [];
   const lines = text.split(/\r?\n/u).map((l) => l.trim()).filter(Boolean);
-  const lineRe = /^(?:\[([가-힣A-Za-z0-9\s·_-]{2,20})\]|([가-힣A-Za-z0-9·_-]{2,16}(?:\s*(?:PD|작가|팀장|리드|어시|담당|PM|대표))?))\s*:\s*(.{6,180})$/u;
+  const lineRe =
+    /^(?:\[([가-힣A-Za-z0-9\s·_-]{2,20})\]|([가-힣A-Za-z0-9·_-]{2,16}(?:\s*(?:PD|작가|팀장|리드|어시|담당|PM|대표))?))\s*:\s*(.{6,180})$/u;
   const reservedPrefixes = new Set([
     "출처", "참고", "요약", "주제", "결론", "전제", "메모", "일시", "장소",
     "핵심", "문제", "원인", "대안", "비고", "링크", "제목", "Breaking", "Feat", "Fix", "Perf",
@@ -278,6 +291,20 @@ function parseReaderObjections(text: string): readonly string[] {
   return Object.freeze(objections);
 }
 
+function parseDiagramFlows(text: string): readonly string[] {
+  const flows: string[] = [];
+  for (const line of text.split(/\r?\n/u)) {
+    if (!/(?:->|→|⇒)/u.test(line)) continue;
+    const steps = line
+      .split(/\s*(?:->|→|⇒)\s*/u)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && s.length <= 48);
+    if (steps.length >= 2) flows.push(steps.join(" → "));
+    if (flows.length >= 4) break;
+  }
+  return Object.freeze(Array.from(new Set(flows)));
+}
+
 function detectTemporalRefreshSignal(sources: readonly StructuralAnchorSourceInput[], fullText: string): string {
   const explicitPastYear = sources
     .map((s) => s.publishedYear)
@@ -315,6 +342,7 @@ export function extractMultimodalStructuralAnchors(
     kinds.has("community-comments") || kinds.has("multi-doc") || kinds.has("meeting-transcript")
       ? parseReaderObjections(fullContent)
       : Object.freeze([]);
+  const diagramFlows = parseDiagramFlows(fullContent);
   const temporalRefreshSummaryKo = detectTemporalRefreshSignal(sources, fullContent);
 
   const badges: string[] = [];
@@ -335,13 +363,17 @@ export function extractMultimodalStructuralAnchors(
     badges.push(`발화자 ${distinctSpeakers.length}명 · 발언 ${speakerTurns.length}건`);
   }
   if (releaseItems.length > 0) {
-    const breakingTag = releaseBreakdown && releaseBreakdown.breakingCount > 0
-      ? ` (Breaking ${releaseBreakdown.breakingCount})`
-      : "";
+    const breakingTag =
+      releaseBreakdown && releaseBreakdown.breakingCount > 0
+        ? ` (Breaking ${releaseBreakdown.breakingCount})`
+        : "";
     badges.push(`릴리즈 변경점 ${releaseItems.length}건${breakingTag}`);
   }
   if (readerObjections.length > 0) {
     badges.push(`현장 질문·반론 ${readerObjections.length}건`);
+  }
+  if (diagramFlows.length > 0) {
+    badges.push(`도식 흐름 ${diagramFlows.length}건 (${diagramFlows[0]})`);
   }
   if (temporalRefreshSummaryKo) {
     badges.push(temporalRefreshSummaryKo);
@@ -356,6 +388,7 @@ export function extractMultimodalStructuralAnchors(
     releaseItems,
     releaseBreakdown,
     readerObjections,
+    diagramFlows,
     temporalRefreshSummaryKo,
     summaryBadgesKo: Object.freeze(badges),
   });

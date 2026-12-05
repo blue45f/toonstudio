@@ -1,7 +1,7 @@
 /**
- * Studio Host Surface Telemetry Adapters for Fresh Ideas v3 (Story Planning & Growth IP).
- * Maps EpisodePlan beats and Growth IP adaptation/voice dialogue rows into EpisodeTelemetrySourceInput
- * while preserving undefined (0-cut honest [측정 필요] fallback) when no episode content exists yet.
+ * Studio Host Surface Telemetry Adapters for Fresh Ideas v3 (Story Planning, Growth IP & BG3D Verify AI).
+ * Maps EpisodePlan beats, Growth IP adaptation/voice dialogue rows, and BG3D Verify AI metrics into
+ * EpisodeTelemetrySourceInput while preserving undefined (0-cut honest [측정 필요] fallback) when empty.
  */
 
 import type { EpisodeTelemetryCutLike, EpisodeTelemetrySourceInput } from "./fresh-ideas-episode-telemetry-adapter";
@@ -75,7 +75,14 @@ export function buildStoryPlanningEpisodeTelemetrySource(params: {
     .split(/\n+/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0 && !line.startsWith("[컷"));
-  const rawLines = beats.length > 0 ? beats : synopsisLines.length > 0 ? synopsisLines.slice(0, 4) : plan.logline.trim() ? [plan.logline.trim()] : [];
+  const rawLines =
+    beats.length > 0
+      ? beats
+      : synopsisLines.length > 0
+        ? synopsisLines.slice(0, 4)
+        : plan.logline.trim()
+          ? [plan.logline.trim()]
+          : [];
   if (rawLines.length === 0) return undefined;
 
   const cuts: EpisodeTelemetryCutLike[] = rawLines.map((line, idx) =>
@@ -91,6 +98,43 @@ export function buildStoryPlanningEpisodeTelemetrySource(params: {
   return Object.freeze({
     episodeTitleKo: `${plan.episodeNumber}화 · ${plan.title.trim() || "회차 기획"}`,
     episodeNumber: plan.episodeNumber,
+    cuts: Object.freeze(cuts),
+  });
+}
+
+export interface Bg3dVerifyAiTelemetryInput {
+  readonly episodeTitleKo: string;
+  readonly activeRemixAngleKo: string;
+  readonly actionableStepsKo?: readonly string[];
+  readonly bg3dAdoptionRatioPct: number;
+  readonly safeZoneScore100: number;
+}
+
+export function buildBg3dEpisodeTelemetrySource(
+  input: Bg3dVerifyAiTelemetryInput,
+): EpisodeTelemetrySourceInput | undefined {
+  const steps = (input.actionableStepsKo ?? []).map((s) => s.trim()).filter(Boolean);
+  const angle = input.activeRemixAngleKo.trim();
+  const baseLines = steps.length > 0 ? steps.slice(0, 4) : angle ? [angle] : [];
+  if (baseLines.length === 0) return undefined;
+
+  const clampedRatio = Math.max(0, Math.min(100, input.bg3dAdoptionRatioPct)) / 100;
+  const bg3dTargetCount = Math.max(1, Math.round(baseLines.length * clampedRatio));
+  const includeSilentActionCut = input.safeZoneScore100 >= 85 && baseLines.length >= 3;
+
+  const cuts: EpisodeTelemetryCutLike[] = baseLines.map((line, idx) =>
+    Object.freeze({
+      id: `bg3d-verify-cut-${idx + 1}`,
+      cutNumber: idx + 1,
+      dialogueTexts: includeSilentActionCut && idx === baseLines.length - 1 ? [] : [line],
+      hasBg3d: idx < bg3dTargetCount,
+      hasVisualAction: true,
+    }),
+  );
+
+  return Object.freeze({
+    episodeTitleKo: input.episodeTitleKo.trim() || "웹툰 3D 연출",
+    episodeNumber: 1,
     cuts: Object.freeze(cuts),
   });
 }
