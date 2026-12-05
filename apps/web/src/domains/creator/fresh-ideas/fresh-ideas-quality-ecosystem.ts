@@ -1,5 +1,5 @@
 /**
- * Quality Gates, Safety Guardrails & Mode C Ecosystem Chaining Engine (REQ-071 ~ REQ-100).
+ * Quality Gates, Safety Guardrails, Register-Drift Audit & Mode C Ecosystem Chaining Engine (REQ-071 ~ REQ-100).
  */
 
 import type { KoreanSpeechRegister, TargetChannelId } from "./fresh-ideas-contracts";
@@ -24,7 +24,9 @@ export interface QualitySafetyViolation {
     | "REGULATED_DOMAIN_UNSAFE"
     | "GENERIC_HEADLINE"
     | "GENERIC_SUBJECT_SWAP"
-    | "UNVERIFIED_QUOTE";
+    | "UNVERIFIED_QUOTE"
+    | "MECHANICAL_PARTICLE"
+    | "REGISTER_DRIFT";
   readonly detailKo: string;
 }
 
@@ -109,6 +111,7 @@ const BANNED_CLICHES = [
 ];
 const VAGUE_PLACEHOLDER_RE = /\[\s*(?:X|XX|X%|XX%|TBD|\.\.\.|수치|수치\s*입력|데이터\s*입력)\s*\]/i;
 const REGULATED_UNSAFE_RE = /(?:처방약\s*임의\s*중단|탈세\s*방법|무조건\s*레버리지\s*올인)/;
+const MECHANICAL_PARTICLE_RE = /(?:이\(가\)|을\(를\)|은\(는\)|과\(와\))/;
 
 const GENERIC_STOP_WORDS = new Set([
   "우리가",
@@ -175,11 +178,43 @@ export function verifyVerbatimQuotesAgainstSource(
  */
 export function deidentifyInternalDraftText(rawText: string): string {
   return rawText
-    .replace(/([가-힣A-Za-z0-9]+)\s*(?:고객사|파트너사)/g, "국내 중견 파트너사")
-    .replace(/\d{1,3}(?:,\d{3})+\s*(?:억|천만|백만|만)?\s*원/g, "[비공개 매출·비용 구간]")
-    .replace(/\d+(?:\.\d+)?\s*(?:억|천만|백만|만)\s*원/g, "[비공개 매출·비용 구간]")
+    .replace(/(?:\(주\)|㈜)?[가-힣A-Za-z0-9]{1,20}\s*(?:고객사|파트너사|거래처)/g, "국내 중견 파트너사")
+    .replace(
+      /(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*(?:조|억|천만|백만|만))\s*(?:\d{1,4}(?:,\d{3})*\s*(?:천만|백만|만)?\s*)?원/g,
+      "[비공개 매출·비용 구간]",
+    )
+    .replace(/\d{1,3}(?:,\d{3})+\s*원/g, "[비공개 매출·비용 구간]")
     .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, "[담당자 연락처 비식별화]")
     .replace(/(?<!\d)0\d{1,2}-\d{3,4}-\d{4}(?!\d)/g, "[담당자 연락처 비식별화]");
+}
+
+/**
+ * 잠긴 한국어 종결어미(`haera`/`haeyo`/`hapsyo`)와 충돌하는 본문 종결 혼용 여부를 판별한다.
+ */
+export function detectKoreanRegisterDrift(
+  draftText: string,
+  expectedRegister: KoreanSpeechRegister,
+): boolean {
+  const stripped = draftText
+    .replace(/"[^"\n]*"/g, "")
+    .split("\n")
+    .filter(
+      (line) =>
+        !/^(\[이메일 제목줄\]|\[프리뷰 텍스트\]|슬라이드\s*1\s*\(표지\)|참고 원문 출처:)/u.test(
+          line.trim(),
+        ),
+    )
+    .join("\n");
+
+  const hasHaera = /(?:한다|된다|이다|있다|없다|보라)\.(?:\s|$)/u.test(stripped);
+  const hasHaeyo = /(?:해요|돼요|이에요|예요|있어요|없어요|보세요|두세요)\.(?:\s|$)/u.test(stripped);
+  const hasHapsyo = /(?:합니다|됩니다|입니다|있습니다|없습니다|보십시오|두십시오|하겠습니다)\.(?:\s|$)/u.test(
+    stripped,
+  );
+
+  if (expectedRegister === "haera") return hasHaeyo || hasHapsyo;
+  if (expectedRegister === "haeyo") return hasHaera || hasHapsyo;
+  return hasHaera || hasHaeyo;
 }
 
 export function auditFreshIdeasQualityAndSafety(
@@ -189,6 +224,7 @@ export function auditFreshIdeasQualityAndSafety(
   options?: {
     readonly sourceCorpus?: string;
     readonly extraBannedPhrases?: readonly string[];
+    readonly expectedRegister?: KoreanSpeechRegister;
   },
 ): QualitySafetyAuditReport {
   const violations: QualitySafetyViolation[] = [];
@@ -214,6 +250,18 @@ export function auditFreshIdeasQualityAndSafety(
   }
   if (corpus.includes("!")) {
     violations.push({ code: "UNSLOP_EXCLAMATION", detailKo: "느낌표(!) 사용이 감지됐어요." });
+  }
+  if (MECHANICAL_PARTICLE_RE.test(corpus)) {
+    violations.push({
+      code: "MECHANICAL_PARTICLE",
+      detailKo: "기계적 병기 조사(이(가)·을(를)·은(는)·과(와))가 감지됐어요.",
+    });
+  }
+  if (options?.expectedRegister && detectKoreanRegisterDrift(draftText, options.expectedRegister)) {
+    violations.push({
+      code: "REGISTER_DRIFT",
+      detailKo: `잠긴 종결어미(${options.expectedRegister})와 다른 문장 어미 혼용이 감지됐어요.`,
+    });
   }
   const vagueMatch = VAGUE_PLACEHOLDER_RE.exec(corpus);
   if (vagueMatch) {
@@ -353,6 +401,8 @@ export function buildHybridFusedLensCard(
   });
 }
 
+export const synthesizeHybridLensCard = buildHybridFusedLensCard;
+
 export function runFreshIdeasModeCWorkflow(params: {
   readonly sourceTitle: string;
   readonly sourceUrl?: string;
@@ -434,7 +484,9 @@ export function runFreshIdeasModeCWorkflow(params: {
   const orderedForSeries = seriesOrder
     .map((id) => lenses.find((l) => l.id === id))
     .filter((item): item is FreshIdeaLensCardV2 => Boolean(item));
-  const finalSeriesPool = orderedForSeries.length >= 3 ? orderedForSeries : lenses.slice(0, 5);
+  const extraExtended = lenses.filter((l) => !seriesOrder.includes(l.id));
+  const combinedSeries = [...orderedForSeries, ...extraExtended];
+  const finalSeriesPool = combinedSeries.length >= 3 ? combinedSeries.slice(0, 5) : lenses.slice(0, 5);
 
   const serializedSeries: readonly SerializedSeriesEpisode[] = Object.freeze(
     finalSeriesPool.map((lens, idx) => ({

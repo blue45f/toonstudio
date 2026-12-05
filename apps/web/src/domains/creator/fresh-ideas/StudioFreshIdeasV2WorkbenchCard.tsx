@@ -251,7 +251,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
       targetPersonaKo: bundle.targetPersonaKo,
       lenses: activeLenses,
       primaryLensIndex: Math.min(selectedLensIndex, activeLenses.length - 1),
-      secondaryLensIndex: selectedLensIndex === 2 ? 0 : 2,
+      secondaryLensIndex: selectedLensIndex === 2 ? 0 : Math.min(2, activeLenses.length - 1),
       preferredChannel: selectedChannelId,
       register: selectedRegister,
       bridgeForeignSourceToKorea: effectiveKoreaBridge,
@@ -260,7 +260,11 @@ export function StudioFreshIdeasV2WorkbenchCard({
       activeLenses,
       modeBDraft.bodySectionsKo.join("\n"),
       bundle.preservedUrls,
-      { sourceCorpus: bundle.normalizedBodyText, extraBannedPhrases: userConfig.extraBannedPhrases },
+      {
+        sourceCorpus: bundle.normalizedBodyText,
+        extraBannedPhrases: userConfig.extraBannedPhrases,
+        expectedRegister: selectedRegister,
+      },
     );
 
     return {

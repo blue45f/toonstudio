@@ -201,8 +201,11 @@ export function FreshIdeasModeBChannelPanel({
           >
             {readiness.budgetLabelKo}
           </span>
+          <span data-testid="fresh-ideas-mode-b-pacing-badge" className="text-fg-2">
+            {modeBDraft.pacingTelemetry.budgetStatusKo}
+          </span>
           <span className="text-fg-3">
-            검수 {readiness.passedChecksCount}/{readiness.totalChecksCount} 통과 · 첫 단락 {readiness.hookFoldChars}자
+            검수 {readiness.passedChecksCount}/{readiness.totalChecksCount} 통과 · 종결 {modeBDraft.register}
           </span>
         </div>
         {copyNoticeKo && (

@@ -430,8 +430,36 @@ function EpisodeSynopsisSurface({
         </div>
       ) : null}
       {storyboardPacketNotice ? (
-        <div role="status" aria-live="polite" data-testid="story-planning-storyboard-packet-banner" className="mt-3 rounded-xl border border-line bg-panel px-4 py-2.5 text-xs text-fg-2 [word-break:keep-all]">
-          <strong className="text-fg">{storyboardPacketNotice.summaryKo}</strong> · <span className="font-mono tabular-nums">{storyboardPacketNotice.packetId}</span> ({storyboardPacketNotice.cuts.map((c) => c.cameraShotCode).join(" → ")})
+        <div role="status" aria-live="polite" data-testid="story-planning-storyboard-packet-banner" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-4 py-2.5 text-xs text-fg-2 [word-break:keep-all]">
+          <div className="min-w-0 flex-1">
+            <strong className="text-fg">{storyboardPacketNotice.summaryKo}</strong> · <span className="font-mono tabular-nums">{storyboardPacketNotice.packetId}</span> ({storyboardPacketNotice.cuts.map((c) => c.cameraShotCode).join(" → ")})
+            {seedAppliedBannerKo ? <p className="mt-1 font-mono text-[11px] text-good">{seedAppliedBannerKo}</p> : null}
+          </div>
+          {targetPlan ? (
+            <button
+              type="button"
+              data-testid="story-planning-apply-storyboard-packet-btn"
+              onClick={() => {
+                const cutTurningPoints = storyboardPacketNotice.cuts.map(
+                  (c) => `${c.cutNumber}컷(${c.cameraShotCode}·${c.beatRoleKo}): ${c.dialogueDraftKo}`,
+                );
+                const nextSynopsis = targetPlan.synopsis?.trim()
+                  ? `${targetPlan.synopsis.trim()}\n\n${storyboardPacketNotice.scriptText}`
+                  : storyboardPacketNotice.scriptText;
+                const saved = handleSavePlan({
+                  ...targetPlan,
+                  turningPoints: cutTurningPoints,
+                  synopsis: nextSynopsis,
+                });
+                if (saved) {
+                  setSeedAppliedBannerKo(`${targetPlan.episodeNumber}화 전환점(${storyboardPacketNotice.cuts.length}컷)과 시놉시스에 콘티 패킷을 반영했어요.`);
+                }
+              }}
+              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-accent bg-card px-3 text-xs font-semibold text-fg hover:bg-raised"
+            >
+              {t("콘티 전환점을 현재 회차에 반영", "Apply storyboard beats to episode")}
+            </button>
+          ) : null}
         </div>
       ) : null}
       <details data-testid="story-planning-fresh-ideas-disclosure" onToggle={(event) => { if (event.currentTarget.open) setFreshIdeasMounted(true); }} className="mt-4 rounded-xl border border-line bg-panel p-3">
@@ -442,7 +470,7 @@ function EpisodeSynopsisSurface({
         {freshIdeasMounted ? (
           <div className="mt-3 border-t border-line pt-3">
             <Suspense fallback={<PlanningBoardSkeleton />}>
-              <LazyStudioFreshIdeasWorkbenchCard sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={setStoryboardPacketNotice} />
+              <LazyStudioFreshIdeasWorkbenchCard sourceTitle={freshIdeasContext.sourceTitle} sourceSummaryKo={freshIdeasContext.sourceSummaryKo} sourceMetricsSummaryKo={freshIdeasContext.sourceMetricsSummaryKo} onExportStorySeed={(payload) => { setSeedAppliedBannerKo(null); setStorySeedNotice(payload); }} onCreateStoryboardSeedPacket={(packet) => { setSeedAppliedBannerKo(null); setStoryboardPacketNotice(packet); }} />
             </Suspense>
           </div>
         ) : null}

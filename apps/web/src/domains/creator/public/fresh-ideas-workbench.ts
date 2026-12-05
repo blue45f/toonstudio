@@ -11,11 +11,24 @@ export {
   type TargetChannelId,
 } from "../fresh-ideas/fresh-ideas-contracts";
 export {
+  expandLensToChannelDraft,
+  evaluateChannelDraftReadiness,
+  serializeChannelDraftClipboardText,
+  type ChannelDraftPacingTelemetry,
+  type ChannelDraftReadinessReport,
+  type ExpandedChannelDraftV2,
+} from "../fresh-ideas/fresh-ideas-channels-localization";
+export {
+  buildHybridFusedLensCard,
   synthesizeHybridLensCard,
   deidentifyInternalDraftText,
+  detectKoreanRegisterDrift,
 } from "../fresh-ideas/fresh-ideas-quality-ecosystem";
 export {
   buildThreeCutStoryboardSeedPacket,
   type FreshIdeasThreeCutStoryboardPacket,
-  type StoryboardCutCountMode,
+  type StoryboardCutCountOption,
 } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+export {
+  buildFreshIdeasSourceFromChallengeSpark,
+} from "../fresh-ideas/challenge-spark-remix";
