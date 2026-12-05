@@ -43,9 +43,8 @@ import {
   type DialogueReplaceScope,
 } from "./studio-dialogue-batch";
 import {
-  clearPendingStudioScriptSeed,
-  consumePendingStudioScriptSeed,
-  peekPendingStudioScriptSeed,
+  consumePendingStudioScriptSeedForWork,
+  peekPendingStudioScriptSeedForWork,
   STUDIO_PENDING_SCRIPT_SEED_EVENT,
   type PendingStudioScriptSeedPayload,
 } from "./studio-pending-script-seed";
@@ -82,6 +81,7 @@ export interface StudioStoryEditorFindReplaceProps {
     summary: { readonly replacedCount: number; readonly plan?: DialogueReplacePlan },
   ) => void;
   /** 매치 항목 클릭 또는 이전/다음 이동 시 해당 페이지·말풍선으로 점프한다. */
+  readonly captureExactUndo?: () => () => boolean;
   readonly onNavigateMatch?: (pageId: string, elementId: string) => void;
   /** 대본 `[컷 N]` 시드 결과를 호스트에 넘긴다(선택 — 미지정 시 onApplyPages 로 커밋). */
   readonly onSeedFromScript?: (result: SeededScriptCanvasResult) => void;
@@ -103,6 +103,7 @@ export function StudioStoryEditorFindReplace({
   className,
   onApplyPages,
   onNavigateMatch,
+  captureExactUndo,
   onSeedFromScript,
   onCanvasReverseSync,
 }: StudioStoryEditorFindReplaceProps): ReactElement {
@@ -111,9 +112,15 @@ export function StudioStoryEditorFindReplace({
   const [scope, setScope] = useState<DialogueReplaceScope>("all");
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [lastUndoPages, setLastUndoPages] = useState<readonly DialoguePageLike[] | null>(
-    null,
-  );
+  const [lastUndo, setLastUndo] = useState<{
+    readonly projectId?: string;
+    readonly pages: readonly DialoguePageLike[];
+    readonly restore?: () => boolean;
+  } | null>(null);
+  const lastUndoPages = lastUndo?.projectId === projectId ? lastUndo?.pages : undefined;
+  const captureUndo = useCallback(() => {
+    setLastUndo({ projectId, pages, restore: captureExactUndo?.() });
+  }, [captureExactUndo, pages, projectId]);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [scriptDraft, setScriptDraft] = useState("");
   const [scriptDrawerOpen, setScriptDrawerOpen] = useState(false);
@@ -130,16 +137,16 @@ export function StudioStoryEditorFindReplace({
   const [syncToPlanningSpec, setSyncToPlanningSpec] = useState(true);
   const [lastSeedSfx, setLastSeedSfx] = useState<Pick<PendingStudioScriptSeedPayload, "sfxPresetByCut" | "sfxShapeByCut">>({});
   const [pendingSeed, setPendingSeed] = useState<PendingStudioScriptSeedPayload | null>(() =>
-    peekPendingStudioScriptSeed(),
+    peekPendingStudioScriptSeedForWork(projectId),
   );
 
   useEffect(() => {
-    setPendingSeed(peekPendingStudioScriptSeed());
-    const handleSeedUpdate = () => setPendingSeed(peekPendingStudioScriptSeed());
+    setPendingSeed(peekPendingStudioScriptSeedForWork(projectId));
+    const handleSeedUpdate = () => setPendingSeed(peekPendingStudioScriptSeedForWork(projectId));
     window.addEventListener(STUDIO_PENDING_SCRIPT_SEED_EVENT, handleSeedUpdate);
     return () =>
       window.removeEventListener(STUDIO_PENDING_SCRIPT_SEED_EVENT, handleSeedUpdate);
-  }, []);
+  }, [projectId]);
 
   const matches = useMemo(
     () =>
@@ -192,12 +199,12 @@ export function StudioStoryEditorFindReplace({
     if (disabled || !activeMatch || activeMatch.locked) return;
     const nextPages = replaceSingleStoryMatch(pages, activeMatch, replaceText);
     if (nextPages === pages) return;
-    setLastUndoPages(pages);
+    captureUndo();
     setStatusMessage(
       `${activeMatch.pageIndex + 1}페이지 대사 1건을 "${replaceText}"(으)로 바꿨어요.`,
     );
     onApplyPages(nextPages, { replacedCount: 1 });
-  }, [activeMatch, disabled, onApplyPages, pages, replaceText]);
+  }, [captureUndo, activeMatch, disabled, onApplyPages, pages, replaceText]);
 
   const handleReplaceAll = useCallback(() => {
     if (disabled || replacePlan.totalCount === 0) return;
@@ -213,12 +220,13 @@ export function StudioStoryEditorFindReplace({
       },
     );
     if (nextPages === pages) return;
-    setLastUndoPages(pages);
+    captureUndo();
     setStatusMessage(
       `${plan.pageCount}페이지에서 총 ${plan.totalCount}건을 일괄 치환했어요.`,
     );
     onApplyPages(nextPages, { replacedCount: plan.totalCount, plan });
   }, [
+    captureUndo,
     caseSensitive,
     currentPageId,
     disabled,
@@ -237,7 +245,7 @@ export function StudioStoryEditorFindReplace({
       setStatusMessage("모든 말풍선 꼬리가 이미 화자 안전 구역에 정렬돼 있어요.");
       return;
     }
-    setLastUndoPages(pages);
+    captureUndo();
     onApplyPages(snapResult.pages, { replacedCount: snapResult.snappedCount });
     const chorusNote =
       snapResult.multiTailBubbleCount > 0 ? ` · 합창 다중 꼬리 ${snapResult.multiTailBubbleCount}건` : "";
@@ -248,7 +256,7 @@ export function StudioStoryEditorFindReplace({
     setStatusMessage(
       `말풍선 꼬리 ${snapResult.snappedCount}건을 화자 방향으로 자동 스냅했어요${chorusNote}${clampNote}${lockNote}.`,
     );
-  }, [currentPageId, disabled, onApplyPages, pages, scope]);
+  }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
   const handleMergeDoubleLobe = useCallback(() => {
     if (disabled) return;
@@ -258,12 +266,12 @@ export function StudioStoryEditorFindReplace({
       setStatusMessage("병합할 연속 동일 화자 대사나 호흡 분절(//) 대사가 없어요.");
       return;
     }
-    setLastUndoPages(pages);
+    captureUndo();
     onApplyPages(result.pages, { replacedCount: totalChanged });
     setStatusMessage(
       `연속 대사 쌍 ${result.mergedPairCount}건 병합 · 호흡 분절 ${result.beatUpgradedCount}건을 이중 로브(double) 말풍선으로 연결했어요.`,
     );
-  }, [currentPageId, disabled, onApplyPages, pages, scope]);
+  }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
   const handleSplitDoubleLobe = useCallback(() => {
     if (disabled) return;
@@ -272,12 +280,12 @@ export function StudioStoryEditorFindReplace({
       setStatusMessage("분할할 이중 로브(double) 말풍선이 없어요.");
       return;
     }
-    setLastUndoPages(pages);
+    captureUndo();
     onApplyPages(result.pages, { replacedCount: result.splitCount });
     setStatusMessage(
       `이중 로브 말풍선 ${result.splitCount}건을 개별 연속 말풍선으로 분할했어요.`,
     );
-  }, [currentPageId, disabled, onApplyPages, pages, scope]);
+  }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
   const handleStaggerEyeFlow = useCallback(() => {
     if (disabled) return;
@@ -286,12 +294,12 @@ export function StudioStoryEditorFindReplace({
       setStatusMessage(`이미 S-커브 시선 흐름(${result.afterReport.score}점)에 맞춰 배치돼 있어요.`);
       return;
     }
-    setLastUndoPages(pages);
+    captureUndo();
     onApplyPages(result.pages, { replacedCount: result.adjustedBubbleCount });
     setStatusMessage(
       `말풍선 ${result.adjustedBubbleCount}건을 S-커브 리듬으로 교차 스태거 배치하고 꼬리를 재스냅했어요 (시선 점수 ${result.afterReport.score}점).`,
     );
-  }, [currentPageId, disabled, onApplyPages, pages, scope]);
+  }, [captureUndo, currentPageId, disabled, onApplyPages, pages, scope]);
 
   const handleAutoStyleSfx = useCallback(() => {
     if (disabled) return;
@@ -325,29 +333,33 @@ export function StudioStoryEditorFindReplace({
         setStatusMessage("리플로우할 대사 말풍선이 없어요.");
         return;
       }
-      setLastUndoPages(pages);
+      captureUndo();
       onApplyPages(result.pages, { replacedCount: result.updatedBubbleCount });
       const labelKo = LOCALE_TYPOGRAPHY_PROFILES[targetLocale].labelKo;
       setStatusMessage(
         `${labelKo}${targetLocale === "ja" ? "(세로쓰기)" : ""} 기준 말풍선 ${result.updatedBubbleCount}건 리플로우 · 크기 조정 ${result.resizedBubbleCount}건 · 꼬리 재스냅을 반영했어요.`,
       );
     },
-    [currentPageId, disabled, onApplyPages, pages, scope],
+    [captureUndo, currentPageId, disabled, onApplyPages, pages, scope],
   );
 
   const handleUndoLastReplace = useCallback(() => {
     if (disabled || !lastUndoPages) return;
-    onApplyPages(lastUndoPages, { replacedCount: 0 });
-    setLastUndoPages(null);
+    if (lastUndo?.restore) {
+      if (!lastUndo.restore()) return;
+    } else {
+      onApplyPages(lastUndoPages, { replacedCount: 0 });
+    }
+    setLastUndo(null);
     setStatusMessage("직전 작업을 되돌렸어요.");
-  }, [disabled, lastUndoPages, onApplyPages]);
+  }, [disabled, lastUndo, lastUndoPages, onApplyPages]);
 
   const handleSeedScript = useCallback(() => {
     if (disabled || !scriptDraft.trim()) return;
     const seeded = seedPanelsFromScript(scriptDraft, {
       speakerAnchorPresetByCut: lastSeedPresets, ...lastSeedSfx,
     });
-    setLastUndoPages(pages);
+    captureUndo();
     setLastSeedResult(seeded);
     if (onSeedFromScript) {
       onSeedFromScript(seeded);
@@ -357,11 +369,11 @@ export function StudioStoryEditorFindReplace({
     setStatusMessage(
       `대본에서 ${seeded.totalCutCount}컷 · 대사 ${seeded.totalDialogueCount}개를 시드했어요.`,
     );
-  }, [disabled, lastSeedSfx, lastSeedPresets, onApplyPages, onSeedFromScript, pages, scriptDraft]);
+  }, [captureUndo, disabled, lastSeedSfx, lastSeedPresets, onApplyPages, onSeedFromScript, scriptDraft]);
 
   const handleApplyPendingSeed = useCallback(() => {
     if (disabled) return;
-    const consumed = consumePendingStudioScriptSeed();
+    const consumed = consumePendingStudioScriptSeedForWork(projectId);
     setPendingSeed(null);
     if (!consumed) return;
     setScriptDraft(consumed.scriptText);
@@ -370,7 +382,7 @@ export function StudioStoryEditorFindReplace({
     setLastSeedSfx({ sfxPresetByCut: consumed.sfxPresetByCut, sfxShapeByCut: consumed.sfxShapeByCut });
     setScriptDrawerOpen(true);
     const { seeded, statusMessageKo } = seedPendingScriptWithLocaleReflow(consumed);
-    setLastUndoPages(pages);
+    captureUndo();
     setLastSeedResult(seeded);
     if (onSeedFromScript) {
       onSeedFromScript(seeded);
@@ -378,7 +390,7 @@ export function StudioStoryEditorFindReplace({
       onApplyPages(seeded.pages, { replacedCount: seeded.totalDialogueCount });
     }
     setStatusMessage(statusMessageKo);
-  }, [disabled, onApplyPages, onSeedFromScript, pages]);
+  }, [captureUndo, disabled, onApplyPages, onSeedFromScript, projectId]);
 
   const handleSyncCanvasBackToScript = useCallback(() => {
     if (disabled || !lastSeedResult) return;
@@ -414,7 +426,7 @@ export function StudioStoryEditorFindReplace({
       pages,
       { speakerAnchorPresetByCut: lastSeedPresets, ...lastSeedSfx },
     );
-    setLastUndoPages(pages);
+    captureUndo();
     onApplyPages(reconciled.pages, { replacedCount: reconciled.addedElementIds.length });
     setLastSeedResult({
       parsed: seedPanelsFromScript(scriptDraft, {
@@ -431,7 +443,7 @@ export function StudioStoryEditorFindReplace({
     setStatusMessage(
       `캔버스 수동 수정 ${reconciled.preservedCanvasEditIds.length}건을 보존하며 신규 말풍선 ${reconciled.addedElementIds.length}건을 병합했어요.`,
     );
-  }, [disabled, lastSeedSfx, lastSeedPresets, lastSeedResult, onApplyPages, pages, scriptDraft]);
+  }, [captureUndo, disabled, lastSeedSfx, lastSeedPresets, lastSeedResult, onApplyPages, pages, scriptDraft]);
 
   return (
     <section
@@ -475,7 +487,7 @@ export function StudioStoryEditorFindReplace({
               disabled={disabled}
               aria-label="대기 중인 콘티 시드 닫기"
               onClick={() => {
-                clearPendingStudioScriptSeed();
+                consumePendingStudioScriptSeedForWork(projectId);
                 setPendingSeed(null);
               }}
               className={cn(

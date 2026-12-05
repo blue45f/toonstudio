@@ -21,6 +21,7 @@ const MOTION_BTN =
 
 export function FreshIdeasModeALensAndStoryboardPanel({
   disabled = false,
+  targetWorkId,
   activeLens,
   hasPromotedHybrid = false,
   privacyMaskEnabled = false,
@@ -41,6 +42,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
   onJumpToRecommendedLensModeB,
 }: {
   readonly disabled?: boolean;
+  readonly targetWorkId?: string;
   readonly activeLens: FreshIdeaLensCardV2;
   readonly hasPromotedHybrid?: boolean;
   readonly privacyMaskEnabled?: boolean;
@@ -262,6 +264,7 @@ export function FreshIdeasModeALensAndStoryboardPanel({
 
       {activeStoryboardPacket && (
         <StudioStoryboardCanvasBalloonPreview
+          targetWorkId={targetWorkId}
           disabled={disabled}
           packet={activeStoryboardPacket}
           privacyMaskEnabled={privacyMaskEnabled}

@@ -27,6 +27,7 @@ import {
 } from "../lettering/studio-bubble-double-lobe-flow";
 import { reflowAndSnapPagesForLocale } from "../lettering/studio-bubble-multitail-reflow-sync";
 import type { SpeakerAnchorPreset } from "../lettering/studio-bubble-viewport-tail-snap";
+import { useStudioLiveCanvasBridge } from "../studio-cuttoon-editor/studio-live-canvas-bridge-context";
 import { stagePendingStudioScriptSeed } from "../lettering/studio-pending-script-seed";
 import { seedPanelsFromScript } from "../lettering/studio-script-to-panels-seed";
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
@@ -52,6 +53,7 @@ type StoryboardPreviewMode = "cards" | "scroll-375" | "canvas-layers";
 
 
 export interface StudioStoryboardCanvasBalloonPreviewProps {
+  readonly targetWorkId?: string;
   readonly disabled?: boolean;
   readonly packet: FreshIdeasThreeCutStoryboardPacket;
   readonly privacyMaskEnabled?: boolean;
@@ -65,7 +67,9 @@ export function StudioStoryboardCanvasBalloonPreview({
   privacyMaskEnabled = false,
   onUpdateStoryboardCutDialogue,
   onCopyStoryboardScript,
+  targetWorkId,
 }: StudioStoryboardCanvasBalloonPreviewProps) {
+  const liveCanvas = useStudioLiveCanvasBridge();
   const [viewMode, setViewMode] = useState<StoryboardPreviewMode>("cards");
   const [stageNoticeKo, setStageNoticeKo] = useState<string>("");
   const [speakerPresetByCut, setSpeakerPresetByCut] = useState<
@@ -133,6 +137,7 @@ export function StudioStoryboardCanvasBalloonPreview({
   const handleStageToStoryEditor = () => {
     const effectiveScript = applyMask(packet.scriptText);
     const staged = stagePendingStudioScriptSeed({
+      targetWorkId: targetWorkId ?? liveCanvas?.projectId,
       packetId: packet.packetId,
       sourceLabelKo: applyMask(`${packet.sourceTitleKo} (${packet.lensIndexTag} · ${packet.v3LensAngleKo})`),
       scriptText: effectiveScript,

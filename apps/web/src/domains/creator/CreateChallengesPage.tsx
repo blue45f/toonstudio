@@ -180,6 +180,7 @@ function stageChallengeSparkScriptSeed(packet: SparkToFreshIdeasHandoffPacket): 
     register: "haeyo",
   });
   stagePendingStudioScriptSeed({
+    publicTemplate: true,
     packetId: storyboard.packetId,
     sourceLabelKo: `${packet.challengeTitle} · ${packet.moodLabelKo} (${packet.recommendedCutCount}컷 스파크)`,
     scriptText: storyboard.scriptText,
@@ -214,6 +215,7 @@ function stageChallengeFallbackScriptSeed(
     register: "haeyo",
   });
   stagePendingStudioScriptSeed({
+    publicTemplate: true,
     packetId: storyboard.packetId,
     sourceLabelKo: `${title} (${cutCount}컷 챌린지 시드)`,
     scriptText: storyboard.scriptText,

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,6 +21,7 @@ import {
 import { StudioFreshIdeasV2WorkbenchCard } from "./StudioFreshIdeasV2WorkbenchCard";
 import { countPendingProposals, createStoryLivingSpecState } from "../planning/studio-story-living-spec-store";
 import { StudioExpandedToolUiStage } from "../studio-cuttoon-editor/StudioExpandedToolUiStage";
+import { StudioLiveCanvasBridgeContext } from "../studio-cuttoon-editor/studio-live-canvas-bridge-context";
 import type { PageState } from "../studio-page-state";
 
 const { database } = vi.hoisted(() => {
@@ -272,6 +274,7 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     fireEvent.click(screen.getByTestId("fresh-ideas-stage-canvas-seed-btn"));
     const staged = peekPendingStudioScriptSeed();
     expect(staged).not.toBeNull();
+    expect(staged!.sourceLabelKo).not.toContain("pd_lead@toonstudio.internal");
     expect(staged!.scriptText).not.toContain("pd_lead@toonstudio.internal");
     expect(staged!.scriptText).not.toContain("010-4321-8765");
     expect(staged!.sourceLabelKo).toContain("내부 검수 브리프");
@@ -345,6 +348,7 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
 
     render(
       <StudioFreshIdeasV2WorkbenchCard
+        targetWorkId={projectId}
         sourceTitle="황궁 서고 1화 · 세로쓰기 리플로우"
         sourceSummaryKo="주간 70컷 마감 현장에서 일본어 세로쓰기 말풍선과 모션웹툰 타임라인을 한 번에 연동한다."
       />,
@@ -403,4 +407,40 @@ describe("Fresh Ideas 720px Konva Balloon Double-Lobe, S-Curve Eye-Flow, Multi-T
     const persistedLiving = JSON.parse(window.localStorage.getItem(livingSpecKey)!);
     expect(countPendingProposals(persistedLiving.state)).toBe(1);
   });
+  it("only offers the pending seed to its target, then restores the full pre-import canvas", () => {
+    const initial: PageState[] = [{
+      id: "original-page", name: "Original manuscript", canvasH: 10, bg: "#eee",
+      bgGrad: ["#fff", "#eee"], elements: [],
+    }];
+    stagePendingStudioScriptSeed({
+      targetWorkId: "target-work", packetId: "test-packet", sourceLabelKo: "Test storyboard",
+      scriptText: "[컷 1]\n화자: 예시입니다.\n\n[컷 2]\n화자: 다음 컷입니다.",
+      cutCount: 2, dialogueCount: 2,
+    });
+    const committed = vi.fn<(pages: PageState[]) => void>();
+    function CanvasFixture({ workId }: { workId: string }) {
+      const [pages, setPages] = useState(initial);
+      return <StudioLiveCanvasBridgeContext.Provider value={{
+        projectId: workId,
+        documentTitleKo: "Synthetic work",
+        pages, currentPageId: "original-page",
+        commitPages: (nextPages) => { committed(nextPages); setPages(nextPages); return true; },
+      }}>
+        <StudioExpandedToolUiStage
+          loaderId="story-find-replace-panel" primaryExportName="StudioStoryEditorFindReplace"
+          loadedModule={{ StudioStoryEditorFindReplace }} projectId={workId}
+          onBack={vi.fn()} onActivity={vi.fn()}
+        />
+      </StudioLiveCanvasBridgeContext.Provider>;
+    }
+    const mounted = render(<CanvasFixture workId="unrelated-work" />);
+    expect(screen.queryByTestId("story-editor-apply-pending-seed-btn")).toBeNull();
+    mounted.rerender(<CanvasFixture workId="target-work" />);
+    fireEvent.click(screen.getByTestId("story-editor-apply-pending-seed-btn"));
+    const afterImport = committed.mock.calls[0]?.[0];
+    expect(afterImport?.some((page) => page.elements.some((element) => element.type === "frame"))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "치환 되돌리기" }));
+    expect(committed.mock.lastCall?.[0]).toEqual(initial);
+  });
+
 });

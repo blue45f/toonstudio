@@ -332,7 +332,7 @@ export async function dispatchStoryLabToStudioClosedLoop(
 ): Promise<StoryLabStudioHandoffResult> {
   const handoffBundle = buildStoryLabStudioHandoffBundle(story, angle, cutCount, nowIso);
   publishSparkHandoffToFreshIdeas(handoffBundle.sparkHandoff);
-  const stagedScript = stagePendingStudioScriptSeed(handoffBundle.scriptSeedInput);
+  const stagedScript = stagePendingStudioScriptSeed({ ...handoffBundle.scriptSeedInput, publicTemplate: true });
 
   try {
     const records = await freshIdeasIdeaBank.append([handoffBundle.ideaBankRow]);

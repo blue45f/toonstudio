@@ -15,6 +15,8 @@ export const STUDIO_PENDING_SCRIPT_SEED_KEY = "toonstudio:pending-script-seed";
 export const STUDIO_PENDING_SCRIPT_SEED_EVENT = "toonstudio:pending-script-seed-updated";
 
 export interface PendingStudioScriptSeedPayload {
+  readonly targetWorkId?: string;
+  readonly publicTemplate?: true;
   readonly packetId: string;
   readonly sourceLabelKo: string;
   readonly scriptText: string;
@@ -118,7 +120,9 @@ export function stagePendingStudioScriptSeed(
       : sanitizedLocale === "ja"
         ? true
         : undefined;
+  const targetWorkId = input.targetWorkId?.trim();
   const payload: PendingStudioScriptSeedPayload = Object.freeze({
+    ...(targetWorkId ? { targetWorkId } : input.publicTemplate ? { publicTemplate: true } : {}),
     packetId: input.packetId.trim() || "conti-seed",
     sourceLabelKo: input.sourceLabelKo.trim() || "리믹스 콘티 시드",
     scriptText: input.scriptText,
@@ -171,6 +175,9 @@ export function peekPendingStudioScriptSeed(
         const sanitizedJaTategaki =
           typeof rawRec.jaTategaki === "boolean" ? rawRec.jaTategaki : undefined;
         return {
+          ...(typeof parsed.targetWorkId === "string" && parsed.targetWorkId.trim()
+            ? { targetWorkId: parsed.targetWorkId.trim() }
+            : parsed.publicTemplate === true ? { publicTemplate: true as const } : {}),
           packetId: parsed.packetId,
           sourceLabelKo: parsed.sourceLabelKo,
           scriptText: parsed.scriptText,
@@ -213,4 +220,25 @@ export function consumePendingStudioScriptSeed(
     clearPendingStudioScriptSeed(storage);
   }
   return current;
+}
+
+
+/** Open-document consumers must use the scoped API; only explicitly public templates are portable. */
+export function peekPendingStudioScriptSeedForWork(
+  workId?: string,
+  storage?: Storage | null,
+): PendingStudioScriptSeedPayload | null {
+  const seed = peekPendingStudioScriptSeed(storage);
+  if (!seed) return null;
+  const target = workId?.trim() || undefined;
+  return seed.targetWorkId === target || (!seed.targetWorkId && seed.publicTemplate === true) ? seed : null;
+}
+
+export function consumePendingStudioScriptSeedForWork(
+  workId?: string,
+  storage?: Storage | null,
+): PendingStudioScriptSeedPayload | null {
+  const seed = peekPendingStudioScriptSeedForWork(workId, storage);
+  if (seed) clearPendingStudioScriptSeed(storage);
+  return seed;
 }
