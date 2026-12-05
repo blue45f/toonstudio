@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Clapperboard, Copy, ExternalLink, GitMerge, X } from "lucide-react";
+import { Clapperboard, ExternalLink, X } from "lucide-react";
 
 import {
   CONTRARIAN_MODE_OPTIONS,
@@ -7,18 +7,14 @@ import {
   type FreshIdeaLensCardV2,
 } from "./fresh-ideas-lenses-engine";
 import { deidentifyInternalDraftText } from "./fresh-ideas-quality-ecosystem";
-import {
-  MAX_MOBILE_BALLOON_CHARS,
-  type FreshIdeasThreeCutStoryboardPacket,
-  type StoryboardCutCountOption,
+import type {
+  FreshIdeasThreeCutStoryboardPacket,
+  StoryboardCutCountOption,
 } from "./fresh-ideas-storyboard-seed-packet";
+import { StudioStoryboardCanvasBalloonPreview } from "./StudioStoryboardCanvasBalloonPreview";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
-
-function countNonSpaceChars(text: string): number {
-  return text.replace(/\s+/gu, "").length;
-}
 
 export function FreshIdeasModeALensAndStoryboardPanel({
   disabled = false,
@@ -252,112 +248,13 @@ export function FreshIdeasModeALensAndStoryboardPanel({
       )}
 
       {activeStoryboardPacket && (
-        <div
-          data-testid="fresh-ideas-v3-storyboard-packet-preview"
-          className="mt-1 flex flex-col gap-2 rounded-lg border border-accent/50 bg-card p-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium text-fg">
-                {activeStoryboardPacket.cutCountOption}컷 콘티 초안 패킷 · {activeStoryboardPacket.lensIndexTag}{" "}
-                {activeStoryboardPacket.v3LensAngleKo} ({activeStoryboardPacket.generationModeLabelKo})
-              </span>
-              {activeStoryboardPacket.isHybrid4060 && (
-                <span
-                  data-testid="fresh-ideas-v3-hybrid-splice-badge"
-                  className="inline-flex items-center gap-1 rounded border border-accent/50 bg-raised px-2 py-0.5 font-mono text-[11px] text-fg"
-                >
-                  <GitMerge size={12} strokeWidth={1.5} className="shrink-0 text-accent" aria-hidden />
-                  <span>40/60 컷 접합</span>
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] tabular-nums">
-              <span
-                data-testid="fresh-ideas-v3-mobile-legibility-badge"
-                className={activeStoryboardPacket.allCutsMobileLegible ? "text-good" : "text-warn"}
-              >
-                {activeStoryboardPacket.allCutsMobileLegible ? "모바일 45자 이내 적정" : "말풍선 길이 점검"}
-              </span>
-              <span className="text-fg-3">
-                {activeStoryboardPacket.packetId} · {activeStoryboardPacket.telemetryBasisKo}
-              </span>
-              {onCopyStoryboardScript && (
-                <button
-                  type="button"
-                  disabled={disabled}
-                  data-testid="fresh-ideas-v3-copy-script-btn"
-                  onClick={() => onCopyStoryboardScript(applyMask(activeStoryboardPacket.scriptText))}
-                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 hover:bg-raised ${MOTION_BTN}`}
-                >
-                  <Copy size={12} strokeWidth={1.5} aria-hidden />
-                  <span>콘티 대본 복사</span>
-                </button>
-              )}
-            </div>
-          </div>
-          <div
-            className={`grid grid-cols-1 gap-2 ${
-              activeStoryboardPacket.cutCountOption === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"
-            }`}
-          >
-            {activeStoryboardPacket.cuts.map((cut) => {
-              const nonSpaceCount = countNonSpaceChars(cut.dialogueDraftKo);
-              const overLimit = nonSpaceCount > MAX_MOBILE_BALLOON_CHARS;
-              return (
-                <article
-                  key={cut.cutNumber}
-                  data-testid={`fresh-ideas-v3-storyboard-cut-${cut.cutNumber}`}
-                  className="flex flex-col gap-1.5 rounded-lg border border-line bg-panel p-2.5"
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-mono text-[11px] font-medium tabular-nums text-fg">
-                      컷 {cut.cutNumber} · {cut.beatRoleKo}
-                    </span>
-                    <span
-                      data-testid={`fresh-ideas-v3-cut-char-meter-${cut.cutNumber}`}
-                      className={`rounded border px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
-                        overLimit
-                          ? "border-warn/50 bg-warn/10 text-warn"
-                          : "border-line bg-card text-fg-2"
-                      }`}
-                    >
-                      {cut.cameraShotCode} · {nonSpaceCount}/{MAX_MOBILE_BALLOON_CHARS}자
-                    </span>
-                  </div>
-                  <p className="text-[11px] leading-4 text-fg-2">
-                    <strong className="text-fg">구도:</strong> {cut.compositionKo}
-                  </p>
-                  {onUpdateStoryboardCutDialogue && !privacyMaskEnabled ? (
-                    <label className="flex flex-col gap-1 text-[11px]">
-                      <span className="font-medium text-fg-2">대사 초안:</span>
-                      <input
-                        type="text"
-                        disabled={disabled}
-                        aria-label={`컷 ${cut.cutNumber} 대사 초안`}
-                        data-testid={`fresh-ideas-v3-cut-dialogue-input-${cut.cutNumber}`}
-                        value={cut.dialogueDraftKo}
-                        onChange={(e) => onUpdateStoryboardCutDialogue(cut.cutNumber, e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                          if (e.key === "Enter") e.currentTarget.blur();
-                        }}
-                        className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
-                      />
-                    </label>
-                  ) : (
-                    <p className="text-[11px] leading-4 text-fg">
-                      <strong className="text-fg-2">대사 초안:</strong> {applyMask(cut.dialogueDraftKo)}
-                    </p>
-                  )}
-                  <p className="text-[11px] leading-4 text-fg-3">
-                    <strong className="text-fg-2">조명 힌트:</strong> {cut.lightingHintKo}
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-        </div>
+        <StudioStoryboardCanvasBalloonPreview
+          disabled={disabled}
+          packet={activeStoryboardPacket}
+          privacyMaskEnabled={privacyMaskEnabled}
+          onUpdateStoryboardCutDialogue={onUpdateStoryboardCutDialogue}
+          onCopyStoryboardScript={onCopyStoryboardScript}
+        />
       )}
 
       {activeLens.preservedUrls.length > 0 && (
