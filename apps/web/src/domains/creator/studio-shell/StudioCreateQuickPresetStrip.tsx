@@ -1,10 +1,11 @@
-import { ArrowRight, Check, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, SlidersHorizontal } from "lucide-react";
 import React, { Suspense, useCallback, useState } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+import { studioFormatPigmentDomain } from "../studio-project-format-catalog";
 import {
   STUDIO_GUIDED_GENRE_STARTERS,
   type GuidedGenreStarterSpec,
@@ -67,7 +68,7 @@ export function StudioCreateQuickPresetStrip({
     <section
       aria-label={bt("장르 예시", "Genre examples")}
       data-testid="studio-create-quick-presets"
-      className="mt-4 px-4 pb-4 sm:px-5 sm:pb-5"
+      className="mt-2 px-4 pb-4 sm:px-5 sm:pb-5"
     >
       <p className="text-sm text-fg-2 [word-break:keep-all]">
         {bt(
@@ -85,26 +86,27 @@ export function StudioCreateQuickPresetStrip({
               type="button"
               aria-pressed={active}
               data-testid={`studio-quick-preset-${preset.quickPresetId}`}
+              data-format-pigment={studioFormatPigmentDomain(preset.formatId)}
               onClick={() => onSelectPreset(preset)}
               className={cn(
-                "flex min-h-11 flex-col overflow-hidden rounded-xl border text-left transition-[border-color,background-color] duration-150 motion-reduce:transition-none",
+                "studio-create-preset-tile flex min-h-11 flex-col overflow-hidden rounded-xl border text-left transition-[border-color,background-color] duration-150 motion-reduce:transition-none",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-                active ? "border-fg-2 bg-raised" : "border-line bg-card hover:border-line-strong hover:bg-raised",
+                active ? "is-active border-fg-2 bg-raised" : "border-line bg-card hover:border-line-strong hover:bg-raised",
               )}
             >
               <GuidedGenreStarterDiagram formatId={preset.formatId} className="w-full border-b border-line" />
               <span className="flex flex-1 flex-col justify-between p-3">
                 <span>
-                  <span className="block text-[11px] font-medium text-fg-3">{bt(preset.badgeKo, preset.badgeEn)}</span>
-                  <strong className="mt-1 block text-sm font-semibold text-fg">
+                  <span className="block text-xs font-medium text-fg-3">{bt(preset.badgeKo, preset.badgeEn)}</span>
+                  <strong className="mt-1 block text-sm font-semibold text-fg [word-break:keep-all]">
                     {bt(preset.titleKo, preset.titleEn)}
                   </strong>
-                  <span className="mt-1 block text-xs leading-5 text-fg-2">
+                  <span className="mt-1 line-clamp-2 block text-xs leading-5 text-fg-2 [word-break:keep-all]">
                     {bt(preset.descKo, preset.descEn)}
                   </span>
                 </span>
                 {active ? (
-                  <span className="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-fg">
+                  <span className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-fg">
                     <Check size={14} aria-hidden="true" />
                     {bt("이 구성으로 채움", "Preset applied")}
                   </span>
@@ -121,14 +123,14 @@ export function StudioCreateQuickPresetStrip({
           className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3"
         >
           <div className="min-w-0">
-            <strong className="block text-xs font-black text-fg sm:text-sm">
+            <strong className="block text-sm font-semibold text-fg [word-break:keep-all]">
               {bt(
                 `${activePreset.titleKo} 구성이 준비됐어요`,
                 `${activePreset.titleEn} preset is ready`,
               )}
             </strong>
             {quickStartSummary ? (
-              <span className="mt-0.5 block text-xs text-fg-2">{quickStartSummary}</span>
+              <span className="mt-0.5 block text-xs text-fg-2 tabular-nums">{quickStartSummary}</span>
             ) : null}
           </div>
           <button
@@ -144,15 +146,16 @@ export function StudioCreateQuickPresetStrip({
         </div>
       ) : null}
 
-      <details
+      <div
         data-testid="studio-smart-autofill-disclosure"
-        open={autofillOpen}
-        onToggle={(event) => setAutofillOpen(event.currentTarget.open)}
-        className="mt-3 rounded-xl border border-line bg-card p-3"
+        className="mt-3 border-t border-line pt-3"
       >
-        <summary
+        <button
+          type="button"
           data-testid="studio-smart-autofill-summary"
-          className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-1 text-sm font-extrabold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
+          aria-expanded={autofillOpen}
+          onClick={() => setAutofillOpen((current) => !current)}
+          className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-sm font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
         >
           <span className="inline-flex items-center gap-2">
             <SlidersHorizontal size={15} className="shrink-0 text-fg-3" aria-hidden="true" />
@@ -160,7 +163,12 @@ export function StudioCreateQuickPresetStrip({
               {bt("작품 설명 한 줄로 채우기", "Fill in from a one-line description")}
             </span>
           </span>
-        </summary>
+          <ChevronDown
+            size={15}
+            aria-hidden="true"
+            className={cn("shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none", autofillOpen && "rotate-180")}
+          />
+        </button>
         {autofillOpen ? (
           <div className="mt-3">
             <Suspense
@@ -183,7 +191,7 @@ export function StudioCreateQuickPresetStrip({
             </Suspense>
           </div>
         ) : null}
-      </details>
+      </div>
     </section>
   );
 }

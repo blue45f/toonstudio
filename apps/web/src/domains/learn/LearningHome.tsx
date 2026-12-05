@@ -100,6 +100,29 @@ const LEARN_NEXT_STEPS: readonly { href: string; icon: LucideIcon; title: string
   { href: "/learn/records", icon: Archive, title: "학습 기록 백업·복원", description: "이 브라우저의 완료 기록과 메모를 파일로 지켜요." },
 ];
 
+type LearnDomainPigment = "draw" | "3d" | "character" | "market" | "collab";
+
+const LEARN_PATH_DOMAIN_MAP: Readonly<Record<string, LearnDomainPigment>> = {
+  "first-three-panels": "draw",
+  "story-direction": "character",
+  "visual-finish": "draw",
+  "studio-quickstart": "market",
+  "publish-ready": "collab",
+  "episode-production": "collab",
+  "character-consistency-path": "character",
+  "review-and-finish": "market",
+  "serial-operations": "collab",
+  "collaboration-production": "collab",
+  "classroom-teaching": "3d",
+  "advanced-craft": "3d",
+};
+
+const LEARN_ROADMAP_DOMAINS: readonly LearnDomainPigment[] = ["character", "draw", "3d", "market"];
+
+function learnPathDomain(pathId: string): LearnDomainPigment {
+  return LEARN_PATH_DOMAIN_MAP[pathId] ?? "draw";
+}
+
 type InkPanelStyle = CSSProperties & { "--ink-radius"?: string; "--ink-dash"?: number };
 
 export function LearningHome() {
@@ -362,8 +385,13 @@ export function LearningHome() {
         </SiteTabPanel>
       </section>
 
-      <details className="learn-classroom-roadmap">
-        <summary>학습 경로 · 강좌·자료</summary>
+      <details className="learn-classroom-roadmap" data-learn-disclosure="roadmap">
+        <summary className="learn-roadmap-summary">
+          <span>학습 경로 · 강좌·자료</span>
+          <span className="learn-disclosure-badge tabular-nums" data-learn-disclosure-badge="roadmap">
+            {LEARN_CURRICULUM_ROADMAP_TRACKS.length}개 트랙 · 완료 {completedCount}/{LESSONS.length}
+          </span>
+        </summary>
         <section aria-label="직무·스킬트리별 실전 커리큘럼 로드맵" data-testid="learn-rea-curriculum-roadmap" className="mb-6 pt-2">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -373,15 +401,19 @@ export function LearningHome() {
             <span className="rounded-md border border-line bg-canvas px-2.5 py-1 text-xs font-medium text-fg-2">학습 후 즉시 실습 스튜디오 연동</span>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {LEARN_CURRICULUM_ROADMAP_TRACKS.map((trackItem) => (
-              <div key={trackItem.id} className="flex flex-col justify-between rounded-xl border border-line bg-panel p-4 transition-colors hover:border-accent/50">
+            {LEARN_CURRICULUM_ROADMAP_TRACKS.map((trackItem, index) => (
+              <div
+                key={trackItem.id}
+                data-learn-domain={LEARN_ROADMAP_DOMAINS[index % LEARN_ROADMAP_DOMAINS.length]}
+                className="learn-roadmap-card flex flex-col justify-between rounded-xl border border-line bg-panel p-4 transition-colors"
+              >
                 <div>
-                  <span className="inline-block rounded bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">{trackItem.badge}</span>
+                  <span className="learn-roadmap-card__badge inline-block rounded px-2 py-0.5 text-xs font-semibold">{trackItem.badge}</span>
                   <h3 className="mt-2.5 text-sm font-semibold text-fg">{trackItem.label}</h3>
                   <p className="mt-1 text-xs leading-relaxed text-fg-2">{trackItem.description}</p>
                 </div>
                 <div className="mt-3 border-t border-line pt-2.5">
-                  <Link to={trackItem.practiceHref} className="ink-arrow inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent hover:underline">
+                  <Link to={trackItem.practiceHref} className="learn-roadmap-card__link ink-arrow inline-flex min-h-11 items-center gap-1 text-xs font-medium hover:underline">
                     {trackItem.practiceLabel}<ArrowRight size={13} aria-hidden="true" />
                   </Link>
                 </div>
@@ -401,9 +433,10 @@ export function LearningHome() {
       >
         <summary
           onClick={() => setMentorChatOpen(true)}
-          className="min-h-11 [word-break:keep-all]"
+          className="learn-roadmap-summary min-h-11 [word-break:keep-all]"
         >
-          5인 창작 멘토 대화 · 막힌 장면 점검
+          <span>5인 창작 멘토 대화 · 막힌 장면 점검</span>
+          <span className="learn-disclosure-badge tabular-nums">5인 멘토</span>
         </summary>
         {mentorChatOpen ? (
           <div className="pt-3">
@@ -414,8 +447,8 @@ export function LearningHome() {
         ) : null}
       </details>
 
-      <details className="learn-classroom-roadmap">
-        <summary>{t(NEXT_TOOLS_LABEL)}</summary>
+      <details className="learn-classroom-roadmap" data-learn-disclosure="next-steps">
+        <summary data-disclosure-count={`${LEARN_NEXT_STEPS.length}개 연결`}>{t(NEXT_TOOLS_LABEL)}</summary>
         <RevealOnScroll variant="fade">
           <section className="learn-next-steps pt-2" aria-labelledby="learn-next-steps-title">
             <div className="learn-section-heading">
@@ -470,7 +503,12 @@ export function LearningPathPage({ pathId }: { readonly pathId: string }) {
   const spineStyle: InkPanelStyle = { "--ink-dash": 800 };
 
   return (
-    <div className="learn-page learn-path-page" lang="ko" style={learningPathTintStyle(path.id)}>
+    <div
+      className="learn-page learn-path-page"
+      data-learn-domain={learnPathDomain(path.id)}
+      lang="ko"
+      style={learningPathTintStyle(path.id)}
+    >
       {store.warning && <p className="learn-caution" role="status">{store.warning}</p>}
       <header className="learn-path-hero">
         <div>

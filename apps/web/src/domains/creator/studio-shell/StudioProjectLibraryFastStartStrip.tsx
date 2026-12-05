@@ -11,8 +11,11 @@ import { cn } from "@/shared/lib/utils";
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioProjectLibraryFastStartStrip", ko, en);
 
+type FastStartTone = "draw" | "character" | "3d" | "market";
+
 interface FastStartItem {
   readonly id: string;
+  readonly tone: FastStartTone;
   readonly href: string;
   readonly icon: LucideIcon;
   readonly labelKo: string;
@@ -24,6 +27,7 @@ interface FastStartItem {
 const FAST_START_ITEMS = [
   {
     id: "webtoon-vertical",
+    tone: "draw",
     href: "/studio/new?kind=webtoon&template=webtoon-vertical",
     icon: PenLine,
     labelKo: "세로 웹툰 시작",
@@ -33,6 +37,7 @@ const FAST_START_ITEMS = [
   },
   {
     id: "four-cut-classic",
+    tone: "character",
     href: "/studio/new?kind=four-cut&template=four-cut-classic",
     icon: LayoutGrid,
     labelKo: "4컷 만화 시작",
@@ -42,6 +47,7 @@ const FAST_START_ITEMS = [
   },
   {
     id: "bg3d-stage",
+    tone: "3d",
     href: "/studio/bg3d",
     icon: Box,
     labelKo: "3D 장면 만들기",
@@ -51,6 +57,7 @@ const FAST_START_ITEMS = [
   },
   {
     id: "psd-image-import",
+    tone: "market",
     href: "/studio/import",
     icon: FileUp,
     labelKo: "원고 파일 불러오기",
@@ -86,6 +93,7 @@ export function StudioProjectLibraryFastStartStrip({
             key={item.id}
             href={item.href}
             data-studio-fast-start-item={item.id}
+            data-fast-start-tone={item.tone}
             className="studio-vivid-start-tile fx-press group min-h-11 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <span className="studio-vivid-start-icon" aria-hidden="true">

@@ -131,11 +131,13 @@ export function StudioProjectLibraryCompactCard(props: CardProps & { readonly se
     || binding.syncState === "error" || binding.connectionRequired);
   const kindLabel = studioProjectLibraryTypeLabel(project);
   const dateLabel = studioProjectLibraryDateLabel(project.lastOpenedAt, locale);
+  const projectFormat = project.definition?.format ?? project.kind;
 
   return (
     <article
       data-studio-project-card="true"
       data-project-kind={project.kind}
+      data-project-format={projectFormat}
       data-selected={checked || undefined}
       data-recent-primary={isMostRecent || undefined}
       className="studio-library-project-row"
@@ -153,6 +155,7 @@ export function StudioProjectLibraryCompactCard(props: CardProps & { readonly se
         </div>
         <div className="studio-library-project-row-description">
           <p className="studio-library-row-meta tabular-nums">
+            <span className="studio-library-format-dot" aria-hidden="true" />
             <span>{kindLabel}</span>
             <span aria-hidden="true">·</span>
             <span>{dateLabel}</span>

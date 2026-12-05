@@ -1,4 +1,4 @@
-import { ArrowRight, Box, Check, Cpu, ExternalLink, Layers, MessageSquare, PenTool, Plug, Sparkles, Terminal, Users, Watch } from "lucide-react";
+import { ArrowRight, Box, Check, Cpu, ExternalLink, Layers, MessageSquare, Palette, PenTool, Plug, Terminal, Users, Watch } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -31,10 +31,17 @@ function layersUpToDepth(depth: number): Readonly<Record<XrayLayerId, boolean>> 
   };
 }
 
+const XRAY_LAYER_DOMAIN: Readonly<Record<XrayLayerId, "3d" | "draw" | "character" | "market">> = {
+  bg3d: "3d",
+  ink: "draw",
+  color: "character",
+  balloon: "market",
+};
+
 function LayerIcon({ layerId }: { readonly layerId: XrayLayerId }) {
   if (layerId === "bg3d") return <Box size={15} aria-hidden="true" />;
   if (layerId === "ink") return <PenTool size={15} aria-hidden="true" />;
-  if (layerId === "color") return <Sparkles size={15} aria-hidden="true" />;
+  if (layerId === "color") return <Palette size={15} aria-hidden="true" />;
   return <MessageSquare size={15} aria-hidden="true" />;
 }
 
@@ -242,6 +249,7 @@ export function ManualRolePlaybookAndXray({ onNavigate }: { readonly onNavigate:
                     key={layer.id}
                     type="button"
                     className="manual-xray-toggle"
+                    data-manual-domain={XRAY_LAYER_DOMAIN[layer.id]}
                     aria-pressed={active}
                     onClick={() => toggleLayer(layer.id)}
                   >

@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, MessageSquareText, PenLine, Rocket, Save, Search } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, MessageSquareText, PenLine, Rocket, Save, Search } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -8,7 +8,7 @@ import { ManualCategoryIcon } from "./ManualCategoryIcon";
 import { ManualCrossToolTranslator } from "./ManualInteractiveWorkbench";
 import { ManualPipelineCompassSection } from "./ManualPipelineCompassSection";
 import { ManualRolePlaybookAndXray } from "./ManualRolePlaybookAndXray";
-import { preserveManualReturnQuery } from "./manual-workbench-model";
+import { MANUAL_CROSS_TOOL_CONCEPTS, preserveManualReturnQuery } from "./manual-workbench-model";
 import { MANUAL_CATEGORIES, type ManualArticle } from "./studio-manual-data";
 import {
   findManualCategory,
@@ -19,6 +19,16 @@ import {
 } from "./studio-manual-search";
 
 const ART_ROOT = "/brand/illustrated-20260928";
+
+const CATEGORY_DOMAIN_PIGMENT: Readonly<Record<string, "draw" | "3d" | "character" | "market" | "collab">> = {
+  start: "character",
+  drawing: "draw",
+  comic: "market",
+  three: "3d",
+  "ai-tools": "collab",
+  output: "collab",
+  help: "3d",
+};
 
 const QUICK_START: readonly { readonly id: string; readonly icon: LucideIcon; readonly ko: string; readonly en: string; readonly detailKo: string; readonly detailEn: string }[] = [
   { id: "getting-started", icon: Rocket, ko: "작업 준비", en: "Set up", detailKo: "캔버스를 열고 연습 문서 만들기", detailEn: "Open a canvas and a practice file" },
@@ -165,11 +175,25 @@ export function ManualHomeView({
 
       <ManualRolePlaybookAndXray onNavigate={onNavigate} />
 
-      <ManualCrossToolTranslator
-        currentSearch={currentSearch}
-        onNavigate={onNavigate}
-        onApplySearchKeyword={onPickQuery}
-      />
+      <details
+        className="manual-translator-disclosure manual-no-print"
+        data-testid="manual-translator-disclosure"
+      >
+        <summary className="manual-translator-disclosure-summary">
+          <span>{bt("클립 스튜디오 · 포토샵 용어 변환표", "Clip Studio & Photoshop term translator")}</span>
+          <span className="manual-translator-disclosure-meta">
+            <span className="manual-translator-disclosure-count">
+              {bt(`${MANUAL_CROSS_TOOL_CONCEPTS.length}개 개념`, `${MANUAL_CROSS_TOOL_CONCEPTS.length} concepts`)}
+            </span>
+            <ChevronDown size={16} aria-hidden="true" className="manual-translator-disclosure-chevron" />
+          </span>
+        </summary>
+        <ManualCrossToolTranslator
+          currentSearch={currentSearch}
+          onNavigate={onNavigate}
+          onApplySearchKeyword={onPickQuery}
+        />
+      </details>
 
       <section className="manual-category-section" aria-labelledby="manual-categories-title">
         <div className="manual-section-heading">
@@ -182,6 +206,7 @@ export function ManualHomeView({
             <a
               key={category.id}
               href={`#manual-topic-${category.id}`}
+              data-manual-domain={CATEGORY_DOMAIN_PIGMENT[category.id] ?? "draw"}
               className="manual-topic-pill fx-press"
             >
               <ManualCategoryIcon categoryId={category.id} size={14} />
@@ -192,8 +217,9 @@ export function ManualHomeView({
         <div className="manual-category-grid">
           {MANUAL_CATEGORIES.map((category) => {
             const articles = manualArticlesInCategory(category.id);
+            const domain = CATEGORY_DOMAIN_PIGMENT[category.id] ?? "draw";
             return (
-              <article key={category.id} id={`manual-topic-${category.id}`} className="manual-category-card" aria-labelledby={`manual-category-${category.id}`}>
+              <article key={category.id} id={`manual-topic-${category.id}`} data-manual-domain={domain} className="manual-category-card" aria-labelledby={`manual-category-${category.id}`}>
                 <div className="manual-category-art">
                   <img
                     src={`${ART_ROOT}/${category.art}-320.webp`}

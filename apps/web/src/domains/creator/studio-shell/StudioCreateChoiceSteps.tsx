@@ -5,7 +5,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { FormStepSection } from "@/shared/components/layout/FormStepSection";
 import { cn } from "@/shared/lib/utils";
 import { STUDIO_AUXILIARY_WORKSPACE_OPTIONS, STUDIO_PROJECT_FORMAT_PROFILES, STUDIO_PROJECT_START_POINT_OPTIONS,
-  type StudioAuxiliaryWorkspaceOption, type StudioProjectFormatProfile } from "../studio-project-format-catalog";
+  studioFormatPigmentDomain, type StudioAuxiliaryWorkspaceOption, type StudioProjectFormatProfile } from "../studio-project-format-catalog";
 import type { StudioProjectStartPoint } from "../studio-project-definition";
 import { AUXILIARY_ICONS } from "./studio-mode-project-create-helpers";
 import { StudioProjectFormatVisual } from "./StudioProjectFormatPreview";
@@ -34,11 +34,12 @@ export function StudioCreateFormatStep({ format, auxiliary, locale, onFormat, on
                     type="button"
                     aria-pressed={active}
                     data-studio-create-format={profile.id}
+                    data-format-pigment={studioFormatPigmentDomain(profile.id)}
                     onClick={() => onFormat(profile)}
                     className={cn(
-                      "min-w-0 rounded-2xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+                      "studio-create-format-card relative min-w-0 rounded-2xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
                       active
-                        ? "border-accent bg-panel"
+                        ? "is-active border-accent bg-panel"
                         : "border-line bg-panel hover:border-line-strong hover:bg-raised",
                     )}
                   >
@@ -92,7 +93,7 @@ export function StudioCreateFormatStep({ format, auxiliary, locale, onFormat, on
                     >
                       <Icon size={18} className="text-fg-2" aria-hidden="true" />
                       <strong className="mt-2 block text-xs text-fg">{bt(option.titleKo, option.titleEn)}</strong>
-                      <span className="mt-1 line-clamp-2 block text-[0.68rem] leading-5 text-fg-2">
+                      <span className="mt-1 line-clamp-2 block text-xs leading-5 text-fg-2">
                         {bt(option.descriptionKo, option.descriptionEn)}
                       </span>
                     </button>

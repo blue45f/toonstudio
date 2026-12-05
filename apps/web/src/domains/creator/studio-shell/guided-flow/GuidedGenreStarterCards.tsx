@@ -60,6 +60,13 @@ export function GuidedGenreStarterDiagram({
   );
 }
 
+const STARTER_PIGMENT_DOMAIN: Readonly<Record<string, "draw" | "character" | "market" | "3d">> = {
+  romance: "draw",
+  action: "character",
+  daily: "market",
+  mystery: "3d",
+};
+
 /**
  * 시작 화면(/create)의 장르 프리셋 카드 묶음. 카드를 누르면 캔버스 크기·첫 단계가 정해진 새 작품 화면으로 간다.
  * 카드 머리는 그림 대신 도메인 안료 입체 판형 도식이며, 이동 글자는 채움 버튼 없이 단일 주 행동 위계를 지킨다.
@@ -107,38 +114,45 @@ export function GuidedGenreStarterCards({ className }: { readonly className?: st
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {STUDIO_GUIDED_GENRE_STARTERS.map((starter, index) => (
-          <Link
-            key={starter.id}
-            ref={(element) => {
-              cardRefs.current[index] = element;
-            }}
-            href={buildGuidedGenreStarterHref(starter, locale)}
-            data-testid={`genre-starter-${starter.id}`}
-            data-starter-id={starter.id}
-            onKeyDown={(event) => handleCardKeyDown(event, index)}
-            className="guided-genre-card group flex min-h-11 scroll-my-24 flex-col overflow-hidden rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <GuidedGenreStarterDiagram formatId={starter.formatId} className="border-b border-line" />
-            <span className="flex flex-1 flex-col justify-between p-4">
-              <span>
-                <span className="guided-genre-card__badge block text-[11px] font-semibold">
-                  {bt(starter.badgeKo, starter.badgeEn)}
+        {STUDIO_GUIDED_GENRE_STARTERS.map((starter, index) => {
+          const desc = bt(starter.descKo, starter.descEn);
+          return (
+            <Link
+              key={starter.id}
+              ref={(element) => {
+                cardRefs.current[index] = element;
+              }}
+              href={buildGuidedGenreStarterHref(starter, locale)}
+              data-testid={`genre-starter-${starter.id}`}
+              data-starter-id={starter.id}
+              data-starter-pigment={STARTER_PIGMENT_DOMAIN[starter.id] ?? "draw"}
+              onKeyDown={(event) => handleCardKeyDown(event, index)}
+              className="guided-genre-card group flex min-h-11 scroll-my-24 flex-col overflow-hidden rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <GuidedGenreStarterDiagram formatId={starter.formatId} className="border-b border-line" />
+              <span className="flex flex-1 flex-col justify-between p-4">
+                <span>
+                  <span className="guided-genre-card__badge block text-xs font-semibold">
+                    {bt(starter.badgeKo, starter.badgeEn)}
+                  </span>
+                  <strong className="mt-1 block text-sm font-semibold text-fg [word-break:keep-all] sm:text-base">
+                    {bt(starter.titleKo, starter.titleEn)}
+                  </strong>
+                  <span
+                    title={desc}
+                    className="mt-1.5 line-clamp-1 block text-xs leading-5 text-fg-2 [word-break:keep-all]"
+                  >
+                    {desc}
+                  </span>
                 </span>
-                <strong className="mt-1 block text-sm font-semibold text-fg [word-break:keep-all] sm:text-base">
-                  {bt(starter.titleKo, starter.titleEn)}
-                </strong>
-                <span className="mt-1.5 block text-xs leading-5 text-fg-2 [word-break:keep-all]">
-                  {bt(starter.descKo, starter.descEn)}
+                <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-fg-2 underline-offset-4 group-hover:text-fg group-hover:underline">
+                  {bt(starter.ctaKo, starter.ctaEn)}
+                  <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" className="guided-genre-card__arrow" />
                 </span>
               </span>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-fg-2 underline-offset-4 group-hover:text-fg group-hover:underline">
-                {bt(starter.ctaKo, starter.ctaEn)}
-                <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" className="guided-genre-card__arrow" />
-              </span>
-            </span>
-          </Link>
-        ))}
+            </Link>
+          );
+        })}
       </div>
     </section>
   );

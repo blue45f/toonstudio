@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen } from "lucide-react";
+import { ArrowRight, BookOpen, Box, Clapperboard, LayoutGrid, Palette, PenLine } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
@@ -9,6 +9,15 @@ import type { StudioSaveProfile } from "../save-first/studio-save-profile";
 import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
 import { StudioProjectCardThumbnail } from "./StudioProjectCardThumbnail";
 import { studioProjectLibraryDateLabel, studioProjectLibraryTypeLabel } from "./studio-project-library-management-model";
+
+function ResumeFormatIcon({ format }: { readonly format: string }) {
+  if (format === "cuttoon") return <LayoutGrid size={13} strokeWidth={1.8} aria-hidden="true" />;
+  if (format === "page-comic" || format === "storyboard") return <BookOpen size={13} strokeWidth={1.8} aria-hidden="true" />;
+  if (format === "motion-toon" || format === "animation") return <Clapperboard size={13} strokeWidth={1.8} aria-hidden="true" />;
+  if (format === "three-d") return <Box size={13} strokeWidth={1.8} aria-hidden="true" />;
+  if (format === "illustration" || format === "image" || format === "design") return <Palette size={13} strokeWidth={1.8} aria-hidden="true" />;
+  return <PenLine size={13} strokeWidth={1.8} aria-hidden="true" />;
+}
 
 /**
  * 가장 최근 작품 카드. 누를 수 있는 것은 '이어서 작업' 링크 하나(카드 면 전체로 넓힌다)와 ⋯ 메뉴다.
@@ -39,6 +48,8 @@ export function StudioProjectLibraryResumeCard({
     perspectivePx: 960,
     enableSpecularRim: true,
   });
+  const projectFormat = project.definition?.format ?? project.kind;
+  const typeLabel = studioProjectLibraryTypeLabel(project);
   const hasConflict = profile.bindings.some((binding) => binding.syncState === "conflict");
   const hasError = profile.bindings.some((binding) => binding.syncState === "error");
   const needsConnection = profile.bindings.some((binding) => binding.connectionRequired);
@@ -59,6 +70,7 @@ export function StudioProjectLibraryResumeCard({
       data-studio-project-card="true"
       data-recent-primary="true"
       data-project-kind={project.kind}
+      data-project-format={projectFormat}
       data-selected={checked || undefined}
       onPointerEnter={coverTilt.handlers.onPointerEnter}
       onPointerDown={coverTilt.handlers.onPointerDown}
@@ -77,6 +89,10 @@ export function StudioProjectLibraryResumeCard({
       </div>
       {selection ? <div className="studio-library-resume-selection">{selection}</div> : null}
       <div className="studio-library-resume-content">
+        <p className="studio-library-format-chip" data-studio-resume-format-chip="true">
+          <ResumeFormatIcon format={projectFormat} />
+          <span>{typeLabel}</span>
+        </p>
         {renameForm ?? (
           <h2
             title={project.title}
@@ -87,7 +103,7 @@ export function StudioProjectLibraryResumeCard({
             {project.title}
           </h2>
         )}
-        <p>{resumeSummary || studioProjectLibraryTypeLabel(project)}</p>
+        {resumeSummary ? <p className="studio-library-resume-summary">{resumeSummary}</p> : null}
         <Link
           href={resumeHref}
           onClick={onResume}

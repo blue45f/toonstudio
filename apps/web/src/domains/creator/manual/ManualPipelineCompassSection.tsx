@@ -32,6 +32,14 @@ import { preserveManualReturnQuery } from "./manual-workbench-model";
 import type { ManualArticle } from "./studio-manual-data";
 import { findManualArticle, manualArticleHref } from "./studio-manual-search";
 
+const PIPELINE_STAGE_DOMAIN: Readonly<Record<ManualPipelineStageId, "character" | "3d" | "draw" | "market" | "collab">> = {
+  plan: "character",
+  "stage-3d": "3d",
+  "draw-color": "draw",
+  "lettering-audio": "market",
+  "preflight-publish": "collab",
+};
+
 /**
  * 매뉴얼 홈 상단의 "한눈에 보는 5단계 표준 창작 공정 나침반".
  * - 증상별 1초 진단 라우터, 단계별 시작 준비물 → 핵심 단축키 → 인계 산출물 흐름,
@@ -230,6 +238,7 @@ export function ManualPipelineCompassSection({
               aria-selected={selected}
               aria-controls={`manual-pipeline-panel-${stage.id}`}
               tabIndex={selected ? 0 : -1}
+              data-manual-domain={PIPELINE_STAGE_DOMAIN[stage.id]}
               className="manual-pipeline-tab"
               onClick={() => setActiveStageId(stage.id)}
               onKeyDown={(event) => handleTabKeyDown(event, index)}
@@ -252,6 +261,7 @@ export function ManualPipelineCompassSection({
         id={`manual-pipeline-panel-${activeStage.id}`}
         role="tabpanel"
         aria-labelledby={`manual-pipeline-tab-${activeStage.id}`}
+        data-manual-domain={PIPELINE_STAGE_DOMAIN[activeStage.id]}
         className="manual-pipeline-panel"
       >
         <div className="manual-pipeline-panel-top">
@@ -514,7 +524,7 @@ export function ManualArticleStageBridge({
         {MANUAL_PIPELINE_STAGES.map((candidate) => {
           const current = candidate.id === stage.id;
           return (
-            <li key={candidate.id} data-current={current ? "true" : "false"}>
+            <li key={candidate.id} data-current={current ? "true" : "false"} data-manual-domain={PIPELINE_STAGE_DOMAIN[candidate.id]}>
               <Link
                 to={preserveManualReturnQuery(manualArticleHref(candidate.primaryArticleId), currentSearch)}
                 aria-current={current ? "step" : undefined}
@@ -544,7 +554,7 @@ export function HelpHubPipelineQuickGuide() {
   return (
     <section aria-label={bt("5단계 제작 공정 빠른 안내", "5-stage workflow quick guide")}>
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="text-[0.72rem] font-semibold tracking-wide text-fg-3">
+        <h3 className="text-xs font-semibold tracking-wide text-fg-3">
           {bt("5단계 제작 공정 매뉴얼", "5-stage workflow guides")}
         </h3>
       </div>
@@ -560,9 +570,10 @@ export function HelpHubPipelineQuickGuide() {
               href={stageHref}
               target="_blank"
               rel="noopener noreferrer"
+              data-manual-domain={PIPELINE_STAGE_DOMAIN[stage.id]}
               className="flex min-h-16 flex-col justify-between rounded-xl border border-line bg-card p-2.5 text-left transition hover:border-accent/45 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]"
             >
-              <span className="flex items-center justify-between gap-1 font-mono text-[0.66rem] font-bold tabular-nums text-accent">
+              <span className="flex items-center justify-between gap-1 font-mono text-xs font-semibold tabular-nums text-accent">
                 <span>{stage.stepNumber}</span>
                 <ExternalLink className="size-3 text-fg-3" aria-hidden="true" />
               </span>
