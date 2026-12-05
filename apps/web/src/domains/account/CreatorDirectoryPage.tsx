@@ -1,13 +1,17 @@
 import {
   BriefcaseBusiness,
+  Check,
   ChevronDown,
+  Link2,
   Loader2,
   Search,
   SlidersHorizontal,
   Sparkles,
   UsersRound,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import {
@@ -39,6 +43,7 @@ import {
   creatorSpecialtyDefinition,
   creatorText,
   normalizeCreatorCollaborationStatus,
+  normalizeCreatorRoleId,
   normalizeCreatorSpecialtyId,
 } from "@/shared/lib/creator-role-contract";
 
@@ -55,6 +60,24 @@ const EMPTY_FILTERS: DirectoryFilters = {
   specialty: undefined,
   collaborationStatus: undefined,
 };
+
+function readDirectoryFiltersFromParams(params: URLSearchParams): DirectoryFilters {
+  return {
+    q: (params.get("q") ?? "").slice(0, 60),
+    role: normalizeCreatorRoleId(params.get("role")) ?? undefined,
+    specialty: normalizeCreatorSpecialtyId(params.get("specialty")) ?? undefined,
+    collaborationStatus: normalizeCreatorCollaborationStatus(params.get("collab")) ?? undefined,
+  };
+}
+
+function sameDirectoryFilters(a: DirectoryFilters, b: DirectoryFilters): boolean {
+  return (
+    (a.q ?? "") === (b.q ?? "")
+    && a.role === b.role
+    && a.specialty === b.specialty
+    && a.collaborationStatus === b.collaborationStatus
+  );
+}
 
 function filterChipClass(active: boolean): string {
   return cn(
@@ -139,7 +162,7 @@ function CreatorCoverTile({ creator }: { readonly creator: CreatorDirectoryEntry
           />
           <div className="relative flex flex-col gap-1.5 p-2">
             {showTitle ? (
-              <p className="truncate text-xs font-bold text-white">{featured.title}</p>
+              <p className="truncate text-xs font-bold text-on-accent">{featured.title}</p>
             ) : null}
             {tags.length > 0 ? (
               <div className="flex flex-wrap gap-1">
@@ -176,7 +199,7 @@ function CreatorCard({ creator, locale }: { readonly creator: CreatorDirectoryEn
       <div className="flex min-w-0 flex-1 flex-col p-4">
       <div className="flex min-w-0 items-start gap-3">
         <span
-          className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-base font-black text-white"
+          className="flex size-12 shrink-0 items-center justify-center rounded-2xl text-base font-black text-on-accent"
           style={{ backgroundColor: creator.avatar }}
           aria-hidden="true"
         >
@@ -210,7 +233,7 @@ function CreatorCard({ creator, locale }: { readonly creator: CreatorDirectoryEn
       <Link
         href={`/u/${encodeURIComponent(creator.id)}`}
         aria-label={`${creator.name} · ${t("프로필과 포트폴리오 보기", "View profile and portfolio")}`}
-        className={buttonClass({ variant: "quiet", size: "sm", className: "mt-auto w-full pt-4" })}
+        className={buttonClass({ variant: "quiet", size: "sm", className: "mt-auto min-h-11 w-full pt-4" })}
       >
         {t("프로필과 포트폴리오 보기", "View profile and portfolio")}
       </Link>
@@ -231,8 +254,11 @@ type DirectoryQueryState =
 export function CreatorDirectoryPage() {
   const t = useBilingual("CreatorDirectoryPage");
   const lang = useI18n((state) => state.lang);
-  const [draft, setDraft] = useState<DirectoryFilters>(EMPTY_FILTERS);
-  const [filters, setFilters] = useState<DirectoryFilters>(EMPTY_FILTERS);
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [draft, setDraft] = useState<DirectoryFilters>(() => readDirectoryFiltersFromParams(searchParams));
+  const [filters, setFilters] = useState<DirectoryFilters>(() => readDirectoryFiltersFromParams(searchParams));
+  const [linkCopied, setLinkCopied] = useState(false);
   // 검색어는 항상 보이고 상세 조건은 필요한 때 펼친다.
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [result, setResult] = useState<DirectoryQueryState>({ status: "loading" });
@@ -243,6 +269,30 @@ export function CreatorDirectoryPage() {
   const [retryNonce, setRetryNonce] = useState(0);
   // 조건이 바뀌면 진행 중인 "더 보기" 요청을 취소해 이전 조건의 다음 페이지가 붙지 않게 한다.
   const moreControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const nextFromUrl = readDirectoryFiltersFromParams(searchParams);
+    setFilters((current) => (sameDirectoryFilters(current, nextFromUrl) ? current : nextFromUrl));
+    setDraft((current) => (sameDirectoryFilters(current, nextFromUrl) ? current : nextFromUrl));
+  }, [searchParams]);
+
+  const commitFiltersToUrl = (nextFilters: DirectoryFilters) => {
+    setDraft(nextFilters);
+    setFilters(nextFilters);
+    const nextParams = new URLSearchParams(searchParams);
+    const trimmedQ = nextFilters.q?.trim() ?? "";
+    if (trimmedQ) nextParams.set("q", trimmedQ);
+    else nextParams.delete("q");
+    if (nextFilters.role) nextParams.set("role", nextFilters.role);
+    else nextParams.delete("role");
+    if (nextFilters.specialty) nextParams.set("specialty", nextFilters.specialty);
+    else nextParams.delete("specialty");
+    if (nextFilters.collaborationStatus) nextParams.set("collab", nextFilters.collaborationStatus);
+    else nextParams.delete("collab");
+    if (nextParams.toString() !== searchParams.toString()) {
+      setSearchParams(nextParams, { replace: true });
+    }
+  };
 
   const query = useMemo<CreatorDirectoryQuery>(() => ({
     ...filters,
@@ -298,24 +348,66 @@ export function CreatorDirectoryPage() {
   };
 
   const resetFilters = () => {
-    setDraft(EMPTY_FILTERS);
-    setFilters(EMPTY_FILTERS);
+    commitFiltersToUrl(EMPTY_FILTERS);
+  };
+
+  const copyDirectoryLink = async () => {
+    try {
+      await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      setLinkCopied(false);
+    }
   };
 
   const activeDraftCount = [draft.role, draft.specialty, draft.collaborationStatus].filter(Boolean).length;
   const hasPendingFilters = ["q", "role", "specialty", "collaborationStatus"].some(
     (key) => (draft[key as keyof DirectoryFilters] ?? "") !== (filters[key as keyof DirectoryFilters] ?? ""),
   );
-  const appliedLabels = [
-    filters.q?.trim(),
-    filters.role ? creatorRoleDefinition(filters.role) : null,
-    filters.specialty ? creatorSpecialtyDefinition(filters.specialty) : null,
-    filters.collaborationStatus ? CREATOR_COLLABORATION_LABELS[filters.collaborationStatus] : null,
-  ].flatMap((value) => {
-    if (!value) return [];
-    if (typeof value === "string") return [value];
-    return [creatorText("label" in value ? value.label : value, lang)];
-  });
+
+  const appliedChips: {
+    readonly id: "q" | "role" | "specialty" | "collab";
+    readonly label: string;
+    readonly onRemove: () => void;
+  }[] = [];
+  if (filters.q?.trim()) {
+    appliedChips.push({
+      id: "q",
+      label: filters.q.trim(),
+      onRemove: () => commitFiltersToUrl({ ...filters, q: "" }),
+    });
+  }
+  if (filters.role) {
+    const def = creatorRoleDefinition(filters.role);
+    if (def) {
+      appliedChips.push({
+        id: "role",
+        label: creatorText(def.label, lang),
+        onRemove: () => commitFiltersToUrl({ ...filters, role: undefined }),
+      });
+    }
+  }
+  if (filters.specialty) {
+    const def = creatorSpecialtyDefinition(filters.specialty);
+    if (def) {
+      appliedChips.push({
+        id: "specialty",
+        label: creatorText(def.label, lang),
+        onRemove: () => commitFiltersToUrl({ ...filters, specialty: undefined }),
+      });
+    }
+  }
+  if (filters.collaborationStatus) {
+    const col = CREATOR_COLLABORATION_LABELS[filters.collaborationStatus];
+    if (col) {
+      appliedChips.push({
+        id: "collab",
+        label: creatorText(col, lang),
+        onRemove: () => commitFiltersToUrl({ ...filters, collaborationStatus: undefined }),
+      });
+    }
+  }
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-bg">
@@ -341,7 +433,7 @@ export function CreatorDirectoryPage() {
             className="rounded-2xl border border-line bg-card p-4 sm:p-5"
             onSubmit={(event) => {
               event.preventDefault();
-              setFilters(draft);
+              commitFiltersToUrl(draft);
               setFiltersOpen(false);
             }}
           >
@@ -380,9 +472,20 @@ export function CreatorDirectoryPage() {
                 {activeDraftCount > 0 ? <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-on-accent">{activeDraftCount}</span> : null}
                 <ChevronDown size={16} aria-hidden="true" className={cn("transition-transform motion-reduce:transition-none", filtersOpen && "rotate-180")} />
               </button>
-              <button type="button" className={buttonClass({ variant: "quiet", className: "min-h-11" })} onClick={resetFilters}>
-                {t("검색 조건 초기화", "Clear filters")}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="creator-dir-copy-link"
+                  onClick={() => void copyDirectoryLink()}
+                  className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })}
+                >
+                  {linkCopied ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
+                  {linkCopied ? t("조건 주소 복사됨", "Link copied") : t("현재 조건 링크 복사", "Copy directory link")}
+                </button>
+                <button type="button" className={buttonClass({ variant: "quiet", className: "min-h-11" })} onClick={resetFilters}>
+                  {t("검색 조건 초기화", "Clear filters")}
+                </button>
+              </div>
             </div>
             <div id="creator-directory-advanced" hidden={!filtersOpen} className="mt-3 border-t border-line pt-4">
               <div className="grid gap-3 sm:grid-cols-2">
@@ -455,10 +558,21 @@ export function CreatorDirectoryPage() {
               </p>
             ) : null}
           </form>
-          {appliedLabels.length > 0 ? (
+          {appliedChips.length > 0 ? (
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-fg-2" aria-label={t("적용한 조건", "Applied filters")}>
               <span className="font-bold">{t("적용한 조건", "Applied filters")}</span>
-              {appliedLabels.map((label, index) => <span key={`${index}:${label}`} className="max-w-full break-words rounded-full border border-line bg-panel px-3 py-1.5">{label}</span>)}
+              {appliedChips.map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  data-testid={`creator-dir-remove-${chip.id}`}
+                  onClick={chip.onRemove}
+                  className="inline-flex min-h-11 max-w-full items-center gap-1.5 break-words rounded-full border border-line bg-panel px-3 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-fg"
+                >
+                  <span>{chip.label}</span>
+                  <X size={13} aria-hidden="true" />
+                </button>
+              ))}
             </div>
           ) : null}
           <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-fg-2">
@@ -475,7 +589,6 @@ export function CreatorDirectoryPage() {
             className="mt-6"
           />
         ) : result.status === "error" ? (
-          // 본 조회 실패는 빈 결과("조건에 맞는 창작자 없음")·이전 조건의 목록과 구분해 결과 자리에서 첫 페이지부터 다시 시도한다.
           <ErrorState
             className="mt-6 p-8"
             title={t("창작자 목록을 불러오지 못했어요.", "Could not load the creator list.")}
@@ -513,7 +626,7 @@ export function CreatorDirectoryPage() {
             {moreError ? (
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-bad/30 bg-bad/10 px-4 py-3" role="alert">
                 <p className="text-sm font-semibold text-bad">{moreError}</p>
-                <button type="button" className={buttonClass({ variant: "quiet", size: "sm" })} onClick={() => void loadMore()}>
+                <button type="button" className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11" })} onClick={() => void loadMore()}>
                   {t("다시 시도", "Try again")}
                 </button>
               </div>
@@ -522,7 +635,7 @@ export function CreatorDirectoryPage() {
               <div className="mt-7 flex justify-center">
                 <button
                   type="button"
-                  className={buttonClass({ variant: "quiet", className: "gap-2" })}
+                  className={buttonClass({ variant: "quiet", className: "min-h-11 gap-2" })}
                   disabled={loadingMore}
                   onClick={() => void loadMore()}
                 >
