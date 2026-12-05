@@ -456,3 +456,28 @@ export function buildChallengeSparkPlan(params: {
     studioHref: buildStudioHref({ challengeId: params.challenge.id }),
   };
 }
+
+/**
+ * 주간 챌린지 3컷 스파크(`ChallengeSparkPlan`)를 `@generate-fresh-ideas` 14렌즈 리믹스 파이프라인의
+ * 표준 입력 소스(`article` 규격)로 무손실 변환한다.
+ */
+export function buildFreshIdeasSourceFromChallengeSpark(plan: ChallengeSparkPlan): {
+  readonly id: string;
+  readonly title: string;
+  readonly kind: "article";
+  readonly content: string;
+} {
+  const cutLines = plan.cuts.map(
+    (cut) =>
+      `${cut.stageLabelKo}(${cut.shotTagKo}, ${cut.frameRatio}): ${cut.visualDirectionKo} 대사 훅 ${cut.dialogueHookKo}`,
+  );
+  return Object.freeze({
+    id: `challenge-spark-${plan.challengeId}-s${plan.seed}`,
+    title: `${plan.challengeTitle} · ${plan.mood.labelKo} 챌린지 스파크`,
+    kind: "article" as const,
+    content: [
+      `챌린지 주제: ${plan.challengeTheme} · 분위기: ${plan.mood.labelKo} · 카메라 구도: ${plan.camera.labelKo} (${plan.ratioLabelKo}).`,
+      ...cutLines,
+    ].join(" "),
+  });
+}

@@ -132,6 +132,15 @@ export function FreshIdeasModeALensAndStoryboardPanel({
       <p className="text-sm font-medium text-fg">{activeLens.headlineKo}</p>
       <p className="leading-5 text-fg-2">{activeLens.angleKo}</p>
 
+      {activeLens.falsifiableBoundaryKo && (
+        <p
+          data-testid="fresh-ideas-falsifiable-boundary"
+          className="rounded border border-line bg-card px-2.5 py-1.5 font-mono text-[11px] text-fg-3"
+        >
+          적용 경계 · {activeLens.falsifiableBoundaryKo}
+        </p>
+      )}
+
       {activeLens.lowDensitySkipNoteKo && (
         <p
           data-testid="fresh-ideas-low-density-note"
@@ -199,6 +208,17 @@ export function FreshIdeasModeALensAndStoryboardPanel({
             </ol>
           )}
         </div>
+      )}
+
+      {!activeLens.experienceSlotPromptKo && activeLens.fourBeatArcKo && (
+        <ol
+          data-testid="fresh-ideas-four-beat-arc"
+          className="list-inside list-decimal space-y-0.5 rounded border border-line bg-card p-2.5 text-[11px] text-fg-3"
+        >
+          {activeLens.fourBeatArcKo.map((beat, i) => (
+            <li key={i}>{beat}</li>
+          ))}
+        </ol>
       )}
 
       {activeLens.retrievalPlaceholdersKo && activeLens.retrievalPlaceholdersKo.length > 0 && (

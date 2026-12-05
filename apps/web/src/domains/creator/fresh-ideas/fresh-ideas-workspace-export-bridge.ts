@@ -160,3 +160,13 @@ export function updateIdeaBankRecordStatus(
     item.id === recordId ? { ...item, draftStatus: nextStatus } : item,
   ));
 }
+
+export function removeIdeaBankRecord(
+  existing: readonly StoredIdeaBankRecord[],
+  recordId: string,
+): readonly StoredIdeaBankRecord[] {
+  if (!existing.some((item) => item.id === recordId)) {
+    throw new Error("삭제할 아이디어를 찾을 수 없어요.");
+  }
+  return Object.freeze(existing.filter((item) => item.id !== recordId));
+}
