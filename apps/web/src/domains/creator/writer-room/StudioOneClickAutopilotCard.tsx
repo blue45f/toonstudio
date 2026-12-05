@@ -9,6 +9,7 @@ import type { StudioCharacterBibleEntry } from "../studio-character-bible";
 import { completeAutomaticFreeText, studioServerAiProviderLabel } from "../studio-server-ai-client";
 import { admitStudioWriterRoomDocument, type StudioWriterRoomDocument } from "../studio-writer-room";
 import type { StudioWriterRoomCanvasPlanSummary } from "../StudioWriterRoomReviewSurfaces";
+import { enqueueWriterRoomKoreanEditorialSuggestions } from "./scrivenings-korean-editorial-bridge";
 import {
   AUTOPILOT_LIGHTING_LABELS, buildAutopilotAiPrompt, buildWriterRoomDocumentFromAutopilotPacket,
   generateOneClickAutopilotPacket, mergeAutopilotAiEnhancement, ONE_CLICK_AUTOPILOT_CUT_COUNTS,
@@ -163,6 +164,26 @@ export function StudioOneClickAutopilotCard({
     setStatusNotice("이전 작가실 원고로 되돌렸어요.");
   };
 
+  const editorialPreview = enqueueWriterRoomKoreanEditorialSuggestions(
+    document,
+    "2026-12-05T00:00:00.000Z",
+  );
+
+  const handleEnqueueEditorialSuggestions = () => {
+    const queued = enqueueWriterRoomKoreanEditorialSuggestions(
+      document,
+      new Date().toISOString(),
+    );
+    if (queued.enqueuedCount === 0) {
+      setStatusNotice("현재 작가실 산문은 AI 번역투·맞춤법·용어 일관성이 모두 깨끗해요.");
+      return;
+    }
+    onApplyDocument(queued.document);
+    setStatusNotice(
+      `작가실 산문에서 3단계 한국어 교열 제안 ${queued.enqueuedCount}건을 우측 AI 제안 검토함에 안전하게 담았어요.`,
+    );
+  };
+
   const busyCanvas = placingCanvas || canvasApplyBusy || queuedCanvasApply;
 
   return (
@@ -258,6 +279,16 @@ export function StudioOneClickAutopilotCard({
             />
             <span className="[word-break:keep-all]">무료 AI 대사 보강</span>
           </label>
+          {editorialPreview.enqueuedCount > 0 ? (
+            <button
+              type="button"
+              data-testid="autopilot-enqueue-korean-editorial-btn"
+              onClick={handleEnqueueEditorialSuggestions}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/45 bg-accent-soft px-3 text-xs font-semibold text-accent hover:bg-raised ${FOCUS_RING} ${TACTILE}`}
+            >
+              3단계 한국어 교열 제안 담기 ({editorialPreview.enqueuedCount}건)
+            </button>
+          ) : null}
           <button type="button" disabled={generating} onClick={() => void handleGenerate()} className={`ml-auto ${PRIMARY_BTN}`}>
             {generating ? <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <Sparkles size={14} aria-hidden />}
             {generating ? "콘티 구성 중…" : "1클릭 컷·대사·3D 구도 자동 완성"}
