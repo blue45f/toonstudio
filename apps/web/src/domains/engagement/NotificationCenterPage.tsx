@@ -9,10 +9,13 @@ import {
   Ellipsis,
   ExternalLink,
   RefreshCw,
+  Search,
   Settings2,
   TriangleAlert,
+  X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import type { EngagementNotification, EngagementNotificationCategory } from "./engagement-model";
 import {
@@ -38,6 +41,22 @@ import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 type Filter = "all" | "unread" | "archived" | EngagementNotificationCategory;
+
+const VALID_FILTERS: readonly Filter[] = [
+  "all",
+  "unread",
+  "release",
+  "availability",
+  "production",
+  "market",
+  "community",
+  "system",
+  "archived",
+];
+
+function parseNotificationFilter(raw: string | null): Filter {
+  return raw && (VALID_FILTERS as readonly string[]).includes(raw) ? (raw as Filter) : "all";
+}
 
 const DATE_TIME = new Intl.DateTimeFormat("ko-KR", {
   month: "short",
@@ -183,7 +202,7 @@ function NotificationCard({
               onClick={() => {
                 if (!read) onToggleRead();
               }}
-              className={buttonClass({ size: "sm", className: "gap-1.5" })}
+              className={buttonClass({ size: "sm", className: "min-h-11 gap-1.5" })}
             >
               {t("열기", "Open")} <ExternalLink size={13} aria-hidden="true" />
             </Link>
@@ -203,8 +222,10 @@ function NotificationCard({
 }
 
 export function NotificationCenterPage() {
+  const t = useBilingual("domains.engagement.NotificationCenterPage");
   useDocumentTitle("알림 센터");
   useMetaRobots(NOINDEX_PRIVATE_ROBOTS);
+  const [searchParams, setSearchParams] = useSearchParams();
   // 복원이 끝나기 전에는 알림이 있는데도 빈 상태가 보일 수 있어 로딩으로 취급한다.
   const hydrated = useEngagementHydrated();
   const notifications = useEngagement((state) => state.notifications);
@@ -216,9 +237,18 @@ export function NotificationCenterPage() {
   const categorySettings = useEngagement((state) => state.notificationCategorySettings);
   const syncStatus = useEngagement((state) => state.notificationSyncStatus);
   const requestNotificationSyncRetry = useEngagement((state) => state.requestNotificationSyncRetry);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(() => parseNotificationFilter(searchParams.get("filter")));
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") ?? "");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [showRoleFiltered, setShowRoleFiltered] = useState(false);
+
+  useEffect(() => {
+    const nextFilter = parseNotificationFilter(searchParams.get("filter"));
+    const nextQ = searchParams.get("q") ?? "";
+    setFilter((current) => (current === nextFilter ? current : nextFilter));
+    setSearchQuery((current) => (current === nextQ ? current : nextQ));
+  }, [searchParams]);
+
   const { settings: roleSettings } = useRoleNotificationSettings();
   const clockNow = useNotificationClock(notifications);
   const active = activeEngagementNotifications(notifications, clockNow);
@@ -230,26 +260,35 @@ export function NotificationCenterPage() {
   const enabledActive = active.filter((item) => categorySettings[item.category] !== false
     && (showRoleFiltered || !isHiddenByRoleNotificationSettings(item, roleSettings)));
   const unreadCount = enabledActive.filter((item) => !item.readAt).length;
+  const readActiveItems = enabledActive.filter((item) => Boolean(item.readAt));
   const archivedCount = notifications.filter((item) => item.archivedAt).length;
   const disabledCategory: EngagementNotificationCategory | null = (
     filter !== "all" && filter !== "unread" && filter !== "archived"
     && categorySettings[filter] === false
   ) ? filter : null;
 
-  const visible = useMemo(() => notifications
-    .filter((item) => {
-      if (filter === "archived") return Boolean(item.archivedAt);
-      if (item.archivedAt) return false;
-      if (item.snoozedUntil && Date.parse(item.snoozedUntil) > clockNow) return false;
-      if (categorySettings[item.category] === false) return false;
-      // 보관함에서는 직군 설정을 적용하지 않는다(종류별 설정과 같은 관례).
-      if (!showRoleFiltered && isHiddenByRoleNotificationSettings(item, roleSettings)) return false;
-      if (filter === "unread") return !item.readAt;
-      if (filter === "all") return true;
-      return item.category === filter;
-    })
-    .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt)),
-  [categorySettings, clockNow, filter, notifications, roleSettings, showRoleFiltered]);
+  const visible = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    return notifications
+      .filter((item) => {
+        if (filter === "archived") {
+          if (!item.archivedAt) return false;
+        } else {
+          if (item.archivedAt) return false;
+          if (item.snoozedUntil && Date.parse(item.snoozedUntil) > clockNow) return false;
+          if (categorySettings[item.category] === false) return false;
+          if (!showRoleFiltered && isHiddenByRoleNotificationSettings(item, roleSettings)) return false;
+          if (filter === "unread" && item.readAt) return false;
+          if (filter !== "all" && filter !== "unread" && item.category !== filter) return false;
+        }
+        if (needle) {
+          const display = notificationDisplayText(item);
+          if (!`${display.title} ${display.body}`.toLowerCase().includes(needle)) return false;
+        }
+        return true;
+      })
+      .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt));
+  }, [categorySettings, clockNow, filter, notifications, roleSettings, searchQuery, showRoleFiltered]);
 
   const paged = visible.slice(0, visibleCount);
   const grouped = useMemo(() => groupNotificationsByDate(paged), [paged]);
@@ -258,6 +297,30 @@ export function NotificationCenterPage() {
   const selectFilter = (value: Filter) => {
     setFilter(value);
     setVisibleCount(PAGE_SIZE);
+    const next = new URLSearchParams(searchParams);
+    if (value === "all") next.delete("filter");
+    else next.set("filter", value);
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const updateSearchQuery = (value: string) => {
+    setSearchQuery(value);
+    setVisibleCount(PAGE_SIZE);
+    const next = new URLSearchParams(searchParams);
+    const trimmed = value.trim();
+    if (!trimmed) next.delete("q");
+    else next.set("q", value);
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  };
+
+  const archiveAllRead = () => {
+    for (const item of readActiveItems) {
+      archiveNotification(item.id);
+    }
   };
 
   const filters: readonly { value: Filter; label: string }[] = [
@@ -289,13 +352,24 @@ export function NotificationCenterPage() {
             type="button"
             onClick={markAllNotificationsRead}
             disabled={unreadCount === 0}
-            className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
           >
             <CheckCheck size={15} aria-hidden="true" /> 모두 읽음
           </button>
+          {filter !== "archived" && readActiveItems.length > 0 ? (
+            <button
+              type="button"
+              data-testid="notification-archive-read-btn"
+              onClick={archiveAllRead}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+            >
+              <Archive size={15} aria-hidden="true" />
+              {t(`읽은 알림 보관 (${readActiveItems.length})`, `Archive read (${readActiveItems.length})`)}
+            </button>
+          ) : null}
           <Link
             href="/settings/notifications"
-            className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
           >
             <Settings2 size={15} aria-hidden="true" /> 알림 설정
           </Link>
@@ -303,7 +377,7 @@ export function NotificationCenterPage() {
             <button
               type="button"
               onClick={deleteArchivedNotifications}
-              className={buttonClass({ variant: "outline", size: "sm" })}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
             >
               보관 알림 비우기
             </button>
@@ -323,7 +397,7 @@ export function NotificationCenterPage() {
           <button
             type="button"
             onClick={requestNotificationSyncRetry}
-            className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
           >
             <RefreshCw size={13} aria-hidden="true" /> {engagementStatusText("engagement.status.notifications.retry", "다시 시도")}
           </button>
@@ -355,6 +429,32 @@ export function NotificationCenterPage() {
         ))}
       </div>
 
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <label className="relative min-w-0 flex-1 sm:max-w-sm">
+          <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
+          <input
+            type="search"
+            data-testid="notification-search-input"
+            value={searchQuery}
+            onChange={(event) => updateSearchQuery(event.target.value)}
+            placeholder={t("알림 제목·내용 검색", "Search notification title or body")}
+            aria-label={t("알림 제목·내용 검색", "Search notification title or body")}
+            className="min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          />
+        </label>
+        {searchQuery.trim().length > 0 ? (
+          <button
+            type="button"
+            data-testid="notification-search-clear"
+            onClick={() => updateSearchQuery("")}
+            className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11 gap-1" })}
+          >
+            <X size={14} aria-hidden="true" />
+            {t("검색 지우기", "Clear search")}
+          </button>
+        ) : null}
+      </div>
+
       {roleSettings && roleHiddenCount > 0 ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel/60 px-4 py-3">
           <p className="min-w-0 flex-1 text-xs leading-5 text-fg-2">
@@ -366,7 +466,7 @@ export function NotificationCenterPage() {
             type="button"
             aria-pressed={showRoleFiltered}
             onClick={() => setShowRoleFiltered((value) => !value)}
-            className={buttonClass({ variant: "outline", size: "sm" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
           >
             {showRoleFiltered ? "직군 설정 적용" : "모두 보기"}
           </button>
@@ -385,7 +485,7 @@ export function NotificationCenterPage() {
           <p className="mx-auto mt-1 max-w-md text-sm text-fg-3">알림 설정에서 다시 켜면 해당 종류의 알림을 확인할 수 있어요.</p>
           <Link
             href="/settings/notifications"
-            className={buttonClass({ size: "sm", className: "mt-4 gap-1.5" })}
+            className={buttonClass({ size: "sm", className: "mt-4 min-h-11 gap-1.5" })}
           >
             <Settings2 size={14} aria-hidden="true" /> 알림 설정 열기
           </Link>
@@ -432,7 +532,7 @@ export function NotificationCenterPage() {
               <button
                 type="button"
                 onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-                className={buttonClass({ variant: "outline", className: "gap-1.5" })}
+                className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })}
               >
                 더 보기 <span className="text-fg-3">남은 {remaining}개</span>
               </button>

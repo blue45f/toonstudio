@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useI18n } from "@/shared/lib/i18n";
+
+import {
+  CreatorRevenueDashboardPage,
+  buildCreatorRevenueCsv,
+} from "./CreatorRevenueDashboardPage";
+
+vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
+  useSession: () => ({
+    data: { user: { id: "creator-1", name: "작가" } },
+    ready: true,
+    status: "authenticated",
+  }),
+}));
+
+function PeriodUrl() {
+  return <output data-testid="revenue-url">{useLocation().search}</output>;
+}
+
+beforeEach(() => {
+  useI18n.setState({ lang: "ko" });
+});
+
+afterEach(() => {
+  cleanup();
+  useI18n.setState({ lang: "ko" });
+  vi.restoreAllMocks();
+});
+
+describe("CreatorRevenueDashboardPage period URL sync & settlement CSV export", () => {
+  it("syncs ?period=3m|6m with URL, copies period link, and builds UTF-8 BOM settlement CSV", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    render(
+      <MemoryRouter initialEntries={["/creator/revenue?period=6m"]}>
+        <CreatorRevenueDashboardPage />
+        <PeriodUrl />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId("revenue-period-6m").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByTestId("revenue-period-3m"));
+    expect(screen.getByTestId("revenue-url").textContent).toBe("?period=3m");
+
+    fireEvent.click(screen.getByTestId("revenue-copy-link"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+    expect(String(writeText.mock.calls[0]?.[0])).toContain("?period=3m");
+
+    const csv = buildCreatorRevenueCsv({
+      periodKey: "3m",
+      totalAmount: 150000,
+      netKrw: 138000,
+      sources: [{ sourceId: "membership", amount: 150000, count: 12 }],
+      monthly: [{ month: "2026-11", amount: 150000 }],
+      isKo: true,
+    });
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain("기간 합계,3m,150000");
+    expect(csv).toContain("정산 예상액,3m,138000");
+  });
+});

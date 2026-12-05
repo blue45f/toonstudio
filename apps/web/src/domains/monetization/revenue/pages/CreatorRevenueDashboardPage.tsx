@@ -6,9 +6,11 @@
  */
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
 import "../../monetization-i18n";
-import { ChartColumn, Info, LogIn } from "lucide-react";
+import { ChartColumn, Check, FileSpreadsheet, Info, Link2, LogIn } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
+import Link from "@/shared/navigation/router-link";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useI18n, useT } from "@/shared/lib/i18n";
@@ -30,6 +32,7 @@ import {
   monthRange,
   previousPeriod,
   type MonthlyRevenue,
+  type RevenueSourceBucket,
   type RevenueSourceId,
 } from "../models/revenue-model";
 import { aggregateCreatorRevenue, computeSettlementBreakdown, formatKrw } from "../revenue-aggregator";
@@ -50,7 +53,50 @@ import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav"
 
 void [tipRevenueProvider, membershipRevenueProvider];
 
-type PeriodKey = "month" | "3m" | "6m";
+export type PeriodKey = "month" | "3m" | "6m";
+
+function parsePeriodKey(raw: string | null): PeriodKey {
+  return raw === "3m" || raw === "6m" ? raw : "month";
+}
+
+function escapeCsvCell(value: string | number): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildCreatorRevenueCsv(params: {
+  readonly periodKey: PeriodKey;
+  readonly totalAmount: number;
+  readonly netKrw: number;
+  readonly sources: readonly RevenueSourceBucket[];
+  readonly monthly: readonly MonthlyRevenue[];
+  readonly isKo: boolean;
+}): string {
+  const { periodKey, totalAmount, netKrw, sources, monthly, isKo } = params;
+  const header = isKo
+    ? ["구분", "항목", "금액(KRW)", "건수·비중"]
+    : ["Section", "Item", "Amount(KRW)", "Count / Share"];
+  const rows: string[][] = [
+    [isKo ? "기간 합계" : "Period Gross", periodKey, String(totalAmount), "100%"],
+    [isKo ? "정산 예상액" : "Estimated Net", periodKey, String(netKrw), ""],
+    ...sources.map((bucket) => [
+      isKo ? "수익원" : "Source",
+      bucket.sourceId,
+      String(bucket.amount),
+      `${bucket.count} (${sharePercent(bucket.amount, totalAmount)}%)`,
+    ]),
+    ...monthly.map((m) => [
+      isKo ? "월별 추이" : "Monthly Trend",
+      m.month,
+      String(m.amount),
+      "",
+    ]),
+  ];
+  return `\uFEFF${[header, ...rows]
+    .map((row) => row.map(escapeCsvCell).join(","))
+    .join("\r\n")}`;
+}
 
 const EMPTY_BODY = defineBilingualText(
   "creatorRevenueDashboardPage",
@@ -90,9 +136,19 @@ export function CreatorRevenueDashboardPage() {
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const periodKey = parsePeriodKey(searchParams.get("period"));
   const { data: session, ready, status } = useSession();
-  const [periodKey, setPeriodKey] = useState<PeriodKey>("month");
   const [payoutOpen, setPayoutOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const setPeriodKey = (next: PeriodKey) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === "month") params.delete("period");
+    else params.set("period", next);
+    setSearchParams(params, { replace: true });
+  };
 
   const reaPayoutBar = <CreatorRevenueSimulatorPanel isKo={isKo} />;
 
@@ -176,6 +232,37 @@ export function CreatorRevenueDashboardPage() {
     periodKey === "month"
       ? t("revenue.dashboard.vsPrevMonth")
       : t("revenue.dashboard.vsPrevPeriod");
+  const amountSuffix = isKo ? "원" : " KRW";
+
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      setLinkCopied(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const csv = buildCreatorRevenueCsv({
+      periodKey,
+      totalAmount: summary.totalAmount,
+      netKrw,
+      sources: sortedSources,
+      monthly: chartData,
+      isKo,
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-revenue-${periodKey}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   return (
     <Container className="py-8">
@@ -187,21 +274,42 @@ export function CreatorRevenueDashboardPage() {
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-fg-3">{t("revenue.dashboard.subtitle")}</p>
         </div>
-        <div className="flex gap-1 rounded-xl border border-line p-1" role="group" aria-label={t("revenue.dashboard.periodLabel")}>
-          {(["month", "3m", "6m"] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setPeriodKey(key)}
-              aria-pressed={periodKey === key}
-              className={cn(
-                "min-h-11 min-w-11 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
-                periodKey === key ? "bg-accent/15 text-accent" : "text-fg-3 hover:text-fg",
-              )}
-            >
-              {t(`revenue.dashboard.period.${key}`)}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-1 rounded-xl border border-line p-1" role="group" aria-label={t("revenue.dashboard.periodLabel")}>
+            {(["month", "3m", "6m"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                data-testid={`revenue-period-${key}`}
+                onClick={() => setPeriodKey(key)}
+                aria-pressed={periodKey === key}
+                className={cn(
+                  "min-h-11 min-w-11 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors",
+                  periodKey === key ? "bg-accent/15 text-accent" : "text-fg-3 hover:text-fg",
+                )}
+              >
+                {t(`revenue.dashboard.period.${key}`)}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            data-testid="revenue-copy-link"
+            onClick={() => void handleCopyLink()}
+            className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5 text-xs" })}
+          >
+            {linkCopied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Link2 className="h-3.5 w-3.5" aria-hidden />}
+            {linkCopied ? pickLang("주소 복사됨", "Link copied") : pickLang("기간 주소 복사", "Copy period URL")}
+          </button>
+          <button
+            type="button"
+            data-testid="revenue-export-csv"
+            onClick={handleExportCsv}
+            className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5 text-xs" })}
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden />
+            {pickLang("정산 내역 CSV 저장", "Export CSV")}
+          </button>
         </div>
       </header>
 
@@ -216,15 +324,15 @@ export function CreatorRevenueDashboardPage() {
       ) : null}
 
       <nav aria-label={t("revenue.dashboard.title")} className="mt-4 flex flex-wrap gap-2">
-        <a href="/creator/membership" className={buttonClass({ variant: "ghost" })}>
+        <Link href="/creator/membership" className={buttonClass({ variant: "ghost", className: "min-h-11" })}>
           {t(MEMBERSHIP_CTA)}
-        </a>
-        <a href="/market/seller" className={buttonClass({ variant: "ghost" })}>
+        </Link>
+        <Link href="/market/seller" className={buttonClass({ variant: "ghost", className: "min-h-11" })}>
           {t(SELLER_CTA)}
-        </a>
-        <a href="/studio/growth-ip#rights" className={buttonClass({ variant: "ghost" })}>
+        </Link>
+        <Link href="/studio/growth-ip#rights" className={buttonClass({ variant: "ghost", className: "min-h-11" })}>
           {pickLang("IP 확장·시즌 펀딩 스튜디오", "Open IP expansion & season funding")}
-        </a>
+        </Link>
       </nav>
 
       <section aria-label={t("revenue.dashboard.summaryTitle")} className="mt-6">
@@ -242,7 +350,7 @@ export function CreatorRevenueDashboardPage() {
               <CountUp
                 value={summary.totalAmount}
                 separator
-                suffix="원"
+                suffix={amountSuffix}
                 duration={0.9}
                 className="text-5xl font-bold tracking-tight tabular-nums text-fg"
               />
@@ -273,7 +381,7 @@ export function CreatorRevenueDashboardPage() {
                 <CountUp
                   value={bucket.amount}
                   separator
-                  suffix="원"
+                  suffix={amountSuffix}
                   duration={0.9}
                   className="text-3xl font-bold tracking-tight tabular-nums text-fg"
                 />
@@ -362,9 +470,9 @@ export function CreatorRevenueDashboardPage() {
 
       <PayoutDialog open={payoutOpen} netKrw={netKrw} onClose={() => setPayoutOpen(false)} />
       <SiteDisclosure title={pickLang("수익화 메뉴 · 정산 시뮬레이터", "Monetization menu and payout simulator")} className="mt-5">
-          <CreatorMonetizationNav current="/creator/revenue" />
-          {reaPayoutBar}
-        </SiteDisclosure>
+        <CreatorMonetizationNav current="/creator/revenue" />
+        {reaPayoutBar}
+      </SiteDisclosure>
     </Container>
   );
 }
