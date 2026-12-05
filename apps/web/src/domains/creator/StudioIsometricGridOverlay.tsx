@@ -4,10 +4,16 @@
  * 같은 react-konva Stage 자식 트리에 남아야 한다(별도 DOM/React 포탈 금지). 드래그 중 좌표만
  * 로컬 미리보기로 소유하고 dragend에서 문서 좌표를 한 번 커밋한다.
  */
-import { useRef, useState, type ReactElement } from "react";
+import { useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { Circle as KCircle, Group, Line } from "react-konva/lib/ReactKonvaCore";
 
-import { isometricGridLines, type IsometricGridConfig } from "./studio-isometric-grid";
+import {
+  hexagonalGridLines,
+  isometricGridLines,
+  readStudioGuideLattice,
+  subscribeStudioGuideLattice,
+  type IsometricGridConfig,
+} from "./studio-isometric-grid";
 
 import type Konva from "konva";
 
@@ -56,7 +62,10 @@ export function StudioIsometricGridOverlay({
   const previewConfig = dragPreview === null
     ? config
     : { ...config, originX: dragPreview.x, originY: dragPreview.y };
-  const lines = isometricGridLines(previewConfig, canvasWidth, canvasHeight);
+  const lattice = useSyncExternalStore(subscribeStudioGuideLattice, readStudioGuideLattice, readStudioGuideLattice);
+  const lines = lattice === "hex"
+    ? hexagonalGridLines(previewConfig, canvasWidth, canvasHeight)
+    : isometricGridLines(previewConfig, canvasWidth, canvasHeight);
 
   const previewOrigin = "onCommitOrigin" in callbacks
     ? callbacks.onPreviewOrigin

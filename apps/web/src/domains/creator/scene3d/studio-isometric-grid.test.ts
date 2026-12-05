@@ -12,10 +12,13 @@ import {
   ISOMETRIC_CELL_SIZE_MIN,
   ISOMETRIC_LOCK_MIN_DRAG,
   isometricAxisAngles,
+  hexagonalGridLines,
   isometricGridLines,
   MAX_LINES_PER_AXIS,
   projectPointOntoIsometricAxis,
+  resetStudioGuideLatticeForTests,
   resolveIsometricAxisRay,
+  setStudioGuideLattice,
   shouldSnapStrokeToIsometricAxis,
   snapStrokePointToIsometricGrid,
   type IsometricAxisRay,
@@ -69,6 +72,24 @@ describe("clampIsometricAngleDeg / clampIsometricCellSize", () => {
 describe("defaultIsometricOrigin", () => {
   it("캔버스 정중앙을 돌려준다", () => {
     expect(defaultIsometricOrigin(800, 600)).toEqual({ x: 400, y: 300 });
+  });
+});
+
+describe("hexagonalGridLines", () => {
+  it("covers the canvas with 0, 60, and 120 degree lines", () => {
+    const lines = hexagonalGridLines(config(), 800, 600);
+    const axes = new Set(lines.map((line) => {
+      const degrees = Math.atan2(line.y2 - line.y1, line.x2 - line.x1) * 180 / Math.PI;
+      return Math.round(((degrees % 180) + 180) % 180);
+    }));
+    expect(axes.has(0)).toBe(true);
+    expect(axes.has(60)).toBe(true);
+    expect(axes.has(120)).toBe(true);
+    setStudioGuideLattice("hex");
+    const ray = resolveIsometricAxisRay(30, 0, 0, 40, 0);
+    expect(ray?.axisIndex).toBe(0);
+    expect(ray?.dirY).toBeCloseTo(0, 5);
+    resetStudioGuideLatticeForTests();
   });
 });
 

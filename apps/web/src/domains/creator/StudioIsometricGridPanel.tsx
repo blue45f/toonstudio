@@ -6,7 +6,7 @@
  */
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
 import { Box, RotateCcw } from "lucide-react";
-import { useState, type ReactElement } from "react";
+import { useState, useSyncExternalStore, type ReactElement } from "react";
 
 import {
   ISOMETRIC_ANGLE_MAX_DEG,
@@ -15,6 +15,9 @@ import {
   ISOMETRIC_CELL_SIZE_MAX,
   ISOMETRIC_CELL_SIZE_MIN,
   clampIsometricCellSize,
+  readStudioGuideLattice,
+  setStudioGuideLattice,
+  subscribeStudioGuideLattice,
   type IsometricGridConfig,
 } from "./studio-isometric-grid";
 import {
@@ -208,6 +211,7 @@ export function StudioIsometricGridPanel({
       setPrimitiveInsertPending(false);
     }
   };
+  const lattice = useSyncExternalStore(subscribeStudioGuideLattice, readStudioGuideLattice, readStudioGuideLattice);
   return (
     <div className="pt-2.5 border-t border-line/35 space-y-2">
       <div className="flex items-center justify-between gap-2">
@@ -220,6 +224,15 @@ export function StudioIsometricGridPanel({
           title={disabledReason ?? "자유곡선에는 안내선만 보여 주고, 직선 도구는 3방향 축에 맞춰요."}
         >
           {active ? "켜짐" : "꺼짐"}
+        </StudioToggleChip>
+        <StudioToggleChip
+          active={lattice === "hex"}
+          disabled={disabled || !active}
+          onClick={() => setStudioGuideLattice(lattice === "hex" ? "isometric" : "hex")}
+          aria-label="육각 격자"
+          title="0·60·120도 선으로 육각 칸을 보여 줘요."
+        >
+          육각
         </StudioToggleChip>
       </div>
 

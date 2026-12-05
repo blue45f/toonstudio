@@ -96,6 +96,11 @@ export function isometricAxisAngles(angleDeg: number): [number, number, number] 
   return [angleDeg, 180 - angleDeg, 90];
 }
 
+/** 육각 격자의 세 축. 0·60·120도라 칸이 정육각형으로 맞물린다. */
+export function hexagonalAxisAngles(): [number, number, number] {
+  return [0, 60, 120];
+}
+
 /** angleDeg 를 [ISOMETRIC_ANGLE_MIN_DEG, ISOMETRIC_ANGLE_MAX_DEG] 범위로 클램프한다. NaN/Infinity 는 기본값으로. */
 export function clampIsometricAngleDeg(angleDeg: number): number {
   if (!isFiniteNumber(angleDeg)) return DEFAULT_ISOMETRIC_ANGLE_DEG;
@@ -129,14 +134,15 @@ export function defaultIsometricOrigin(canvasWidth: number, canvasHeight: number
 export function isometricGridLines(
   config: IsometricGridConfig,
   canvasWidth: number,
-  canvasHeight: number
+  canvasHeight: number,
+  axes?: readonly [number, number, number],
 ): IsometricGridLine[] {
   const { angleDeg, cellSize, originX, originY } = config;
   if (canvasWidth <= 0 || canvasHeight <= 0) return [];
   if (!isFiniteNumber(cellSize) || cellSize <= 0) return [];
   if (!isFiniteNumber(originX) || !isFiniteNumber(originY)) return [];
 
-  const angles = isometricAxisAngles(angleDeg);
+  const angles = axes ?? isometricAxisAngles(angleDeg);
   if (angles.some((a) => !isFiniteNumber(a))) return [];
 
   const corners: Array<[number, number]> = [
@@ -199,6 +205,41 @@ export function isometricGridLines(
   return lines;
 }
 
+/** 같은 칸 간격으로 육각 격자 선을 만든다. */
+export function hexagonalGridLines(
+  config: IsometricGridConfig,
+  canvasWidth: number,
+  canvasHeight: number,
+): IsometricGridLine[] {
+  return isometricGridLines(config, canvasWidth, canvasHeight, hexagonalAxisAngles());
+}
+
+export type StudioGuideLattice = "isometric" | "hex";
+
+let guideLattice: StudioGuideLattice = "isometric";
+const guideLatticeListeners = new Set<() => void>();
+
+export function readStudioGuideLattice(): StudioGuideLattice {
+  return guideLattice;
+}
+
+export function setStudioGuideLattice(next: StudioGuideLattice): void {
+  if (next === guideLattice) return;
+  guideLattice = next;
+  for (const listener of guideLatticeListeners) listener();
+}
+
+export function subscribeStudioGuideLattice(listener: () => void): () => void {
+  guideLatticeListeners.add(listener);
+  return () => {
+    guideLatticeListeners.delete(listener);
+  };
+}
+
+export function resetStudioGuideLatticeForTests(): void {
+  setStudioGuideLattice("isometric");
+}
+
 // ---------------------------------------------------------------------------
 // 3) 스트로크 스냅 — 시작점에서의 드래그 방향과 가장 가까운 고정 축을 골라 그 방향의
 //    직선(ray)을 확정하고, 이후 들어오는 포인트를 그 직선 위로 투영한다.
@@ -244,7 +285,9 @@ export function resolveIsometricAxisRay(
   const ux = dx / dragDist;
   const uy = dy / dragDist;
 
-  const angles = isometricAxisAngles(angleDeg);
+  const angles = readStudioGuideLattice() === "hex"
+    ? hexagonalAxisAngles()
+    : isometricAxisAngles(angleDeg);
 
   let bestIndex = -1;
   let bestDirX = 0;
