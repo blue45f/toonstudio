@@ -1,25 +1,19 @@
 /**
- * 스토리 에디터 전 페이지 대사 일괄 검색·치환 + `[컷 N]` 대본 시드 + Konva 단일·합창 말풍선 꼬리 자동 스냅·다국어 리플로우 연동 패널.
- *
- * - 전체 페이지 또는 현재 페이지 범위에서 대사를 실시간 검색하고 이전/다음 이동
- * - 단건 치환("이 항목 바꾸기"), 일괄 치환("모두 바꾸기"), 단일·합창(2~3인) 말풍선 꼬리 자동 스냅, 4개 국어 리플로우·꼬리 재스냅 + 1클릭 되돌리기
- * - 잠긴 대사 자동 보호 및 건수 안내
- * - Fresh Ideas·콘티 디렉터 예약 대본(`studio-pending-script-seed`) 1클릭 수신 및 양방향 동기화 지원
+ * 스토리 에디터 전 페이지 대사 일괄 검색·치환 + `[컷 N]` 대본 시드 +
+ * Konva 단일·합창 꼬리 스냅 · 연속 대사 이중 로브(`double`) 병합/분할 · S-커브 시선 스태거 · 다국어 리플로우 연동 패널.
  */
 import {
   ArrowLeftRight,
   ChevronDown,
   ChevronUp,
-  Crosshair,
   FileText,
-  Globe2,
   Layers,
   Lock,
   Replace,
   ReplaceAll,
   RotateCcw,
   Search,
-  Compass,
+  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -32,10 +26,14 @@ import {
 } from "react";
 
 import {
-  BUBBLE_REFLOW_LOCALES,
   LOCALE_TYPOGRAPHY_PROFILES,
   type BubbleReflowLocale,
 } from "./multilingual-bubble-reflow-solver";
+import {
+  mergeConsecutiveSpeakerBubblesInPages,
+  optimizePageEyeFlowStagger,
+  splitDoubleLobeBubblesInPages,
+} from "./studio-bubble-double-lobe-flow";
 import {
   autoSnapMultiSpeakerPageBubbles,
   reflowAndSnapPagesForLocale,
@@ -64,6 +62,7 @@ import {
   type SeededScriptCanvasResult,
   type StoryDialogueMatch,
 } from "./studio-script-to-panels-seed";
+import { StudioStoryEditorBalloonActionBar } from "./StudioStoryEditorBalloonActionBar";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -72,7 +71,7 @@ export interface StudioStoryEditorFindReplaceProps {
   readonly currentPageId: string;
   readonly disabled?: boolean;
   readonly className?: string;
-  /** 단건/일괄 치환·꼬리 스냅·리플로우·시드 결과를 호스트 문서 상태에 단일 히스토리 커밋으로 반영한다. */
+  /** 단건/일괄 치환·꼬리 스냅·이중 로브 병합·시선 스태거·리플로우·시드 결과를 호스트 문서 상태에 단일 히스토리 커밋으로 반영한다. */
   readonly onApplyPages: (
     nextPages: readonly DialoguePageLike[],
     summary: { readonly replacedCount: number; readonly plan?: DialogueReplacePlan },
@@ -234,10 +233,7 @@ export function StudioStoryEditorFindReplace({
 
   const handleAutoSnapTails = useCallback(() => {
     if (disabled) return;
-    const snapResult = autoSnapMultiSpeakerPageBubbles(pages, {
-      scope,
-      currentPageId,
-    });
+    const snapResult = autoSnapMultiSpeakerPageBubbles(pages, { scope, currentPageId });
     if (snapResult.pages === pages || snapResult.snappedCount === 0) {
       setStatusMessage("모든 말풍선 꼬리가 이미 화자 안전 구역에 정렬돼 있어요.");
       return;
@@ -252,6 +248,49 @@ export function StudioStoryEditorFindReplace({
       snapResult.lockedSkipped > 0 ? ` · 잠김 제외 ${snapResult.lockedSkipped}건` : "";
     setStatusMessage(
       `말풍선 꼬리 ${snapResult.snappedCount}건을 화자 방향으로 자동 스냅했어요${chorusNote}${clampNote}${lockNote}.`,
+    );
+  }, [currentPageId, disabled, onApplyPages, pages, scope]);
+
+  const handleMergeDoubleLobe = useCallback(() => {
+    if (disabled) return;
+    const result = mergeConsecutiveSpeakerBubblesInPages(pages, { scope, currentPageId });
+    const totalChanged = result.mergedPairCount + result.beatUpgradedCount;
+    if (result.pages === pages || totalChanged === 0) {
+      setStatusMessage("병합할 연속 동일 화자 대사나 호흡 분절(//) 대사가 없어요.");
+      return;
+    }
+    setLastUndoPages(pages);
+    onApplyPages(result.pages, { replacedCount: totalChanged });
+    setStatusMessage(
+      `연속 대사 쌍 ${result.mergedPairCount}건 병합 · 호흡 분절 ${result.beatUpgradedCount}건을 이중 로브(double) 말풍선으로 연결했어요.`,
+    );
+  }, [currentPageId, disabled, onApplyPages, pages, scope]);
+
+  const handleSplitDoubleLobe = useCallback(() => {
+    if (disabled) return;
+    const result = splitDoubleLobeBubblesInPages(pages, { scope, currentPageId });
+    if (result.pages === pages || result.splitCount === 0) {
+      setStatusMessage("분할할 이중 로브(double) 말풍선이 없어요.");
+      return;
+    }
+    setLastUndoPages(pages);
+    onApplyPages(result.pages, { replacedCount: result.splitCount });
+    setStatusMessage(
+      `이중 로브 말풍선 ${result.splitCount}건을 개별 연속 말풍선으로 분할했어요.`,
+    );
+  }, [currentPageId, disabled, onApplyPages, pages, scope]);
+
+  const handleStaggerEyeFlow = useCallback(() => {
+    if (disabled) return;
+    const result = optimizePageEyeFlowStagger(pages, { scope, currentPageId });
+    if (result.pages === pages || result.adjustedBubbleCount === 0) {
+      setStatusMessage(`이미 S-커브 시선 흐름(${result.afterReport.score}점)에 맞춰 배치돼 있어요.`);
+      return;
+    }
+    setLastUndoPages(pages);
+    onApplyPages(result.pages, { replacedCount: result.adjustedBubbleCount });
+    setStatusMessage(
+      `말풍선 ${result.adjustedBubbleCount}건을 S-커브 리듬으로 교차 스태거 배치하고 꼬리를 재스냅했어요 (시선 점수 ${result.afterReport.score}점).`,
     );
   }, [currentPageId, disabled, onApplyPages, pages, scope]);
 
@@ -399,7 +438,7 @@ export function StudioStoryEditorFindReplace({
                 FOCUS_RING,
               )}
             >
-              <Compass size={13} aria-hidden />
+              <Sparkles size={13} aria-hidden />
               <span>캔버스 말풍선 레이어 즉시 주입</span>
             </button>
             <button
@@ -422,99 +461,24 @@ export function StudioStoryEditorFindReplace({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <Search size={15} aria-hidden className="text-accent" />
-          <h2 className="text-sm font-bold text-fg">전 페이지 대사 검색 · 치환</h2>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            disabled={disabled}
-            data-testid="story-editor-autosnap-tails-btn"
-            onClick={handleAutoSnapTails}
-            className={cn(
-              "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/60 bg-card px-3 text-xs font-semibold text-fg hover:bg-raised",
-              INTERACTIVE_TRANSITION,
-              FOCUS_RING,
-            )}
-          >
-            <Crosshair size={14} aria-hidden className="text-accent" />
-            <span>말풍선 꼬리 화자 자동 스냅</span>
-          </button>
-
-          <div role="group" aria-label="검색 범위" className="inline-flex gap-1">
-            <button
-              type="button"
-              aria-pressed={scope === "all"}
-              disabled={disabled}
-              onClick={() => {
-                setScope("all");
-                setActiveIndex(0);
-              }}
-              className={cn(
-                "min-h-11 rounded-lg border px-3 text-xs font-semibold",
-                INTERACTIVE_TRANSITION,
-                FOCUS_RING,
-                scope === "all"
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-              )}
-            >
-              전체 페이지
-            </button>
-            <button
-              type="button"
-              aria-pressed={scope === "current"}
-              disabled={disabled}
-              onClick={() => {
-                setScope("current");
-                setActiveIndex(0);
-              }}
-              className={cn(
-                "min-h-11 rounded-lg border px-3 text-xs font-semibold",
-                INTERACTIVE_TRANSITION,
-                FOCUS_RING,
-                scope === "current"
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-              )}
-            >
-              현재 페이지
-            </button>
-          </div>
-        </div>
+      <div className="flex items-center gap-1.5">
+        <Search size={15} aria-hidden className="text-accent" />
+        <h2 className="text-sm font-bold text-fg">전 페이지 대사 검색 · 치환 · 말풍선 정렬</h2>
       </div>
 
-      {/* 다국어 리플로우 말풍선 크기·꼬리 일괄 재스냅 바 */}
-      <div
-        role="group"
-        aria-label="다국어 리플로우 및 꼬리 일괄 재스냅"
-        className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-card px-2.5 py-1.5"
-      >
-        <span className="inline-flex items-center gap-1 pr-1 text-xs font-semibold text-fg-2">
-          <Globe2 size={13} aria-hidden className="text-accent" />
-          다국어 박스·꼬리 재스냅:
-        </span>
-        {BUBBLE_REFLOW_LOCALES.map((loc) => (
-          <button
-            key={loc}
-            type="button"
-            disabled={disabled}
-            data-testid={`story-editor-reflow-snap-${loc}`}
-            onClick={() => handleLocaleReflowSnap(loc)}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg",
-              INTERACTIVE_TRANSITION,
-              FOCUS_RING,
-            )}
-          >
-            {LOCALE_TYPOGRAPHY_PROFILES[loc].labelKo}
-            {loc === "ja" ? "(세로)" : ""}
-          </button>
-        ))}
-      </div>
+      <StudioStoryEditorBalloonActionBar
+        scope={scope}
+        disabled={disabled}
+        onChangeScope={(next) => {
+          setScope(next);
+          setActiveIndex(0);
+        }}
+        onAutoSnapTails={handleAutoSnapTails}
+        onMergeDoubleLobe={handleMergeDoubleLobe}
+        onSplitDoubleLobe={handleSplitDoubleLobe}
+        onStaggerEyeFlow={handleStaggerEyeFlow}
+        onLocaleReflowSnap={handleLocaleReflowSnap}
+      />
 
       {/* 찾기 입력 + 이전/다음 매치 이동 */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -634,7 +598,6 @@ export function StudioStoryEditorFindReplace({
         </button>
       </div>
 
-      {/* 잠긴 대사 제외 경고 및 직전 작업 안내 */}
       {replacePlan.lockedSkipped > 0 ? (
         <p className="flex items-center gap-1.5 text-xs font-medium text-warn tabular-nums">
           <Lock size={13} aria-hidden />
@@ -668,7 +631,6 @@ export function StudioStoryEditorFindReplace({
         </div>
       ) : null}
 
-      {/* 검색 결과 목록 */}
       {findQuery.length > 0 && matches.length > 0 ? (
         <ul
           aria-label="일치하는 대사 목록"
@@ -691,7 +653,7 @@ export function StudioStoryEditorFindReplace({
                       : "border-transparent bg-panel text-fg-2 hover:bg-raised hover:text-fg",
                   )}
                 >
-                  <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg-2">
+                  <span className="shrink-0 rounded bg-raised px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-fg-2">
                     {match.pageIndex + 1}p
                   </span>
                   <span className="min-w-0 flex-1 truncate">
@@ -702,7 +664,7 @@ export function StudioStoryEditorFindReplace({
                     {excerpt.after}
                   </span>
                   {match.locked ? (
-                    <span className="inline-flex shrink-0 items-center gap-0.5 text-xs text-warn">
+                    <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] text-warn">
                       <Lock size={11} aria-hidden /> 잠김
                     </span>
                   ) : null}
@@ -713,7 +675,6 @@ export function StudioStoryEditorFindReplace({
         </ul>
       ) : null}
 
-      {/* 접이식 [컷 N] 대본 시드 입력 및 양방향 동기화 */}
       <details
         open={scriptDrawerOpen || undefined}
         onToggle={(event) => setScriptDrawerOpen(event.currentTarget.open)}
@@ -734,7 +695,7 @@ export function StudioStoryEditorFindReplace({
             value={scriptDraft}
             disabled={disabled}
             onChange={(event) => setScriptDraft(event.target.value)}
-            placeholder={"[컷 1 - 로우 앵글]\n민수·서연: 같이 가자!\n나레이션: 비가 쏟아지기 시작했다."}
+            placeholder={"[컷 1 - 로우 앵글]\n민수: 잠깐만… // 방금 저 불빛 봤어?\n민수·서연: 같이 가자!"}
             className={cn(
               "w-full rounded-lg border border-line bg-panel p-2.5 text-xs leading-relaxed text-fg placeholder:text-fg-3",
               FOCUS_RING,
@@ -751,7 +712,7 @@ export function StudioStoryEditorFindReplace({
                 FOCUS_RING,
               )}
             >
-              <Compass size={14} aria-hidden />
+              <Sparkles size={14} aria-hidden />
               <span>대본으로 컷·말풍선 시드</span>
             </button>
             {lastSeedResult ? (

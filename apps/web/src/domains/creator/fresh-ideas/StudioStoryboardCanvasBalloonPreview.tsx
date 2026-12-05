@@ -3,15 +3,17 @@
  *
  * Mode A 콘티 패킷의 3대 프리뷰·주입 뷰:
  * 1) `cards`: 격자 카드 & 컷별 대사 인라인 편집(`45자` 실시간 미터)
- * 2) `scroll-375`: `375px` 모바일 세로 스크롤 리듬·광학 줄바꿈·여백(`px`) 시뮬레이터
- * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 프레임·실벡터 말풍선(`bubblePathData` / `bubblePathDataMulti` /
- *    `thoughtTailDots` / `burstStarPathData`) 다중 화자 합창 꼬리 스냅 + 4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰
+ * 2) `scroll-375`: `375px` 모바일 세로 스크롤 S-커브 시선 유도선·이중 로브·여백(`px`) 시뮬레이터
+ * 3) `canvas-layers`: `720px` Konva 2D 웹툰 캔버스 프레임·실벡터 말풍선(`doubleBubblePathData` /
+ *    `bubblePathData` / `bubblePathDataMulti` / `thoughtTailDots` / `burstStarPathData`) +
+ *    연속 화자 이중 로브 병합·S-커브 스태거·4개 국어(`ko|en|ja|es`) 리플로우·꼬리 재스냅 프리뷰
  */
 import { useMemo, useState } from "react";
 import {
   Copy,
   Crosshair,
   Download,
+  Eye,
   GitMerge,
   Globe2,
   Layers,
@@ -26,12 +28,17 @@ import {
   type BubbleReflowLocale,
 } from "../lettering/multilingual-bubble-reflow-solver";
 import { computeBubbleShapeGeometry } from "../lettering/studio-bubble-custom-shape";
+import {
+  evaluatePageEyeFlow,
+  optimizePageEyeFlowStagger,
+} from "../lettering/studio-bubble-double-lobe-flow";
 import { reflowAndSnapPagesForLocale } from "../lettering/studio-bubble-multitail-reflow-sync";
 import {
   BURST_STAR_VARIANT_PARAMS,
   bubblePathData,
   bubblePathDataMulti,
   burstStarPathData,
+  doubleBubblePathData,
   normalizeExtraTails,
   thoughtBubbleBodyPath,
   thoughtTailDots,
@@ -48,6 +55,7 @@ import {
   evaluateStoryboardScrollPreflight,
   wrapKoreanBalloonLinesOptical,
 } from "./fresh-ideas-storyboard-scroll-preflight";
+import { StudioStoryboardEyeFlowOverlay } from "./StudioStoryboardEyeFlowOverlay";
 
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
@@ -95,6 +103,7 @@ function downloadTextFileSafe(filename: string, content: string, mimeType: strin
 
 const BUBBLE_VARIANT_BADGE_KO: Readonly<Record<string, string>> = {
   round: "일반 타원 말풍선",
+  double: "시간차 이중 로브 말풍선",
   thought: "속마음 구름 말풍선",
   shout: "외침 가시 말풍선",
   caption: "내레이션 사각 박스",
@@ -121,6 +130,8 @@ export function StudioStoryboardCanvasBalloonPreview({
     Readonly<Record<number, SpeakerAnchorPreset>>
   >({});
   const [previewLocale, setPreviewLocale] = useState<BubbleReflowLocale>("ko");
+  const [autoDoubleLobe, setAutoDoubleLobe] = useState<boolean>(true);
+  const [staggerEyeFlow, setStaggerEyeFlow] = useState<boolean>(false);
 
   const applyMask = (text: string) =>
     privacyMaskEnabled ? deidentifyInternalDraftText(text) : text;
@@ -134,7 +145,7 @@ export function StudioStoryboardCanvasBalloonPreview({
     [packet, privacyMaskEnabled],
   );
 
-  // 인라인 편집된 최신 scriptText와 컷별 화자 앵커 프리셋을 반영해 실시간 720px Konva 말풍선·합창 다중 꼬리 기하를 재계산
+  // 인라인 편집된 최신 scriptText, 화자 프리셋, 연속 대사 이중 로브 자동 병합을 실시간 반영
   const liveCanvasSeed = useMemo(() => {
     const effectiveScript = privacyMaskEnabled
       ? deidentifyInternalDraftText(packet.scriptText)
@@ -144,8 +155,10 @@ export function StudioStoryboardCanvasBalloonPreview({
       canvasWidth: 720,
       cutsPerPage: packet.cutCountOption,
       speakerAnchorPresetByCut: speakerPresetByCut,
+      autoMergeDoubleLobe: autoDoubleLobe,
     });
   }, [
+    autoDoubleLobe,
     packet.cutCountOption,
     packet.packetId,
     packet.scriptText,
@@ -153,17 +166,25 @@ export function StudioStoryboardCanvasBalloonPreview({
     speakerPresetByCut,
   ]);
 
+  const staggeredPages = useMemo(
+    () =>
+      staggerEyeFlow
+        ? optimizePageEyeFlowStagger(liveCanvasSeed.pages, { canvasWidth: 720 }).pages
+        : liveCanvasSeed.pages,
+    [liveCanvasSeed.pages, staggerEyeFlow],
+  );
+
   const localizedPreviewResult = useMemo(() => {
     if (previewLocale === "ko") return null;
-    return reflowAndSnapPagesForLocale(liveCanvasSeed.pages, {
+    return reflowAndSnapPagesForLocale(staggeredPages, {
       locale: previewLocale,
       jaTategaki: previewLocale === "ja",
       canvasWidth: 720,
       simulateExpansionWhenUntranslated: true,
     });
-  }, [liveCanvasSeed.pages, previewLocale]);
+  }, [previewLocale, staggeredPages]);
 
-  const activePages = localizedPreviewResult ? localizedPreviewResult.pages : liveCanvasSeed.pages;
+  const activePages = localizedPreviewResult ? localizedPreviewResult.pages : staggeredPages;
 
   const handleStageToStoryEditor = () => {
     const effectiveScript = applyMask(packet.scriptText);
@@ -182,6 +203,14 @@ export function StudioStoryboardCanvasBalloonPreview({
 
   const firstPage = activePages[0];
   const firstPageCanvasH = liveCanvasSeed.pages[0]?.canvasH ?? 1280;
+  const canvasEyeFlow = useMemo(
+    () =>
+      evaluatePageEyeFlow(firstPage ?? { id: "empty", elements: [] }, {
+        viewportWidthPx: 375,
+        scaleFromCanvasWidthPx: 720,
+      }),
+    [firstPage],
+  );
   const frameElements = useMemo(
     () => (firstPage?.elements ?? []).filter((el) => el.type === "frame"),
     [firstPage],
@@ -397,48 +426,11 @@ export function StudioStoryboardCanvasBalloonPreview({
       )}
 
       {viewMode === "scroll-375" && (
-        <div
-          data-testid="fresh-ideas-mode-a-scroll-simulator"
-          className="mx-auto flex w-full max-w-[375px] flex-col rounded-xl border border-line bg-panel p-3"
-        >
-          {scrollPreflight.items.map((item, idx) => {
-            const sourceCut = packet.cuts[idx]!;
-            return (
-              <div key={item.cutNumber} className="flex flex-col">
-                <article
-                  data-testid={`fresh-ideas-scroll-cut-${item.cutNumber}`}
-                  className="flex flex-col gap-2 rounded-lg border border-line bg-card p-3"
-                >
-                  <div className="flex items-center justify-between gap-2 font-mono text-xs tabular-nums">
-                    <span className="font-medium text-fg">
-                      컷 {item.cutNumber} · {item.beatRoleKo} ({item.cameraShotCode})
-                    </span>
-                    <span className={item.safeZonePassed ? "text-good" : "text-warn"}>
-                      말풍선 면적 {item.bubbleAreaRatioPct}%
-                    </span>
-                  </div>
-                  <p className="text-xs leading-4 text-fg-3">{sourceCut.compositionKo}</p>
-                  <div
-                    data-testid={`fresh-ideas-optical-balloon-${item.cutNumber}`}
-                    className="self-start whitespace-pre-line rounded-xl border border-accent/40 bg-raised px-3 py-2 text-xs leading-5 text-fg"
-                  >
-                    {item.opticalLinesKo.join("\n")}
-                  </div>
-                  <p className="font-mono text-xs text-fg-3">조명 · {sourceCut.lightingHintKo}</p>
-                </article>
-                <div
-                  data-testid={`fresh-ideas-scroll-gutter-${item.cutNumber}`}
-                  className="my-1.5 flex items-center justify-between rounded border border-dashed border-line px-2.5 py-1 font-mono text-xs tabular-nums text-fg-3"
-                >
-                  <span>
-                    여백 {item.gutterAfterPx}px · {item.gutterReasonKo}
-                  </span>
-                  <span>체류 {item.dwellSeconds}초</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <StudioStoryboardEyeFlowOverlay
+          cuts={packet.cuts}
+          preflight={scrollPreflight}
+          disabled={disabled}
+        />
       )}
 
       {viewMode === "canvas-layers" && firstPage && (
@@ -449,22 +441,55 @@ export function StudioStoryboardCanvasBalloonPreview({
           <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums text-fg-3">
               <span className="font-medium text-fg">
-                720 × {firstPageCanvasH}px Konva 2D 말풍선·다중 꼬리 자동 스냅 와이어프레임
+                720 × {firstPageCanvasH}px Konva 2D 이중 로브·다중 꼬리 자동 스냅 와이어프레임
               </span>
-              <span>
-                프레임 {frameElements.length}개 · 말풍선·식자 {dialogueElements.length}개
+              <span
+                data-testid="fresh-ideas-canvas-eyeflow-score"
+                className={canvasEyeFlow.passed ? "text-good" : "text-warn"}
+              >
+                {canvasEyeFlow.summaryKo}
               </span>
             </div>
 
             <div
               role="group"
-              aria-label="720px 다국어 리플로우 및 꼬리 재스냅 시뮬레이션"
+              aria-label="720px 이중 로브·시선 스태거·다국어 리플로우 제어"
               className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-1.5"
             >
               <div className="flex flex-wrap items-center gap-1">
-                <span className="inline-flex items-center gap-1 pr-1 font-mono text-xs text-fg-2">
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-pressed={autoDoubleLobe}
+                  data-testid="fresh-ideas-canvas-double-lobe-toggle"
+                  onClick={() => setAutoDoubleLobe((prev) => !prev)}
+                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs ${
+                    autoDoubleLobe
+                      ? "border-accent bg-raised font-semibold text-fg"
+                      : "border-line bg-panel text-fg-3 hover:bg-raised"
+                  } ${MOTION_BTN}`}
+                >
+                  <GitMerge size={12} className="text-accent" aria-hidden />
+                  <span>연속 대사 이중말풍선 병합</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-pressed={staggerEyeFlow}
+                  data-testid="fresh-ideas-canvas-eyeflow-stagger-toggle"
+                  onClick={() => setStaggerEyeFlow((prev) => !prev)}
+                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs ${
+                    staggerEyeFlow
+                      ? "border-accent bg-raised font-semibold text-fg"
+                      : "border-line bg-panel text-fg-3 hover:bg-raised"
+                  } ${MOTION_BTN}`}
+                >
+                  <Eye size={12} className="text-accent" aria-hidden />
+                  <span>S-커브 시선 스태거</span>
+                </button>
+                <span className="inline-flex items-center gap-1 pl-1 pr-1 font-mono text-xs text-fg-2">
                   <Globe2 size={12} className="text-accent" aria-hidden />
-                  다국어 리플로우·꼬리 연동:
+                  리플로우:
                 </span>
                 {BUBBLE_REFLOW_LOCALES.map((loc) => (
                   <button
@@ -549,7 +574,6 @@ export function StudioStoryboardCanvasBalloonPreview({
                       ))}
                     </div>
 
-                    {/* Konva 2D 동일 수식 실벡터 미니 스테이지 (bubblePathData / bubblePathDataMulti / thoughtTailDots / burstStarPathData) */}
                     <svg
                       viewBox={`0 0 ${fw} ${fh}`}
                       role="img"
@@ -578,22 +602,24 @@ export function StudioStoryboardCanvasBalloonPreview({
                           extraTails,
                         });
                         const pathD =
-                          dlg.variant === "shout"
-                            ? burstStarPathData(
-                                bw,
-                                bh,
-                                BURST_STAR_VARIANT_PARAMS.shout.points,
-                                36,
-                                68,
-                              )
-                            : dlg.variant === "thought"
-                              ? thoughtBubbleBodyPath(bw, bh)
-                              : geom.extraTails.length > 0
-                                ? bubblePathDataMulti(bw, bh, geom.radius, [
-                                    ...(geom.tailSpec ? [geom.tailSpec] : []),
-                                    ...geom.extraTails,
-                                  ])
-                                : bubblePathData(bw, bh, geom.radius, geom.tailSpec);
+                          dlg.variant === "double"
+                            ? doubleBubblePathData(bw, bh, geom.tailSpec)
+                            : dlg.variant === "shout"
+                              ? burstStarPathData(
+                                  bw,
+                                  bh,
+                                  BURST_STAR_VARIANT_PARAMS.shout.points,
+                                  36,
+                                  68,
+                                )
+                              : dlg.variant === "thought"
+                                ? thoughtBubbleBodyPath(bw, bh)
+                                : geom.extraTails.length > 0
+                                  ? bubblePathDataMulti(bw, bh, geom.radius, [
+                                      ...(geom.tailSpec ? [geom.tailSpec] : []),
+                                      ...geom.extraTails,
+                                    ])
+                                  : bubblePathData(bw, bh, geom.radius, geom.tailSpec);
                         const thoughtDots =
                           dlg.variant === "thought"
                             ? thoughtTailDots({
@@ -617,13 +643,7 @@ export function StudioStoryboardCanvasBalloonPreview({
                               strokeWidth={2}
                               strokeDasharray="6 5"
                             />
-                            <circle
-                              cx={ax}
-                              cy={ay}
-                              r={8}
-                              fill="var(--color-accent)"
-                              opacity={0.85}
-                            />
+                            <circle cx={ax} cy={ay} r={8} fill="var(--color-accent)" opacity={0.85} />
                             {(dlg.extraTailAnchorPoints ?? []).map((ept, eIdx) => {
                               const eax = ept.x - fx;
                               const eay = ept.y - fy;
@@ -642,19 +662,14 @@ export function StudioStoryboardCanvasBalloonPreview({
                                     strokeWidth={2}
                                     strokeDasharray="4 4"
                                   />
-                                  <circle
-                                    cx={eax}
-                                    cy={eay}
-                                    r={7}
-                                    fill="var(--color-accent)"
-                                    opacity={0.75}
-                                  />
+                                  <circle cx={eax} cy={eay} r={7} fill="var(--color-accent)" opacity={0.75} />
                                 </g>
                               );
                             })}
                             <g transform={`translate(${bx}, ${by})`}>
                               <path
                                 d={pathD}
+                                data-variant={dlg.variant ?? "round"}
                                 fill="var(--color-raised)"
                                 stroke="var(--color-fg)"
                                 strokeWidth={3}
@@ -736,8 +751,8 @@ export function StudioStoryboardCanvasBalloonPreview({
               비파괴 Konva 캔버스 레이어 트리 &amp; 화자 꼬리 바인딩
             </span>
             <p className="text-xs leading-4 text-fg-3">
-              스토리 에디터 주입 시 배경·작화 레이어와 분리된 독립 벡터 프레임·말풍선 레이어로 생성되며, 각 말풍선의{" "}
-              <code>tailDirection</code>·<code>extraTails</code>·<code>tailAnchorPoint</code>가 함께 이관돼 합창 대사와 다국어 리플로우 시에도 화자 입 방향을 자동 추적해요.
+              스토리 에디터 주입 시 배경·작화 레이어와 분리된 독립 벡터 프레임·말풍선 레이어로 생성되며,{" "}
+              <code>double</code> 이중 로브·<code>extraTails</code>·<code>tailAnchorPoint</code>가 함께 이관돼 시간차 대사와 다국어 리플로우 시에도 화자 입 방향을 자동 추적해요.
             </p>
             <ul className="space-y-1.5 font-mono text-xs tabular-nums">
               {liveCanvasSeed.bindings.map((binding) => (
@@ -750,7 +765,8 @@ export function StudioStoryboardCanvasBalloonPreview({
                   </div>
                   {binding.dialogueBindings.map((db) => (
                     <div key={db.elementId} className="mt-1 pl-2 text-fg-3">
-                      ↳ [{db.kind}] {db.speaker ?? "내레이션"} · {db.elementId}
+                      ↳ [{db.seededVariant === "double" ? "double" : db.kind}] {db.speaker ?? "내레이션"} ·{" "}
+                      {db.elementId}
                       {db.seededTailDirection
                         ? ` (${db.seededTailDirection} r=${db.seededTailXRatio} h=${db.seededTailHeight}px${db.seededExtraTailCount ? ` +합창 ${db.seededExtraTailCount}갈래` : ""})`
                         : ""}
