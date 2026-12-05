@@ -17,6 +17,7 @@ import {
   textPathAdvanceWidth,
 } from "./lettering/studio-text-path";
 import { wrapTextInBox } from "./lettering/studio-text-box-wrap";
+import { wrapTextInCircle } from "./lettering/studio-text-ellipse-flow";
 import {
   estimateTextGradientBBox,
   konvaGradientProps,
@@ -147,15 +148,17 @@ export function StudioKonvaTextNode({
 
   const letterSpacingForWrap = el.letterSpacing ?? 0;
   const rubySpans = readDialogueRubySpans(el.rubySpans);
-  const text =
-    el.wrapInBox && !rubySpans
+  const flowInCircle = el.flowInsideCircle === true && !rubySpans;
+  const text = flowInCircle
+    ? wrapTextInCircle(el.text, el.width, el.fontSize, letterSpacingForWrap, el.lineHeight ?? 1)
+    : el.wrapInBox && !rubySpans
       ? wrapTextInBox(el.text, el.width, el.fontSize, letterSpacingForWrap)
       : el.text;
   const fontFamily = el.font ?? "Pretendard, sans-serif";
   const fontStyle = el.fontStyle ?? "bold";
   const letterSpacing = el.letterSpacing ?? 0;
   const lineHeight = el.lineHeight ?? 1;
-  const align = el.align ?? "left";
+  const align = flowInCircle ? "center" : (el.align ?? "left");
   const fill = el.fillType === "gradient" ? undefined : el.fill;
   const gradientProps =
     el.fillType === "gradient"

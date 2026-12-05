@@ -283,6 +283,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "text-in-circle",
+        live: true,
+        title: {
+          ko: "원 안에 글자 흘리기",
+          en: "Flow text inside a circle",
+        },
+        detail: {
+          ko: "조판에서 원 안에 글자 흘리기를 켜면 가로쓰기 글자가 상자 너비와 같은 지름의 원 안에 들어간다. 위아래 줄은 짧고 가운데 줄은 길다. 경로를 따라가는 글과 세로쓰기는 기존 조판을 유지한다.",
+          en: "In typesetting, flowing text inside a circle puts horizontal text in a circle whose diameter is the box width. The top and bottom lines are shorter, and the middle line is longer. Text on a path and vertical text keep their existing layout.",
+        },
+      },
+      {
         id: "glyph-palette",
         live: true,
         title: {

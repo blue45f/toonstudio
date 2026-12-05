@@ -1,12 +1,12 @@
 /** 가로쓰기 글자를 상자 너비 안에서 줄바꿈한다. 한글·한자는 글자 단위, 라틴은 낱말 단위다. */
 
-function glyphWidth(char: string, fontSize: number, letterSpacing: number): number {
+export function glyphWidth(char: string, fontSize: number, letterSpacing: number): number {
   const code = char.codePointAt(0) ?? 0;
   const base = code <= 0x7f ? fontSize * 0.56 : fontSize;
   return base + Math.max(0, letterSpacing);
 }
 
-function isCjk(char: string): boolean {
+export function isCjk(char: string): boolean {
   const code = char.codePointAt(0) ?? 0;
   return (
     (code >= 0x1100 && code <= 0x11ff) ||
