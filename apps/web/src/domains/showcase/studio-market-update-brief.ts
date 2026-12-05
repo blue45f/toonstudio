@@ -210,6 +210,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "On the magic pose tab, choosing or dropping a hand model replaces the lead figure's left and right hands with that model.",
         },
       },
+      {
+        id: "surface-look-switch",
+        live: true,
+        title: {
+          ko: "표면 색과 재질을 저장해 전환",
+          en: "Save a surface color and texture, then switch",
+        },
+        detail: {
+          ko: "도형이나 모델에서 지금 색과 재질을 이름으로 저장한다. 저장한 조합을 고르면 그 색과 재질로 돌아간다. 목록은 이 편집 화면에 남는다.",
+          en: "On a shape or a model, name the current color and material. Choosing that saved look restores both. The list stays on this editing screen.",
+        },
+      },
     ],
   },
   {
