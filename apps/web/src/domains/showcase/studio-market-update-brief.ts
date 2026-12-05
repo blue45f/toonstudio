@@ -398,6 +398,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "The filter dialog splits the original and the filtered result on one screen. Cloud generative editing is outside this brief.",
         },
       },
+      {
+        id: "text-style-copy",
+        live: true,
+        title: {
+          ko: "글자 모양을 다른 글에 붙이기",
+          en: "Copy a character style onto another text block",
+        },
+        detail: {
+          ko: "조판에서 글꼴·크기·색·자간·행간을 복사해 다른 글 블록에 붙인다. 문장과 위치는 따라가지 않는다. 동적 텍스트를 켜고 끄는 속성은 이 항목에 넣지 않는다.",
+          en: "Typesetting can copy font, size, color, tracking, and leading onto another text block. The words and position stay put. Toggling dynamic text is not part of this behavior.",
+        },
+      },
     ],
   },
   {

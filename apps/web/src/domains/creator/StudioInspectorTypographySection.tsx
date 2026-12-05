@@ -26,6 +26,7 @@ import {
   toStudioTextBoxStyleElementPatch,
 } from "./lettering/studio-text-box-style";
 import { normalizeTextPath } from "./lettering/studio-text-path";
+import { copyTextCharacterStyle, peekTextCharacterStyle } from "./lettering/studio-text-style-clipboard";
 import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./studio-brand-kit";
 import {
   StudioCustomFontsPanel,
@@ -509,6 +510,26 @@ export function StudioInspectorTypographySection({
           >
             마지막 글자 다음 모양
           </button>
+          <div className="mt-1 grid grid-cols-2 gap-1">
+            <button
+              type="button"
+              className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg"
+              onClick={() => copyTextCharacterStyle(text)}
+            >
+              글자 모양 복사
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg disabled:opacity-50"
+              disabled={!peekTextCharacterStyle()}
+              onClick={() => {
+                const style = peekTextCharacterStyle();
+                if (style) patchEl(text.id, style as Partial<El>);
+              }}
+            >
+              글자 모양 붙이기
+            </button>
+          </div>
 
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>상자 안에서 줄바꿈</span>
