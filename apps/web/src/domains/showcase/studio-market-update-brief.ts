@@ -235,14 +235,26 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
-        id: "on-canvas-text",
+        id: "glyph-palette",
+        live: true,
         title: {
-          ko: "캔버스 위 글자와 글리프",
-          en: "On-canvas text and glyphs",
+          ko: "한글·한자 글자 모양 순환",
+          en: "Cycle Hangul and Han glyph choices",
         },
         detail: {
-          ko: "말풍선 밖 본문도 캔버스에서 고치고, 한글·한자 대체 글리프를 고르는 방향을 기존 텍스트 도구와 대조한다.",
-          en: "Compare an on-canvas text edit, including alternate glyphs for Hangul and Han, with the text tool we already have.",
+          ko: "조판에서 마지막 글자가 소리 효과 한글이나 정한 한자 쌍이면 다음 모양으로 바꾼다. 글꼴 파일이 들고 있는 대체 글리프는 읽지 않는다.",
+          en: "In typesetting, the last character cycles when it is a Hangul sound-effect letter or one of the chosen Han pairs. Alternates stored inside a font file are not read.",
+        },
+      },
+      {
+        id: "on-canvas-text",
+        title: {
+          ko: "캔버스 위에서 글자 고치기",
+          en: "Edit text directly on the canvas",
+        },
+        detail: {
+          ko: "글자를 캔버스 위에서 바로 고치는 일은 아직 제안이다. 상자 줄바꿈과 글자 모양 순환은 조판 패널에 있다.",
+          en: "Editing the words directly on the canvas is still a proposal. Box wrapping and the glyph cycle live in the type panel.",
         },
       },
       {

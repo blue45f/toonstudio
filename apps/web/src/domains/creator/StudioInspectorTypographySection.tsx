@@ -19,6 +19,7 @@
 import { Bold, Italic } from "lucide-react";
 import { Suspense, useEffect, useRef } from "react";
 
+import { cycleLastGlyph, glyphChoicesFor } from "./lettering/studio-glyph-palette";
 import {
   STUDIO_TEXT_SCALE_RATIO_RANGE,
   readStudioTextBoxStyleFromElement,
@@ -499,6 +500,15 @@ export function StudioInspectorTypographySection({
               </>
             )}
           </div>
+
+          <button
+            type="button"
+            className="mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg disabled:opacity-50"
+            disabled={glyphChoicesFor(Array.from(text.text).at(-1) ?? "").length < 2}
+            onClick={() => patchEl(text.id, { text: cycleLastGlyph(text.text) } as Partial<El>)}
+          >
+            마지막 글자 다음 모양
+          </button>
 
           <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>상자 안에서 줄바꿈</span>
