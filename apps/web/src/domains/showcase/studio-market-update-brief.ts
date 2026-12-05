@@ -571,6 +571,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
         },
       },
       {
+        id: "brush-mutator",
+        live: true,
+        title: {
+          ko: "붓 크기와 기울기와 색을 한 번 흔들기",
+          en: "Shake brush size, tilt, and color once",
+        },
+        detail: {
+          ko: "그리기에서 붓 흔들기를 누르면 지금 크기, 기울기, 색이 각 폭 안에서 한 번씩 바뀐다. 폭을 0으로 두면 그 값은 그대로다.",
+          en: "In drawing, Shake brush moves the current size, tilt, and color once inside each range. A range of zero leaves that value as it is.",
+        },
+      },
+      {
         id: "grid-guide-color",
         live: true,
         title: {
