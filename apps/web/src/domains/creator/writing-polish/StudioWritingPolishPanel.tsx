@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 
 import type { CharacterVoiceProfile } from "./dialogue-voice-cadence-guard";
 import { StudioDialogueVoiceCadenceSection } from "./StudioDialogueVoiceCadenceSection";
+import { StudioKoreanEditorialAuditSection } from "./StudioKoreanEditorialAuditSection";
 import {
   applyWritingPolishSuggestion,
   applyWritingPolishSuggestions,
@@ -211,6 +212,10 @@ export function StudioWritingPolishPanel({
           </section>
         );
       })}
+      <StudioKoreanEditorialAuditSection
+        documents={documents}
+        onApplyDocument={onApplyDocument}
+      />
       <StudioDialogueVoiceCadenceSection
         documents={documents}
         voiceProfiles={voiceProfiles}
