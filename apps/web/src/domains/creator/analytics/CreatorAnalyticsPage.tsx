@@ -1,5 +1,6 @@
-import { BarChart3, Download, LogIn, RefreshCw, Send } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { BarChart3, Check, Copy, Download, FileSpreadsheet, LogIn, RefreshCw, Send } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -35,6 +36,53 @@ interface DisplayedAnalytics {
   readonly sampleReason: AnalyticsSampleReason | null;
 }
 
+const VALID_PERIODS: ReadonlySet<CreatorAnalyticsPeriod> = new Set(["7d", "30d", "90d"]);
+
+function parseAnalyticsPeriod(raw: string | null): CreatorAnalyticsPeriod {
+  return raw && VALID_PERIODS.has(raw as CreatorAnalyticsPeriod)
+    ? (raw as CreatorAnalyticsPeriod)
+    : "30d";
+}
+
+function escapeCsvCell(value: string | number): string {
+  const str = String(value);
+  if (/[",\n\r]/u.test(str)) return `"${str.replaceAll('"', '""')}"`;
+  return str;
+}
+
+export function buildAnalyticsCsv(payload: CreatorAnalyticsResponse): string {
+  const retentionByEp = new Map(payload.retention.map((pt) => [pt.episode, pt.retentionRate]));
+  const lines: string[] = [
+    ["section", "episode_or_key", "title_or_label", "views_or_value", "likes", "comments", "retention_pct"]
+      .map(escapeCsvCell)
+      .join(","),
+  ];
+  for (const kpi of payload.kpis) {
+    lines.push(
+      ["kpi", kpi.key, kpi.label, kpi.value, "", "", ""]
+        .map(escapeCsvCell)
+        .join(","),
+    );
+  }
+  for (const ep of payload.episodes) {
+    const ret = retentionByEp.get(ep.episode);
+    lines.push(
+      [
+        "episode",
+        ep.episode,
+        ep.title,
+        ep.views,
+        ep.likes,
+        ep.comments,
+        ret !== undefined ? Math.round(ret * 1000) / 10 : "",
+      ]
+        .map(escapeCsvCell)
+        .join(","),
+    );
+  }
+  return `\uFEFF${lines.join("\n")}`;
+}
+
 function AnalyticsSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label}>
@@ -54,21 +102,48 @@ function AnalyticsSkeleton({ label }: { label: string }) {
 /**
  * 창작자 애널리틱스 대시보드 — PUBLISH T3 [P0].
  * 시리즈별 KPI(조회·좋아요·댓글·구독 전환), 회차별 리텐션 곡선(이탈 지점 표시), 유입 경로, 기간 비교(7/30/90일).
- *
- * 데이터 정직성:
- * - 실제 집계가 없으면(404 또는 서버가 mock:true 를 돌려준 경우) 샘플 숫자를 자동으로 보여 주지 않는다.
- *   대신 숫자가 없는 "연결 전" 상태를 명확히 보여 주고, 예시는 사용자가 직접 고른 경우에만 표시한다.
- * - 네트워크·서버 오류에도 예시를 몰래 채우지 않는다. 재시도와 함께 "예시로 둘러보기"를 사용자가 직접 고르게 한다.
- * - 로그인 필요(401/403)는 로그인 안내로 구분한다.
  */
 export function CreatorAnalyticsPage() {
   const t = useT();
   const bt = useBilingual("CreatorAnalyticsPage");
   const lang = useI18n((state) => state.lang);
   const seriesSelectId = useId();
-  const [period, setPeriod] = useState<CreatorAnalyticsPeriod>("30d");
-  const [seriesId, setSeriesId] = useState<string | undefined>(undefined);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const period = parseAnalyticsPeriod(searchParams.get("period"));
+  const seriesId = searchParams.get("seriesId")?.trim() || undefined;
   const [sampleOptIn, setSampleOptIn] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const updatePeriod = (nextPeriod: CreatorAnalyticsPeriod) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextPeriod === "30d") next.delete("period");
+        else next.set("period", nextPeriod);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  const updateSeriesId = (nextSeriesId: string | undefined) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (!nextSeriesId) next.delete("seriesId");
+        else next.set("seriesId", nextSeriesId);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   const url =
     `/api/creator/analytics?period=${period}` +
@@ -79,8 +154,6 @@ export function CreatorAnalyticsPage() {
       t("creatorAnalytics.error", "애널리틱스를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
     );
 
-  // 실제 집계만 기본으로 표시한다. 서버가 목(mock:true)을 돌려주거나 API가 없으면(404)
-  // "연결 전"으로 취급해 샘플 숫자를 자동으로 보여 주지 않는다.
   const liveData = data && !data.mock ? data : null;
   const serverSample = data?.mock ? data : null;
   const notConnected = !liveData && (notFound || serverSample !== null);
@@ -97,7 +170,6 @@ export function CreatorAnalyticsPage() {
         ? { payload: clientSample, sampleReason: notFound ? "api-missing" : "opted-in" }
         : null;
 
-  // 기간·시리즈를 바꾸는 동안 이전 결과를 흐리게 유지한다(스켈레톤 깜빡임·레이아웃 밀림 방지).
   const [lastShown, setLastShown] = useState<DisplayedAnalytics | null>(null);
   if (current && (lastShown === null || current.payload !== lastShown.payload || current.sampleReason !== lastShown.sampleReason)) {
     setLastShown(current);
@@ -115,6 +187,36 @@ export function CreatorAnalyticsPage() {
   const seriesOptions = payload?.series ?? [];
   const selectedSeries = seriesId ?? payload?.seriesId ?? "";
   const needsLogin = appError?.kind === "unauthorized" || appError?.kind === "forbidden";
+
+  const handleExportCsv = () => {
+    if (!payload) return;
+    const csv = buildAnalyticsCsv(payload);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = `toonstudio-analytics-${payload.seriesId || "series"}-${payload.period}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(objectUrl);
+  };
+
+  const handleCopySummary = async () => {
+    if (!payload) return;
+    const activeSeriesTitle =
+      seriesOptions.find((item) => item.id === selectedSeries)?.title ?? payload.seriesId;
+    const kpiSummary = payload.kpis.map((item) => `${item.label}: ${item.value}`).join(" · ");
+    const text = `[ToonStudio Analytics] ${activeSeriesTitle} (${payload.period}) — ${kpiSummary}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedSummary(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedSummary(false), 2200);
+    } catch {
+      setCopiedSummary(false);
+    }
+  };
 
   const sampleBadge = sample ? (
     <span className="shrink-0 rounded-full border border-line-strong/70 px-2 py-0.5 text-xs font-semibold text-fg-2">
@@ -166,7 +268,7 @@ export function CreatorAnalyticsPage() {
                 id={seriesSelectId}
                 value={selectedSeries}
                 disabled={seriesOptions.length === 0}
-                onChange={(event) => setSeriesId(event.target.value || undefined)}
+                onChange={(event) => updateSeriesId(event.target.value || undefined)}
                 className="min-h-11 min-w-48 rounded-full border border-line-strong/75 bg-card px-4 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
               >
                 {seriesOptions.length === 0 ? (
@@ -184,7 +286,7 @@ export function CreatorAnalyticsPage() {
               <span className="text-xs font-medium text-fg-2" aria-hidden>
                 {t("creatorAnalytics.periodLabel", "기간")}
               </span>
-              <PeriodSelector value={period} onChange={setPeriod} />
+              <PeriodSelector value={period} onChange={updatePeriod} />
             </div>
             <nav
               aria-label={bt("발행·출고 워크플로 연결", "Publish and export workflow links")}
@@ -206,6 +308,28 @@ export function CreatorAnalyticsPage() {
                 {bt("스튜디오 원고 출고", "Studio Export")}
               </Link>
             </nav>
+            {payload ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="creator-analytics-export-csv"
+                  onClick={handleExportCsv}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong/75 bg-card px-3.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg"
+                >
+                  <FileSpreadsheet size={14} aria-hidden="true" />
+                  {bt("성과 CSV 저장", "Export CSV")}
+                </button>
+                <button
+                  type="button"
+                  data-testid="creator-analytics-copy-summary"
+                  onClick={() => void handleCopySummary()}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line-strong/75 bg-card px-3.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/55 hover:text-fg"
+                >
+                  {copiedSummary ? <Check size={14} aria-hidden="true" className="text-good" /> : <Copy size={14} aria-hidden="true" />}
+                  {copiedSummary ? bt("지표 요약 복사됨", "Summary copied") : bt("지표 요약 복사", "Copy summary")}
+                </button>
+              </div>
+            ) : null}
             {range ? (
               <p className="pb-2.5 text-xs text-fg-2" aria-live="polite">
                 {formatI18nTemplate(bt("최근 {days}일 · {start} – {end} · {comparison}", "Last {days} days · {start} – {end} · {comparison}"), {
@@ -302,14 +426,12 @@ export function CreatorAnalyticsPage() {
               </p>
             ) : null}
 
-            {/* KPI 카드 4종 */}
             <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" aria-live="polite">
               {payload.kpis.map((kpi) => (
                 <KpiCard key={kpi.key} kpi={kpi} comparisonLabel={comparisonLabel} sample={sample} />
               ))}
             </div>
 
-            {/* 리텐션 곡선 + 이탈 지점 콜아웃 */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               <AnalyticsPanel
                 className="lg:col-span-2"
@@ -326,7 +448,6 @@ export function CreatorAnalyticsPage() {
               <DropOffInsight points={payload.retention} />
             </div>
 
-            {/* 유입 경로 + 회차별 성과 표(차트 값의 표 보기) */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <AnalyticsPanel
                 eyebrow={t("creatorAnalytics.traffic.eyebrow", "ACQUISITION")}
