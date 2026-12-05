@@ -1,30 +1,9 @@
-import {
-  BellOff,
-  Check,
-  Flag,
-  LoaderCircle,
-  Mail,
-  MessageSquareText,
-  RefreshCw,
-  Send,
-  Settings2,
-  ShieldAlert,
-  X,
-} from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  Fragment,
-} from "react";
+import { BellOff, Check, CircleSlash2, Flag, LoaderCircle, Mail, MessageSquareText, RefreshCw, Search, Send, Settings2, ShieldAlert, X } from "lucide-react";
+import { Fragment, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
-import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { getApiErrorMessage } from "@/platform/api";
 import {
   messagingClient,
@@ -32,31 +11,30 @@ import {
   type MessagingReportReason,
   type MessagingThreadDetail,
   type MessagingThreadSummary,
+  type MessagingUser,
 } from "@/platform/messaging-client";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
-import { SectionArt } from "@/shared/components/section-art";
 import { Container } from "@/shared/components/section";
+import { SectionArt } from "@/shared/components/section-art";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
+import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import "./message-status-i18n";
 
-import { EmptyInbox, ThreadListItem, type InboxTab } from "./MessagesThreadList";
 import { MessageBubble, MessageDayDivider } from "./MessageBubble";
-import { messageDayKey, messageDayLabel } from "./message-time";
-import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
-import { ConversationSkeleton, ThreadListSkeleton } from "./MessagingSkeletons";
 import { MessagesConversationHeader } from "./MessagesConversationHeader";
 import { MessagesInboxTabs } from "./MessagesInboxTabs";
+import { EmptyInbox, ThreadListItem, type InboxTab } from "./MessagesThreadList";
+import { MessagingSettingsPanel } from "./MessagingSettingsPanel";
+import { ConversationSkeleton, ThreadListSkeleton } from "./MessagingSkeletons";
+import { messageDayKey, messageDayLabel } from "./message-time";
 import { MESSAGES_INBOX_PANEL_ID, messagesInboxTabId } from "./messages-inbox-navigation";
 
-
-const REPORT_OPTIONS: ReadonlyArray<{
-  value: MessagingReportReason;
-  label: string;
-}> = [
+const REPORT_OPTIONS: ReadonlyArray<{ value: MessagingReportReason; label: string }> = [
   { value: "harassment", label: "괴롭힘·모욕" },
   { value: "spam", label: "스팸" },
   { value: "scam", label: "사기·피싱" },
@@ -73,6 +51,7 @@ function isInboxTab(value: string | null): value is InboxTab {
 export function MessagesPage() {
   useDocumentTitle("메시지 · ToonStudio");
   const t = useT();
+  const bt = useBilingual("domains.messages.MessagesPage");
   const session = useSession();
   const authenticated = session.status === "authenticated";
   const { threadId } = useParams();
@@ -80,6 +59,9 @@ export function MessagesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const tab: InboxTab = isInboxTab(tabParam) ? tabParam : "active";
+  const searchQuery = searchParams.get("q") ?? "";
+  const unreadOnly = searchParams.get("unread") === "1";
+
   const [threads, setThreads] = useState<MessagingThreadSummary[]>([]);
   const [detail, setDetail] = useState<MessagingThreadDetail | null>(null);
   const [listLoading, setListLoading] = useState(true);
@@ -92,6 +74,7 @@ export function MessagesPage() {
   const [reportTarget, setReportTarget] = useState<MessagingMessage | null>(null);
   const [reportReason, setReportReason] = useState<MessagingReportReason>("spam");
   const [reportDetails, setReportDetails] = useState("");
+  const [blockConfirmTarget, setBlockConfirmTarget] = useState<MessagingUser | null>(null);
   const [olderLoading, setOlderLoading] = useState(false);
   const [sessionCheckTimedOut, setSessionCheckTimedOut] = useState(false);
   const messageViewportRef = useRef<HTMLDivElement>(null);
@@ -120,38 +103,24 @@ export function MessagesPage() {
     setDetailError(null);
     try {
       const viewport = messageViewportRef.current;
-      if (
-        !silent ||
-        !viewport ||
-        viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 120
-      ) {
+      if (!silent || !viewport || viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 120) {
         shouldScrollToLatestRef.current = true;
       }
       const result = await messagingClient.getThread(threadId);
       setDetail((current) => {
-        if (!silent || !current || current.thread.id !== result.thread.id) {
-          return result;
-        }
+        if (!silent || !current || current.thread.id !== result.thread.id) return result;
         const merged = new Map(current.messages.map((message) => [message.id, message]));
         result.messages.forEach((message) => merged.set(message.id, message));
-        const messages = [...merged.values()].sort((left, right) =>
-          left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id)
+        const messages = [...merged.values()].sort(
+          (left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id),
         );
         return { ...result, messages, nextBefore: current.nextBefore };
       });
       const latest = result.messages.at(-1);
       if (latest && !latest.mine) {
         await messagingClient.markRead(threadId, latest.id).catch(() => undefined);
-        setThreads((current) =>
-          current.map((thread) =>
-            thread.id === threadId ? { ...thread, unreadCount: 0 } : thread
-          )
-        );
-        setDetail((current) =>
-          current
-            ? { ...current, thread: { ...current.thread, unreadCount: 0 } }
-            : current
-        );
+        setThreads((current) => current.map((thread) => (thread.id === threadId ? { ...thread, unreadCount: 0 } : thread)));
+        setDetail((current) => (current ? { ...current, thread: { ...current.thread, unreadCount: 0 } } : current));
       }
     } catch (error) {
       if (!silent) setDetailError(await getApiErrorMessage(error, t("messages.status.page.detailLoadFailed", "대화를 불러오지 못했어요.")));
@@ -184,7 +153,20 @@ export function MessagesPage() {
   useEffect(() => {
     shouldScrollToLatestRef.current = true;
     setOlderLoading(false);
+    setBlockConfirmTarget(null);
   }, [threadId]);
+
+  useEffect(() => {
+    if (!blockConfirmTarget && !reportTarget) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !busy) {
+        setBlockConfirmTarget(null);
+        setReportTarget(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [blockConfirmTarget, busy, reportTarget]);
 
   const latestMessageId = detail?.messages.at(-1)?.id ?? null;
 
@@ -201,12 +183,36 @@ export function MessagesPage() {
   const selectedThread = detail?.thread ?? threads.find((item) => item.id === threadId) ?? null;
   const showMobileList = !threadId;
 
+  const filteredThreads = useMemo(() => {
+    const needle = searchQuery.trim().toLowerCase();
+    return threads.filter((thread) => {
+      if (unreadOnly && thread.unreadCount <= 0) return false;
+      if (!needle) return true;
+      const haystack = `${thread.otherUser.name} ${thread.context?.label ?? ""} ${thread.lastMessage?.body ?? ""}`.toLowerCase();
+      return haystack.includes(needle);
+    });
+  }, [searchQuery, threads, unreadOnly]);
+
+  const updateInboxFilter = (patch: { q?: string; unread?: boolean }) => {
+    const next = new URLSearchParams(searchParams);
+    const nextQ = patch.q ?? searchQuery;
+    const nextUnread = patch.unread ?? unreadOnly;
+    if (!nextQ.trim()) next.delete("q");
+    else next.set("q", nextQ);
+    if (!nextUnread) next.delete("unread");
+    else next.set("unread", "1");
+    setSearchParams(next, { replace: true });
+  };
+
   const setTab = (next: InboxTab) => {
     const params = new URLSearchParams(searchParams);
     if (next === "active") params.delete("tab");
     else params.set("tab", next);
     setSearchParams(params, { replace: true });
-    if (threadId) navigate(`/messages${next === "active" ? "" : `?tab=${next}`}`);
+    if (threadId) {
+      const qs = params.toString();
+      navigate(`/messages${qs ? `?${qs}` : ""}`);
+    }
   };
 
   async function loadOlderMessages() {
@@ -223,21 +229,14 @@ export function MessagesPage() {
         if (!current || current.thread.id !== page.thread.id) return current;
         const merged = new Map(page.messages.map((message) => [message.id, message]));
         current.messages.forEach((message) => merged.set(message.id, message));
-        const messages = [...merged.values()].sort((left, right) =>
-          left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id)
+        const messages = [...merged.values()].sort(
+          (left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id),
         );
-        return {
-          ...current,
-          thread: page.thread,
-          messages,
-          nextBefore: page.nextBefore,
-        };
+        return { ...current, thread: page.thread, messages, nextBefore: page.nextBefore };
       });
       window.requestAnimationFrame(() => {
         const nextViewport = messageViewportRef.current;
-        if (nextViewport) {
-          nextViewport.scrollTop = previousTop + nextViewport.scrollHeight - previousHeight;
-        }
+        if (nextViewport) nextViewport.scrollTop = previousTop + nextViewport.scrollHeight - previousHeight;
       });
     } catch (error) {
       setDetailError(await getApiErrorMessage(error, t("messages.status.page.olderLoadFailed", "이전 메시지를 불러오지 못했어요.")));
@@ -255,9 +254,7 @@ export function MessagesPage() {
     try {
       const message = await messagingClient.sendMessage(threadId, { text: normalized });
       shouldScrollToLatestRef.current = true;
-      setDetail((current) => current
-        ? { ...current, messages: [...current.messages, message] }
-        : current);
+      setDetail((current) => (current ? { ...current, messages: [...current.messages, message] } : current));
       setText("");
       void refreshThreads(true);
     } catch (error) {
@@ -313,9 +310,7 @@ export function MessagesPage() {
     if (!threadId || !selectedThread || busy) return;
     setBusy("mute");
     try {
-      const until = selectedThread.mutedUntil
-        ? null
-        : new Date(Date.now() + 8 * 60 * 60_000).toISOString();
+      const until = selectedThread.mutedUntil ? null : new Date(Date.now() + 8 * 60 * 60_000).toISOString();
       await messagingClient.muteThread(threadId, until);
       await refreshDetail(true);
     } catch (error) {
@@ -325,16 +320,23 @@ export function MessagesPage() {
     }
   }
 
-  async function blockOtherUser() {
+  function requestBlockOtherUser() {
     const target = selectedThread?.otherUser;
     if (!target || busy || selectedThread?.blocked) return;
-    if (!window.confirm(`${target.name} 님을 차단할까요? 이후 새 메시지를 주고받을 수 없어요.`)) return;
+    setBlockConfirmTarget(target);
+  }
+
+  async function confirmBlockOtherUser() {
+    if (!blockConfirmTarget || busy) return;
+    const target = blockConfirmTarget;
     setBusy("block");
     try {
       await messagingClient.blockUser(target.id);
+      setBlockConfirmTarget(null);
       await refreshDetail(true);
       void refreshThreads(true);
     } catch (error) {
+      setBlockConfirmTarget(null);
       setDetailError(await getApiErrorMessage(error, t("messages.status.page.blockFailed", "회원을 차단하지 못했어요.")));
     } finally {
       setBusy(null);
@@ -367,8 +369,6 @@ export function MessagesPage() {
 
   const messages = useMemo(() => detail?.messages ?? [], [detail]);
 
-  // 첫 화면 현황 — 이미 불러온 현재 탭 목록에서 직접 센 값만 보여준다.
-  // 로딩 중·목록 오류·빈 탭에서는 띄우지 않는다 (현황을 지어내거나 실패를 감추지 않는다).
   const inboxSummary = !listLoading && !listError && threads.length > 0
     ? tab === "requests"
       ? t("messages.status.page.pendingSummary", { pending: threads.filter((thread) => thread.state === "pending").length, total: threads.length }, "수락 대기 중인 요청 {pending}개 · 전체 {total}개")
@@ -376,9 +376,7 @@ export function MessagesPage() {
         ? `보관한 대화 ${threads.length}개`
         : (() => {
             const unread = threads.reduce((sum, thread) => sum + thread.unreadCount, 0);
-            return unread > 0
-              ? `읽지 않은 메시지 ${unread}개 · 대화 ${threads.length}개`
-              : `모든 대화를 읽었어요 · 대화 ${threads.length}개`;
+            return unread > 0 ? `읽지 않은 메시지 ${unread}개 · 대화 ${threads.length}개` : `모든 대화를 읽었어요 · 대화 ${threads.length}개`;
           })()
     : null;
 
@@ -400,7 +398,7 @@ export function MessagesPage() {
           <Mail size={36} className="mx-auto text-warn" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-bold">메시지</h1>
           <p className="mt-2 text-sm leading-relaxed text-fg-2">{t("messages.status.page.sessionCheckFailed", "로그인 상태를 확인하지 못했어요. 현재 주소는 유지되며 연결이 돌아오면 다시 확인할 수 있어요.")}</p>
-          <button type="button" onClick={() => window.location.reload()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-5" })}>다시 확인</button>
+          <button type="button" onClick={() => window.location.reload()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-5 min-h-11" })}>다시 확인</button>
         </div>
       </Container>
     );
@@ -440,16 +438,12 @@ export function MessagesPage() {
           <button
             type="button"
             onClick={() => void Promise.all([refreshThreads(), refreshDetail()])}
-            className={buttonClass({ size: "sm", variant: "quiet", className: "gap-1.5" })}
+            className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5" })}
           >
             <RefreshCw size={14} className={(listLoading || detailLoading) ? "animate-spin" : ""} />
             새로고침
           </button>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className={buttonClass({ size: "sm", variant: "outline", className: "gap-1.5" })}
-          >
+          <button type="button" onClick={() => setSettingsOpen(true)} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}>
             <Settings2 size={14} />
             설정
           </button>
@@ -467,39 +461,71 @@ export function MessagesPage() {
         <aside className={cn("border-r border-line bg-card", showMobileList ? "block" : "hidden lg:block")}>
           <MessagesInboxTabs tab={tab} onChange={setTab} />
           <div id={MESSAGES_INBOX_PANEL_ID} role="tabpanel" aria-labelledby={messagesInboxTabId(tab)} tabIndex={0} className="focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
-          {listError && threads.length > 0 && (
-            <div role="alert" className="m-3 flex flex-wrap items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
-              <span>{listError}</span>
-              <button type="button" onClick={() => void refreshThreads()} className="ml-auto font-semibold underline underline-offset-2">{t("messages.status.page.retry", "다시 시도")}</button>
-            </div>
-          )}
-          {listLoading ? (
-            <ThreadListSkeleton />
-          ) : threads.length === 0 ? (
-            listError ? (
-              <div role="alert" className="grid min-h-72 place-items-center p-5 text-center">
+            {listError && threads.length > 0 && (
+              <div role="alert" className="m-3 flex flex-wrap items-center gap-2 rounded-xl border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
+                <span>{listError}</span>
+                <button type="button" onClick={() => void refreshThreads()} className="ml-auto inline-flex min-h-11 items-center px-2 font-semibold underline underline-offset-2">{t("messages.status.page.retry", "다시 시도")}</button>
+              </div>
+            )}
+            {!listLoading && threads.length > 0 && (
+              <div className="flex items-center gap-2 border-b border-line p-2.5">
+                <label className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+                  <input
+                    type="search"
+                    data-testid="messages-thread-search"
+                    value={searchQuery}
+                    onChange={(event) => updateInboxFilter({ q: event.target.value })}
+                    placeholder={bt("상대·작품·내용 검색", "Search conversations")}
+                    aria-label={bt("대화 상대·작품·내용 검색", "Search name, title, or message")}
+                    className="min-h-11 w-full rounded-xl border border-line bg-bg pl-8 pr-2.5 text-xs text-fg outline-none focus:border-accent"
+                  />
+                </label>
+                <button
+                  type="button"
+                  data-testid="messages-unread-only-toggle"
+                  aria-pressed={unreadOnly}
+                  onClick={() => updateInboxFilter({ unread: !unreadOnly })}
+                  className={cn(
+                    "min-h-11 shrink-0 rounded-xl border px-3 text-xs font-semibold transition-colors",
+                    unreadOnly ? "border-accent bg-accent text-on-accent" : "border-line bg-bg text-fg-2 hover:border-accent/45",
+                  )}
+                >
+                  {bt("안 읽음만", "Unread")}
+                </button>
+              </div>
+            )}
+            {listLoading ? (
+              <ThreadListSkeleton />
+            ) : threads.length === 0 ? (
+              listError ? (
+                <div role="alert" className="grid min-h-72 place-items-center p-5 text-center">
+                  <div>
+                    <ShieldAlert size={30} className="mx-auto text-danger" />
+                    <p className="mt-3 text-sm font-medium text-danger">{listError}</p>
+                    <p className="mt-1 text-xs text-fg-2">{t("messages.status.page.retryNetworkGuide", "네트워크 상태를 확인한 뒤 다시 시도해 주세요.")}</p>
+                    <button type="button" onClick={() => void refreshThreads()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11" })}>{t("messages.status.page.retry", "다시 시도")}</button>
+                  </div>
+                </div>
+              ) : (
+                <EmptyInbox tab={tab} />
+              )
+            ) : filteredThreads.length === 0 ? (
+              <div data-testid="messages-filter-empty" className="grid min-h-56 place-items-center p-5 text-center">
                 <div>
-                  <ShieldAlert size={30} className="mx-auto text-danger" />
-                  <p className="mt-3 text-sm font-medium text-danger">{listError}</p>
-                  <p className="mt-1 text-xs text-fg-2">{t("messages.status.page.retryNetworkGuide", "네트워크 상태를 확인한 뒤 다시 시도해 주세요.")}</p>
-                  <button type="button" onClick={() => void refreshThreads()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-4" })}>{t("messages.status.page.retry", "다시 시도")}</button>
+                  <p className="text-sm font-semibold text-fg">{bt("조건에 맞는 대화가 없어요.", "No conversations match these filters.")}</p>
+                  <button type="button" onClick={() => updateInboxFilter({ q: "", unread: false })} className={buttonClass({ size: "sm", variant: "outline", className: "mt-3 min-h-11" })}>
+                    {bt("필터 초기화", "Reset filters")}
+                  </button>
                 </div>
               </div>
             ) : (
-              <EmptyInbox tab={tab} />
-            )
-          ) : (
-            <div className="max-h-[660px] overflow-y-auto">
-              {threads.map((thread) => (
-                <ThreadListItem
-                  key={thread.id}
-                  thread={thread}
-                  selected={thread.id === threadId}
-                  tab={tab}
-                />
-              ))}
-            </div>
-          )}
+              <div className="max-h-[660px] overflow-y-auto">
+                {filteredThreads.map((thread) => (
+                  <ThreadListItem key={thread.id} thread={thread} selected={thread.id === threadId} tab={tab} />
+                ))}
+              </div>
+            )}
           </div>
         </aside>
 
@@ -522,7 +548,7 @@ export function MessagesPage() {
               <div>
                 <ShieldAlert size={34} className="mx-auto text-danger" />
                 <p className="mt-3 text-sm text-danger">{detailError}</p>
-                <button type="button" onClick={() => void refreshDetail()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-4" })}>{t("messages.status.page.retry", "다시 시도")}</button>
+                <button type="button" onClick={() => void refreshDetail()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11" })}>{t("messages.status.page.retry", "다시 시도")}</button>
               </div>
             </div>
           ) : detail && selectedThread ? (
@@ -533,22 +559,20 @@ export function MessagesPage() {
                 busy={Boolean(busy)}
                 onToggleMute={() => void toggleMute()}
                 onToggleArchive={() => void toggleArchive()}
-                onBlock={() => void blockOtherUser()}
+                onBlock={requestBlockOtherUser}
               />
 
-              {detailError && (
-                <p role="alert" className="border-b border-danger/30 bg-danger-soft px-4 py-2 text-xs text-danger">{detailError}</p>
-              )}
+              {detailError && <p role="alert" className="border-b border-danger/30 bg-danger-soft px-4 py-2 text-xs text-danger">{detailError}</p>}
 
               {selectedThread.incomingRequest && (
                 <section className="border-b border-line bg-warning-soft/60 px-4 py-4 sm:px-6">
                   <p className="text-sm font-semibold">{selectedThread.otherUser.name} 님의 메시지 요청이에요.</p>
                   <p className="mt-1 text-xs text-fg-2">수락한 뒤에만 서로 추가 메시지를 보낼 수 있어요.</p>
                   <div className="mt-3 flex gap-2">
-                    <button type="button" onClick={() => void acceptRequest()} disabled={Boolean(busy)} className={buttonClass({ size: "sm", variant: "solid", className: "gap-1.5" })}>
+                    <button type="button" onClick={() => void acceptRequest()} disabled={Boolean(busy)} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}>
                       <Check size={14} /> 수락
                     </button>
-                    <button type="button" onClick={() => void declineRequest()} disabled={Boolean(busy)} className={buttonClass({ size: "sm", variant: "outline" })}>거절</button>
+                    <button type="button" onClick={() => void declineRequest()} disabled={Boolean(busy)} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11" })}>거절</button>
                   </div>
                 </section>
               )}
@@ -559,27 +583,11 @@ export function MessagesPage() {
                 </div>
               )}
 
-              <div
-                ref={messageViewportRef}
-                className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6"
-              >
+              <div ref={messageViewportRef} className="flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-6">
                 {detail.nextBefore ? (
                   <div className="flex justify-center pb-1">
-                    <button
-                      type="button"
-                      onClick={() => void loadOlderMessages()}
-                      disabled={olderLoading}
-                      className={buttonClass({
-                        size: "sm",
-                        variant: "quiet",
-                        className: "gap-1.5",
-                      })}
-                    >
-                      {olderLoading ? (
-                        <LoaderCircle size={14} className="animate-spin" />
-                      ) : (
-                        <RefreshCw size={14} />
-                      )}
+                    <button type="button" onClick={() => void loadOlderMessages()} disabled={olderLoading} className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5" })}>
+                      {olderLoading ? <LoaderCircle size={14} className="animate-spin" /> : <RefreshCw size={14} />}
                       이전 메시지 불러오기
                     </button>
                   </div>
@@ -609,7 +617,7 @@ export function MessagesPage() {
                   <button
                     type="submit"
                     disabled={!selectedThread.canReply || !text.trim() || Boolean(busy)}
-                    className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent text-on-accent transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent text-on-accent transition hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label="메시지 보내기"
                   >
                     {busy === "send" ? <LoaderCircle size={17} className="animate-spin" /> : <Send size={17} />}
@@ -627,14 +635,46 @@ export function MessagesPage() {
         {settingsOpen && <MessagingSettingsPanel onClose={() => setSettingsOpen(false)} />}
       </div>
 
+      {blockConfirmTarget && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-canvas/80 p-4 backdrop-blur-sm"
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setBlockConfirmTarget(null); }}
+        >
+          <div data-testid="messages-block-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="message-block-confirm-title" className="w-full max-w-md rounded-2xl border border-line bg-card p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger"><CircleSlash2 size={18} aria-hidden="true" /></span>
+                <h2 id="message-block-confirm-title" className="text-lg font-bold text-fg break-keep">
+                  {bt(`${blockConfirmTarget.name} 님을 차단할까요?`, `Block ${blockConfirmTarget.name}?`)}
+                </h2>
+              </div>
+              <button type="button" disabled={busy === "block"} onClick={() => setBlockConfirmTarget(null)} className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-raised" aria-label={bt("차단 확인 창 닫기", "Close block confirmation")}>
+                <X size={17} />
+              </button>
+            </div>
+            <p className="mt-3 text-sm leading-relaxed text-fg-2 break-keep">
+              {bt("차단하면 이후 새 메시지를 주고받을 수 없어요. 설정에서 언제든 차단을 해제할 수 있어요.", "Blocked members can no longer send or receive new messages with you. You can unblock them anytime in settings.")}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" data-testid="messages-block-cancel" disabled={busy === "block"} onClick={() => setBlockConfirmTarget(null)} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11" })}>
+                {bt("취소", "Cancel")}
+              </button>
+              <button type="button" data-testid="messages-block-confirm" disabled={busy === "block"} onClick={() => void confirmBlockOtherUser()} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}>
+                {busy === "block" ? <LoaderCircle size={14} className="animate-spin" /> : <CircleSlash2 size={14} />}
+                {bt("차단하기", "Block user")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {reportTarget && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" role="presentation" onMouseDown={(event) => {
-          if (event.target === event.currentTarget) setReportTarget(null);
-        }}>
+        <div className="fixed inset-0 z-50 grid place-items-center bg-canvas/80 p-4 backdrop-blur-sm" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReportTarget(null); }}>
           <form onSubmit={submitReport} className="w-full max-w-md rounded-2xl border border-line bg-card p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="message-report-title">
             <div className="flex items-center justify-between">
               <h2 id="message-report-title" className="text-lg font-bold">메시지 신고</h2>
-              <button type="button" onClick={() => setReportTarget(null)} className="grid size-9 place-items-center rounded-xl hover:bg-raised" aria-label="신고 창 닫기"><X size={17} /></button>
+              <button type="button" onClick={() => setReportTarget(null)} className="grid size-11 place-items-center rounded-xl hover:bg-raised" aria-label="신고 창 닫기"><X size={17} /></button>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-fg-2">신고한 메시지와 주변 대화가 운영 검토용 증거로 안전하게 보관돼요.</p>
             <label className="mt-4 block text-sm font-medium">
@@ -648,8 +688,8 @@ export function MessagesPage() {
               <textarea value={reportDetails} onChange={(event) => setReportDetails(event.target.value.slice(0, 1_000))} rows={4} className="mt-2 w-full resize-none rounded-xl border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-accent" />
             </label>
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setReportTarget(null)} className={buttonClass({ size: "sm", variant: "outline" })}>취소</button>
-              <button type="submit" disabled={busy === "report"} className={buttonClass({ size: "sm", variant: "solid", className: "gap-1.5" })}>
+              <button type="button" onClick={() => setReportTarget(null)} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11" })}>취소</button>
+              <button type="submit" disabled={busy === "report"} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}>
                 {busy === "report" ? <LoaderCircle size={14} className="animate-spin" /> : <Flag size={14} />} 신고 접수
               </button>
             </div>

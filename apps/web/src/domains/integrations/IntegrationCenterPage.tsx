@@ -1,6 +1,16 @@
-import { KeyRound, RefreshCw, Search, SearchX, ShieldCheck } from "lucide-react";
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import {
+  Check,
+  FileSpreadsheet,
+  KeyRound,
+  Link2,
+  RefreshCw,
+  Search,
+  SearchX,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
@@ -17,6 +27,7 @@ import { IntegrationRuntimeWorkbench } from "./IntegrationRuntimeWorkbench";
 import { IpfsContentAddressPanel } from "./IpfsContentAddressPanel";
 import type {
   IntegrationCategory,
+  IntegrationProviderStatus,
   IntegrationProviderStatusKind,
 } from "./integration-platform-types";
 import { useIntegrationCatalog } from "./use-integration-catalog";
@@ -25,27 +36,116 @@ const ALL = "all" as const;
 type CategoryFilter = IntegrationCategory | typeof ALL;
 type StatusFilter = IntegrationProviderStatusKind | typeof ALL;
 
+const VALID_STATUSES: readonly IntegrationProviderStatusKind[] = [
+  "ready",
+  "manual",
+  "configuration-required",
+  "approval-required",
+];
+
+function parseStatusFilter(raw: string | null): StatusFilter {
+  return raw && (VALID_STATUSES as readonly string[]).includes(raw)
+    ? (raw as IntegrationProviderStatusKind)
+    : ALL;
+}
+
+function escapeCsvCell(value: string | boolean): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+}
+
+export function buildIntegrationProvidersCsv(
+  providers: readonly IntegrationProviderStatus[],
+  ko: boolean,
+): string {
+  const header = ko
+    ? ["공급자 ID", "이름", "분류", "상태", "연결 방식", "즉시 실행", "기능"]
+    : ["Provider ID", "Name", "Category", "Status", "Connection Mode", "Executable", "Capabilities"];
+  const rows = providers.map((p) =>
+    [
+      p.id,
+      p.name,
+      p.category,
+      p.status,
+      p.connectionMode,
+      p.executable ? "true" : "false",
+      p.capabilities.join(" / "),
+    ]
+      .map(escapeCsvCell)
+      .join(","),
+  );
+  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...rows].join("\r\n")}`;
+}
+
 export function IntegrationCenterPage() {
   const lang = useI18n((state) => state.lang);
   const ko = lang.startsWith("ko");
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { activeScreen } = useTaskScreen({ ids: ["providers", "runtime", "content", "guide"], defaultScreen: "providers" });
   const { catalog, error, loading, refresh } = useIntegrationCatalog();
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<CategoryFilter>(ALL);
-  const [status, setStatus] = useState<StatusFilter>(ALL);
+
+  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [category, setCategory] = useState<CategoryFilter>(
+    () => (searchParams.get("category") as CategoryFilter | null) ?? ALL,
+  );
+  const [status, setStatus] = useState<StatusFilter>(() => parseStatusFilter(searchParams.get("status")));
+  const [execOnly, setExecOnly] = useState(() => searchParams.get("execOnly") === "1");
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  useEffect(() => {
+    const urlQ = searchParams.get("q");
+    const urlCat = searchParams.get("category") as CategoryFilter | null;
+    const urlStatus = parseStatusFilter(searchParams.get("status"));
+    const urlExec = searchParams.get("execOnly") === "1";
+    if (urlQ !== null && urlQ !== query) setQuery(urlQ);
+    if (urlCat && urlCat !== category) setCategory(urlCat);
+    if (searchParams.has("status") && urlStatus !== status) setStatus(urlStatus);
+    if (searchParams.has("execOnly") && urlExec !== execOnly) setExecOnly(urlExec);
+    // Keep local draft intact when switching ?screen=... tabs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.search]);
+
+  const syncFilterUrl = (patch: {
+    q?: string;
+    category?: CategoryFilter;
+    status?: StatusFilter;
+    execOnly?: boolean;
+  }) => {
+    const nextQ = patch.q ?? query;
+    const nextCat = patch.category ?? category;
+    const nextStatus = patch.status ?? status;
+    const nextExec = patch.execOnly ?? execOnly;
+    const next = new URLSearchParams(searchParams);
+    if (!nextQ.trim()) next.delete("q");
+    else next.set("q", nextQ);
+    if (nextCat === ALL) next.delete("category");
+    else next.set("category", nextCat);
+    if (nextStatus === ALL) next.delete("status");
+    else next.set("status", nextStatus);
+    if (!nextExec) next.delete("execOnly");
+    else next.set("execOnly", "1");
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  };
 
   const visibleProviders = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
     return (catalog?.providers ?? []).filter((provider) => {
-      if (category !== ALL && provider.category !== category) return false;
+      if (category !== ALL && catalog?.categories.includes(category) && provider.category !== category) {
+        return false;
+      }
       if (status !== ALL && provider.status !== status) return false;
+      if (execOnly && !provider.executable) return false;
       if (!normalized) return true;
       return [provider.name, provider.summary, provider.id, ...provider.capabilities]
         .join(" ")
         .toLocaleLowerCase()
         .includes(normalized);
     });
-  }, [catalog, category, query, status]);
+  }, [catalog, category, execOnly, query, status]);
 
   const counters = useMemo(() => {
     const providers = catalog?.providers ?? [];
@@ -56,6 +156,38 @@ export function IntegrationCenterPage() {
       pending: providers.filter((provider) => !provider.executable).length,
     };
   }, [catalog]);
+
+  const resetAllFilters = () => {
+    setQuery("");
+    setCategory(ALL);
+    setStatus(ALL);
+    setExecOnly(false);
+    syncFilterUrl({ q: "", category: ALL, status: ALL, execOnly: false });
+  };
+
+  const copyFilteredLink = async () => {
+    try {
+      await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}`);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      setLinkCopied(false);
+    }
+  };
+
+  const exportCsv = () => {
+    if (visibleProviders.length === 0) return;
+    const csv = buildIntegrationProvidersCsv(visibleProviders, ko);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `toonstudio-integrations-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
 
   return (
     <IntegrationPage
@@ -92,7 +224,7 @@ export function IntegrationCenterPage() {
             </span>
           </span>
         </span>
-        <span className="shrink-0 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-on-accent">
+        <span className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-accent px-4 py-2 text-sm font-bold text-on-accent">
           {ko ? "열기" : "Open"}
         </span>
       </Link>
@@ -127,47 +259,103 @@ export function IntegrationCenterPage() {
       </section>
       </div>
       <div hidden={activeScreen !== "providers"}>
-      <section className="mb-7 grid gap-3 rounded-2xl border border-line bg-card p-4 lg:grid-cols-[1fr_14rem_14rem_auto]">
-        <label className="relative block">
-          <span className="sr-only">{ko ? "연동 검색" : "Search integrations"}</span>
-          <Search className="pointer-events-none absolute left-3 top-3 text-fg-3" size={17} aria-hidden />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder={ko ? "이름·기능·공급자 검색" : "Search name or capability"}
-            className="min-h-11 w-full rounded-xl border border-line bg-canvas pl-10 pr-3 text-base text-fg"
-          />
-        </label>
-        <select
-          value={category}
-          onChange={(event) => setCategory(event.currentTarget.value as CategoryFilter)}
-          className="min-h-11 rounded-xl border border-line bg-canvas px-3 text-sm text-fg"
-          aria-label={ko ? "분류" : "Category"}
-        >
-          <option value={ALL}>{ko ? "모든 분류" : "All categories"}</option>
-          {catalog?.categories.map((item) => (
-            <option key={item} value={item}>{INTEGRATION_CATEGORY_LABELS[item]}</option>
-          ))}
-        </select>
-        <select
-          value={status}
-          onChange={(event) => setStatus(event.currentTarget.value as StatusFilter)}
-          className="min-h-11 rounded-xl border border-line bg-canvas px-3 text-sm text-fg"
-          aria-label={ko ? "상태" : "Status"}
-        >
-          <option value={ALL}>{ko ? "모든 상태" : "All states"}</option>
-          <option value="ready">{ko ? "사용 가능" : "Ready"}</option>
-          <option value="manual">{ko ? "수동 완주" : "Manual"}</option>
-          <option value="configuration-required">{ko ? "설정 필요" : "Configuration required"}</option>
-          <option value="approval-required">{ko ? "승인 필요" : "Approval required"}</option>
-        </select>
-        <button
-          type="button"
-          onClick={refresh}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 hover:text-fg"
-        >
-          <RefreshCw size={16} aria-hidden /> {ko ? "새로고침" : "Refresh"}
-        </button>
+      <section className="mb-7 space-y-3 rounded-2xl border border-line bg-card p-4">
+        <div className="grid gap-3 lg:grid-cols-[1fr_14rem_14rem_auto]">
+          <label className="relative block">
+            <span className="sr-only">{ko ? "연동 검색" : "Search integrations"}</span>
+            <Search className="pointer-events-none absolute left-3 top-3 text-fg-3" size={17} aria-hidden />
+            <input
+              value={query}
+              onChange={(event) => {
+                const next = event.currentTarget.value;
+                setQuery(next);
+                syncFilterUrl({ q: next });
+              }}
+              placeholder={ko ? "이름·기능·공급자 검색" : "Search name or capability"}
+              className="min-h-11 w-full rounded-xl border border-line bg-canvas pl-10 pr-3 text-base text-fg"
+            />
+          </label>
+          <select
+            value={category}
+            onChange={(event) => {
+              const next = event.currentTarget.value as CategoryFilter;
+              setCategory(next);
+              syncFilterUrl({ category: next });
+            }}
+            className="min-h-11 rounded-xl border border-line bg-canvas px-3 text-sm text-fg"
+            aria-label={ko ? "분류" : "Category"}
+          >
+            <option value={ALL}>{ko ? "모든 분류" : "All categories"}</option>
+            {catalog?.categories.map((item) => (
+              <option key={item} value={item}>{INTEGRATION_CATEGORY_LABELS[item]}</option>
+            ))}
+          </select>
+          <select
+            value={status}
+            onChange={(event) => {
+              const next = event.currentTarget.value as StatusFilter;
+              setStatus(next);
+              syncFilterUrl({ status: next });
+            }}
+            className="min-h-11 rounded-xl border border-line bg-canvas px-3 text-sm text-fg"
+            aria-label={ko ? "상태" : "Status"}
+          >
+            <option value={ALL}>{ko ? "모든 상태" : "All states"}</option>
+            <option value="ready">{ko ? "사용 가능" : "Ready"}</option>
+            <option value="manual">{ko ? "수동 완주" : "Manual"}</option>
+            <option value="configuration-required">{ko ? "설정 필요" : "Configuration required"}</option>
+            <option value="approval-required">{ko ? "승인 필요" : "Approval required"}</option>
+          </select>
+          <button
+            type="button"
+            onClick={refresh}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 hover:text-fg"
+          >
+            <RefreshCw size={16} aria-hidden /> {ko ? "새로고침" : "Refresh"}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+          <button
+            type="button"
+            data-testid="integration-exec-only-toggle"
+            aria-pressed={execOnly}
+            onClick={() => {
+              const next = !execOnly;
+              setExecOnly(next);
+              syncFilterUrl({ execOnly: next });
+            }}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors ${
+              execOnly
+                ? "border-accent bg-accent text-on-accent"
+                : "border-line bg-canvas text-fg-2 hover:border-accent/45"
+            }`}
+          >
+            <Zap size={13} aria-hidden />
+            {ko ? "즉시 실행 가능만 보기" : "Executable only"}
+          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="integration-copy-link"
+              onClick={() => void copyFilteredLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 text-xs font-semibold text-fg-2 hover:text-fg"
+            >
+              {linkCopied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
+              {linkCopied ? (ko ? "주소 복사됨" : "Link copied") : (ko ? "조건 주소 복사" : "Copy filtered URL")}
+            </button>
+            <button
+              type="button"
+              data-testid="integration-export-csv"
+              disabled={visibleProviders.length === 0}
+              onClick={exportCsv}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 text-xs font-semibold text-fg-2 hover:text-fg disabled:opacity-45"
+            >
+              <FileSpreadsheet size={14} aria-hidden />
+              {ko ? "공급자 목록 CSV 저장" : "Export CSV"}
+            </button>
+          </div>
+        </div>
       </section>
 
       {loading ? <IntegrationLoading /> : null}
@@ -187,7 +375,7 @@ export function IntegrationCenterPage() {
           </p>
           <button
             type="button"
-            onClick={() => { setQuery(""); setCategory(ALL); setStatus(ALL); }}
+            onClick={resetAllFilters}
             className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-accent px-5 text-sm font-bold text-on-accent"
           >
             {ko ? "필터 초기화" : "Reset filters"}
