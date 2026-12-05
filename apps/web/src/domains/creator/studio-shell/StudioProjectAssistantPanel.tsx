@@ -51,6 +51,7 @@ import {
   type StudioProjectAssistantSectionId,
 } from "./guided-flow/studio-assistant-session-store";
 import { StudioOpenAiAssistResultCard } from "./StudioOpenAiAssistResultCard";
+import { StudioPlotBranchIdeatorCard } from "./StudioPlotBranchIdeatorCard";
 import { updateStudioStoryPlan } from "./studio-story-plan-update";
 import { useStudioProjectFeatureSuite } from "./useStudioProjectFeatureSuite";
 
@@ -672,6 +673,47 @@ function StudioProjectAssistantPanelBody({
           onUndoAppendedStoryBeats={undoAppendedBeatsFromStoryPlan}
         />
       ) : null}
+
+      <StudioPlotBranchIdeatorCard
+        projectId={projectId}
+        projectTitle={readLocalProjectContext(projectId).title}
+        prompt={prompt}
+        locale={normalizedLocale}
+        onLoadBranchIntoPrompt={(compiledPrompt) => {
+          setExpiredKey(null);
+          setSelectedTool("composition");
+          setOpenAiMode("script-to-cuts");
+          setPrompt(compiledPrompt);
+          setError(null);
+          setStatusMessage(
+            bt(
+              "선택한 분기 4컷 초안을 요청 입력창으로 불러왔어요.",
+              "Loaded the selected 4-panel branch into the prompt input.",
+            ),
+          );
+        }}
+        onAppendStoryBeats={appendBeatsToStoryPlan}
+        onUndoAppendedStoryBeats={undoAppendedBeatsFromStoryPlan}
+        onOpenBranchInEditor={(compiledPrompt) => {
+          try {
+            const handoff = createStudioAiProjectHandoff({
+              projectId,
+              tool: "composition",
+              prompt: compiledPrompt,
+              source: assistantSource(section),
+            });
+            writeStudioAiProjectHandoff(window.sessionStorage, handoff);
+            navigate(editorHref(projectId, "composition"));
+          } catch {
+            setError(
+              bt(
+                "요청을 편집기로 넘기지 못했어요. 편집기를 열어 도우미를 직접 실행해 주세요.",
+                "The request could not be handed off safely. Open the assistant from the editor instead.",
+              ),
+            );
+          }
+        }}
+      />
 
       <div className="mt-4 border-t border-line pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
