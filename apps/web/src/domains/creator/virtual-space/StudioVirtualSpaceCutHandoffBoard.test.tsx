@@ -146,4 +146,51 @@ describe("StudioVirtualSpaceCutHandoffBoard", () => {
     fireEvent.click(screen.getByRole("button", { name: "#12컷 해결 완료" }));
     expect(onToggleReviewPin).toHaveBeenCalledWith("pin-1");
   });
+  it("filters cuts instantaneously by search query and clears completed handoffs in one click", () => {
+    const onClearCompleted = vi.fn();
+    const withDone: readonly SpaceCutHandoffItem[] = [
+      ...SAMPLE_HANDOFFS,
+      {
+        id: "h-done",
+        episodeLabel: "EP.05",
+        cutLabel: "#01컷",
+        fromStage: "review",
+        toStage: "done",
+        assigneeName: "편집부",
+        note: "마감 완료",
+        urgent: false,
+        status: "done",
+        authorSessionId: "s-9",
+        authorName: "김피디",
+        updatedAt: 1_000,
+      },
+    ];
+
+    render(
+      <StudioVirtualSpaceCutHandoffBoard
+        cutHandoffs={withDone}
+        reviewPins={SAMPLE_PINS}
+        canEdit={true}
+        selfDisplayName="홍작가"
+        onCreateHandoff={vi.fn()}
+        onAcceptHandoff={vi.fn()}
+        onAdvanceHandoff={vi.fn()}
+        onRemoveHandoff={vi.fn()}
+        onToggleReviewPin={vi.fn()}
+        onClearCompleted={onClearCompleted}
+      />,
+    );
+
+    const searchInput = screen.getByTestId("space-cut-search-input");
+    fireEvent.change(searchInput, { target: { value: "19 식자" } });
+    expect(screen.getByText("EP.05 · #19컷")).toBeTruthy();
+    expect(screen.queryByText("EP.05 · #12컷")).toBeNull();
+
+    fireEvent.keyDown(searchInput, { key: "Escape", isComposing: false });
+    expect(screen.getByText("EP.05 · #12컷")).toBeTruthy();
+
+    expect(screen.getByTestId("space-cut-copy-brief-btn")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("space-cut-clear-done-btn"));
+    expect(onClearCompleted).toHaveBeenCalledOnce();
+  });
 });
