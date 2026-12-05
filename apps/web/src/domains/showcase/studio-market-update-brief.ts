@@ -414,6 +414,18 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "Clear Transparent Color in the filter gallery sets leftover color to black only where alpha is 0. Visible pixels stay as they are.",
         },
       },
+      {
+        id: "flat-color-overlay",
+        live: true,
+        title: {
+          ko: "스케치를 한 색으로 덮기",
+          en: "Cover a sketch with one color",
+        },
+        detail: {
+          ko: "필터 갤러리의 스케치 단색은 알파가 있는 칸을 고른 색으로 덮는다. 선의 농도는 알파에 남는다.",
+          en: "Sketch Color in the filter gallery paints pixels that have alpha with one chosen color. The line's density stays in the alpha.",
+        },
+      },
     ],
   },
   {

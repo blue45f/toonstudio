@@ -4,11 +4,12 @@
  * 불투명한 픽셀의 색을 맞닿은 투명 칸으로 한 칸씩 옮긴다. 알파는 바꾸지 않아서
  * 투명한 자리의 색만 채워지고, 텍스처를 늘려도 가장자리에 빈 색이 비치지 않는다.
  */
-import { paramSlider, readSlider } from "./studio-filter-gallery-param-specs";
+import { paramColor, paramSlider, readColor, readSlider } from "./studio-filter-gallery-param-specs";
 
 import type { StudioFilterGalleryEffectDef, StudioFilterGalleryImage } from "./studio-filter-gallery-types";
 
 const RADIUS = paramSlider("radius", "거리", 1, 8, 2, "px");
+const FLAT_COLOR = paramColor("color", "색", "#2a4a88");
 
 function propagateColors(image: StudioFilterGalleryImage, radius: number): void {
   const { width, height, data } = image;
@@ -80,7 +81,28 @@ const resetTransparent: StudioFilterGalleryEffectDef = {
   },
 };
 
+const flatOverlay: StudioFilterGalleryEffectDef = {
+  id: "color.flat-overlay",
+  category: "color",
+  label: "스케치 단색",
+  description: "알파가 있는 칸을 고른 색으로 덮는다. 알파는 그대로 두어 선화 농도가 남는다.",
+  references: ["Krita · Fast Color Overlay"],
+  params: [FLAT_COLOR],
+  cost: 1,
+  apply(image, params) {
+    const [red, green, blue] = readColor(params, FLAT_COLOR);
+    const { data } = image;
+    for (let offset = 0; offset + 3 < data.length; offset += 4) {
+      if ((data[offset + 3] ?? 0) === 0) continue;
+      data[offset] = red;
+      data[offset + 1] = green;
+      data[offset + 2] = blue;
+    }
+  },
+};
+
 export const STUDIO_FILTER_GALLERY_PROPAGATE_COLORS_EFFECTS: readonly StudioFilterGalleryEffectDef[] = [
   propagate,
   resetTransparent,
+  flatOverlay,
 ];
