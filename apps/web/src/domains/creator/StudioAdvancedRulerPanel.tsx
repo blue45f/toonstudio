@@ -352,7 +352,7 @@ export function StudioAdvancedRulerPanel({
                   <option value="through-start">획 시작점을 지나는 평행선</option>
                   <option value="on-curve">원래 곡선</option>
                   <option value="fixed">고정 오프셋</option>
-                  <option value="arc">처음·조절·끝 점을 지나는 호</option>
+                  <option value="arc">곡선 가운데를 지나는 호</option>
                 </select>
               </label>
               {selected.snapMode === "fixed" ? (

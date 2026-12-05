@@ -42,6 +42,19 @@ function circleThroughThreePoints(
   return { x, y, radius };
 }
 
+/** 3차 곡선의 t=0.5. 두 조절점이 모두 호의 가운데를 움직인다. */
+export function curveArcThroughPoint(
+  start: StudioArcPoint,
+  controlA: StudioArcPoint,
+  controlB: StudioArcPoint,
+  end: StudioArcPoint,
+): StudioArcPoint {
+  return {
+    x: 0.125 * start.x + 0.375 * controlA.x + 0.375 * controlB.x + 0.125 * end.x,
+    y: 0.125 * start.y + 0.375 * controlA.y + 0.375 * controlB.y + 0.125 * end.y,
+  };
+}
+
 /** 세 점을 지나는 호를 따라 점을 고른다. 한 직선이면 null이다. */
 export function sampleThreePointArc(
   start: StudioArcPoint,

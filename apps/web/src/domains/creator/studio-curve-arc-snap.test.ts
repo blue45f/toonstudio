@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { snapStudioAdvancedRulerStrokePoint } from "./studio-advanced-ruler-snap";
-import { sampleThreePointArc, snapPointToThreePointArc } from "./studio-curve-arc-snap";
+import { curveArcThroughPoint, sampleThreePointArc, snapPointToThreePointArc } from "./studio-curve-arc-snap";
 import type { StudioAuthoredCurveRuler } from "./studio-advanced-ruler-document";
 
 describe("snapPointToThreePointArc", () => {
@@ -35,7 +35,11 @@ describe("snapPointToThreePointArc", () => {
     )).toBeNull();
   });
 
-  it("sends a curve ruler in arc mode onto that arc", () => {
+  it("lets both control points move the middle of the arc", () => {
+    const low = curveArcThroughPoint({ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 0 });
+    const high = curveArcThroughPoint({ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 1, y: 3 }, { x: 2, y: 0 });
+    expect(low).toEqual({ x: 1, y: 0.75 });
+    expect(high.y).toBeGreaterThan(low.y);
     const ruler: StudioAuthoredCurveRuler = {
       id: "curve-arc",
       type: "curve",
@@ -47,10 +51,11 @@ describe("snapPointToThreePointArc", () => {
       fixedOffset: 0,
       p0: { x: 0, y: 0 },
       p1: { x: 1, y: 1 },
-      p2: { x: 1, y: -1 },
+      p2: { x: 1, y: 1 },
       p3: { x: 2, y: 0 },
     };
     const snapped = snapStudioAdvancedRulerStrokePoint(null, ruler, { x: 0, y: 0 }, { x: 1, y: 3 });
-    expect(snapped?.point).toEqual({ x: 1, y: 1 });
+    expect(snapped?.point.x).toBeCloseTo(1, 5);
+    expect(snapped?.point.y).toBeCloseTo(0.75, 5);
   });
 });

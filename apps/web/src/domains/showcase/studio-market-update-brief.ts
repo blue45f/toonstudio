@@ -350,8 +350,8 @@ export const MARKET_UPDATE_PRODUCTS: readonly MarketUpdateProduct[] = [
           en: "Snap a stroke to an arc through three points",
         },
         detail: {
-          ko: "곡선 자에서 호를 고르면 안내선과 획이 처음 점, 첫 조절점, 끝 점을 지나는 호를 따른다. 세 점이 한 직선이면 기존 곡선을 따른다.",
-          en: "Choosing Arc on a curve ruler draws the guide and snaps the stroke to the arc through the first point, the first control point, and the last point. Three points on one line keep the existing curve.",
+          ko: "곡선 자에서 호를 고르면 안내선과 획이 처음 점, 곡선 가운데, 끝 점을 지나는 호를 따른다. 두 조절점이 그 가운데를 움직인다.",
+          en: "Choosing Arc on a curve ruler draws the guide and snaps the stroke to the arc through the start, the middle of the curve, and the end. Both control points move that middle.",
         },
       },
       {
