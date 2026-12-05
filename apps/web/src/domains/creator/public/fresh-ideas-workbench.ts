@@ -164,3 +164,11 @@ export {
   type OutsourcingSettlementPerspectivesReport,
   type SettlementTriagedAction,
 } from "../fresh-ideas/studio-layer-settlement-brief-perspectives";
+export {
+  buildCrewWorkloadEnergyAndPerspectives,
+  buildCutDependencyPerspectivesAndBrief,
+  type CrewTriagedAction,
+  type CrewWorkloadEnergyPerspectivesReport,
+  type CutDepScheduleAdjustment,
+  type CutDependencyPerspectivesReport,
+} from "../fresh-ideas/studio-crew-cutdep-energy-perspectives";
