@@ -118,8 +118,8 @@ describe("Studio entry vivid pigment & zero-slop contract", () => {
 
     const mobileCss = readSource("apps/web/src/domains/creator/studio-shell/studio-project-library-mobile-first.css");
     const mobileBaseCss = mobileCss.split("@media (forced-colors: active)")[0] ?? mobileCss;
-    expect(mobileBaseCss).not.toMatch(/\.studio-library-resume\s*\{[^}]*!important/su);
-    expect(mobileBaseCss).not.toMatch(/\.studio-library-workspace \.studio-library-project-row\s*\{[^}]*!important/su);
+    expect(mobileBaseCss).not.toMatch(/\.studio-library-resume\s*\{[^}]*!important/u);
+    expect(mobileBaseCss).not.toMatch(/\.studio-library-workspace \.studio-library-project-row\s*\{[^}]*!important/u);
   });
 
   it("removes dead purple CSS imports and maps Korean workspace names in StudioNewIntegratedPage", () => {

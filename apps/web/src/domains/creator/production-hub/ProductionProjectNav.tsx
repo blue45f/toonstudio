@@ -21,7 +21,7 @@ import { cn } from "@/shared/lib/utils";
 type SpectrumDomainKey = "draw" | "3d" | "character" | "market" | "collab";
 
 const NAV_GROUP_DOMAIN: Readonly<Record<ProductionNavGroupId, SpectrumDomainKey>> = {
-  planning: "character",
+  plan: "character",
   storyboard: "character",
   art: "draw",
   lettering: "market",
