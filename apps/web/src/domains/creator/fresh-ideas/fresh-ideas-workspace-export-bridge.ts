@@ -222,7 +222,7 @@ export function removeIdeaBankRecord(
 }
 
 /** 저장된 `sourceTitleAndUrl`에서 제목과 `https://...` URL을 무손실 분리한다. */
-export function extractIdeaBankSourceParts(sourceTitleAndUrl: string): {
+function extractIdeaBankSourceParts(sourceTitleAndUrl: string): {
   readonly titleKo: string;
   readonly url: string;
 } {
@@ -237,6 +237,20 @@ export function extractIdeaBankSourceParts(sourceTitleAndUrl: string): {
     titleKo: sourceTitleAndUrl.trim() || "복원된 아이디어 원문",
     url: "",
   });
+}
+
+export function buildIdeaBankSourceDraft(record: StoredIdeaBankRecord) {
+  const { titleKo, url } = extractIdeaBankSourceParts(record.sourceTitleAndUrl);
+  return {
+    promptOrGoalKo: "",
+    enabled: true,
+    kind: "self-past-post" as const,
+    titleKo,
+    url,
+    contentKo: record.headlineKo,
+    secondDocTitleKo: "",
+    secondDocContentKo: "",
+  };
 }
 
 /**

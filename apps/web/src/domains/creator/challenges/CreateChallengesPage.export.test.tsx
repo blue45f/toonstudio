@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildChallengesScheduleCsv, CreateChallengesPage } from "./CreateChallengesPage";
+import { CreateChallengesPage } from "../CreateChallengesPage";
+import { buildChallengesScheduleCsv } from "./challenge-schedule-csv";
 import type { ChallengeSummary } from "@/platform/creator-client";
 
 const creatorClient = vi.hoisted(() => ({
@@ -74,7 +75,7 @@ describe("CreateChallengesPage 주제 검색 URL 동기화 및 일정 CSV 내보
     ]);
 
     expect(csv.startsWith("\uFEFFid,slug,title,state,startsAt,endsAt,dday,entries,theme\r\n")).toBe(true);
-    expect(csv).toContain("c1,autumn,'=SUM(1,2),ongoing");
+    expect(csv).toContain(`c1,autumn,"'=SUM(1,2)",ongoing`);
     expect(csv).toContain("12,'@위험주제");
   });
 

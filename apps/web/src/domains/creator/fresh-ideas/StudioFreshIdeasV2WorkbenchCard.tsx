@@ -6,6 +6,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Layers, SlidersHorizontal } from "lucide-react";
 
+import { FreshIdeasSourceRecallNotice } from "./FreshIdeasSourceRecallNotice";
+
 import {
   loadFreshIdeasUserConfig, loadPreferredSessionLensId,
   recordSessionLensAffinity, saveFreshIdeasUserConfig,
@@ -25,7 +27,7 @@ import {
 } from "./fresh-ideas-quality-ecosystem";
 import { streamFreshIdeasRemixDraft } from "./fresh-ideas-streaming-cloud-bridge";
 import {
-  buildStructuredGoogleDocMarkdown, extractIdeaBankSourceParts, rehydrateIdeaBankRecordForModeB, resolveRovingKeyIndex,
+  buildIdeaBankSourceDraft, buildStructuredGoogleDocMarkdown, rehydrateIdeaBankRecordForModeB, resolveRovingKeyIndex,
   sanitizeUnslopText, serializeIdeaBankCsv, serializeIdeaBankCsvWithBom, type StoredIdeaBankRecord,
 } from "./fresh-ideas-workspace-export-bridge";
 import { parseCrossLabFreshIdeasEnvelope, synthesizeCrossLabsUnifiedRemix, type CrossLabFreshIdeasEnvelopeV2 } from "./fresh-ideas-cross-labs-adapter";
@@ -409,19 +411,9 @@ export function StudioFreshIdeasV2WorkbenchCard({
       return { records, notice: `아이디어 뱅크 시드 삭제 완료 (잔여 ${records.length}건)`, emitStatus: true };
     }, "아이디어 뱅크 시드를 삭제하지 못했어요.");
   const handleRecallBankSource = (record: StoredIdeaBankRecord) => {
-    const { titleKo, url } = extractIdeaBankSourceParts(record.sourceTitleAndUrl);
     const { matchedLensIndex } = rehydrateIdeaBankRecordForModeB(record, pipeline.activeLenses);
     setSourceBeforeBankRecall(customDraft);
-    setCustomDraft({
-      promptOrGoalKo: "",
-      enabled: true,
-      kind: "self-past-post",
-      titleKo,
-      url,
-      contentKo: record.headlineKo,
-      secondDocTitleKo: "",
-      secondDocContentKo: "",
-    });
+    setCustomDraft(buildIdeaBankSourceDraft(record));
     if (matchedLensIndex !== null) setSelectedLensIndex(matchedLensIndex);
     setPromotedHybridLens(null);
     setActiveMode("mode-a-5-lens");
@@ -592,22 +584,13 @@ export function StudioFreshIdeasV2WorkbenchCard({
         onAutoUnslopDraft={handleAutoUnslopDraft}
       />
 
-      {sourceBeforeBankRecall !== null && (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-panel p-2">
-          <span role="status">저장한 출처를 불러왔어요.</span>
-          <button
-            type="button"
-            disabled={disabled}
-            className="min-h-11 rounded-md border border-line px-3 font-medium"
-            onClick={() => {
-              setCustomDraft(sourceBeforeBankRecall);
-              setSourceBeforeBankRecall(null);
-            }}
-          >
-            이전 출처로 돌아가기
-          </button>
-        </div>
-      )}
+      <FreshIdeasSourceRecallNotice
+        disabled={disabled}
+        onUndo={sourceBeforeBankRecall === null ? undefined : () => {
+          setCustomDraft(sourceBeforeBankRecall);
+          setSourceBeforeBankRecall(null);
+        }}
+      />
 
       <FreshIdeasCrossSurfaceBridgeBar
         disabled={disabled} envelope={bridgeEnvelope}

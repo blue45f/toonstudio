@@ -3,6 +3,8 @@ import { ArrowLeft, CalendarClock, FileSpreadsheet, LayoutGrid, Lightbulb, PenLi
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { buildChallengesScheduleCsv } from "./challenges/challenge-schedule-csv";
+
 import { WorkGridSkeleton } from "./creator-community-ui";
 import { buildStudioHref } from "./creator-studio-links";
 import { ChallengeSparkRemixBar } from "./fresh-ideas/ChallengeSparkRemixBar";
@@ -38,32 +40,6 @@ const URGENT_DDAY = 3;
 const ONGOING_CARD_LIMIT = 4;
 const CHALLENGE_RAIL_ITEM = "w-[78%] min-[480px]:w-[46%]";
 const CHALLENGE_RAIL_GRID = "sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4";
-
-export function escapeChallengeCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildChallengesScheduleCsv(challenges: readonly ChallengeSummary[]): string {
-  const rows: string[][] = [
-    ["id", "slug", "title", "state", "startsAt", "endsAt", "dday", "entries", "theme"],
-  ];
-  for (const item of challenges) {
-    const dday = challengeDday(item.endsAt);
-    rows.push([
-      item.id,
-      item.slug,
-      item.title,
-      item.state,
-      item.startsAt ?? "",
-      item.endsAt ?? "",
-      dday === null ? "always" : String(dday),
-      String(item.entries),
-      item.theme,
-    ]);
-  }
-  return `\uFEFF${rows.map((cols) => cols.map(escapeChallengeCsvCell).join(",")).join("\r\n")}`;
-}
 
 function DdayChip({ endsAt }: { endsAt: string | null }) {
   const bt = useBilingual("CreateChallengesPage");
