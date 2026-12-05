@@ -7,11 +7,8 @@ import type { SessionContextValue } from "@/domains/auth/public/session/auth-ses
 import { useI18n } from "@/shared/lib/i18n";
 
 import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY_FOR_PORTABILITY } from "./account-data-portability";
-import {
-  AuthEntryPage,
-  buildGuestStorageAuditCsv,
-  sanitizeAuthReturnPath,
-} from "./AuthEntryPage";
+import { AuthEntryPage } from "./AuthEntryPage";
+import { buildGuestStorageAuditCsv, sanitizeAuthReturnPath } from "./auth-entry-audit";
 
 const mocks = vi.hoisted(() => ({
   session: { data: null, ready: true, status: "unauthenticated", update: async () => null } as SessionContextValue,

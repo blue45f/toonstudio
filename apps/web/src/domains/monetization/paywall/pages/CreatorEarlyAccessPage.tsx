@@ -44,36 +44,10 @@ import {
 } from "../models/paywall-store";
 import { EarlyAccessReaderPreview } from "../components/EarlyAccessReaderPreview";
 import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav";
+import { buildEarlyAccessPoliciesCsv } from "./early-access-policies-csv";
 
 const DAY_PRESETS = [7, 14, 21, 30] as const;
 export type EarlyAccessListFilter = "all" | "enabled" | "disabled";
-
-function escapeCsvCell(value: string | number): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildEarlyAccessPoliciesCsv(
-  rows: readonly EarlyAccessPolicy[],
-  isKo: boolean,
-): string {
-  const header = isKo
-    ? ["작품 ID", "작품명", "선공개 일수", "무료 미리보기 컷 수", "활성 상태"]
-    : ["Title ID", "Title Name", "Holdback Days", "Free Preview Cuts", "Status"];
-  const body = rows.map((policy) =>
-    [
-      policy.titleId,
-      policy.titleName,
-      policy.earlyAccessDays,
-      resolvePreviewCutCount(policy),
-      policy.enabled ? (isKo ? "활성" : "Enabled") : (isKo ? "일시중지" : "Disabled"),
-    ]
-      .map(escapeCsvCell)
-      .join(","),
-  );
-  return `\uFEFF${[header.map(escapeCsvCell).join(","), ...body].join("\r\n")}`;
-}
 
 export function CreatorEarlyAccessPage() {
   const t = useT();

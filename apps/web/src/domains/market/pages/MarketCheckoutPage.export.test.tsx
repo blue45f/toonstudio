@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildCheckoutQuoteCsv, MarketCheckoutPage } from "./MarketCheckoutPage";
+import { MarketCheckoutPage } from "./MarketCheckoutPage";
+import { buildCheckoutQuoteCsv } from "./market-checkout-quote-csv";
 
 const api = vi.hoisted(() => ({
   session: vi.fn(),
@@ -96,7 +97,7 @@ describe("MarketCheckoutPage 견적·증빙 CSV 내보내기 및 결제 주소 �
     });
 
     expect(csv.startsWith("\uFEFFfield,value\r\n")).toBe(true);
-    expect(csv).toContain("resourceName,'=SUM(10,20)");
+    expect(csv).toContain(`resourceName,"'=SUM(10,20)"`);
     expect(csv).toContain("publisherName,'@위험배급자");
     expect(csv).toContain("orderId,'+ord-1");
   });

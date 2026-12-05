@@ -22,6 +22,7 @@ import { cn } from "@/shared/lib/utils";
 import { translateNow, useT } from "@/shared/lib/i18n";
 
 import "../collaboration-account-status-i18n";
+import { buildCareerGalleryCsv } from "./career-gallery-csv";
 
 const root = "/collaborations/career";
 const SCOPE = "domains.collaboration.hiring.CreatorCareerGalleryPage";
@@ -44,35 +45,6 @@ function parseRoleFilter(raw: string | null): RoleFilter {
   return Object.prototype.hasOwnProperty.call(CREATOR_HIRING_ROLES, raw)
     ? (raw as CreatorHiringRole)
     : "all";
-}
-
-export function escapeCareerCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
-export function buildCareerGalleryCsv(
-  items: readonly CreatorCareerPublic[],
-  confirmedIds: ReadonlySet<string>,
-): string {
-  const rows: string[][] = [
-    ["id", "displayName", "title", "role", "startMonth", "endMonth", "episodes", "peerConfirmed", "portfolioUrl"],
-  ];
-  for (const item of items) {
-    const episodes = item.episodeFrom !== null ? `${item.episodeFrom}~${item.episodeTo ?? ""}` : "";
-    rows.push([
-      item.id,
-      item.displayName,
-      item.title,
-      item.role,
-      item.startMonth,
-      item.endMonth ?? "ongoing",
-      episodes,
-      String(confirmedIds.has(item.id)),
-      item.portfolioUrl,
-    ]);
-  }
-  return `\uFEFF${rows.map((cols) => cols.map(escapeCareerCsvCell).join(",")).join("\r\n")}`;
 }
 
 export function CreatorCareerGalleryPage() {

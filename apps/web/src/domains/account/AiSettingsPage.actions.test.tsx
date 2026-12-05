@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AiSettingsPage, buildAiSettingsChecklistCsv } from "./AiSettingsPage";
+import { AiSettingsPage } from "./AiSettingsPage";
+import { buildAiSettingsChecklistCsv } from "./ai-settings-checklist-csv";
 import { useI18n } from "@/shared/lib/i18n";
 
 vi.mock("@/shared/ai/UnifiedAiSettings", () => ({

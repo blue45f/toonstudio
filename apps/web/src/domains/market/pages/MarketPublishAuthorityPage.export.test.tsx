@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildPublishPreflightCsv, MarketPublishAuthorityPage } from "./MarketPublishAuthorityPage";
+import { MarketPublishAuthorityPage } from "./MarketPublishAuthorityPage";
+import { buildPublishPreflightCsv } from "./market-publish-preflight-csv";
 
 const mocks = vi.hoisted(() => ({ session: vi.fn(), identity: vi.fn(), publish: vi.fn() }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ useSession: mocks.session }));

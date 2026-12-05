@@ -7,10 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import type { IntegrationRecipeTemplate } from "./integration-platform-types";
-import {
-  AutomationHubPage,
-  buildAutomationRecipesCsv,
-} from "./AutomationHubPage";
+import { AutomationHubPage } from "./AutomationHubPage";
+import { buildAutomationRecipesCsv } from "./automation-recipes-csv";
 
 const templates: readonly IntegrationRecipeTemplate[] = [
   {
@@ -89,7 +87,7 @@ describe("AutomationHubPage batch validation, URL filter & CSV export", () => {
 
     fireEvent.click(screen.getByTestId("automation-validate-all"));
     await waitFor(() => expect(validateRecipe).toHaveBeenCalledTimes(2));
-    expect((await screen.findByRole("status")).textContent).toContain("2개 레시피 검증 완료");
+    expect((await screen.findByText(/2개 레시피 검증 완료/u)).getAttribute("role")).toBe("status");
 
     fireEvent.change(screen.getByTestId("automation-recipe-search"), {
       target: { value: "회차 공개" },

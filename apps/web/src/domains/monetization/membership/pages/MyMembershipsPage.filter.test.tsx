@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import type { MembershipSubscription } from "../models/membership-model";
-import { MyMembershipsPage, buildMyMembershipsCsv } from "./MyMembershipsPage";
+import { MyMembershipsPage } from "./MyMembershipsPage";
+import { buildMyMembershipsCsv } from "./membership-subscriptions-csv";
 
 const mocks = vi.hoisted(() => ({
   subscriptions: [] as MembershipSubscription[],

@@ -6,46 +6,12 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { api, apiPath } from "@/platform/api";
 
 import { AuthSplitLayout } from "./AuthSplitLayout";
+import { buildPasswordResetReceiptCsv, evaluatePassphraseStrength } from "./password-reset-receipt";
 
 // 확인 API는 사용할 수 없는 토큰을 이 400 오류 문구로 구분한다.
 const UNUSABLE_RESET_LINK_ERROR = "만료되었거나 이미 사용된 비밀번호 재설정 링크예요.";
 
-export type PassphraseStrengthLevel = "empty" | "short" | "good" | "strong";
-
-export function evaluatePassphraseStrength(password: string): {
-  readonly level: PassphraseStrengthLevel;
-  readonly charCount: number;
-  readonly varietyCount: number;
-} {
-  const chars = Array.from(password);
-  const charCount = chars.length;
-  if (charCount === 0) return { level: "empty", charCount: 0, varietyCount: 0 };
-  let varietyCount = 0;
-  if (/[a-z]/.test(password)) varietyCount += 1;
-  if (/[A-Z]/.test(password)) varietyCount += 1;
-  if (/\d/.test(password)) varietyCount += 1;
-  if (/[^A-Za-z0-9]/.test(password)) varietyCount += 1;
-  if (charCount < 15) return { level: "short", charCount, varietyCount };
-  if (charCount >= 20 && varietyCount >= 3) return { level: "strong", charCount, varietyCount };
-  return { level: "good", charCount, varietyCount };
-}
-
-export function escapeResetReceiptCsvCell(raw: string): string {
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
 /** 비밀번호나 토큰 원문은 절대 포함하지 않고 보안 변경 증빙 메타데이터만 내보낸다. */
-export function buildPasswordResetReceiptCsv(completedAt: string, note = "all-other-sessions-revoked"): string {
-  const rows: string[][] = [
-    ["field", "value"],
-    ["completedAt", completedAt],
-    ["minimumLengthPolicy", "15"],
-    ["sessionRevocationScope", "all-other-devices"],
-    ["auditNote", note],
-  ];
-  return `\uFEFF${rows.map((cols) => cols.map(escapeResetReceiptCsvCell).join(",")).join("\r\n")}`;
-}
 
 function readError(payload: unknown, fallback: string): string {
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {

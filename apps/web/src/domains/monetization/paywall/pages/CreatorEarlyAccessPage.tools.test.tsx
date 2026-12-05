@@ -4,10 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EarlyAccessPolicy } from "../models/paywall-model";
-import {
-  CreatorEarlyAccessPage,
-  buildEarlyAccessPoliciesCsv,
-} from "./CreatorEarlyAccessPage";
+import { CreatorEarlyAccessPage } from "./CreatorEarlyAccessPage";
+import { buildEarlyAccessPoliciesCsv } from "./early-access-policies-csv";
 
 const policiesMock = vi.hoisted(() => ({
   current: [] as EarlyAccessPolicy[],
@@ -37,6 +35,7 @@ vi.mock("@/shared/seo/use-document-title", () => ({
 
 vi.mock("../models/paywall-store", () => ({
   listEarlyAccessPolicies: () => policiesMock.current,
+  getEarlyAccessPolicy: (titleId: string) => policiesMock.current.find((policy) => policy.titleId === titleId) ?? null,
   subscribePaywallStore: () => () => {},
   upsertEarlyAccessPolicy: upsertMock,
   deleteEarlyAccessPolicy: vi.fn(),
